@@ -2720,7 +2720,9 @@ body {
    --apple-* name onto a brand token. Channels, so this follows light and dark
    with no second block. (It used to pin the light Apple palette, which left
    Mock Drives blue and white inside an orange, dark-capable site.) */
-.mock-drive-scope {
+/* UI_FIX_PLAN.md §6: the mapping now applies everywhere (drives, payment sheets, TPO, admin),
+   so the whole site is one Warm Paper system in light and dark. */
+:root, :root[data-theme='dark'], .mock-drive-scope {
   --apple-bg: rgb(var(--rgb-bg-app));
   --apple-surface: rgb(var(--rgb-bg-surface));
   --apple-surface-2: rgb(var(--rgb-bg-surface-hover));
