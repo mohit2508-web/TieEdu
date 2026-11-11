@@ -81,10 +81,10 @@ export default function StreakPageView() {
           <>
             <section className="flex flex-wrap items-center gap-6 rounded-3xl border border-line bg-card p-6 sm:p-8">
               <span className="grid h-20 w-20 place-items-center rounded-full bg-signal-soft"><Flame className={cn('h-11 w-11', p.current ? 'fill-current text-signal-hover' : 'text-muted')} aria-hidden /></span>
-              <div className="min-w-0 flex-1">
-                <h1 className="font-display text-4xl font-bold text-heading">{p.current}-day streak</h1>
+              <div className="min-w-[200px] flex-1">
+                <h1 className="font-display text-3xl font-bold text-heading sm:text-4xl">{p.current}-day streak</h1>
                 <p className="mt-1 text-base text-body">Best {p.best} day{p.best === 1 ? '' : 's'} · {p.earned.length} badge{p.earned.length === 1 ? '' : 's'} · {p.repairs_left} of 3 repairs left this month</p>
-                {!p.daily_today_done && <Link href="/practice" className="mt-2 inline-flex items-center gap-1 text-body-md font-semibold text-link hover:underline">Solve today&apos;s problem to keep it going <ArrowRight className="h-4 w-4" aria-hidden /></Link>}
+                {!p.daily_today_done && <Link href="/practice" className="mt-2 inline-flex items-center gap-1 text-body-md font-semibold text-link hover:underline">Keep it going: solve today&apos;s problem <ArrowRight className="h-4 w-4" aria-hidden /></Link>}
               </div>
               <button type="button" onClick={() => setShare(true)} disabled={!p.current} className="btn btn-primary focus-ring inline-flex min-h-[48px] items-center gap-2 px-5 disabled:opacity-50"><Share2 className="h-4 w-4" aria-hidden /> Share</button>
             </section>

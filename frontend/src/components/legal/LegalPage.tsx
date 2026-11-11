@@ -94,6 +94,9 @@ export const LegalList: React.FC<{ items: React.ReactNode[]; className?: string 
 
 /** A simple two-or-more-column table for policy text. */
 export const LegalTable: React.FC<{ head: string[]; rows: React.ReactNode[][] }> = ({ head, rows }) => (
+  <>
+  {/* Wider than a phone: say so (UI_FIX_PLAN.md §5.3). */}
+  <p className="mb-1 text-right text-xs font-semibold text-muted sm:hidden" aria-hidden>Scroll sideways →</p>
   <div className="overflow-x-auto rounded-2xl border border-line">
     <table className="w-full min-w-[520px] text-left text-sm">
       <thead className="bg-card">
@@ -108,4 +111,5 @@ export const LegalTable: React.FC<{ head: string[]; rows: React.ReactNode[][] }>
       </tbody>
     </table>
   </div>
+  </>
 );
