@@ -9,7 +9,9 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
-    "postinstall": "node scripts/copy-pdf-worker.js"
+    "postinstall": "node scripts/copy-pdf-worker.js",
+    "ui:audit": "node scripts/ui-audit/audit.mjs",
+    "ui:audit:dark": "node scripts/ui-audit/audit.mjs --dark"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
