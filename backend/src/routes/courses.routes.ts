@@ -17,6 +17,7 @@
 
 import { Request, Response } from 'express';
 import { Router } from 'express';
+import { isLinkedInPostUrl, linkedInAddToProfileUrl } from '../lib/linkedinShare';
 import { loadDb, saveDb, Course, CourseLesson, Certificate, CourseFeedback, Instructor } from '../data/db';
 import { optionalAuth, requireAuth, rateLimit } from '../middleware/auth';
 import { awardAndCommit, levelFor, totalXpForUser, xpHistory, XP } from '../lib/xp';
@@ -1744,6 +1745,8 @@ coursesRouter.post('/:slug/certificate', requireAuth, (req: Request, res: Respon
 });
 
 function presentCertificate(db: any, c: Certificate) {
+  const course = (db.courses || []).find((x: Course) => x.id === c.course_id) || null;
+  const share = course?.linkedin_share || null;
   return {
     serial: c.serial,
     course_title: c.course_title,
@@ -1770,8 +1773,47 @@ function presentCertificate(db: any, c: Certificate) {
     // API-relative, not site-relative: the download endpoint requires a Bearer
     // token, so the client must fetch it with auth rather than link to it.
     download_path: `/courses/certificates/${encodeURIComponent(c.serial)}/download`,
+    linkedin: share
+      ? {
+          required: share.required === true,
+          organization_name: share.organization_name,
+          organization_url: share.organization_url,
+          post_text: share.post_text.replace('{verify_url}', verificationUrlFor(c.serial)),
+          add_to_profile_url: linkedInAddToProfileUrl({
+            name: course?.certificate_style ? `${course.certificate_style.title} — ${c.course_title}` : c.course_title,
+            organizationName: share.organization_name,
+            issuedAt: c.issued_at,
+            certUrl: verificationUrlFor(c.serial),
+            certId: c.serial,
+          }),
+          post_url: c.linkedin_post_url || null,
+          shared_at: c.linkedin_shared_at || null,
+        }
+      : null,
   };
 }
+
+/**
+ * POST /api/courses/certificates/:serial/linkedin  { url }
+ *
+ * Records the learner's LinkedIn post for a certificate. Owner only. This is
+ * what unlocks the PDF download on courses with `linkedin_share.required`.
+ */
+coursesRouter.post('/certificates/:serial/linkedin', requireAuth, (req: Request, res: Response) => {
+  const db = loadDb();
+  const serial = (req.params.serial || '').trim().toUpperCase();
+  const certificate: Certificate | undefined = (db.certificates || []).find((c: Certificate) => c.serial === serial);
+  if (!certificate) return res.status(404).json({ error: 'Certificate not found' });
+  if (certificate.user_id !== req.user!.id) return res.status(403).json({ error: 'This certificate belongs to another learner' });
+  const url = String(req.body?.url || '').trim();
+  if (!isLinkedInPostUrl(url)) {
+    return res.status(400).json({ error: 'Paste the link to your LinkedIn post (it starts with https://www.linkedin.com/posts/ or https://www.linkedin.com/feed/update/).' });
+  }
+  certificate.linkedin_post_url = url;
+  certificate.linkedin_shared_at = new Date().toISOString();
+  saveDb(db);
+  return res.json({ status: 'success', certificate: presentCertificate(db, certificate) });
+});
 
 // GET /api/courses/certificates/mine
 coursesRouter.get('/certificates/mine', requireAuth, (req: Request, res: Response) => {
@@ -1806,6 +1848,14 @@ coursesRouter.get('/certificates/:serial/download', requireAuth, async (req: Req
   }
 
   const course = (db.courses || []).find((c: Course) => c.id === certificate.course_id) || null;
+  // Courses that ask learners to share on LinkedIn unlock the PDF after the post
+  // link is submitted. Verification of the certificate itself is never gated.
+  if (course?.linkedin_share?.required && !certificate.linkedin_post_url && req.user!.role !== 'admin') {
+    return res.status(403).json({
+      error: 'Share your certificate on LinkedIn and paste the post link to unlock the PDF. Your certificate is already valid and verifiable.',
+      code: 'linkedin_required',
+    });
+  }
   const pdf = await buildCertificatePdf(certificate, course);
 
   const disposition = req.query.inline === '1' ? 'inline' : 'attachment';

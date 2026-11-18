@@ -481,6 +481,17 @@ export const downloadCertificatePdf = async (downloadPath: string): Promise<{ bl
   };
 };
 
+/** Record the learner's LinkedIn post for a certificate (unlocks the PDF where required). */
+export const submitCertificateLinkedInPost = async (serial: string, url: string): Promise<CertificateSummary> => {
+  const res = await apiFetch(`${COURSES}/certificates/${encodeURIComponent(serial)}/linkedin`, {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) throw await apiError(res, 'Could not save the LinkedIn link');
+  const body = await res.json();
+  return body.certificate as CertificateSummary;
+};
+
 // --- Feedback ---------------------------------------------------------------
 
 export const submitCourseFeedback = async (

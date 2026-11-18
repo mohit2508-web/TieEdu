@@ -85,8 +85,63 @@ function aiFirstCoverSvg(): string {
 </svg>`;
 }
 
+/**
+ * Cryptography and Network Security — hand-designed exam-prep cover.
+ * Navy field, a faint diagonal stream of real Radix-64 text (a syllabus topic,
+ * not decoration), and a hexagonal padlock with a key in the keyhole.
+ */
+function cnsCoverSvg(): string {
+  const F = "Poppins, 'Segoe UI', Arial, sans-serif";
+  const M = "'JetBrains Mono', Consolas, monospace";
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const rows = Array.from({ length: 16 }, (_, i) => {
+    const line = (alphabet.slice(i * 7 % 64) + alphabet + alphabet).slice(0, 70);
+    return `<text x="-120" y="${i * 52}" font-family="${M}" font-size="26" fill="#7DD3FC" fill-opacity=".07" letter-spacing="6">${line}</text>`;
+  }).join('');
+  // Hexagon padlock centred at (1040, 330).
+  const cx = 1040, cy = 350, r = 150;
+  const hex = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  const chipsText = ['2 · 5 · 10 MARKS', 'PYQs', 'GUESS PAPERS', 'FREE'];
+  let px = 80;
+  const chips = chipsText.map((t) => {
+    const w = 30 + t.length * 12.6;
+    const amber = t === 'FREE';
+    const out = `<rect x="${px}" y="520" rx="20" height="42" width="${w}" fill="${amber ? '#F5B642' : '#fff'}" fill-opacity="${amber ? 1 : 0.12}" stroke="#fff" stroke-opacity="${amber ? 0 : 0.25}"/><text x="${px + w / 2}" y="547" text-anchor="middle" font-family="${F}" font-size="17" font-weight="700" fill="${amber ? '#2A1E14' : '#fff'}" letter-spacing="1">${t}</text>`;
+    px += w + 10;
+    return out;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070F24"/><stop offset=".6" stop-color="#0E1D45"/><stop offset="1" stop-color="#14306B"/></linearGradient>
+    <radialGradient id="glow" cx=".81" cy=".48" r=".4"><stop offset="0" stop-color="#38BDF8" stop-opacity=".35"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#g)"/>
+  <g transform="rotate(-14 640 360)">${rows}</g>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  <path d="M ${cx - 70} ${cy - 120} v -60 a 70 70 0 0 1 140 0 v 60" fill="none" stroke="#BAE6FD" stroke-width="22" stroke-linecap="round"/>
+  <polygon points="${hex}" fill="#0B1733" stroke="#7DD3FC" stroke-width="6"/>
+  <polygon points="${hex}" fill="none" stroke="#F5B642" stroke-opacity=".35" stroke-width="2" transform="translate(${cx} ${cy}) scale(.82) translate(${-cx} ${-cy})"/>
+  <circle cx="${cx}" cy="${cy - 20}" r="30" fill="#F5B642"/>
+  <rect x="${cx - 11}" y="${cy - 2}" width="22" height="70" rx="6" fill="#F5B642"/>
+  <text x="${cx}" y="${cy + 104}" text-anchor="middle" font-family="${M}" font-size="18" font-weight="700" fill="#BAE6FD" fill-opacity=".85">e·d ≡ 1 (mod φ)</text>
+  <rect x="80" y="84" rx="22" height="44" width="250" fill="#F5B642"/>
+  <text x="205" y="114" text-anchor="middle" font-family="${F}" font-size="21" font-weight="800" fill="#2A1E14" letter-spacing="2">EXAM READY</text>
+  <text x="76" y="250" font-family="${F}" font-size="92" font-weight="800" fill="#fff" letter-spacing="-3">Cryptography</text>
+  <text x="76" y="352" font-family="${F}" font-size="68" font-weight="800" fill="#fff" letter-spacing="-2">&amp; Network Security</text>
+  <text x="80" y="420" font-family="${F}" font-size="27" font-weight="500" fill="#BAE6FD">Complete exam preparation · Term 1 · Term 2 · Term 3</text>
+  <text x="80" y="470" font-family="${F}" font-size="22" font-weight="500" fill="#fff" fill-opacity=".75">RSA · DES · AES · SHA-512 · Kerberos · PKI · PGP · SSL · IPSec</text>
+  ${chips}
+  <text x="82" y="632" font-family="${F}" font-size="24" font-weight="700" fill="#fff" fill-opacity=".9">20 modules  ·  74 lessons  ·  guess papers  ·  certificate</text>
+  <text x="1200" y="640" text-anchor="end" font-family="${F}" font-size="30" font-weight="800" fill="#fff" fill-opacity=".9">TiEEdu</text>
+</svg>`;
+}
+
 export function courseCoverSvg(course: { title: string; category?: string; level?: string; slug: string }): string {
   if (course.slug === 'ai-first') return aiFirstCoverSvg();
+  if (course.slug === 'cryptography-network-security') return cnsCoverSvg();
   const hay = `${course.category || ''} ${course.slug}`;
   const [, from, to, glyph] = PALETTE.find(([re]) => re.test(hay)) || ['', '#0B4A43', '#14806F', '◆'];
   // Split "Title: subtitle" so the main name gets the big type.

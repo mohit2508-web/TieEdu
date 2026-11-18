@@ -1260,6 +1260,19 @@ export interface LessonProgressResponse {
   course_complete: boolean;
 }
 
+export interface CertificateLinkedIn {
+  /** When true the PDF unlocks only after the post link is submitted. */
+  required: boolean;
+  organization_name: string;
+  organization_url: string;
+  /** Ready-made post text including the verify link. */
+  post_text: string;
+  /** LinkedIn "Add license or certification" link, pre-filled. */
+  add_to_profile_url: string;
+  post_url: string | null;
+  shared_at: string | null;
+}
+
 export interface CertificateSummary {
   serial: string;
   course_title: string;
@@ -1290,6 +1303,8 @@ export interface CertificateSummary {
   project_title?: string | null;
   project_url?: string | null;
   exam_passed_at?: string | null;
+  /** LinkedIn share step, for courses that ask learners to share their certificate. */
+  linkedin?: CertificateLinkedIn | null;
   /** Presentation-only ribbon: first attempt cleared the distinction mark. */
   distinction?: boolean | null;
 }

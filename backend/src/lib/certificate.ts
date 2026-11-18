@@ -688,14 +688,15 @@ export async function buildCertificatePdf(
   page.drawText('Technology  ×  Intelligence  ×  Education', {
     x: 140, y: H - 66, size: 9.5, font: sans, color: AMBER,
   });
-  const headerRight = 'CERTIFICATE OF COURSE COMPLETION';
+  const style = course?.certificate_style;
+  const headerRight = style?.header || 'CERTIFICATE OF COURSE COMPLETION';
   page.drawText(headerRight, {
     x: W - 44 - sansBold.widthOfTextAtSize(headerRight, 11),
     y: H - 66, size: 11, font: sansBold, color: rgb(0.663, 0.812, 0.788), // on-band muted #A9CFC9
   });
 
   // --- Title block ------------------------------------------------------
-  const title = 'Certificate of Completion';
+  const title = style?.title || 'Certificate of Completion';
   page.drawText(title, {
     x: (W - serifBold.widthOfTextAtSize(title, 40)) / 2,
     y: H - 168, size: 40, font: serifBold, color: INK,
@@ -724,7 +725,7 @@ export async function buildCertificatePdf(
   });
 
   // --- Body ------------------------------------------------------------
-  const hasSuccessfully = 'has successfully completed all lessons of';
+  const hasSuccessfully = style?.body || 'has successfully completed all lessons of';
   page.drawText(hasSuccessfully, {
     x: (W - sans.widthOfTextAtSize(hasSuccessfully, 12)) / 2,
     y: H - 296, size: 12, font: sans, color: MUTED,
@@ -743,10 +744,21 @@ export async function buildCertificatePdf(
     });
   });
 
-  const statsY = H - 330 - courseLines.length * 27 - 26;
+  let closingLines = 0;
+  if (style?.closing) {
+    const closing = ascii(style.closing);
+    page.drawText(closing, {
+      x: (W - serifBold.widthOfTextAtSize(closing, 15)) / 2,
+      y: H - 330 - courseLines.length * 27 - 4, size: 15, font: serifBold, color: SKY,
+    });
+    closingLines = 1;
+  }
+
+  const statsY = H - 330 - courseLines.length * 27 - 26 - closingLines * 20;
+  const showScore = !!style?.show_score && typeof certificate.score_percent === 'number';
   const stats: [string, string][] = [
     ['Lessons completed', `${certificate.lessons_completed} of ${certificate.lessons_required}`],
-    ['XP earned', `${certificate.xp_at_issue} XP`],
+    showScore ? ['Final Exam-Ready Test', `${certificate.score_percent}%`] : ['XP earned', `${certificate.xp_at_issue} XP`],
     ['Date of issue', formatDate(certificate.issued_at)],
   ];
   const colW = 168;

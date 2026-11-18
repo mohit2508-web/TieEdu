@@ -42,6 +42,7 @@ import { getGenAIEssentialsCourse } from './genaiEssCourse';
 import { getPromptEngineeringMasterclassCourse } from './promptEngCourse';
 import { getLLMAppsCourse } from './llmAppsCourse';
 import { getAIFirstCourse } from './aiFirstCourse';
+import { getCnsCourse } from './cnsCourse';
 
 let blockSeq = 0;
 const blk = (
@@ -1055,6 +1056,8 @@ Pass this and the course is complete: you will be able to download your TiEEdu c
     // Flagship paid course (₹99) — AI.FIRST, 12 modules / 48 lessons, with a
     // pre-course readiness test that can test learners out of modules.
     getAIFirstCourse(),
+    // Free exam-prep course: Cryptography and Network Security (Term 1–3, PYQs, guess papers).
+    getCnsCourse(),
     // The one paid course. It is seeded so the purchase path is exercised against
     // a genuinely stored price rather than a fixture, and so the `paid` filter in
     // the catalogue has something real to return.

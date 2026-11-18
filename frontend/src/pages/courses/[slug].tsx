@@ -26,6 +26,7 @@ import { ModuleTestCard } from '@/components/courses/ModuleTestCard';
 import { CouponBanner } from '@/components/courses/CouponBanner';
 import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
 import { CertificatePreview } from '@/components/courses/CertificatePreview';
+import { CertificateLinkedInStep } from '@/components/courses/CertificateLinkedInStep';
 import { CourseReviews } from '@/components/courses/CourseReviews';
 import { ShareSaveButtons } from '@/components/courses/ShareSaveButtons';
 import { ExamPrepPanel } from '@/components/courses/ExamPrepPanel';
@@ -1606,7 +1607,10 @@ const CertificateBlock: React.FC<{
     serial: string;
     verification_url: string;
     download_path: string;
+    linkedin?: CertificateSummary['linkedin'];
   } | null>(existing || null);
+  // Courses with a required LinkedIn step unlock the PDF after the post link is saved.
+  const pdfLocked = !!issued?.linkedin?.required && !issued?.linkedin?.post_url;
   const [downloading, setDownloading] = useState(false);
 
   const claim = async () => {
@@ -1687,14 +1691,22 @@ const CertificateBlock: React.FC<{
           {issued.verification_url}
         </a>
       </p>
+      {issued.linkedin && (
+        <CertificateLinkedInStep
+          serial={issued.serial}
+          linkedin={issued.linkedin}
+          onSaved={(c) => setIssued(c)}
+        />
+      )}
       <button
         type="button"
         onClick={download}
-        disabled={downloading}
+        disabled={downloading || pdfLocked}
+        title={pdfLocked ? 'Share on LinkedIn and paste the post link to unlock the PDF' : undefined}
         className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--brand-sky-strong)] disabled:opacity-50"
       >
         <Download size={14} />
-        {downloading ? 'Preparing…' : 'Download PDF'}
+        {downloading ? 'Preparing…' : pdfLocked ? 'Download PDF (locked)' : 'Download PDF'}
       </button>
     </div>
   );

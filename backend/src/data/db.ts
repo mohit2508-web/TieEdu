@@ -457,6 +457,32 @@ export interface CoursePerk {
   detail?: string;
 }
 
+/** LinkedIn sharing step shown after a certificate is issued. */
+export interface CourseLinkedInShare {
+  /** When true, the PDF download waits until a LinkedIn post link is submitted. */
+  required: boolean;
+  /** Issuing organisation as it should appear on LinkedIn. */
+  organization_name: string;
+  /** Company page, for the @mention instructions. */
+  organization_url: string;
+  /** Ready-made post text; {verify_url} is replaced with the certificate link. */
+  post_text: string;
+}
+
+/** Printed wording for a course's certificate PDF. */
+export interface CourseCertificateStyle {
+  /** Top-right band text, e.g. "CERTIFICATE OF EXAM READINESS". */
+  header: string;
+  /** Large title, e.g. "Certificate of Exam Readiness". */
+  title: string;
+  /** Line between the name and the course title. */
+  body: string;
+  /** Line under the course title, e.g. "and is ready for the exam." */
+  closing?: string;
+  /** Show the final-exam score instead of XP in the stats row. */
+  show_score?: boolean;
+}
+
 /** One previous-year question. `solution` is optional — many boards never publish one. */
 export interface CourseExamPrepPyq {
   year: string;
@@ -678,6 +704,14 @@ export interface Course {
     perks?: CoursePerk[];
     /** Semester Exam Mode payload (units / important Qs / PYQs). */
     exam_prep?: CourseExamPrep;
+    /**
+     * Optional wording for this course's certificate PDF (e.g. an exam-readiness
+     * course). Absent means the standard "Certificate of Completion" text. Only
+     * the printed wording changes — the signed fields are the same either way.
+     */
+    certificate_style?: CourseCertificateStyle;
+    /** LinkedIn add-to-profile / share step for this course's certificate. */
+    linkedin_share?: CourseLinkedInShare;
     modules: CourseModule[];
   }
 
@@ -989,6 +1023,13 @@ export interface Certificate {
   project_title?: string | null;
   project_url?: string | null;
   exam_passed_at?: string | null;
+  /**
+   * LinkedIn post the learner shared about this certificate (courses with
+   * `linkedin_share.required`). NOT part of the signed payload: it is a
+   * presentation/unlock flag, and adding it never invalidates a signature.
+   */
+  linkedin_post_url?: string | null;
+  linkedin_shared_at?: string | null;
   /**
    * "With Distinction" honour — first attempt cleared the course's distinction
    * threshold. Presentation only, derived from the signed `score_percent` and
