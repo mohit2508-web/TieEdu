@@ -21,7 +21,13 @@ Status (2026-11-18): **built, not committed, `published: false`.**
 - The certificate has a LinkedIn gate on the PDF.
 - 163 verified video links across the 64 teaching lessons.
 
-Not done yet: timestamps (§11), the Exam Ready profile badge, and a browser check.
+- An "Exam Ready" badge appears on the public profile once the LinkedIn step is done.
+- My Certificates shows the LinkedIn step and the locked PDF.
+- Browser check passed on a scratch backend (2026-11-18), phone + desktop, light + dark.
+  - Covered: course page, lesson with diagram and videos, My Certificates, profile.
+  - Covered: the lock → bad link rejected → good link → PDF download → badge flow.
+
+Not done yet: video timestamps (§11).
 
 ---
 

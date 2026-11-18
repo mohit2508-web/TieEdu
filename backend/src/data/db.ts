@@ -479,6 +479,11 @@ export interface CourseCertificateStyle {
   body: string;
   /** Line under the course title, e.g. "and is ready for the exam." */
   closing?: string;
+  /**
+   * Badge shown on the public profile, e.g. "Exam Ready". When the course has
+   * a required LinkedIn step it appears only once the post link is saved.
+   */
+  badge?: string;
   /** Show the final-exam score instead of XP in the stats row. */
   show_score?: boolean;
 }

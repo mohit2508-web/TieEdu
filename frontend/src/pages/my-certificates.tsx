@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Award, Download, ExternalLink } from 'lucide-react';
+import { Award, Download, ExternalLink, Lock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { CertificateLinkedInStep } from '@/components/courses/CertificateLinkedInStep';
 import { downloadCertificatePdf, certificateDownloadPath, fetchMyCertificates } from '@/lib/coursesApi';
 import type { CertificateSummary } from '@/types';
 
@@ -182,6 +183,14 @@ export default function MyCertificatesPage() {
                   )}
                 </div>
 
+                {c.linkedin && c.status === 'active' && (
+                  <CertificateLinkedInStep
+                    serial={c.serial}
+                    linkedin={c.linkedin}
+                    onSaved={(saved) => setCerts((list) => list.map((x) => (x.serial === saved.serial ? saved : x)))}
+                  />
+                )}
+
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
                   <a
                     href={c.verification_url}
@@ -191,14 +200,21 @@ export default function MyCertificatesPage() {
                   >
                     <ExternalLink size={13} /> Verify
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => download(c)}
-                    disabled={downloading === c.serial}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-sky)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-sky-strong)] disabled:opacity-60"
-                  >
-                    <Download size={13} /> {downloading === c.serial ? 'Downloading…' : 'Download PDF'}
-                  </button>
+                  {(() => {
+                    const locked = !!c.linkedin?.required && !c.linkedin?.post_url;
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => download(c)}
+                        disabled={locked || downloading === c.serial}
+                        title={locked ? 'Share on LinkedIn above to unlock the PDF' : undefined}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--brand-sky)] px-3 py-1.5 text-xs font-bold text-white hover:bg-[var(--brand-sky-strong)] disabled:opacity-60"
+                      >
+                        {locked ? <Lock size={13} /> : <Download size={13} />}{' '}
+                        {locked ? 'Download PDF (locked)' : downloading === c.serial ? 'Downloading…' : 'Download PDF'}
+                      </button>
+                    );
+                  })()}
                   {c.project_url && (
                     <a
                       href={c.project_url}

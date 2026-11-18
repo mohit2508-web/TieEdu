@@ -8,7 +8,8 @@ export interface PassportView {
   xp: number;
   best_streak: number;
   skills: Array<{ name: string; slug: string; score: number; level: string | null; certificate: { number: string; verify_url: string } | null }>;
-  certificates: Array<{ title: string; serial: string; issued_at: string; verify_url: string }>;
+  /** `badge` (e.g. "Exam Ready") is set only once the course's LinkedIn step, if any, is done. */
+  certificates: Array<{ title: string; serial: string; issued_at: string; verify_url: string; badge?: string }>;
   companies: Array<{ name: string; slug: string; readiness: number; cleared: number; rounds: number }>;
   courses_completed: number;
 }

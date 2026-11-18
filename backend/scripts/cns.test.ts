@@ -11,6 +11,7 @@ import { TOPIC_LESSONS } from '../src/data/cnsCourse/helpers';
 import { GUESS_PAPERS, repeatShare } from '../src/data/cnsCourse/guessPapers';
 import { isLinkedInPostUrl, linkedInAddToProfileUrl } from '../src/lib/linkedinShare';
 import { buildCertificatePdf } from '../src/lib/certificate';
+import { buildPassport } from '../src/lib/passport';
 import { validateCourseModules, validateCourseAssessment } from './course-validate';
 
 const course = getCnsCourse();
@@ -96,6 +97,14 @@ for (const u of good) if (!isLinkedInPostUrl(u)) fail(`should accept ${u}`);
 for (const u of bad) if (isLinkedInPostUrl(u)) fail(`should reject ${u}`);
 const add = linkedInAddToProfileUrl({ name: 'X', organizationName: 'TiEEdu', issuedAt: '2026-11-18T00:00:00Z', certUrl: 'https://t/verify/A', certId: 'A' });
 if (!add.startsWith('https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME') || !add.includes('issueMonth=11')) fail('add-to-profile url');
+
+// Profile badge: hidden until the LinkedIn post link is saved, then "Exam Ready".
+{
+  const base = { serial: 'S1', user_id: 'u1', course_id: course.id, course_title: course.title, issued_at: '2026-11-18T00:00:00Z', status: 'active' };
+  const view = (cert: any) => buildPassport({ courses: [course], certificates: [cert] }, { id: 'u1', name: 'T', passport: { handle: 't' } }).certificates[0];
+  if (view(base)?.badge) fail('badge must wait for the LinkedIn post');
+  if (view({ ...base, linkedin_post_url: 'https://www.linkedin.com/posts/x_y' })?.badge !== 'Exam Ready') fail('badge missing after LinkedIn post');
+}
 
 async function pdfCheck() {
   const cert: any = { serial: 'TIEEDU-2026-TESTCNS1', user_id: 'u', course_id: course.id, course_title: course.title, recipient_name: 'Test Learner', recipient_email: 't@x', issued_at: '2026-11-18T00:00:00Z', xp_at_issue: 0, lessons_completed: 74, lessons_required: 74, signature: '', signing_key_id: '', status: 'active', revoked_reason: '', revoked_at: null, score_percent: 82 };

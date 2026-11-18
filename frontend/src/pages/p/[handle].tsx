@@ -196,6 +196,11 @@ export default function PassportPage({ passport: p }: { passport: PassportView }
                         }
                       >
                         <p className="font-semibold text-heading">{c.title}</p>
+                        {c.badge && (
+                          <Chip tone="success" icon={BadgeCheck} className="mt-2">
+                            {c.badge}
+                          </Chip>
+                        )}
                         <p className="mt-1 text-sm text-muted">Issued {issued.format(new Date(c.issued_at))}</p>
                         <Link href={c.verify_url} className="mt-3 inline-flex text-sm font-semibold text-link hover:underline">
                           Verify this certificate

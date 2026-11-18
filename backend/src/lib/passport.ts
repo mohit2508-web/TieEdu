@@ -66,7 +66,7 @@ export interface PassportView {
   xp: number;
   best_streak: number;
   skills: Array<{ name: string; slug: string; score: number; level: string | null; certificate: { number: string; verify_url: string } | null }>;
-  certificates: Array<{ title: string; serial: string; issued_at: string; verify_url: string }>;
+  certificates: Array<{ title: string; serial: string; issued_at: string; verify_url: string; badge?: string }>;
   companies: Array<{ name: string; slug: string; readiness: number; cleared: number; rounds: number }>;
   courses_completed: number;
 }
@@ -107,7 +107,19 @@ export function buildPassport(db: any, user: any, now = new Date()): PassportVie
 
   const certificates = (db.certificates || [])
     .filter((c: any) => c.user_id === userId && c.status === 'active')
-    .map((c: any) => ({ title: String(c.course_title), serial: String(c.serial), issued_at: String(c.issued_at), verify_url: `/verify/${encodeURIComponent(c.serial)}` }))
+    .map((c: any) => {
+      // A course badge (e.g. "Exam Ready") shows once its LinkedIn step, if required, is done.
+      const course = (db.courses || []).find((x: any) => x.id === c.course_id);
+      const label = course?.certificate_style?.badge;
+      const shared = !course?.linkedin_share?.required || !!c.linkedin_post_url;
+      return {
+        title: String(c.course_title),
+        serial: String(c.serial),
+        issued_at: String(c.issued_at),
+        verify_url: `/verify/${encodeURIComponent(c.serial)}`,
+        ...(label && shared ? { badge: String(label) } : {}),
+      };
+    })
     .sort((a: any, b: any) => b.issued_at.localeCompare(a.issued_at));
 
   // Readiness only where there is a score: a ring at 0% for an untouched

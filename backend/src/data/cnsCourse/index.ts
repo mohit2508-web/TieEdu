@@ -169,6 +169,7 @@ export function getCnsCourse(): Course {
       body: 'has completed the full exam preparation programme in',
       closing: 'and is ready for the exam.',
       show_score: true,
+      badge: 'Exam Ready',
     },
     linkedin_share: {
       required: true,
