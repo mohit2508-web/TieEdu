@@ -293,11 +293,13 @@ async function cmdSchema() {
   const { runPlacementMigrations } = await import('../src/db/placementMigrate');
   const { runSchoolMigrations } = await import('../src/db/schoolMigrate');
   const { runDriveBridgeMigrations } = await import('../src/db/driveBridgeMigrate');
+  const { runFellowshipMigrations } = await import('../src/db/fellowshipMigrate');
   const results = {
     core: await runMigrations(),
     placement: await runPlacementMigrations(),
     school: await runSchoolMigrations(),
     driveBridge: await runDriveBridgeMigrations(),
+    fellowship: await runFellowshipMigrations(),
   };
   const { getPool } = await import('../src/db/client');
   await getPool().end();

@@ -1,0 +1,569 @@
+# TiEEdu Fellowship HQ — Complete Portal Plan
+
+Status: Phase 0 built 2026-11-19 on branch `feat/fellowship-hq` (uncommitted). Phases 1–9 not started. See §14 for the build log.
+
+Companion documents:
+- GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
+- Gap Analysis and Scale Plan: https://claude.ai/artifact/R8Ry3FvGMJDZvrNBHLZZbL
+
+Those two documents decide **what** the Fellowship is: four pillars, three tracks, the agentic layer, the certification bar, the guarantee ladder and the scale stages. This file decides **how the software runs it**. It covers:
+- one management portal, separate from `/admin` and `/tpo`, from which our team runs sales, colleges, students, exams, content, grading, certificates, partners, money and support
+- the controls that stop mistakes before a student or college sees them
+- the build order
+
+---
+
+## 0. Summary
+
+| Question | Answer |
+| --- | --- |
+| What is it? | **Fellowship HQ** at `/hq`, a separate portal with its own login gate, roles and navigation. It is not a tab in `/admin`. |
+| Who uses it? | Our team only: Fellowship Advisor (programme head), College Advisors (one per college), sales, assessment, content, track leads, mentors, TAs, partnerships, finance, support. |
+| Who does not use it? | Students use `/fellowship/me`. College staff use `/tpo` (Fellowship tab, totals only). Recruiters use `/talent`. The owner keeps `/admin` for the rest of the platform. |
+| What does it reuse? | `placement_college`, the placement invite and audit tables, the email engine (`lib/email/*`), the checkout, the skill-test engine with secure mode and blueprint draws, Pulse (repos, autograde, `similarity.ts`), certificates and verify, talent search, TPO alerts and reports, and the Warm Paper type system. |
+| What is new? | The `fellow_*` tables, the HQ shell and its 14 modules, the Fellowship role catalogue, the assessment studio, the agent evaluation harness and sandboxes, the sales CRM, the college workspace, the claims checker and the two-person approvals. |
+| How long? | About 16–18 engineer-weeks for everything. The GLA-critical path (phases 0, 1, 2, 3) is about 7 weeks (§11). |
+| Can it be literally mistake-free? | No system can promise that. What we build is layered checks, so that every known class of mistake is caught **before** a student, college or recruiter sees it, and every change is logged and reversible (§7). |
+
+---
+
+## 1. Principles
+
+1. **One portal, one source of truth.** Every college, student, test, grade, certificate, invoice and email lives in HQ. No side spreadsheets.
+2. **Same rules for every college.** Test blueprint, cut-offs, rubrics, the certification bar and claims wording are locked centrally. A college can set dates, rooms, batch and local briefs only (Gap doc, "What a college can set").
+3. **Nothing gets stuck.** Every item has an owner, a due date and an SLA. Overdue items escalate automatically. Every person gets a daily digest of their open items (§8).
+4. **Two people for anything that cannot be undone.** Publishing results, cut-offs, certificate batches, bulk emails over 200 recipients, and refunds all need a maker and a different checker (§7.1).
+5. **Totals only for colleges.** College dashboards and PDFs never show student names. This is our existing rule (`college-nudges-and-reports-rules`).
+6. **Honest claims only.** The guarantee ladder is enforced by software: forbidden promises cannot be sent or published (§7.4).
+7. **Reuse before build.** If a piece exists, HQ links to it or wraps it. It is not rebuilt.
+8. **Separate gate.** HQ authority is its own catalogue, like `placement/permissions.ts` is separate from `lib/rbac.ts`. An HQ grant never opens `/admin`, and an `/admin` grant never opens HQ unless explicitly given.
+
+---
+
+## 2. Roles and permissions
+
+New file `backend/src/fellowship/permissions.ts`, modelled on `placement/permissions.ts`. It has role defaults, additive extra grants, a wildcard only for `hq_owner`, and permissions resolved per request from Postgres (10-second cache, invalidated on write).
+
+| Role | Scope | Main powers | Cannot |
+| --- | --- | --- | --- |
+| `hq_owner` | All | Everything (`*`) | — |
+| `fellowship_advisor` (programme head) | All colleges | Approve colleges, sign certificate batches, approve cut-offs, see every dashboard, reassign anything | Change finance records |
+| `college_advisor` | Assigned colleges | Run the college workspace end to end: checklist, roll upload, slots, staff, issues, college comms; first escalation point | Change rules, grades or certificates |
+| `sales_manager` | All leads | Pipeline, assign leads, approve proposals and discounts within limit | Sign MoU without advisor approval |
+| `sales_exec` | Own leads | Leads, activities, proposals (draft), sequences | Discounts beyond limit, bulk sends without approval |
+| `partnerships_manager` | Employers | Employer CRM, Demo Day, interest routing, outcomes log | Student PII beyond what the student shared |
+| `assessment_lead` | All | Blueprint, bank, pilots, cut-off proposals, results release (maker) | Publish alone |
+| `item_writer` | Own items | Write items | Review own items |
+| `item_reviewer` | Assigned items | Blind-solve, language check, approve or return | Review own items |
+| `content_lead` | All | Syllabus, briefs, scenario bank, style approvals | Grade |
+| `content_editor` | Assigned | Write and edit content | Publish |
+| `track_lead` | One track, all colleges | Remap approvals, grading samples, calibration, integrity decisions | Change the certification bar |
+| `mentor` | Assigned pods | Grade, viva reviews, alerts, doubts | See other pods' students |
+| `ta` | Assigned pods | Lab help, doubt tickets, attendance corrections (with reason) | Grade |
+| `finance` | All | Invoices, payments, credits, costs | Anything academic |
+| `support_agent` | All tickets | Tickets, macros, escalation | Change grades or data |
+| `viewer` | Chosen colleges | Read-only dashboards | Any write |
+
+Rules:
+- Every grant row has `college_ids[]` scope (null means all), `track` scope where relevant, `granted_by` and `expires_at` (optional).
+- A person can hold several roles. The UI shows a role switcher, the same pattern as the placement college switcher.
+- All HQ writes go to `fellow_audit`: who, what, before, after, when and why. A reason is required for overrides.
+
+---
+
+## 3. HQ information architecture
+
+`/hq` uses the Warm Paper layout and the left rail from `UI_FIX_PLAN.md`, with `noindex`. It works at desktop first; phone layouts are only for the advisor's checklist and alerts.
+
+| # | Module | Route | Primary users |
+| --- | --- | --- | --- |
+| 1 | Home: my tasks, alerts, national dashboard | `/hq` | Everyone |
+| 2 | College Sales CRM | `/hq/sales` | Sales, advisor |
+| 3 | Student enrolment and campaigns | `/hq/enrol` | Advisor, sales |
+| 4 | College workspace | `/hq/colleges/[slug]` | College advisor |
+| 5 | Cohorts and delivery | `/hq/cohorts/[id]` | Advisor, track leads, mentors, TAs |
+| 6 | Assessment studio and test-day control room | `/hq/assessment` | Assessment team |
+| 7 | Content studio | `/hq/content` | Content team |
+| 8 | Grading and quality | `/hq/grading` | Mentors, track leads |
+| 9 | Agent lab (harness, sandboxes, AI judge) | `/hq/agents` | Agentic lead, sandbox engineer |
+| 10 | Certification | `/hq/certificates` | Advisor, programme head |
+| 11 | Partners and demand | `/hq/partners` | Partnerships |
+| 12 | Finance | `/hq/finance` | Finance |
+| 13 | People: staff, hiring, load, training | `/hq/people` | Programme head, advisors |
+| 14 | Support desk | `/hq/support` | Support, everyone (own tickets) |
+| — | Reports and audit | `/hq/reports`, `/hq/audit` | Programme head, viewer |
+
+---
+
+## 4. Module details
+
+### 4.1 Home
+
+- **My tasks.** Everything assigned to me, sorted by due date: checklist steps, items to review, grades to sign, tickets, follow-ups. Overdue items are red.
+- **Alerts.** Rule-raised alerts for my scope (absences, no commits, low scores, overdue SLAs).
+- **National dashboard** (programme head and viewer). One row per college: stage, students, attendance, hours versus plan, milestone average, grader agreement, certification rate, open escalations, invoice status. A red flag shows when a college is more than 15 points from the national certification average.
+- **Daily digest** email at 08:30 IST to every staff member: open tasks, overdue items, today's events. One email, never several.
+
+### 4.2 College Sales CRM (selling to colleges)
+
+Pipeline stages, each with exit criteria:
+
+| Stage | Exit criteria (all required to move on) |
+| --- | --- |
+| 1. Lead | College record created (dedupe on AISHE code or website domain), decision-maker named |
+| 2. Contacted | First meaningful conversation logged |
+| 3. Qualified | Fit check passed: final-year batch size, lab seats, bandwidth test link sent, budget window, decision-maker identified. Fail means *Not a fit* with a reason |
+| 4. Meeting / demo | Demo held; GLA case study shown; notes logged |
+| 5. Proposal | Proposal generated from template (pricing calculator), approved by sales manager if discounted |
+| 6. Negotiation | Changes logged; any clause outside the standard MoU needs programme head approval |
+| 7. MoU signed | Signed PDF uploaded; advance invoice raised automatically |
+| 8. Onboarding | Hands over to the college advisor; the 6-week checklist is created automatically |
+| 9. Live | Lab started |
+| 10. Renewal / expansion | Outcome report shared; next-year proposal |
+| Lost | Reason required (price, timing, competitor, no lab, other) |
+
+Features:
+- **College record:** name, city, state, university, approvals, branches, final-year size, contacts (role, email, phone), source, owner, stage, value, next step and date. A record cannot sit without a next step: it shows as **stale** after 7 days with no activity.
+- **Activities:** calls, meetings, emails, visits, notes, all timestamped and attached to the record.
+- **Proposal generator:** produces a PDF from a template using college data and the pricing calculator (cost model from the Gap doc, "Unit economics"). The price floor is enforced: a quote below cost needs programme head approval.
+- **MoU generator:** the standard MoU with fields filled in. Clause changes are tracked as a diff against the standard and need approval.
+- **Email sequences to college contacts:** built on the existing `lib/email` (queue, render, tracking, unsubscribe). B2B sends go only to named contacts with a lawful basis logged. Every send passes the claims checker (§7.4).
+- **Forecast:** pipeline value by stage and month; weighted forecast.
+- **Reference visits:** book a GLA reference visit from the lead record.
+
+### 4.3 Student enrolment and campaigns (selling to students)
+
+Students are enrolled **inside a signed college**. There is no cold selling to students of unsigned colleges.
+
+- **College landing page** `/fellowship/c/[slug]`: co-branded, with dates, tracks, the bar, FAQ, fee or deposit (if any), and a register button. It is generated from the college record, not hand-made.
+- **Roll-list match:** registration checks the student's roll number against the uploaded list. Students not on the list are sent to the advisor's queue.
+- **Consent:** DPDP consent captured at registration (data use, totals-only reporting, recruiter opt-in later). It is stored with a version and timestamp.
+- **Payment (optional, per college):** deposit or fee through the existing checkout, with scholarship and waiver codes issued by the advisor (logged, capped per college).
+- **Funnel:** invited → opened → registered → consented → paid (if required) → test slot booked → test taken. Shown per college and per branch.
+- **Campaigns:** email plus in-app plus push, and WhatsApp only where configured and opted in.
+  - Frequency cap: at most 1 campaign message per student per day, 4 per week.
+  - Every template passes the claims checker.
+  - Orientation webinar booking and reminder.
+- **Never:** "guaranteed job", salary or earning figures, countdown pressure lies, or fake scarcity.
+
+### 4.4 College workspace (the College Advisor's cockpit)
+
+One page per college, the advisor's daily screen.
+
+- **Onboarding checklist:** the 6-week playbook from the Gap doc ("College onboarding playbook").
+  - Each step has an owner, a due date, a status (Not started / In progress / Blocked / Done) and evidence (file or note).
+  - **Hard gates:** the test cannot be scheduled until the lab audit and roll list are done. The lab cannot start until mentors are filled at ratio, the load test has passed and the content is frozen.
+- **Lab audit form:** seats, machines, OS, bandwidth test result (a test URL that records speed), power backup, invigilation rooms, photos.
+- **Roll upload:** CSV or Excel with dry-run, diff and confirm, following the `glaImport.ts` pattern. It reports duplicates, missing fields and unmatched branches before anything is written.
+- **Staff assignment:** campus lead, TAs, mentors, faculty facilitators, pod leaders. Ratios are checked live.
+- **Issues log:** anything blocking, with owner and SLA. Open issues roll up to the programme head.
+- **College comms log:** every message to college staff, in one place.
+- **Health score (0–100):** checklist on time, attendance, hours versus plan, open issues, invoice status. Shown on the national dashboard.
+
+### 4.5 Cohorts and delivery
+
+- Pods (auto-formed, balanced by branch and score; editable with a reason), mentor and TA allocation.
+- Attendance from QR check-in and check-out (rotating QR on the lab screen, valid 60 seconds, tied to the lab's IP range, so a photo shared on WhatsApp does not work).
+- Hours ledger, approved absences (reason type, evidence, approver).
+- Alerts and escalations (rules in §8).
+- Remap proposals with reasons; track lead approves; student is notified; the remap is logged.
+- Week plan per track: briefs released on Monday 08:00 automatically.
+
+### 4.6 Assessment studio and test-day control room
+
+**Item bank:**
+- Item fields: stem, options, key, explanation, topic, domain, section, difficulty, source note, author, reviewers, status, exposure count, statistics (p-value, discrimination), version history.
+- Workflow: Draft → Blind solve → Language check → Approved → Piloted → Live → Retired. A writer cannot review their own item. A blind-solve mismatch returns the item automatically.
+- Automatic checks on save: key present; options unique; no "all of the above" unless allowed; explanation present; numeric answers have tolerance set; code items have at least 8 hidden test cases plus a reference solution that passes them all; no near-duplicate of an existing item (text similarity at 0.85 or above is flagged).
+- Coding items run their reference solution in the code runner on every edit.
+
+**Blueprint editor:** sections, counts, difficulty mix, time, weights. It shows how many live items each slot has. A blueprint with any slot under 5 live items cannot be published.
+
+**Paper preview:** render 20 random draws as a student would see them; check the average difficulty spread (within ±3%).
+
+**Pilot analysis:** item statistics, Cronbach's alpha per section, a fairness (DIF) report, and a suggested retire list.
+
+**Cut-offs:** the Angoff panel tool. Panelists rate items, the system averages the ratings, the assessment lead proposes, and the programme head approves (two-person).
+
+**Test-day control room:**
+- live seat map per lab
+- logged-in, started, submitted, strikes
+- connection drops
+- an incident log (power, network, a student unwell)
+- extra-time grants (with reason)
+- a re-sit list
+
+Autosave runs every 30 seconds. A slot cannot start until the invigilator confirms the room checklist.
+
+**Results release:**
+- **Scoring:** the system scores everything twice: once by the live scorer, once by an independent batch re-score. Any mismatch blocks release.
+- **Checks before release:** the system flags score distributions that look wrong (a whole slot 8 points above another, too many zeros).
+- **Release:** two-person approval, then score cards are published and the track rule runs.
+
+### 4.7 Content studio
+
+- Track syllabus (16 weeks × 3 tracks), weekly briefs, scenario bank, agent briefs, lesson pages.
+- Workflow: Draft → Edit → Technical review → Style check (automatic plus human) → Approved → Scheduled.
+- **Brief template (fixed sections):** Context · Client story · Your task · Data and access · Acceptance tests · Rubric · Hints · Submission. The editor will not save a brief with a missing section.
+- **Scenario bank fields:** source type (GLA department, local business, industry reviewer, open source), consent letter for real clients, data variant generator, acceptance tests, rubric, track, week, difficulty, last used cohort.
+- **Content freeze:** each block's content locks 2 weeks before it starts. Changes after the freeze need track lead approval and are announced to mentors.
+- Preview on phone and desktop, light and dark (reuse the audit gate from `d492829`).
+
+### 4.8 Grading and quality
+
+- Grading queue per mentor: submission, automatic test results, AI first-pass notes (clearly labelled), rubric form, and a "sign grade" action.
+- Double-marking sample (10%), blind; the agreement dashboard (weighted kappa, differences); moderation flags.
+- Calibration sessions: 3 shared submissions before each milestone; results are stored.
+- Viva: AI-generated questions from the student's repo, recorded answers, review, and live-viva scheduling for flagged cases.
+- Appeals: student files an appeal within 7 days; a second grader decides; the track lead gives the final answer; the student is notified. SLA 7 days.
+- Integrity cases: similarity flags across all colleges (extend `pulse/similarity.ts` beyond C to Python, JS/TS, Java), commit-pattern flags, a case file, and a decision by the track lead plus one faculty member. The student sees the evidence and can respond.
+
+### 4.9 Agent lab
+
+As specified in the GLA plan, "Agentic layer" section:
+- Agent registration: an HTTP endpoint or a workflow export.
+- Eight sandboxes with versioned synthetic data and per-cohort variants.
+- Hidden and red-team test sets with a 20% refresh each milestone.
+- Scoring on six dimensions with track weights.
+- AI judge calibration (80% or higher agreement before use) and a 10% human audit.
+- Regression re-runs every milestone; 90-day post-deployment checks; 12-month renewals.
+- A per-student LLM budget through a shared gateway (hard cap, alerts at 80%).
+
+### 4.10 Certification
+
+- Runs the bar check for all seven conditions; shows each student's status with the failing condition named.
+- Batch preview: count by track, distinction count, outliers by college.
+- Two-person batch sign (advisor proposes, programme head signs). Certificates are generated through the existing certificate system with verify links.
+- Certificate content: name, track, grade, hours, milestone average, agents with scores, capstone link, issue date, agent-layer expiry date, verify URL and QR.
+- Revoke flow with reason (integrity found later); the verify page shows "revoked".
+- Layer certificates and extension-round tracking.
+
+### 4.11 Partners and demand
+
+- Employer CRM with its own pipeline (Lead → Contacted → Interested → MoU → Active hiring → Repeat). Employers are verified through the existing recruiter verification.
+- Employer briefs feed the scenario bank.
+- Demo Day: schedule, student slots, employer invites, interview booking.
+- Interest requests through the existing talent flow (student accepts before contact is shared).
+- Outcomes log: interview, offer (CTC band), gig (value), joined. The student confirms each outcome. Totals feed the public outcomes page.
+
+### 4.12 Finance
+
+- Invoice schedule from the MoU (advance, milestones, outcome bonus), GST fields, due dates, reminders, received payments, ageing.
+- Credits for guarantee-ladder misses (Gap doc, "Guarantee ladder"), raised with a reason.
+- Cost tracking per college (mentors, TAs, LLM spend, travel) giving margin per college.
+- Refunds need two-person approval.
+
+### 4.13 People
+
+- Staff directory with roles and scopes.
+- Mentor and TA hiring pipeline (applied → screened → trial lesson → hired), onboarding course completion.
+- Load view: students, open reviews and hours per mentor; 110% load flags.
+- Training records: faculty facilitator credential, calibration attendance.
+
+### 4.14 Support desk
+
+- Tickets from students (in-app), college staff, recruiters and staff. Each ticket has a category, priority and level (0–3).
+- SLAs: same day (campus), 48 hours (regional), 4 hours on test days (central).
+- Macros, attachments, internal notes; auto-escalation when the SLA is breached.
+- Ten tickets on the same issue make a "pattern" alert to product.
+
+### 4.15 Reports and audit
+
+- College weekly PDF (totals only), national dashboard export, cohort outcome report, public outcomes data.
+- Audit log viewer: filter by person, college, object or action; export.
+
+---
+
+## 5. Website display (what the public and students see)
+
+| Route | Audience | Content |
+| --- | --- | --- |
+| `/fellowship` | Public | The 4 pillars, 3 tracks with agents, the bar, the guarantee ladder in plain words, published outcomes (once real), FAQ, "For colleges" call to action |
+| `/fellowship/tracks/[track]` | Public | Track syllabus by block, the agents, a sample brief, certification |
+| `/fellowship/colleges` | Public (colleges) | How it works for a college, the onboarding timeline, a GLA case study, a "Book a call" form that creates a lead in the HQ CRM |
+| `/fellowship/c/[slug]` | Students of that college | Co-branded landing page, dates, register |
+| `/fellowship/outcomes` | Public | Audited numbers per cohort; shown only after the first cohort ends |
+| `/fellowship/me` | Enrolled student | Test slot and admit card, score card, track, today's brief, check-in, hours, milestones, agents, distance to the bar, certificate |
+| `/fellowship/mentor` | Mentors and TAs | A thin view for phones in the lab; the full console is in HQ |
+| `/tpo` → Fellowship tab | College staff | Totals only, weekly PDF |
+| `/talent` | Verified recruiters | "Fellowship certified" filter, agents, capstones |
+| `/verify/[id]` | Anyone | Certificate evidence |
+| `/hq/*` | Our staff | §3, `noindex`, not linked from the public site |
+
+SEO: the public pages are server-rendered and added to the sitemap (`SEO_GROWTH_PLAN.md` pattern). `/hq`, `/fellowship/me` and `/fellowship/c/*` are `noindex`.
+
+---
+
+## 6. Typography and content style (one standard, checked by machine)
+
+### 6.1 Type system
+
+Use the existing Warm Paper system (`frontend/src/styles/fonts.ts`, `tailwind.config.js`). Add no new fonts.
+
+| Use | Family | Weights | Notes |
+| --- | --- | --- | --- |
+| Headings, buttons, numbers, scores | Poppins (`font-display`) | 500–800 | Score cards and dashboards use tabular numbers |
+| Body, lessons, briefs, questions | Mukta (`font-sans`), with Mukta Devanagari fallback | 400–700 | One reading font everywhere; Hindi words render in the same face |
+| Code, IDs, badges, countdowns | JetBrains Mono (`font-mono`) | 400–600 | All code blocks, item IDs, certificate IDs |
+
+- Type scale: 12 · 13 · 14 · 16 · 18 · 20 · 24 · 32 · 40 · 48 · 64. Nothing below 12px.
+- Reading width for lessons and briefs: 68–72 characters.
+- Line height 1.6 for body text and 1.25 for headings.
+- Every page must pass the light, dark, phone and desktop audit gate.
+
+### 6.2 Writing rules (enforced by the style checker in the content and assessment studios)
+
+| Rule | Check |
+| --- | --- |
+| Site and portal UI text in English only | Flags Hinglish words from a list (chat replies are out of scope) |
+| Sentence-case headings | Flags Title Case and ALL CAPS headings |
+| Brand spelled "TiEEdu" in visible text | Flags "TieEdu", "Tie Edu" and "TIEEDU" in visible text |
+| No forbidden claims | Claims checker list (§7.4) |
+| Spelling | Dictionary plus a tech-word allow-list |
+| Links work | Every link fetched at save time (internal routes checked against the route list) |
+| Code runs | Code blocks tagged `run` execute in the code runner on save; failures block approval |
+| Images have alt text | Required field |
+| Question stems | No double negatives; units stated; exactly one correct option unless the item is multi-select |
+| Numbers | Indian number format for money (₹1,20,000), ISO dates in data, "19 Nov 2026" in UI |
+
+### 6.3 Fixed formats
+
+- **Question:** Stem → Options (A–D) → Key → Explanation (why the right answer is right and why each wrong one is wrong) → Topic · Domain · Difficulty · Source.
+- **Weekly brief:** the template in §4.7.
+- **Certificate:** one design for all colleges, with optional college co-brand mark at the bottom; layout locked.
+- **Emails:** the existing base template (`lib/email/templates/base.tsx`); one call to action; plain-text version; unsubscribe link for marketing.
+
+---
+
+## 7. Zero-mistake controls
+
+Goal: no mistake reaches a student, college or recruiter. The method is layered: automatic checks, then a second person, then preview, then logging and undo.
+
+### 7.1 Two-person rule (maker and checker must be different people)
+
+| Action | Maker | Checker |
+| --- | --- | --- |
+| Publish a test blueprint | Assessment lead | Programme head |
+| Set or change cut-offs | Assessment lead | Programme head |
+| Release results | Assessment lead | Programme head |
+| Sign a certificate batch | College advisor | Programme head |
+| Revoke a certificate | Track lead | Programme head |
+| Bulk email or WhatsApp to more than 200 people | Sender | Sales manager or advisor |
+| Discount below the price floor | Sales exec | Programme head |
+| Non-standard MoU clause | Sales manager | Programme head |
+| Refund or credit note | Finance | Programme head |
+| Change the certification bar or rubric | Track lead or content lead | Programme head plus `hq_owner` |
+
+### 7.2 Exams
+
+1. Four-step item review plus a pilot (§4.6); no unpiloted item goes live.
+2. Automatic item checks on every save.
+3. Blueprint coverage check (at least 5 live items per slot).
+4. 20-draw paper preview.
+5. Dry-run test for each college with 20 TiEEdu staff accounts, one week before test day: the full flow, including scoring and release, on a sandbox cohort.
+6. Load test at 1.5× slot size.
+7. Double scoring with an independent re-score; any mismatch blocks release.
+8. Anomaly checks on distributions before release.
+9. Two-person release.
+10. A 7-day appeal window; fixes re-score everyone affected, never just the person who appealed.
+
+### 7.3 Content and course material
+
+1. Fixed templates (a missing section cannot be saved).
+2. Style checker (§6.2).
+3. Technical review by a second expert.
+4. Code blocks execute.
+5. Preview in four modes (phone and desktop, light and dark).
+6. Content freeze 2 weeks before use.
+7. Every published version is kept; one-click roll back.
+
+### 7.4 Claims checker (honest selling, enforced)
+
+A shared function `checkClaims(text)` runs on email templates, campaign sends, landing pages, proposals, MoU free text, WhatsApp templates and public pages.
+
+- **Blocked words and phrases (cannot send or publish):** "guaranteed job", "guaranteed placement", "100% placement", "job guarantee", "assured job", "no interview", rupee salary or earning figures beside "you will", and "earn from day one".
+- **Warned (needs approval):** any percentage claim about outcomes. It must link to the published outcomes source.
+- **Logged:** every override, with the approver.
+
+### 7.5 Data
+
+- All imports (roll lists, staff, bulk items) are dry-run first, then a diff, then a confirm, following the `glaImport.ts` pattern.
+- Every write goes to `fellow_audit`, and deletes are soft (restore within 30 days).
+- Daily database backup (follow `CONTABO_POSTGRES_MIGRATION_PLAN.md`); a monthly restore drill.
+- Live test scripts must blank `DATABASE_URL` (lesson from Project Pulse).
+
+### 7.6 Releases of the portal itself
+
+- `npm test`, `tsc` and `next lint` before every commit (`run-next-lint-before-commit`).
+- Unit tests for every rule: the track rule, the bar check, remap triggers, the claims checker, the scorer.
+- Live end-to-end script per phase (like `verify-prep.live.ts`).
+- The UI audit gate for every new route.
+
+---
+
+## 8. Nothing gets stuck: automation and escalation
+
+| Rule | Fires when | Goes to | Escalates to (if open) |
+| --- | --- | --- | --- |
+| Stale lead | No activity for 7 days | Lead owner | Sales manager after 3 more days |
+| Checklist step overdue | Past due date | Step owner | College advisor after 1 day; programme head after 3 days |
+| Blocked step | Marked Blocked | College advisor | Programme head after 2 days |
+| Roll list not uploaded | 4 weeks before the test date | College advisor | Programme head |
+| Mentor ratio not met | 3 weeks before the lab starts | Programme head | `hq_owner` |
+| Student absent 2 days in a row | Daily at 11:00 | Mentor | College advisor after 2 days |
+| No commit for 3 days | Daily | Mentor | Track lead |
+| Milestone below 40 | On grading | Track lead | — |
+| Grading not signed | 72 hours after the deadline | Mentor | Track lead |
+| Item review overdue | 5 days | Reviewer | Assessment lead |
+| Appeal open | 5 days | Second grader | Track lead at 7 days |
+| Ticket SLA breach | Per level | Next level | — |
+| Invoice overdue | 7 days past due | Finance | College advisor at 15 days |
+| LLM budget at 80% | Per student | Mentor and student | Agentic lead at 100% |
+
+Every person gets one daily digest, plus instant notices only for test-day incidents and integrity flags.
+
+---
+
+## 9. Data model (PostgreSQL, `fellow_*`)
+
+College identity reuses `placement_college` (`college_id`). New tables:
+
+| Table | Purpose |
+| --- | --- |
+| `fellow_access` | HQ grants: user, role, college scope, track scope, permissions, expiry |
+| `fellow_lead` / `fellow_lead_contact` / `fellow_activity` | Sales CRM |
+| `fellow_proposal` / `fellow_mou` | Generated documents, versions, approvals |
+| `fellow_college_programme` | A college's Fellowship instance: stage, advisor, dates, config |
+| `fellow_checklist_step` | Onboarding steps with owner, due date, status, evidence |
+| `fellow_lab` / `fellow_lab_audit` | Rooms, seats, audit results |
+| `fellow_cohort` / `fellow_enrolment` | Students, consent version, payment status, track, status |
+| `fellow_campaign` / `fellow_campaign_send` | Enrolment campaigns (wraps the email queue) |
+| `fellow_item` / `fellow_item_version` / `fellow_item_review` / `fellow_item_stat` | Item bank |
+| `fellow_blueprint` / `fellow_slot` / `fellow_attempt_map` | Test set-up; attempts live in the existing skill-test store and are linked here |
+| `fellow_score` | TRACK and domain scores, double-score hash |
+| `fellow_pod` / `fellow_staff_assignment` | Pods, mentors, TAs |
+| `fellow_checkin` / `fellow_hours` / `fellow_absence` | Attendance and hours |
+| `fellow_brief` / `fellow_scenario` / `fellow_content_version` | Content |
+| `fellow_milestone` / `fellow_submission` / `fellow_grade` / `fellow_double_mark` / `fellow_viva` / `fellow_appeal` | Grading |
+| `fellow_integrity_case` | Integrity |
+| `fellow_agent` / `fellow_agent_run` / `fellow_sandbox_version` / `fellow_testset` | Agent lab |
+| `fellow_remap` | Remaps |
+| `fellow_certificate_batch` | Batches; certificates themselves stay in the existing table, with a Fellowship type |
+| `fellow_employer` / `fellow_outcome` / `fellow_demo_day` | Demand |
+| `fellow_invoice` / `fellow_payment` / `fellow_credit` / `fellow_cost` | Finance |
+| `fellow_ticket` / `fellow_ticket_event` | Support |
+| `fellow_alert` / `fellow_task` | Alerts and tasks for the digest |
+| `fellow_approval` | Two-person approvals: object, maker, checker, state |
+| `fellow_audit` | Every write |
+
+The migration file `backend/src/db/fellowshipMigrate.ts` follows `placementMigrate.ts`: idempotent `CREATE TABLE IF NOT EXISTS`, run on boot when Postgres is reachable.
+
+---
+
+## 10. Backend and frontend layout
+
+```
+backend/src/fellowship/
+  permissions.ts   access.ts          # roles, grants, per-request resolution
+  claims.ts        approvals.ts       # claims checker, two-person rule
+  crm.ts           enrol.ts           # sales, enrolment, campaigns
+  college.ts       checklist.ts       # college workspace, gates
+  assessment/      (bank.ts, review.ts, blueprint.ts, pilot.ts, angoff.ts, release.ts, controlRoom.ts)
+  delivery/        (pods.ts, checkin.ts, hours.ts, remap.ts, alerts.ts)
+  grading/         (queue.ts, doubleMark.ts, viva.ts, appeals.ts, integrity.ts)
+  agents/          (harness.ts, sandboxes/, judge.ts, budget.ts)
+  certify.ts       demand.ts  finance.ts  support.ts  digest.ts  audit.ts
+backend/src/routes/hq.routes.ts             # /api/hq/*
+backend/src/routes/fellowship.routes.ts     # /api/fellowship/* (student + public)
+frontend/src/pages/hq/...                   # §3 routes
+frontend/src/pages/fellowship/...           # §5 routes
+frontend/src/components/hq/...              # shared HQ components (tables, pipelines, checklist, approval bar)
+```
+
+---
+
+## 11. Build phases
+
+Ordered by what the GLA pilot needs first. Each phase ends with tests, a live end-to-end script and the UI audit gate.
+
+| Phase | Scope | Needed by | Estimate |
+| --- | --- | --- | --- |
+| 0. Foundations | `fellow_*` migration, HQ roles and access, HQ shell and rail, audit, approvals, tasks, alerts and digest skeleton, claims checker | Everything | 1.5 weeks |
+| 1. College workspace and enrolment | College programme record (GLA first), checklist with gates, lab audit, roll import, consent, registration, `/fellowship/c/[slug]`, slot booking, admit card, funnel | GLA prep week 1–3 | 2 weeks |
+| 2. Assessment studio and test day | Item bank and review workflow, automatic checks, blueprint editor, paper preview, pilot statistics, control room, double scoring, release, score cards, track rule | GLA prep week 3–4 | 2.5 weeks |
+| 3. Delivery | Pods, QR check-in, hours, absences, alerts and escalations, remaps, week plan, student `/fellowship/me` | GLA lab week 1 | 1.5 weeks |
+| 4. Grading and quality | Grading queue on Pulse, rubric, double marking, calibration, viva, appeals, multi-language similarity | GLA lab week 2 (M1) | 2 weeks |
+| 5. Agent lab | Harness, eight sandboxes, test sets, AI judge calibration, LLM budget gateway | GLA lab week 9 (block 3) | 3 weeks |
+| 6. Certification and demand | Bar check, batch sign, certificates, revoke, renewals, employer CRM, Demo Day, outcomes | GLA lab week 14 | 1.5 weeks |
+| 7. Sales CRM and campaigns | Leads, pipeline, proposals, MoU, sequences, forecast, `/fellowship/colleges` form | Before college 2 (can start in parallel after phase 0) | 1.5 weeks |
+| 8. Finance, people, support, reports | Invoices, credits, costs, hiring pipeline, load view, tickets, national dashboard, college PDF | Before college 2 | 1.5 weeks |
+| 9. Public pages | `/fellowship`, tracks, outcomes, SEO | After the GLA test (outcomes after cohort 1) | 0.5 weeks |
+
+Total: about 17 engineer-weeks. With two engineers, phases 5, 7 and 8 run alongside 3 and 4.
+
+### Acceptance checks per phase (examples)
+
+- **Phase 1:** a roll file with 3 duplicates and 2 bad branches is caught in dry-run; the test cannot be scheduled with the lab audit incomplete; consent is stored with its version.
+- **Phase 2:**
+  - an item without an explanation cannot reach review
+  - a writer cannot review their own item
+  - a blueprint with a thin slot cannot publish
+  - a deliberately altered score blocks release
+  - release needs two different people
+- **Phase 3:** a QR code photographed and used from outside the lab IP range is rejected; 2 absences raise an alert to the mentor; an unresolved alert escalates on schedule.
+- **Phase 7:** an email containing "guaranteed placement" cannot be sent; a quote below the price floor waits for approval.
+
+---
+
+## 12. Inputs needed from the owner before or during the build
+
+1. Name of the Fellowship Advisor (programme head) and the GLA College Advisor, with their emails, for the first grants.
+2. GLA final-year roll list format (we can reuse the T&P masterfile parser if it matches).
+3. Pricing for GLA (or "free pilot") and the price floor for future colleges.
+4. Whether students pay a deposit or fee at GLA.
+5. The standard MoU text (legal review) and the proposal template wording.
+6. WhatsApp templates to be approved, if WhatsApp is used for enrolment.
+7. The final list of forbidden and warned claims (the default in §7.4 is our proposal).
+8. Assessment content: the item-writer team (2 leads, 6 GLA faculty, 3 industry reviewers) — names, to grant access.
+9. LLM provider choice and monthly budget cap for the agent lab.
+10. Tally education licence status for the GLA lab (for the D3 Tally agent).
+
+---
+
+## 13. Risks specific to the build
+
+| Risk | Mitigation |
+| --- | --- |
+| Building everything before GLA's test date | Strict phase order; phases 7–9 wait |
+| HQ grows into a second `/admin` that nobody maintains | One shared component kit (`components/hq`); every module uses the same table, pipeline, checklist and approval components |
+| Postgres is unavailable on some deployments (JSON-store fallback) | HQ requires Postgres; `/hq` shows a clear "database required" page instead of half-working |
+| AI first-pass notes mistaken for grades | Labelled "AI notes", never shown to students; the grade field is empty until a mentor signs |
+| Over-alerting staff | One digest per day; instant alerts only for test day and integrity; alert volume per person monitored |
+
+---
+
+## 14. Build log
+
+### Phase 0: foundations (built 2026-11-19)
+
+| Piece | Files |
+| --- | --- |
+| Schema: `fellow_access`, `fellow_audit`, `fellow_approval` (CHECK maker ≠ checker), `fellow_task` (CHECK blocked needs a reason), `fellow_alert` | `backend/src/db/fellowshipMigrate.ts`; also in `scripts/pg-migrate.ts` |
+| Roles (all 17) and phase-0 permissions; separate from `/admin` and `/tpo` catalogues | `backend/src/fellowship/permissions.ts` |
+| Grants, per-request authority (union of grants), audit writer, `hq_owner` bootstrap for the platform admin | `backend/src/fellowship/access.ts` |
+| Claims checker: 9 blocked rules (incl. Hindi), 4 warned rules, negation downgraded to a warning | `backend/src/fellowship/claims.ts` |
+| Pure rules: two-person approvals, escalation (24 h overdue, 2 days blocked), daily digest builder | `backend/src/fellowship/rules.ts` |
+| Rows: approvals, tasks, alerts, 15-minute sweep (escalations, approval expiry) | `backend/src/fellowship/store.ts`, `backend/src/fellowship/boot.ts` |
+| Gate `requireHqAuth` / `requireHq(permission)`; 503 on database outage | `backend/src/middleware/hqAuth.ts` |
+| API `/api/hq/*`: me, home, people, claims (check, rules, override), approvals, tasks, alerts, audit, digest preview | `backend/src/routes/hq.routes.ts`, mounted in `server.ts` |
+| Frontend `/hq`: Home, Tasks, Approvals, Claims checker, People and access, Audit log; left rail on desktop, strip on phone; noindex; site shell and festival effects off | `frontend/src/pages/hq/*`, `components/hq/HqShell.tsx`, `context/HqContext.tsx`, `lib/hqApi.ts`; `/hq` added to `navConfig`, `seo`, `festival` lists |
+
+Checks run:
+- `npm run test:hq`: 25 unit tests, all pass (added to `npm test`).
+- Backend and frontend `tsc --noEmit`: clean. `next lint` on all HQ files: clean.
+- Live end-to-end against an in-memory PostgreSQL (PGlite, scratch only; the real database untouched, `DATABASE_URL` blanked): 54 of 54 checks pass. Covered: gate, grants, scope, self-edit refusal, claims, maker ≠ checker, escalation once, re-arm, audit, revoke, expiry.
+
+Not done in phase 0:
+- The daily digest is built and previewable (`/api/hq/digest/preview`); **sending** it by email at 08:30 IST comes with phase 1, once the email template is reviewed.
+- `/hq` screens have not been checked in a browser yet. Do that against a database with HQ tables before the first real use.
+- No national dashboard yet (needs college programmes, phase 1).

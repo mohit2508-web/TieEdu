@@ -20,6 +20,7 @@ const NOINDEX_PREFIXES = [
   '/verify-email',
   '/admin',
   '/tpo',
+  '/hq',
   '/school',
   '/parent',
   '/parent-email',

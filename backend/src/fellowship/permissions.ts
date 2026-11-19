@@ -1,0 +1,161 @@
+/**
+ * Fellowship HQ — role and permission catalogue (FELLOWSHIP_PORTAL_PLAN.md §2).
+ *
+ * A third catalogue, separate from `lib/rbac.ts` (the /admin console) and
+ * `placement/permissions.ts` (the /tpo portal), for the same reason those two
+ * are separate: an HQ grant must never open /admin or /tpo, and an /admin or
+ * /tpo grant must never open HQ. A test asserts the three never share a name.
+ *
+ * Only permissions for screens that EXIST are listed. A permission for a
+ * module that is not built yet is something an owner could grant, believe is
+ * real, and rely on; each later phase adds its own permissions with its code.
+ *
+ * Roles, by contrast, are the real job titles of the programme and are all
+ * defined now, so grants made today keep their meaning as modules land.
+ */
+
+export type HqRole =
+  | 'hq_owner'
+  | 'fellowship_advisor'
+  | 'college_advisor'
+  | 'sales_manager'
+  | 'sales_exec'
+  | 'partnerships_manager'
+  | 'assessment_lead'
+  | 'item_writer'
+  | 'item_reviewer'
+  | 'content_lead'
+  | 'content_editor'
+  | 'track_lead'
+  | 'mentor'
+  | 'ta'
+  | 'finance'
+  | 'support_agent'
+  | 'viewer';
+
+export const HQ_ROLES: HqRole[] = [
+  'hq_owner',
+  'fellowship_advisor',
+  'college_advisor',
+  'sales_manager',
+  'sales_exec',
+  'partnerships_manager',
+  'assessment_lead',
+  'item_writer',
+  'item_reviewer',
+  'content_lead',
+  'content_editor',
+  'track_lead',
+  'mentor',
+  'ta',
+  'finance',
+  'support_agent',
+  'viewer',
+];
+
+export const HQ_ROLE_LABELS: Record<HqRole, string> = {
+  hq_owner: 'HQ owner',
+  fellowship_advisor: 'Fellowship Advisor (programme head)',
+  college_advisor: 'College Advisor',
+  sales_manager: 'Sales manager',
+  sales_exec: 'Sales executive',
+  partnerships_manager: 'Partnerships manager',
+  assessment_lead: 'Assessment lead',
+  item_writer: 'Item writer',
+  item_reviewer: 'Item reviewer',
+  content_lead: 'Content lead',
+  content_editor: 'Content editor',
+  track_lead: 'Track lead',
+  mentor: 'Mentor',
+  ta: 'Teaching assistant',
+  finance: 'Finance',
+  support_agent: 'Support agent',
+  viewer: 'Viewer (read-only)',
+};
+
+export const HQ_TRACKS = ['standard', 'development', 'fde'] as const;
+export type HqTrack = (typeof HQ_TRACKS)[number];
+
+export const HQ_WILDCARD = '*';
+
+export const HQ_PERMISSION_GROUPS = {
+  home: ['hq.home.read'],
+  /** National dashboard: every college side by side. */
+  dashboard: ['hq.dashboard.read'],
+  /** Grants: who may open HQ, as what, for which colleges. */
+  people: ['hq.people.read', 'hq.people.write'],
+  audit: ['hq.audit.read'],
+  /** Create and assign tasks to other people (anyone may update their own). */
+  tasks: ['hq.tasks.write'],
+  /**
+   * Claims checker. `check` runs it; `approve` is the checker side of a
+   * claims_override approval (a warned phrase someone wants to send anyway).
+   */
+  claims: ['hq.claims.check', 'hq.claims.approve'],
+} as const;
+
+export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
+
+const BASE = ['hq.home.read', 'hq.claims.check'];
+
+/** Role defaults. Grants add to these, never replace them. */
+export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
+  hq_owner: [HQ_WILDCARD],
+  fellowship_advisor: [
+    ...BASE,
+    'hq.dashboard.read',
+    'hq.people.read',
+    'hq.people.write',
+    'hq.audit.read',
+    'hq.tasks.write',
+    'hq.claims.approve',
+  ],
+  college_advisor: [...BASE, 'hq.tasks.write'],
+  sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
+  sales_exec: [...BASE, 'hq.tasks.write'],
+  partnerships_manager: [...BASE, 'hq.tasks.write'],
+  assessment_lead: [...BASE, 'hq.tasks.write'],
+  item_writer: [...BASE],
+  item_reviewer: [...BASE],
+  content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
+  content_editor: [...BASE],
+  track_lead: [...BASE, 'hq.tasks.write'],
+  mentor: [...BASE],
+  ta: [...BASE],
+  finance: [...BASE, 'hq.audit.read'],
+  support_agent: [...BASE],
+  viewer: ['hq.home.read', 'hq.dashboard.read'],
+};
+
+export const isHqRole = (v: unknown): v is HqRole => typeof v === 'string' && (HQ_ROLES as string[]).includes(v);
+export const isHqTrack = (v: unknown): v is HqTrack => typeof v === 'string' && (HQ_TRACKS as readonly string[]).includes(v);
+export const isHqPermission = (p: string): boolean => p === HQ_WILDCARD || ALL_HQ_PERMISSIONS.includes(p);
+
+/** Guards are declared at module load, so a typo fails boot, not a request. */
+export function assertKnownHqPermission(p: string): void {
+  if (!isHqPermission(p)) throw new Error(`Unknown HQ permission: ${p}`);
+}
+
+export function expandHqGrant(grant: { role: HqRole; permissions?: string[] }): Set<string> {
+  const out = new Set<string>(HQ_ROLE_PERMISSIONS[grant.role] || []);
+  for (const p of grant.permissions || []) if (isHqPermission(p)) out.add(p);
+  return out;
+}
+
+export function hqCan(perms: Set<string> | string[], permission: string): boolean {
+  const set = perms instanceof Set ? perms : new Set(perms);
+  return set.has(HQ_WILDCARD) || set.has(permission);
+}
+
+/**
+ * Which roles an actor may hand out. Only the owner creates owners and
+ * programme heads; a programme head staffs everything below. Nobody else
+ * grants anything (they lack hq.people.write anyway; this is belt and braces).
+ */
+export function assignableHqRoles(actorRoles: HqRole[]): HqRole[] {
+  if (actorRoles.includes('hq_owner')) return [...HQ_ROLES];
+  if (actorRoles.includes('fellowship_advisor')) {
+    return HQ_ROLES.filter((r) => r !== 'hq_owner' && r !== 'fellowship_advisor');
+  }
+  return [];
+}

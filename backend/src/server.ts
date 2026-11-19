@@ -80,6 +80,8 @@ import { seedSkillTest } from './data/seedSkillTest';
 
 import { runMigrations } from './db/migrate';
 import { runPlacementBoot } from './placement/seed';
+import { hqRouter } from './routes/hq.routes';
+import { runHqBoot } from './fellowship/boot';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
 import { startPulseScheduler } from './lib/pulse/sync';
@@ -202,6 +204,8 @@ app.use('/api/admin/devices', adminDevicesRouter);
 // placement grant, which is neither requireAuth nor requireAdmin.
 app.use('/api/admin/placement', requireAdmin, placementAdminRouter);
 app.use('/api/placement', placementRouter);
+// Fellowship HQ: its own gate (session + fellow_access grant), see middleware/hqAuth.ts.
+app.use('/api/hq', hqRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -540,6 +544,13 @@ export const httpServer = app.listen(PORT, async () => {
     await runPlacementBoot();
   } catch (e: any) {
     console.log('💡 [Placement] Boot skipped: ' + (e?.message || e));
+  }
+
+  // Fellowship HQ — PostgreSQL-only; reports its own failures and never blocks boot.
+  try {
+    await runHqBoot();
+  } catch (e: any) {
+    console.log('💡 [HQ] Boot skipped: ' + (e?.message || e));
   }
 
   // Mock Drive & Assessment Bridge — PostgreSQL-only, no JSON fallback. Reports

@@ -163,7 +163,7 @@ export async function claimMembership(): Promise<Membership> {
 /** Pages where nothing festive moves or pops up: tests, exams, checkout-like and admin flows. */
 const QUIET_PREFIXES = [
   '/skill-test/', '/mock-drive', '/mock-interview', '/drive-day', '/peer-mock', '/prep/',
-  '/admin', '/school', '/tpo', '/parent', '/verify', '/login', '/signup', '/reset-password',
+  '/admin', '/hq', '/school', '/tpo', '/parent', '/verify', '/login', '/signup', '/reset-password',
   '/forgot-password', '/daily', '/english-coach', '/project-pulse', '/p/', '/practice/problem', '/practice/test',
 ];
 

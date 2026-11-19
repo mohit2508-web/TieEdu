@@ -1,0 +1,158 @@
+import { API_BASE_URL, apiFetch } from '@/lib/api';
+
+/**
+ * Fellowship HQ — API client (FELLOWSHIP_PORTAL_PLAN.md §3).
+ *
+ * `apiFetch` owns the 401 → refresh → retry loop; this file names endpoints
+ * and turns error bodies into Errors that carry the HTTP status, so screens
+ * can tell "no access" (403) from "database down" (503).
+ */
+
+export type HqError = Error & { status?: number; body?: any };
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await apiFetch(`${API_BASE_URL}/hq${path}`, {
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    json = null;
+  }
+  if (!res.ok) {
+    const err = new Error(json?.error || `Request failed (${res.status})`) as HqError;
+    err.status = res.status;
+    err.body = json;
+    throw err;
+  }
+  return json as T;
+}
+
+export const hqGet = <T>(path: string) => request<T>('GET', path);
+export const hqPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {});
+export const hqPatch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body);
+
+// ---------------------------------------------------------------------------
+// Types (mirror backend/src/routes/hq.routes.ts)
+// ---------------------------------------------------------------------------
+
+export interface HqMe {
+  user: { id: string; name: string; email: string };
+  roles: Array<{ role: string; label: string }>;
+  grants: Array<{ access_id: string; role: string; role_label: string; college_ids: string[] | null; track: string | null; expires_at: string | null }>;
+  permissions: string[];
+  college_scope: string[] | null;
+  tracks: string[] | null;
+}
+
+export type TaskStatus = 'not_started' | 'in_progress' | 'blocked' | 'done';
+
+export interface HqTask {
+  task_id: string;
+  title: string;
+  detail: string;
+  owner_id: string;
+  owner_email: string;
+  created_by: string;
+  college_id: string | null;
+  status: TaskStatus;
+  blocked_reason: string | null;
+  due_at: string | null;
+  escalate_to: string | null;
+  escalated_at: string | null;
+  done_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HqAlert {
+  alert_id: string;
+  kind: string;
+  title: string;
+  body: string;
+  object_type: string | null;
+  object_id: string | null;
+  severity: 'info' | 'warning' | 'critical';
+  read_at: string | null;
+  created_at: string;
+}
+
+export type ApprovalState = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'expired';
+
+export interface HqApproval {
+  approval_id: string;
+  kind: string;
+  kind_label: string;
+  object_type: string;
+  object_id: string;
+  college_id: string | null;
+  summary: string;
+  payload: any;
+  maker_id: string;
+  maker_email: string;
+  maker_note: string | null;
+  state: ApprovalState;
+  checker_email: string | null;
+  checker_note: string | null;
+  created_at: string;
+  decided_at: string | null;
+  expires_at: string;
+}
+
+export interface HqHome {
+  tasks: HqTask[];
+  counts: { open: number; overdue: number; blocked: number; unread_alerts: number; approvals_waiting: number; my_pending_requests: number };
+  alerts: HqAlert[];
+  approvals_waiting: HqApproval[];
+}
+
+export interface HqGrantRow {
+  access_id: string;
+  user_id: string;
+  email: string;
+  name: string;
+  role: string;
+  role_label: string;
+  college_ids: string[] | null;
+  track: string | null;
+  status: 'active' | 'disabled';
+  expires_at: string | null;
+}
+
+export interface HqPeople {
+  grants: HqGrantRow[];
+  roles: Array<{ role: string; label: string }>;
+  assignable: string[];
+  colleges: Array<{ college_id: string; name: string }>;
+}
+
+export interface ClaimFinding {
+  rule: string;
+  severity: 'blocked' | 'warned';
+  match: string;
+  index: number;
+  message: string;
+}
+
+export interface ClaimsResult {
+  status: 'clear' | 'needs_approval' | 'blocked';
+  blocked: ClaimFinding[];
+  warnings: ClaimFinding[];
+}
+
+export interface HqAuditEntry {
+  id: string;
+  actor_email: string;
+  action: string;
+  object_type: string;
+  object_id: string;
+  college_id: string | null;
+  before: any;
+  after: any;
+  reason: string | null;
+  at: string;
+}
+
+export const hqMe = () => hqGet<HqMe>('/me');
