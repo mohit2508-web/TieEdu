@@ -11,7 +11,7 @@ import { useHq } from '@/context/HqContext';
  * manages passages and blueprints, the programme head approves publication.
  */
 
-type Tab = 'items' | 'queue' | 'passages' | 'blueprints' | 'coverage';
+type Tab = 'items' | 'queue' | 'passages' | 'blueprints' | 'coverage' | 'pilot';
 
 const ItemsTab: React.FC<{ meta: BankMeta | null }> = ({ meta }) => {
   const { can } = useHq();
@@ -389,6 +389,121 @@ const CoverageTab: React.FC<{ meta: BankMeta | null }> = ({ meta }) => {
   );
 };
 
+
+interface PilotRow {
+  item_id: string;
+  code: string;
+  status: string;
+  n: number;
+  p_value: number | null;
+  discrimination: number | null;
+  ok: boolean;
+}
+
+/** Pilot statistics (plan §7.2): share correct between 20% and 90%, discrimination 0.2 or more, at least 30 answers. */
+const PilotTab: React.FC = () => {
+  const [programmes, setProgrammes] = useState<Array<{ programme_id: string; college_name: string; cohort_label: string }>>([]);
+  const [pid, setPid] = useState('');
+  const [rows, setRows] = useState<PilotRow[] | null>(null);
+  const [attempts, setAttempts] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    hqGet<{ programmes: Array<{ programme_id: string; college_name: string; cohort_label: string }> }>('/programmes')
+      .then((r) => setProgrammes(r.programmes))
+      .catch((e) => setError(e.message));
+  }, []);
+  const compute = async () => {
+    setError(null);
+    setMsg(null);
+    try {
+      const r = await hqPost<{ attempts: number; items: PilotRow[] }>('/assessment/pilot-stats', { programme_id: pid });
+      setRows(r.items.sort((a, b) => (a.code || '').localeCompare(b.code || '')));
+      setAttempts(r.attempts);
+      setPicked(r.items.filter((x) => x.ok && x.status === 'approved').map((x) => x.item_id));
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  const promote = async () => {
+    setError(null);
+    try {
+      const r = await hqPost<{ promoted: string[]; refused: Array<{ code: string; why: string }> }>('/assessment/promote', { item_ids: picked });
+      setMsg(`${r.promoted.length} items are now live.${r.refused.length ? ` Refused: ${r.refused.map((x) => `${x.code} (${x.why})`).join('; ')}.` : ''}`);
+      await compute();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  };
+  return (
+    <Panel title="Pilot results">
+      <p className="text-sm text-[--text-muted] mb-3">
+        Run the pilot blueprint with 50 to 100 students outside the Fellowship, release nothing to them, then compute statistics here. An item goes live only when 20% to 90% answered it correctly, strong students did better on it than weak ones (discrimination 0.2 or more), and at least 30 students saw it.
+      </p>
+      <div className="flex flex-wrap gap-2 mb-3">
+        <select className={`${inputCls} max-w-md`} value={pid} onChange={(e) => setPid(e.target.value)} aria-label="Pilot programme">
+          <option value="">Choose the pilot cohort</option>
+          {programmes.map((p) => (
+            <option key={p.programme_id} value={p.programme_id}>
+              {p.college_name} · {p.cohort_label}
+            </option>
+          ))}
+        </select>
+        <button onClick={compute} disabled={!pid} className="btn btn-ghost px-4 text-sm focus-ring">
+          Compute statistics
+        </button>
+        {rows && picked.length > 0 && (
+          <button onClick={promote} className="btn btn-primary px-4 text-sm focus-ring">
+            Make {picked.length} items live
+          </button>
+        )}
+      </div>
+      <ErrorNote message={error} />
+      {msg && <p className="text-sm font-semibold text-success mb-2">{msg}</p>}
+      {rows && (
+        <div className="overflow-x-auto -mx-5 px-5">
+          <p className="text-xs text-[--text-muted] mb-2">{attempts} scored attempts (re-sits excluded)</p>
+          <table className="w-full text-sm min-w-[560px] tabular-nums">
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wider text-[--text-muted] border-b border-line">
+                <th className="py-2 pr-3 font-bold">Item</th>
+                <th className="py-2 pr-3 font-bold text-right">Answers</th>
+                <th className="py-2 pr-3 font-bold text-right">Correct</th>
+                <th className="py-2 pr-3 font-bold text-right">Discrimination</th>
+                <th className="py-2 pr-3 font-bold">Verdict</th>
+                <th className="py-2 font-bold">Live</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => (
+                <tr key={r.item_id}>
+                  <td className="py-1.5 pr-3">
+                    <Link href={`/hq/bank/${r.item_id}`} className="font-mono text-link">
+                      {r.code}
+                    </Link>
+                  </td>
+                  <td className="py-1.5 pr-3 text-right">{r.n}</td>
+                  <td className="py-1.5 pr-3 text-right">{r.p_value === null ? '—' : `${Math.round(r.p_value * 100)}%`}</td>
+                  <td className="py-1.5 pr-3 text-right">{r.discrimination ?? '—'}</td>
+                  <td className={`py-1.5 pr-3 ${r.ok ? 'text-success' : 'text-danger'}`}>{r.ok ? 'Passes' : 'Rewrite or retire'}</td>
+                  <td className="py-1.5">
+                    {r.status === 'approved' && r.ok ? (
+                      <input type="checkbox" checked={picked.includes(r.item_id)} onChange={(e) => setPicked((xs) => (e.target.checked ? [...xs, r.item_id] : xs.filter((x) => x !== r.item_id)))} aria-label={`Make ${r.code} live`} />
+                    ) : (
+                      <StatusPill status={r.status} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+};
+
 const BankBody: React.FC = () => {
   const { can } = useHq();
   const [meta, setMeta] = useState<BankMeta | null>(null);
@@ -402,6 +517,7 @@ const BankBody: React.FC = () => {
     ['passages', 'Passages', true],
     ['blueprints', 'Blueprints', true],
     ['coverage', 'Coverage', can('hq.items.read')],
+    ['pilot', 'Pilot results', can('hq.results.manage')],
   ];
   return (
     <>
@@ -426,6 +542,7 @@ const BankBody: React.FC = () => {
       {tab === 'passages' && <PassagesTab />}
       {tab === 'blueprints' && <BlueprintsTab />}
       {tab === 'coverage' && <CoverageTab meta={meta} />}
+      {tab === 'pilot' && <PilotTab />}
     </>
   );
 };

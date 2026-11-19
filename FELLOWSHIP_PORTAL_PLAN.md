@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0, 1 and 2a built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005; 2a uncommitted). Phase 2b and 3–9 not started. See §14 for the build log.
+Status: Phases 0, 1, 2a and 2b built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af; 2b uncommitted). Phases 3–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -638,3 +638,38 @@ Not done in 2a:
 - Not yet checked in a browser.
 - Coding items cannot be submitted until `PISTON_API_URL` or `JUDGE0_API_URL` is set on the server.
 - Pilot statistics (p-value, discrimination) and the move from approved to live come with 2b.
+
+### Phase 2b: entry test, test day, scoring, release (built 2026-11-19)
+
+| Piece | Files |
+| --- | --- |
+| Tables: `fellow_attempt` (one live attempt per student; void allows a re-sit), `fellow_response`, `fellow_score`, `fellow_placement`, `fellow_incident`; the programme gets a blueprint and a release time; slots get a start time | `backend/src/db/fellowshipMigrate.ts` |
+| Pure rules: item scoring (+1 or 0, multi-select all-or-nothing, coding = share of hidden tests), section and domain scores, TRACK = 30/20/30/20 weighted, an independent flat second scorer, the track rule `gla-v1` (FDE ≥ 70 and coding ≥ 60 and Python/AI ≥ 60; Development ≥ 50 and coding ≥ 40 and web ≥ 50) with readable reasons, release checks, pilot p-value and point-biserial discrimination | `backend/src/fellowship/scoring.ts` |
+| Test engine (server clock): a paper per student drawn from the published blueprint and frozen by item version; sections end on the server and the next one starts at the deadline (being offline gains nothing); autosave per answer; only the current section is writable; only sample tests run during the test; hidden tests run once after submission (background queue, retried on runner errors); 3 secure-mode warnings submit the test and flag a re-sit; exposure counted per draw | `backend/src/fellowship/testStore.ts` |
+| Control room: the assessment lead sets the blueprint; the College Advisor starts a slot only after a 5-point room checklist and within an hour of its time; late entry closes after 30 min; live seat list; extra time (≤ 30 min, with reason); void for a re-sit; incident log | `testStore.ts`, `routes/hqProgrammes.routes.ts` |
+| Release: blocked by open, unscored, coding-pending or second-scorer mismatches; warnings for a slot more than 8 points off and more than 5% zero scores; two-person approval (`results_release`) that re-checks everything and a hash of every score, then places tracks (absent → Standard with week-4 review; 3 warnings → Standard until re-sit) | `testStore.ts` |
+| Pilot: statistics from a pilot cohort; promotion to live only with n ≥ 30, 20–90% correct, discrimination ≥ 0.2 | `testStore.ts`, `routes/hqItems.routes.ts` |
+| Student screens: `/fellowship/c/[slug]/test` (exam-hall mode, no site shell; secure mode; per-question navigator; coding editor with tab key and sample runs; in-page confirmation, because a browser dialog would count as a warning); score card on the programme page after release | `frontend/src/pages/fellowship/c/[slug]/test.tsx`, `[slug].tsx` |
+| HQ screens: workspace tabs Test day (blueprint, slots, start with checklist, seats, extra time, void, incidents, 15 s refresh) and Results (progress, blockers, warnings, distribution, track preview, request release); Question bank tab Pilot results | `components/hq/TestDayTab.tsx`, `components/hq/ResultsTab.tsx`, `pages/hq/bank/index.tsx` |
+
+Checks run:
+- `npm run test:hq`: 61 unit tests pass (8 new, including 300 random answer sheets on which both scorers agree). Placement tests still pass.
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end on in-memory PostgreSQL with a mock code runner (scratch only): phase 2b passes 57 of 57; phases 0, 1 and 2a still pass (54, 77, 54).
+
+Covered:
+- a wrong reference solution is caught by the runner
+- slot start gates; the student waits until the slot starts
+- no keys reach the student
+- extra time, server strike, finished sections locked, sample runs only, hidden tests run once
+- 3 warnings lead to a re-sit flag
+- an absent student's sections close themselves at the right time; void and re-sit
+- tampered and changed scores block release; the lead cannot approve their own release
+- score cards for test, re-sit and absent students; no voids after release
+- pilot statistics; promotion refused without enough data; full audit trail
+
+Not done in 2b:
+- Not yet checked in a browser, including secure mode and full screen on real lab machines.
+- A load test at 1.5× the slot size is still to run against the real server.
+- Coding is scored only when the server has `PISTON_API_URL` or `JUDGE0_API_URL`.
+- The Angoff cut-off panel tool is not built; the cut-offs are the GLA plan numbers, as `gla-v1`.

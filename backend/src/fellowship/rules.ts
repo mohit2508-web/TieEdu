@@ -26,6 +26,10 @@ export const APPROVAL_KINDS = {
     label: 'Publish an entry-test blueprint',
     checkerPermission: 'hq.assessment.approve',
   },
+  results_release: {
+    label: 'Release entry-test results and tracks',
+    checkerPermission: 'hq.assessment.approve',
+  },
 } as const;
 
 export type ApprovalKind = keyof typeof APPROVAL_KINDS;

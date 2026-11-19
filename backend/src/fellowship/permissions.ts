@@ -107,6 +107,13 @@ export const HQ_PERMISSION_GROUPS = {
    * checker who publishes a blueprint (two-person rule).
    */
   items: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage', 'hq.assessment.approve'],
+  /**
+   * Phase 2b: results. `results.manage` runs scoring, pilot statistics and
+   * asks for release (the assessment lead); the programme head approves the
+   * release with `hq.assessment.approve`. The test-day control room uses
+   * `hq.programme.manage` (the College Advisor and campus staff).
+   */
+  results: ['hq.results.manage'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -136,7 +143,7 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
   sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
   sales_exec: [...BASE, 'hq.tasks.write'],
   partnerships_manager: [...BASE, 'hq.tasks.write'],
-  assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'],
+  assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage', 'hq.results.manage'],
   item_writer: [...BASE, 'hq.items.write'],
   item_reviewer: [...BASE, 'hq.items.review'],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],

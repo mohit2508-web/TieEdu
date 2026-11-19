@@ -1,6 +1,7 @@
 import { runFellowshipMigrations } from '../db/fellowshipMigrate';
 import { bootstrapHqOwner } from './access';
 import { startHqSweep } from './store';
+import { startCodingQueue } from './testStore';
 
 /**
  * Fellowship HQ boot: schema, owner grant, escalation sweep.
@@ -12,7 +13,10 @@ export async function runHqBoot(): Promise<boolean> {
   if (!ok) return false;
   try {
     await bootstrapHqOwner();
-    if (process.env.HQ_SWEEP !== '0') startHqSweep();
+    if (process.env.HQ_SWEEP !== '0') {
+      startHqSweep();
+      startCodingQueue();
+    }
     return true;
   } catch (err: any) {
     console.log(`💡 [HQ] Boot tasks failed after migrations: ${err?.message}`);

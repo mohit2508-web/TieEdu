@@ -59,3 +59,62 @@ export const fellowRegister = (slug: string, body: { roll_no: string; consent: b
 export const fellowSlots = (slug: string) => req<{ slots: OpenSlot[] }>('GET', `/c/${encodeURIComponent(slug)}/slots`);
 export const fellowBook = (slug: string, slotId: string) => req<MyStatus>('POST', `/c/${encodeURIComponent(slug)}/book`, { slot_id: slotId });
 export const fellowCancel = (slug: string) => req<MyStatus>('POST', `/c/${encodeURIComponent(slug)}/cancel`);
+
+// ---------------------------------------------------------------------------
+// Entry test (phase 2b)
+// ---------------------------------------------------------------------------
+
+export type TestState =
+  | { state: 'not_registered' | 'no_slot' | 'in_progress' }
+  | { state: 'finished'; resit_required: boolean; released: boolean }
+  | { state: 'ready' | 'waiting' | 'missed'; slot: { starts_at: string; room: string; started: boolean }; has_blueprint: boolean };
+
+export interface TestItem {
+  n: number;
+  item_id: string;
+  kind: 'mcq_single' | 'mcq_multi' | 'numeric' | 'coding';
+  stem: string;
+  options: Array<{ id: string; text: string }>;
+  coding: { languages: string[]; starter: Record<string, string>; samples: Array<{ input: string; output: string }> } | null;
+  saved: { answer: any; code: { lang: string; code: string } | null } | null;
+}
+
+export interface AttemptView {
+  status: 'in_progress' | 'submitted' | 'auto_submitted';
+  resit_required?: boolean;
+  strikes?: number;
+  section?: { index: number; count: number; code: string; minutes: number };
+  sections?: Array<{ code: string; minutes: number; items: number }>;
+  seconds_left?: number;
+  passage?: { title: string; body: string } | null;
+  items?: TestItem[];
+}
+
+export interface ScoreCard {
+  released: boolean;
+  released_at?: string;
+  track?: 'standard' | 'development' | 'fde' | null;
+  basis?: 'test' | 'absent' | 'resit_pending' | null;
+  reasons?: string[];
+  track_score?: number | null;
+  sections?: Record<string, { score: number; max: number; pct: number; weight: number }> | null;
+  domains?: Record<string, { pct: number }> | null;
+  rule?: { version: string; fde: Record<string, number>; development: Record<string, number> };
+}
+
+const s = (slug: string) => `/c/${encodeURIComponent(slug)}`;
+export const testState = (slug: string) => req<TestState>('GET', `${s(slug)}/test`);
+export const testStart = (slug: string) => req<{ attempt_id: string; resumed: boolean }>('POST', `${s(slug)}/test/start`);
+export const testAttempt = (slug: string) => req<AttemptView>('GET', `${s(slug)}/test/attempt`);
+export const testSave = (slug: string, itemId: string, body: { answer?: unknown; code?: { lang: string; code: string } }) =>
+  req<{ saved_at: string; seconds_left: number }>('PUT', `${s(slug)}/test/answer/${encodeURIComponent(itemId)}`, body);
+export const testRun = (slug: string, itemId: string, lang: string, code: string) =>
+  req<{ verdict: string; passed: number; total: number; tests: Array<{ index: number; passed: boolean; status: string; input?: string; expected?: string; actual?: string; stderr?: string }>; compile_error: string | null }>(
+    'POST',
+    `${s(slug)}/test/run/${encodeURIComponent(itemId)}`,
+    { lang, code }
+  );
+export const testStrike = (slug: string, reason: string) => req<{ strikes: number; status: string }>('POST', `${s(slug)}/test/strike`, { reason });
+export const testNextSection = (slug: string) => req<{ finished: boolean }>('POST', `${s(slug)}/test/next-section`);
+export const testSubmit = (slug: string) => req<{ status: string }>('POST', `${s(slug)}/test/submit`);
+export const myScoreCard = (slug: string) => req<ScoreCard>('GET', `${s(slug)}/result`);

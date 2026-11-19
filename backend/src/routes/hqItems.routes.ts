@@ -23,6 +23,7 @@ import {
   updateItem,
 } from '../fellowship/assessmentStore';
 
+import { pilotStatistics, promoteItems } from '../fellowship/testStore';
 /**
  * Fellowship HQ phase 2a — item bank, reviews, passages, blueprints
  * (FELLOWSHIP_PORTAL_PLAN.md §4.6). Mounted at /api/hq/assessment.
@@ -209,6 +210,29 @@ hqItemsRouter.get('/blueprints/:id/readiness', anyBank, async (req: Request, res
 hqItemsRouter.post('/blueprints/:id/request-publish', requireHq('hq.items.manage'), async (req: Request, res: Response) => {
   try {
     res.status(201).json(await requestPublish(req.hq!, req.params.id, s(req.body?.note, 1000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 2b: pilot statistics and promotion to live
+// ---------------------------------------------------------------------------
+
+
+hqItemsRouter.post('/pilot-stats', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await pilotStatistics(req.hq!, s(req.body?.programme_id, 64)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqItemsRouter.post('/promote', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
+  try {
+    const ids = Array.isArray(req.body?.item_ids) ? req.body.item_ids.map((x: unknown) => s(x, 64)).slice(0, 2000) : [];
+    if (!ids.length) return res.status(400).json({ error: 'Choose items to promote.' });
+    res.json(await promoteItems(req.hq!, ids));
   } catch (err) {
     fail(res, err);
   }

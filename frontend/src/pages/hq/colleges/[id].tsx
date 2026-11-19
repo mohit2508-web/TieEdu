@@ -16,6 +16,8 @@ import {
   hqPost,
 } from '@/lib/hqApi';
 import { useHq } from '@/context/HqContext';
+import { TestDayTab } from '@/components/hq/TestDayTab';
+import { ResultsTab } from '@/components/hq/ResultsTab';
 
 /**
  * College workspace (plan §4.4): the College Advisor's daily screen.
@@ -24,7 +26,7 @@ import { useHq } from '@/context/HqContext';
  * by the server; this screen explains what is blocking what.
  */
 
-type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'settings';
+type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'testday' | 'results' | 'settings';
 
 // ---------------------------------------------------------------------------
 // Checklist
@@ -858,6 +860,8 @@ const WorkspaceBody: React.FC = () => {
     ['students', 'Students'],
     ['requests', `To check${d.pending_requests ? ` (${d.pending_requests})` : ''}`],
     ['slots', 'Test slots'],
+    ['testday', 'Test day'],
+    ['results', 'Results'],
     ['settings', 'Settings'],
   ];
 
@@ -890,6 +894,8 @@ const WorkspaceBody: React.FC = () => {
       {tab === 'students' && <StudentsTab d={d} canManage={canManage} canSee={can('hq.enrol.read')} reload={load} />}
       {tab === 'requests' && (can('hq.enrol.read') ? <RequestsTab pid={p.programme_id} canDecide={can('hq.enrol.verify')} reload={load} /> : <Empty>Your role cannot see student details.</Empty>)}
       {tab === 'slots' && <SlotsTab d={d} canManage={canManage} reload={load} />}
+      {tab === 'testday' && <TestDayTab programmeId={p.programme_id} />}
+      {tab === 'results' && <ResultsTab programmeId={p.programme_id} />}
       {tab === 'settings' && <SettingsTab key={p.programme_id + p.created_at} d={d} canManage={canManage} reload={load} />}
     </>
   );

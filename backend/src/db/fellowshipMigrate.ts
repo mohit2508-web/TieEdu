@@ -423,6 +423,101 @@ export async function ensureFellowItemTables(): Promise<void> {
   `);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 2b: attempts, responses, scores, placements, incidents
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowTestTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS blueprint_id TEXT;`);
+  await getPool().query(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS results_released_at TIMESTAMPTZ;`);
+  await getPool().query(`ALTER TABLE fellow_slot ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ;`);
+  await getPool().query(`ALTER TABLE fellow_slot ADD COLUMN IF NOT EXISTS started_by TEXT;`);
+  await getPool().query(`ALTER TABLE fellow_item ADD COLUMN IF NOT EXISTS pilot_n INT;`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_attempt (
+      attempt_id         TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id       TEXT NOT NULL,
+      enrol_id           TEXT NOT NULL,
+      user_id            TEXT NOT NULL,
+      slot_id            TEXT NOT NULL,
+      blueprint_id       TEXT NOT NULL,
+      seed               BIGINT NOT NULL,
+      paper              JSONB NOT NULL,
+      status             TEXT NOT NULL DEFAULT 'in_progress',
+      section_index      INT NOT NULL DEFAULT 0,
+      section_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      extra_minutes      INT NOT NULL DEFAULT 0,
+      strikes            INT NOT NULL DEFAULT 0,
+      resit_required     BOOLEAN NOT NULL DEFAULT FALSE,
+      void_reason        TEXT,
+      last_seen_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      started_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      submitted_at       TIMESTAMPTZ,
+      CONSTRAINT fellow_attempt_status_valid CHECK (status IN ('in_progress','submitted','auto_submitted','voided'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_attempt_prog_idx ON fellow_attempt(programme_id, status);`);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_attempt_slot_idx ON fellow_attempt(slot_id);`);
+  await getPool().query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS fellow_attempt_one_idx ON fellow_attempt(programme_id, enrol_id) WHERE status <> 'voided';`
+  );
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_response (
+      attempt_id    TEXT NOT NULL,
+      item_id       TEXT NOT NULL,
+      answer        JSONB,
+      code          JSONB,
+      coding_status TEXT,
+      coding_share  NUMERIC,
+      coding_detail JSONB,
+      saved_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (attempt_id, item_id),
+      CONSTRAINT fellow_response_coding_status_valid CHECK (coding_status IS NULL OR coding_status IN ('pending','done','error'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_response_pending_idx ON fellow_response(coding_status) WHERE coding_status = 'pending';`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_score (
+      attempt_id   TEXT PRIMARY KEY,
+      programme_id TEXT NOT NULL,
+      enrol_id     TEXT NOT NULL,
+      sections     JSONB NOT NULL,
+      domains      JSONB NOT NULL,
+      track_score  NUMERIC NOT NULL,
+      scored_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_score_prog_idx ON fellow_score(programme_id);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_placement (
+      enrol_id     TEXT PRIMARY KEY,
+      programme_id TEXT NOT NULL,
+      track        TEXT NOT NULL,
+      reasons      JSONB NOT NULL DEFAULT '[]',
+      rule_version TEXT NOT NULL,
+      basis        TEXT NOT NULL,
+      placed_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_placement_track_valid CHECK (track IN ('standard','development','fde')),
+      CONSTRAINT fellow_placement_basis_valid CHECK (basis IN ('test','absent','resit_pending'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_incident (
+      incident_id  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      slot_id      TEXT,
+      attempt_id   TEXT,
+      kind         TEXT NOT NULL,
+      note         TEXT NOT NULL DEFAULT '',
+      by_id        TEXT NOT NULL,
+      by_email     TEXT NOT NULL DEFAULT '',
+      at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_incident_kind_valid CHECK (kind IN ('strike','power','network','unwell','device','extra_time','void','other'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_incident_prog_idx ON fellow_incident(programme_id, at DESC);`);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -442,7 +537,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowEnrolRequestTable();
     await ensureFellowSlotTables();
     await ensureFellowItemTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint).');
+    await ensureFellowTestTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

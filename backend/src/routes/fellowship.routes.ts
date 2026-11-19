@@ -5,6 +5,7 @@ import { HqError } from '../fellowship/store';
 import { CONSENT_TEXT, CONSENT_VERSION, TEST_MINUTES, BOOKING_CUTOFF_HOURS } from '../fellowship/programme';
 import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register } from '../fellowship/programmeStore';
 
+import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswer, startAttempt, submitAttempt, testStatus } from '../fellowship/testStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
  *
@@ -85,6 +86,83 @@ fellowshipRouter.post('/c/:slug/book', requireAuth, rateLimit(20), async (req: R
 fellowshipRouter.post('/c/:slug/cancel', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
   try {
     res.json(await cancelBooking(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 2b: the entry test (server-authoritative clock, sections, strikes)
+// ---------------------------------------------------------------------------
+
+
+fellowshipRouter.get('/c/:slug/test', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await testStatus(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/test/start', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await startAttempt(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.get('/c/:slug/test/attempt', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await attemptView(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.put('/c/:slug/test/answer/:itemId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await saveAnswer(req.user!, req.params.slug, req.params.itemId, { answer: req.body?.answer, code: req.body?.code }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/test/run/:itemId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await runSamples(req.user!, req.params.slug, req.params.itemId, String(req.body?.lang ?? ''), String(req.body?.code ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/test/strike', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await recordStrike(req.user!, req.params.slug, String(req.body?.reason ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/test/next-section', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await nextSection(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/test/submit', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await submitAttempt(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.get('/c/:slug/result', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await myResult(req.user!, req.params.slug));
   } catch (err) {
     fail(res, err);
   }

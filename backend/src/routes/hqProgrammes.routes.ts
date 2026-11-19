@@ -21,6 +21,7 @@ import {
   updateProgramme,
 } from '../fellowship/programmeStore';
 
+import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 /**
  * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
  * Mounted at /api/hq/programmes behind requireHqAuth. Every route checks the
@@ -190,6 +191,83 @@ hqProgrammeRouter.patch('/:id/slots/:slotId', requireHq('hq.programme.manage'), 
     const st = req.body?.status;
     if (!['open', 'closed', 'cancelled'].includes(st)) return res.status(400).json({ error: 'Status must be open, closed or cancelled.' });
     res.json(await setSlotStatus(req.hq!, req.params.id, req.params.slotId, st, s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 2b: test day and results
+// ---------------------------------------------------------------------------
+
+
+hqProgrammeRouter.put('/:id/blueprint', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await setProgrammeBlueprint(req.hq!, req.params.id, s(req.body?.blueprint_id, 64)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/test-day', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json({ ...(await controlRoom(req.hq!, req.params.id, s(req.query.slot, 64) || null)), room_checklist: ROOM_CHECKLIST });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/test-day/slots/:slotId/start', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await startSlot(req.hq!, req.params.id, req.params.slotId, Array.isArray(req.body?.confirmed) ? req.body.confirmed.map(String) : []));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/test-day/attempts/:attemptId/extra-time', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await grantExtraTime(req.hq!, req.params.id, req.params.attemptId, Number(req.body?.minutes), s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/test-day/attempts/:attemptId/void', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await voidAttempt(req.hq!, req.params.id, req.params.attemptId, s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/test-day/incidents', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await logIncident(req.hq!, req.params.id, { slot_id: s(req.body?.slot_id, 64) || undefined, kind: s(req.body?.kind, 20), note: s(req.body?.note, 1000) }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/results', requireHq('hq.colleges.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await resultsSummary(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/results/score-coding', requireHq('hq.results.manage'), async (_req: Request, res: Response) => {
+  try {
+    res.json(await runCodingQueue(25));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/results/request-release', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await requestRelease(req.hq!, req.params.id, s(req.body?.note, 1000)));
   } catch (err) {
     fail(res, err);
   }

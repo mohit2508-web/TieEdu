@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { CalendarClock, CheckCircle2, Clock, Printer, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { MyStatus, OpenSlot, PublicProgramme, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots } from '@/lib/fellowshipApi';
+import { MyStatus, OpenSlot, PublicProgramme, ScoreCard, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots, myScoreCard } from '@/lib/fellowshipApi';
 
 /**
  * A college's Fellowship page (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5).
@@ -34,6 +34,61 @@ const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ chi
 );
 
 const input = 'w-full h-11 rounded-xl border border-line bg-[var(--bg-surface)] px-3 text-base text-heading focus:border-signal focus:outline-none focus:ring-4 focus:ring-signal/10';
+
+
+const TRACK_NAME: Record<string, string> = { fde: 'FDE Track', development: 'Development Track', standard: 'Standard Track' };
+const SECTION_NAME: Record<string, string> = { A: 'Problem-solving', B1: 'Technical fundamentals', B2: 'Coding', C: 'Learning agility' };
+const DOMAIN_NAME: Record<string, string> = { networking: 'Networking', os_linux: 'OS and Linux', dbms_sql: 'DBMS and SQL', web: 'Web and full-stack', cloud_security: 'Cloud and security', python_ai: 'Python and AI basics', coding: 'Coding' };
+
+/** The student's own score card. Only they see it; the college sees totals only. */
+const ScoreCardView: React.FC<{ card: ScoreCard }> = ({ card }) => (
+  <Card>
+    <p className="font-mono text-xs uppercase tracking-widest text-[--text-muted]">Your entry-test result</p>
+    <h2 className="font-display text-2xl font-bold text-heading mt-1">{card.track ? TRACK_NAME[card.track] : 'Track pending'}</h2>
+    {card.track_score !== null && card.track_score !== undefined && (
+      <p className="text-base text-body mt-1">
+        TRACK Score <span className="font-display font-bold tabular-nums">{card.track_score}</span> / 100
+      </p>
+    )}
+    <ul className="list-disc pl-5 mt-3 text-sm text-body space-y-0.5">
+      {(card.reasons || []).map((r) => (
+        <li key={r}>{r}</li>
+      ))}
+    </ul>
+    {card.sections && (
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+        {Object.entries(card.sections).map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-line p-3">
+            <p className="text-xs text-[--text-muted]">{SECTION_NAME[k] || k}</p>
+            <p className="font-display text-xl font-bold text-heading tabular-nums">{Math.round(v.pct)}%</p>
+            <p className="text-xs text-[--text-muted]">weight {v.weight}%</p>
+          </div>
+        ))}
+      </div>
+    )}
+    {card.domains && Object.keys(card.domains).length > 0 && (
+      <div className="mt-4">
+        <p className="text-sm font-semibold text-heading">By domain</p>
+        <ul className="mt-2 space-y-1.5">
+          {Object.entries(card.domains).map(([k, v]) => (
+            <li key={k} className="text-sm">
+              <div className="flex justify-between">
+                <span className="text-body">{DOMAIN_NAME[k] || k}</span>
+                <span className="font-semibold tabular-nums">{Math.round(v.pct)}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-surface-hover overflow-hidden" aria-hidden>
+                <div className="h-full bg-signal" style={{ width: `${Math.max(0, Math.min(100, v.pct))}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+    <p className="text-xs text-[--text-muted] mt-4">
+      Track rule {card.rule?.version}: FDE needs TRACK {card.rule?.fde.track}, coding {card.rule?.fde.coding} and Python and AI {card.rule?.fde.python_ai}; Development needs TRACK {card.rule?.development.track}, coding {card.rule?.development.coding} and web {card.rule?.development.web}. You can move up at the week-4 and week-8 reviews.
+    </p>
+  </Card>
+);
 
 const Register: React.FC<{ slug: string; data: PublicProgramme; onDone: () => void }> = ({ slug, data, onDone }) => {
   const { user } = useAuth();
@@ -258,6 +313,7 @@ export default function FellowshipCollegePage() {
   const { user, loading } = useAuth();
   const [data, setData] = useState<PublicProgramme | null>(null);
   const [me, setMe] = useState<MyStatus | null>(null);
+  const [card, setCard] = useState<ScoreCard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -278,6 +334,9 @@ export default function FellowshipCollegePage() {
   useEffect(() => {
     void loadMe();
   }, [loadMe]);
+  useEffect(() => {
+    if (slug && me?.enrolment?.status === 'registered') myScoreCard(slug).then(setCard).catch(() => setCard(null));
+  }, [slug, me?.enrolment?.status]);
 
   const p = data?.programme;
   const title = p ? `${p.college_name} · TiEEdu Fellowship` : 'TiEEdu Fellowship';
@@ -358,7 +417,22 @@ export default function FellowshipCollegePage() {
                     {me.enrolment.branch ? ` · ${me.enrolment.branch}` : ''}
                   </p>
                 </Card>
-                <Booking slug={slug} data={data!} me={me} onChange={setMe} />
+                {card?.released ? (
+                  <ScoreCardView card={card} />
+                ) : (
+                  <>
+                    {me.booking && (
+                      <Card>
+                        <h2 className="font-display text-xl font-bold text-heading">On test day</h2>
+                        <p className="text-sm text-body mt-1">Open the test from a lab computer when the invigilator says so. It runs full screen.</p>
+                        <Link href={`/fellowship/c/${slug}/test`} className="btn btn-primary px-6 h-11 text-base mt-3 focus-ring">
+                          Go to the entry test
+                        </Link>
+                      </Card>
+                    )}
+                    <Booking slug={slug} data={data!} me={me} onChange={setMe} />
+                  </>
+                )}
               </>
             ) : me.request?.status === 'pending' ? (
               <Card>
