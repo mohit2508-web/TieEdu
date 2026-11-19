@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { HqProvider, useHq } from '@/context/HqContext';
-import { BellRing, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users } from 'lucide-react';
+import { BellRing, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users } from 'lucide-react';
 
 /**
  * Chrome and entry guard for every `/hq/*` screen (FELLOWSHIP_PORTAL_PLAN.md §3).
@@ -28,6 +28,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: '/hq', label: 'Home', icon: Home, permission: 'hq.home.read' },
+  { href: '/hq/colleges', label: 'Colleges', icon: Building2, permission: 'hq.colleges.read' },
   { href: '/hq/tasks', label: 'Tasks', icon: ClipboardList, permission: 'hq.home.read' },
   { href: '/hq/approvals', label: 'Approvals', icon: CheckSquare, permission: 'hq.home.read' },
   { href: '/hq/claims', label: 'Claims checker', icon: ShieldCheck, permission: 'hq.claims.check' },
@@ -266,6 +267,16 @@ const STATUS_STYLE: Record<string, string> = {
   active: 'bg-success-soft text-success',
   disabled: 'bg-surface-hover text-body',
   overdue: 'bg-warning-soft text-danger',
+  listed: 'bg-surface-hover text-body',
+  registered: 'bg-success-soft text-success',
+  open: 'bg-success-soft text-success',
+  closed: 'bg-surface-hover text-body',
+  cancelled: 'bg-surface-hover text-danger',
+  setup: 'bg-surface-hover text-body',
+  enrolment: 'bg-signal-soft text-brand-ink',
+  testing: 'bg-warning-soft text-amber-deep',
+  lab: 'bg-success-soft text-success',
+  completed: 'bg-success-soft text-success',
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -281,6 +292,16 @@ const STATUS_LABEL: Record<string, string> = {
   active: 'Active',
   disabled: 'Disabled',
   overdue: 'Overdue',
+  listed: 'Listed',
+  registered: 'Registered',
+  open: 'Open',
+  closed: 'Closed',
+  cancelled: 'Cancelled',
+  setup: 'Setting up',
+  enrolment: 'Enrolment open',
+  testing: 'Testing',
+  lab: 'Lab running',
+  completed: 'Completed',
 };
 
 export const StatusPill: React.FC<{ status: string }> = ({ status }) => (

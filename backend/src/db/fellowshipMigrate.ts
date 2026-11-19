@@ -151,6 +151,178 @@ export async function ensureFellowAlertTable(): Promise<void> {
   await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_alert_user_idx ON fellow_alert(user_id, created_at DESC);`);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 1: college programmes, enrolment, slots
+// ---------------------------------------------------------------------------
+
+/** Checklist steps are tasks with a step key, so escalation and the digest cover them. */
+export async function extendFellowTaskForSteps(): Promise<void> {
+  await getPool().query(`ALTER TABLE fellow_task ADD COLUMN IF NOT EXISTS step_key TEXT;`);
+  await getPool().query(`ALTER TABLE fellow_task ADD COLUMN IF NOT EXISTS evidence JSONB;`);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_task_object_idx ON fellow_task(object_type, object_id);`);
+  await getPool().query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS fellow_task_step_idx ON fellow_task(object_id, step_key) WHERE step_key IS NOT NULL;`
+  );
+}
+
+/** One Fellowship run at one college (a cohort). */
+export async function ensureFellowProgrammeTable(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_programme (
+      programme_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id     TEXT NOT NULL,
+      slug           TEXT NOT NULL UNIQUE,
+      cohort_label   TEXT NOT NULL,
+      stage          TEXT NOT NULL DEFAULT 'setup',
+      advisor_id     TEXT NOT NULL,
+      advisor_email  TEXT NOT NULL DEFAULT '',
+      escalate_to    TEXT,
+      test_date      DATE,
+      lab_start      DATE,
+      lab_end        DATE,
+      branches       JSONB NOT NULL DEFAULT '[]',
+      intro          TEXT NOT NULL DEFAULT '',
+      fee_inr        INT NOT NULL DEFAULT 0,
+      created_by     TEXT NOT NULL,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_programme_stage_valid CHECK (stage IN ('setup','enrolment','testing','lab','completed','cancelled')),
+      CONSTRAINT fellow_programme_fee_valid CHECK (fee_inr >= 0)
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_programme_cohort_idx ON fellow_programme(college_id, cohort_label);`);
+}
+
+export async function ensureFellowLabAuditTable(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_lab_audit (
+      audit_id       TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id   TEXT NOT NULL,
+      rooms          JSONB NOT NULL,
+      bandwidth_mbps NUMERIC NOT NULL,
+      power_backup   BOOLEAN NOT NULL,
+      invigilators   INT NOT NULL,
+      notes          TEXT NOT NULL DEFAULT '',
+      pass           BOOLEAN NOT NULL,
+      usable_seats   INT NOT NULL,
+      reasons        JSONB NOT NULL DEFAULT '[]',
+      submitted_by   TEXT NOT NULL,
+      submitted_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_lab_audit_prog_idx ON fellow_lab_audit(programme_id, submitted_at DESC);`);
+}
+
+/** A roll-list import: previewed first, applied only as previewed. */
+export async function ensureFellowImportTable(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_import (
+      import_id    TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      filename     TEXT NOT NULL DEFAULT '',
+      rows         JSONB NOT NULL,
+      report       JSONB NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'preview',
+      created_by   TEXT NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      applied_at   TIMESTAMPTZ,
+      CONSTRAINT fellow_import_status_valid CHECK (status IN ('preview','applied','discarded','stale'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_import_prog_idx ON fellow_import(programme_id, created_at DESC);`);
+}
+
+export async function ensureFellowEnrolmentTable(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_enrolment (
+      enrol_id        TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id    TEXT NOT NULL,
+      roll_no         TEXT NOT NULL,
+      name            TEXT NOT NULL,
+      email           TEXT,
+      branch          TEXT,
+      batch           TEXT,
+      placed          BOOLEAN,
+      status          TEXT NOT NULL DEFAULT 'listed',
+      user_id         TEXT,
+      consent_version TEXT,
+      consented_at    TIMESTAMPTZ,
+      registered_at   TIMESTAMPTZ,
+      source          TEXT NOT NULL DEFAULT 'import',
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_enrolment_status_valid CHECK (status IN ('listed','registered','withdrawn')),
+      CONSTRAINT fellow_enrolment_registered_consent CHECK (status <> 'registered' OR (user_id IS NOT NULL AND consent_version IS NOT NULL))
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_enrolment_roll_idx ON fellow_enrolment(programme_id, roll_no);`);
+  await getPool().query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS fellow_enrolment_user_idx ON fellow_enrolment(programme_id, user_id) WHERE user_id IS NOT NULL;`
+  );
+}
+
+/** A registration whose roll number or email did not match the list; the advisor decides. */
+export async function ensureFellowEnrolRequestTable(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_enrol_request (
+      request_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id    TEXT NOT NULL,
+      user_id         TEXT NOT NULL,
+      email           TEXT NOT NULL,
+      roll_no         TEXT NOT NULL,
+      name            TEXT NOT NULL,
+      branch          TEXT,
+      reason          TEXT NOT NULL,
+      consent_version TEXT NOT NULL,
+      status          TEXT NOT NULL DEFAULT 'pending',
+      decided_by      TEXT,
+      decided_note    TEXT,
+      decided_at      TIMESTAMPTZ,
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_enrol_request_status_valid CHECK (status IN ('pending','approved','rejected'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_enrol_request_prog_idx ON fellow_enrol_request(programme_id, status);`);
+  await getPool().query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS fellow_enrol_request_open_idx ON fellow_enrol_request(programme_id, user_id) WHERE status = 'pending';`
+  );
+}
+
+export async function ensureFellowSlotTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_slot (
+      slot_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      starts_at    TIMESTAMPTZ NOT NULL,
+      room         TEXT NOT NULL,
+      capacity     INT NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'open',
+      created_by   TEXT NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_slot_status_valid CHECK (status IN ('open','closed','cancelled')),
+      CONSTRAINT fellow_slot_capacity_valid CHECK (capacity > 0)
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_slot_prog_idx ON fellow_slot(programme_id, starts_at);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_booking (
+      booking_id    TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id  TEXT NOT NULL,
+      slot_id       TEXT NOT NULL,
+      enrol_id      TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'booked',
+      booked_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      cancelled_at  TIMESTAMPTZ,
+      cancel_reason TEXT,
+      CONSTRAINT fellow_booking_status_valid CHECK (status IN ('booked','cancelled'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_booking_slot_idx ON fellow_booking(slot_id, status);`);
+  await getPool().query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS fellow_booking_one_idx ON fellow_booking(programme_id, enrol_id) WHERE status = 'booked';`
+  );
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -162,7 +334,14 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowApprovalTable();
     await ensureFellowTaskTable();
     await ensureFellowAlertTable();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert).');
+    await extendFellowTaskForSteps();
+    await ensureFellowProgrammeTable();
+    await ensureFellowLabAuditTable();
+    await ensureFellowImportTable();
+    await ensureFellowEnrolmentTable();
+    await ensureFellowEnrolRequestTable();
+    await ensureFellowSlotTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

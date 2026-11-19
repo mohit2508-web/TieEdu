@@ -156,3 +156,140 @@ export interface HqAuditEntry {
 }
 
 export const hqMe = () => hqGet<HqMe>('/me');
+
+// ---------------------------------------------------------------------------
+// Phase 1: college programmes
+// ---------------------------------------------------------------------------
+
+export type ProgrammeStage = 'setup' | 'enrolment' | 'testing' | 'lab' | 'completed' | 'cancelled';
+
+export interface Programme {
+  programme_id: string;
+  college_id: string;
+  college_name: string;
+  slug: string;
+  cohort_label: string;
+  stage: ProgrammeStage;
+  advisor_email: string;
+  test_date: string | null;
+  lab_start: string | null;
+  lab_end: string | null;
+  branches: string[];
+  intro: string;
+  fee_inr: number;
+  created_at: string;
+}
+
+export interface ProgrammeSummary extends Programme {
+  counts: { listed: number; registered: number; booked: number; requests: number };
+  steps_done: number;
+  steps_total: number;
+  steps_overdue: number;
+}
+
+export interface ProgrammeStep {
+  task_id: string;
+  key: string;
+  title: string;
+  help: string;
+  system: boolean;
+  status: TaskStatus;
+  due_at: string | null;
+  done_at: string | null;
+  blocked_reason: string | null;
+  evidence: { note?: string; link?: string | null; system?: boolean; by?: string } | null;
+  owner_email: string;
+}
+
+export interface LabRoom {
+  name: string;
+  seats: number;
+  working_machines: number;
+}
+
+export interface Slot {
+  slot_id: string;
+  starts_at: string;
+  room: string;
+  capacity: number;
+  booked: number;
+  status: 'open' | 'closed' | 'cancelled';
+}
+
+export interface Funnel {
+  total: { listed: number; registered: number; booked: number; withdrawn: number };
+  by_branch: Array<{ branch: string; listed: number; registered: number; booked: number; withdrawn: number }>;
+}
+
+export interface ProgrammeDetail {
+  programme: Programme;
+  steps: ProgrammeStep[];
+  gates: {
+    create_slots: { ok: boolean; missing: string[] };
+    next_stage: { to: ProgrammeStage; ok: boolean; missing: string[] } | null;
+  };
+  lab_audit: {
+    rooms: LabRoom[];
+    bandwidth_mbps: number;
+    power_backup: boolean;
+    invigilators: number;
+    notes: string;
+    pass: boolean;
+    usable_seats: number;
+    reasons: string[];
+    submitted_at: string;
+  } | null;
+  funnel: Funnel;
+  pending_requests: number;
+  slots: Slot[];
+  registration_open: boolean;
+}
+
+export interface RollReport {
+  columns: Record<string, boolean>;
+  rows_ok: number;
+  issues: Array<{ line: number; roll_no: string | null; problem: string }>;
+  issue_count: number;
+  create: number;
+  update: number;
+  unchanged: number;
+  missing: number;
+  missing_sample: string[];
+  conflicts: Array<{ roll_no: string; problem: string }>;
+  update_sample: Array<{ roll_no: string; changes: Record<string, { from: unknown; to: unknown }> }>;
+  create_sample: Array<{ roll_no: string; name: string; email: string | null; branch: string | null }>;
+}
+
+export interface EnrolmentRow {
+  enrol_id: string;
+  roll_no: string;
+  name: string;
+  email: string | null;
+  branch: string | null;
+  batch: string | null;
+  placed: boolean | null;
+  status: 'listed' | 'registered' | 'withdrawn';
+  registered_at: string | null;
+  slot: { starts_at: string; room: string } | null;
+}
+
+export interface EnrolRequest {
+  request_id: string;
+  email: string;
+  roll_no: string;
+  name: string;
+  branch: string | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decided_note: string | null;
+  created_at: string;
+}
+
+export const STAGE_LABEL: Record<ProgrammeStage, string> = {
+  setup: 'Setting up',
+  enrolment: 'Enrolment open',
+  testing: 'Testing',
+  lab: 'Lab running',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};

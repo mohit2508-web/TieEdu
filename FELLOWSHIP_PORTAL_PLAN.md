@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phase 0 built 2026-11-19 on branch `feat/fellowship-hq` (uncommitted). Phases 1–9 not started. See §14 for the build log.
+Status: Phases 0 and 1 built 2026-11-19 on branch `feat/fellowship-hq` (phase 0 committed 4c796cb; phase 1 uncommitted). Phases 2–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -567,3 +567,35 @@ Not done in phase 0:
 - The daily digest is built and previewable (`/api/hq/digest/preview`); **sending** it by email at 08:30 IST comes with phase 1, once the email template is reviewed.
 - `/hq` screens have not been checked in a browser yet. Do that against a database with HQ tables before the first real use.
 - No national dashboard yet (needs college programmes, phase 1).
+
+### Phase 1: college workspace and enrolment (built 2026-11-19)
+
+| Piece | Files |
+| --- | --- |
+| Tables: `fellow_programme`, `fellow_lab_audit`, `fellow_import`, `fellow_enrolment` (CHECK: registered needs account and consent), `fellow_enrol_request`, `fellow_slot`, `fellow_booking` (one active booking per student); checklist steps are `fellow_task` rows with `step_key`, so escalation and the digest cover them | `backend/src/db/fellowshipMigrate.ts` |
+| Pure rules: 11-step checklist with due dates from the test and lab dates; stage gates; lab-audit verdict (working machines, 0.5 Mbps per seat, power backup, 1 invigilator per 30); roll-list parser (CSV/TSV, GLA headers) and diff; consent v1; booking cut-off | `backend/src/fellowship/programme.ts` |
+| Rows: programmes (create, also a new college), checklist (manual with evidence; automatic steps for lab audit, roll list, slot coverage, which reopen when data stops holding), stage changes, lab audits, roll preview then apply (only by the person who previewed, refused if stale), enrolments, funnel, registration requests, slots (rooms from the passed audit, capacity ≤ working machines, no room clash within 3 h), registration, booking (slot row locked, so the last seat goes to one person) | `backend/src/fellowship/programmeStore.ts` |
+| Permissions: `hq.colleges.read/write`, `hq.programme.manage`, `hq.enrol.read/verify` | `backend/src/fellowship/permissions.ts` |
+| API: `/api/hq/programmes/*` (HQ) and `/api/fellowship/c/:slug/*` (students) | `routes/hqProgrammes.routes.ts`, `routes/fellowship.routes.ts` |
+| HQ screens: Colleges list and Start a programme; workspace with Checklist, Lab audit, Students (funnel, CSV preview and apply, search), To check, Test slots, Settings (intro passes the claims checker) | `frontend/src/pages/hq/colleges/*` |
+| Student page `/fellowship/c/[slug]`: programme facts, sign-in, registration with consent, pending or rejected status, slot booking and change, printable admit card | `frontend/src/pages/fellowship/c/[slug].tsx`, `lib/fellowshipApi.ts`, print rule in `globals.css`; noindex |
+
+Checks run:
+- `npm run test:hq`: 25 + 13 unit tests, all pass.
+- Backend and frontend `tsc`: clean. `next lint` on the new files: clean.
+- Live end-to-end on in-memory PostgreSQL (scratch only): phase 1 passes 77 of 77, phase 0 passes 54 of 54 (rerun). Covered:
+  - scope (another college's advisor gets 404)
+  - gates, evidence, automatic steps
+  - lab audit pass and fail
+  - preview, apply once, stale and discarded previews
+  - registration: email match, masked email, requests approved and rejected
+  - slot rules and booking change
+  - a race for the last seat (exactly one wins)
+  - slot cancellation releases seats
+  - intro claims check, date moves with a reason, full audit trail
+
+Not done in phase 1:
+- Not yet checked in a browser.
+- No emails to students yet: advisors share the registration link through college channels. Campaign emails come with phase 7.
+- Fee collection is not wired: `fee_inr` is shown, and checkout comes when a college needs it.
+- Excel files must be saved as CSV first.

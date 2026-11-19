@@ -1,0 +1,91 @@
+import { Router, Request, Response } from 'express';
+import { requireAuth, rateLimit } from '../middleware/auth';
+import { isPgConnectionFailure, HQ_UNAVAILABLE } from '../middleware/hqAuth';
+import { HqError } from '../fellowship/store';
+import { CONSENT_TEXT, CONSENT_VERSION, TEST_MINUTES, BOOKING_CUTOFF_HOURS } from '../fellowship/programme';
+import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register } from '../fellowship/programmeStore';
+
+/**
+ * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
+ *
+ *   GET  /api/fellowship/c/:slug              public programme page data
+ *   GET  /api/fellowship/c/:slug/me           my registration, request, booking
+ *   POST /api/fellowship/c/:slug/register     roll number + consent
+ *   GET  /api/fellowship/c/:slug/slots        open slots (registered students)
+ *   POST /api/fellowship/c/:slug/book         book or change a slot
+ *   POST /api/fellowship/c/:slug/cancel       cancel my booking
+ *
+ * A student registers only against the college's roll list. When the roll
+ * number or email does not match, the registration waits for the College
+ * Advisor instead of being refused or silently accepted.
+ */
+
+export const fellowshipRouter = Router();
+
+const fail = (res: Response, err: any) => {
+  if (err instanceof HqError) return res.status(err.status).json({ error: err.message });
+  if (isPgConnectionFailure(err)) return res.status(503).json(HQ_UNAVAILABLE);
+  console.error('❌ [Fellowship]', err?.stack || err?.message || err);
+  return res.status(500).json({ error: 'Something went wrong. Nothing was changed; please try again.' });
+};
+
+fellowshipRouter.get('/c/:slug', async (req: Request, res: Response) => {
+  try {
+    const p = await publicProgramme(req.params.slug);
+    if (!p) return res.status(404).json({ error: 'No Fellowship programme at this address.' });
+    const { programme_id: _id, ...pub } = p;
+    res.json({
+      programme: pub,
+      consent: { version: CONSENT_VERSION, points: CONSENT_TEXT },
+      test: { minutes: TEST_MINUTES, booking_cutoff_hours: BOOKING_CUTOFF_HOURS },
+    });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.get('/c/:slug/me', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await myStatus(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/register', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    const out = await register(req.user!, req.params.slug, {
+      roll_no: String(req.body?.roll_no ?? ''),
+      consent: req.body?.consent === true,
+      name: req.body?.name ? String(req.body.name) : undefined,
+      branch: req.body?.branch ? String(req.body.branch) : undefined,
+    });
+    res.status(out.status === 'registered' ? 201 : 202).json(out);
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.get('/c/:slug/slots', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json({ slots: await openSlotsFor(req.user!, req.params.slug) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/book', requireAuth, rateLimit(20), async (req: Request, res: Response) => {
+  try {
+    res.json(await book(req.user!, req.params.slug, String(req.body?.slot_id ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/cancel', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    res.json(await cancelBooking(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});

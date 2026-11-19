@@ -21,6 +21,7 @@ const NOINDEX_PREFIXES = [
   '/admin',
   '/tpo',
   '/hq',
+  '/fellowship/c',
   '/school',
   '/parent',
   '/parent-email',

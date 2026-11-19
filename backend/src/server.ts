@@ -81,6 +81,7 @@ import { seedSkillTest } from './data/seedSkillTest';
 import { runMigrations } from './db/migrate';
 import { runPlacementBoot } from './placement/seed';
 import { hqRouter } from './routes/hq.routes';
+import { fellowshipRouter } from './routes/fellowship.routes';
 import { runHqBoot } from './fellowship/boot';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
@@ -206,6 +207,8 @@ app.use('/api/admin/placement', requireAdmin, placementAdminRouter);
 app.use('/api/placement', placementRouter);
 // Fellowship HQ: its own gate (session + fellow_access grant), see middleware/hqAuth.ts.
 app.use('/api/hq', hqRouter);
+// Student side of a Fellowship programme (registration, slot booking).
+app.use('/api/fellowship', fellowshipRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.

@@ -92,6 +92,13 @@ export const HQ_PERMISSION_GROUPS = {
    * claims_override approval (a warned phrase someone wants to send anyway).
    */
   claims: ['hq.claims.check', 'hq.claims.approve'],
+  /**
+   * Phase 1: college programmes. `colleges.write` creates a programme and
+   * names its advisor; `programme.manage` runs it day to day (checklist,
+   * lab audit, roll list, slots); `enrol.read` sees student rows (names,
+   * roll numbers); `enrol.verify` decides registrations that did not match.
+   */
+  colleges: ['hq.colleges.read', 'hq.colleges.write', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -109,22 +116,27 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.audit.read',
     'hq.tasks.write',
     'hq.claims.approve',
+    'hq.colleges.read',
+    'hq.colleges.write',
+    'hq.programme.manage',
+    'hq.enrol.read',
+    'hq.enrol.verify',
   ],
-  college_advisor: [...BASE, 'hq.tasks.write'],
-  sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
+  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify'],
+  sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
   sales_exec: [...BASE, 'hq.tasks.write'],
   partnerships_manager: [...BASE, 'hq.tasks.write'],
-  assessment_lead: [...BASE, 'hq.tasks.write'],
+  assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read'],
   item_writer: [...BASE],
   item_reviewer: [...BASE],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
   content_editor: [...BASE],
-  track_lead: [...BASE, 'hq.tasks.write'],
+  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read'],
   mentor: [...BASE],
   ta: [...BASE],
-  finance: [...BASE, 'hq.audit.read'],
+  finance: [...BASE, 'hq.audit.read', 'hq.colleges.read'],
   support_agent: [...BASE],
-  viewer: ['hq.home.read', 'hq.dashboard.read'],
+  viewer: ['hq.home.read', 'hq.dashboard.read', 'hq.colleges.read'],
 };
 
 export const isHqRole = (v: unknown): v is HqRole => typeof v === 'string' && (HQ_ROLES as string[]).includes(v);

@@ -3068,3 +3068,11 @@ body {
   .swag-tilt, .swag-art { transition: none; transform: none !important; }
   .swag-tilt:hover .swag-shine::after { animation: none; }
 }
+
+/* Fellowship admit card: while it prints, only the card is visible (site header, nav and page hidden). */
+@media print {
+  body.printing-admit-card * { visibility: hidden !important; }
+  body.printing-admit-card .admit-card,
+  body.printing-admit-card .admit-card * { visibility: visible !important; }
+  body.printing-admit-card .admit-card { position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
+}

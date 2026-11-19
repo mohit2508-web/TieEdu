@@ -1,0 +1,196 @@
+import { Router, Request, Response } from 'express';
+import { getPool } from '../db/client';
+import { requireHq, isPgConnectionFailure, HQ_UNAVAILABLE } from '../middleware/hqAuth';
+import { HqError } from '../fellowship/store';
+import { isProgrammeStage } from '../fellowship/programme';
+import {
+  applyRoll,
+  changeStage,
+  completeStep,
+  createProgramme,
+  createSlot,
+  decideRequest,
+  listEnrolments,
+  listProgrammes,
+  listRequests,
+  previewRoll,
+  programmeDetail,
+  reopenStep,
+  setSlotStatus,
+  submitLabAudit,
+  updateProgramme,
+} from '../fellowship/programmeStore';
+
+/**
+ * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
+ * Mounted at /api/hq/programmes behind requireHqAuth. Every route checks the
+ * programme's college against the caller's scope (in programmeStore).
+ */
+
+export const hqProgrammeRouter = Router();
+
+const fail = (res: Response, err: any) => {
+  if (err instanceof HqError) return res.status(err.status).json({ error: err.message });
+  if (isPgConnectionFailure(err)) return res.status(503).json(HQ_UNAVAILABLE);
+  if (err?.code === '23505') return res.status(409).json({ error: 'That would create a duplicate. Refresh and check what already exists.' });
+  console.error('❌ [HQ programmes]', err?.stack || err?.message || err);
+  return res.status(500).json({ error: 'Something went wrong in Fellowship HQ. Nothing was changed.' });
+};
+const s = (v: unknown, max = 2000) => String(v ?? '').trim().slice(0, max);
+
+hqProgrammeRouter.get('/', requireHq('hq.colleges.read'), async (req: Request, res: Response) => {
+  try {
+    res.json({ programmes: await listProgrammes(req.hq!) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+/** Colleges the caller may start a programme for (the create form's list). */
+hqProgrammeRouter.get('/colleges', requireHq('hq.colleges.write'), async (req: Request, res: Response) => {
+  try {
+    const scope = req.hq!.collegeScope;
+    const r = scope === null
+      ? await getPool().query(`SELECT college_id, name, slug FROM placement_college WHERE status='active' ORDER BY name`)
+      : await getPool().query(`SELECT college_id, name, slug FROM placement_college WHERE status='active' AND college_id = ANY($1::text[]) ORDER BY name`, [scope]);
+    res.json({ colleges: r.rows || [] });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/', requireHq('hq.colleges.write'), async (req: Request, res: Response) => {
+  try {
+    const b = req.body || {};
+    const p = await createProgramme(req.hq!, {
+      college_id: b.college_id ? s(b.college_id, 64) : undefined,
+      new_college: b.new_college ? { name: s(b.new_college.name, 160), slug: s(b.new_college.slug, 60), short_name: s(b.new_college.short_name, 24) } : undefined,
+      cohort_label: s(b.cohort_label, 80),
+      advisor_email: s(b.advisor_email, 200),
+      test_date: b.test_date ? s(b.test_date, 10) : null,
+      lab_start: b.lab_start ? s(b.lab_start, 10) : null,
+      lab_end: b.lab_end ? s(b.lab_end, 10) : null,
+      branches: Array.isArray(b.branches) ? b.branches : [],
+    });
+    res.status(201).json({ programme: p });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id', requireHq('hq.colleges.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await programmeDetail(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.patch('/:id', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    const b = req.body || {};
+    const patch: any = { reason: s(b.reason, 500) };
+    for (const k of ['test_date', 'lab_start', 'lab_end']) if (b[k] !== undefined) patch[k] = b[k] ? s(b[k], 10) : null;
+    if (b.branches !== undefined) patch.branches = Array.isArray(b.branches) ? b.branches : [];
+    if (b.intro !== undefined) patch.intro = String(b.intro ?? '');
+    if (b.advisor_email) patch.advisor_email = s(b.advisor_email, 200);
+    if (b.claims_approval_id) patch.claims_approval_id = s(b.claims_approval_id, 64);
+    res.json({ programme: await updateProgramme(req.hq!, req.params.id, patch) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/stage', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    if (!isProgrammeStage(req.body?.to)) return res.status(400).json({ error: 'Unknown stage.' });
+    res.json({ programme: await changeStage(req.hq!, req.params.id, req.body.to, s(req.body?.reason, 500)) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/steps/:key/complete', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json({ steps: await completeStep(req.hq!, req.params.id, req.params.key, { note: s(req.body?.note, 1000), link: s(req.body?.link, 500) || null }) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/steps/:key/reopen', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json({ steps: await reopenStep(req.hq!, req.params.id, req.params.key, s(req.body?.reason, 500)) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/lab-audit', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    const b = req.body || {};
+    res.status(201).json(await submitLabAudit(req.hq!, req.params.id, { rooms: b.rooms, bandwidth_mbps: Number(b.bandwidth_mbps), power_backup: b.power_backup === true, invigilators: Number(b.invigilators), notes: s(b.notes, 2000) }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/roll/preview', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await previewRoll(req.hq!, req.params.id, String(req.body?.text ?? ''), s(req.body?.filename, 200)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/roll/:importId/apply', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await applyRoll(req.hq!, req.params.id, req.params.importId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/enrolments', requireHq('hq.enrol.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await listEnrolments(req.hq!, req.params.id, { status: s(req.query.status, 20) || undefined, search: s(req.query.q, 100) || undefined, offset: Number(req.query.offset) || 0 }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/requests', requireHq('hq.enrol.read'), async (req: Request, res: Response) => {
+  try {
+    res.json({ requests: await listRequests(req.hq!, req.params.id) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/requests/:requestId/decide', requireHq('hq.enrol.verify'), async (req: Request, res: Response) => {
+  try {
+    const d = req.body?.decision;
+    if (d !== 'approve' && d !== 'reject') return res.status(400).json({ error: 'Decision must be approve or reject.' });
+    res.json(await decideRequest(req.hq!, req.params.id, req.params.requestId, d, s(req.body?.note, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/slots', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json({ slots: await createSlot(req.hq!, req.params.id, { starts_at: s(req.body?.starts_at, 40), room: s(req.body?.room, 60), capacity: Number(req.body?.capacity) }) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.patch('/:id/slots/:slotId', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    const st = req.body?.status;
+    if (!['open', 'closed', 'cancelled'].includes(st)) return res.status(400).json({ error: 'Status must be open, closed or cancelled.' });
+    res.json(await setSlotStatus(req.hq!, req.params.id, req.params.slotId, st, s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});

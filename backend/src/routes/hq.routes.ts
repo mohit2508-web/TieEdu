@@ -25,6 +25,7 @@ import {
   updateTask,
   withdrawApproval,
 } from '../fellowship/store';
+import { hqProgrammeRouter } from './hqProgrammes.routes';
 
 /**
  * Fellowship HQ API — phase 0 (FELLOWSHIP_PORTAL_PLAN.md §3, §11).
@@ -42,6 +43,7 @@ import {
 
 export const hqRouter = Router();
 hqRouter.use(requireHqAuth);
+hqRouter.use('/programmes', hqProgrammeRouter);
 
 const fail = (res: Response, err: any) => {
   if (err instanceof HqError) return res.status(err.status).json({ error: err.message });
