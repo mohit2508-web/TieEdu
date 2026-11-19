@@ -33,6 +33,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const hqGet = <T>(path: string) => request<T>('GET', path);
 export const hqPost = <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {});
 export const hqPatch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body);
+export const hqPut = <T>(path: string, body: unknown) => request<T>('PUT', path, body);
 
 // ---------------------------------------------------------------------------
 // Types (mirror backend/src/routes/hq.routes.ts)
@@ -292,4 +293,86 @@ export const STAGE_LABEL: Record<ProgrammeStage, string> = {
   lab: 'Lab running',
   completed: 'Completed',
   cancelled: 'Cancelled',
+};
+
+// ---------------------------------------------------------------------------
+// Phase 2a: question bank
+// ---------------------------------------------------------------------------
+
+export type SectionCode = 'A' | 'B1' | 'B2' | 'C';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type ItemKind = 'mcq_single' | 'mcq_multi' | 'numeric' | 'coding';
+export type ItemStatus = 'draft' | 'in_review' | 'language_check' | 'returned' | 'approved' | 'live' | 'retired';
+
+export interface CodingSpec {
+  languages: string[];
+  starter: Record<string, string>;
+  reference: { lang: string; code: string };
+  tests: Array<{ input: string; output: string; sample: boolean }>;
+}
+
+export interface BankItem {
+  item_id: string;
+  code: string;
+  section: SectionCode;
+  domain: string;
+  difficulty: Difficulty;
+  kind: ItemKind;
+  stem: string;
+  options: Array<{ id: string; text: string }>;
+  answer: string[] | { value: number; tolerance: number } | null;
+  coding: CodingSpec | null;
+  explanation: string;
+  passage_id: string | null;
+  source_type: 'original' | 'faculty' | 'adapted' | 'industry';
+  source_note: string;
+  status: ItemStatus;
+  version: number;
+  author_email: string;
+  checks: { errors?: string[]; warnings?: string[]; duplicates?: Array<{ code: string; score: number }>; code_run?: any; duplicates_acknowledged?: string | null };
+  p_value: number | null;
+  retired_reason: string | null;
+  updated_at: string;
+  key_visible: boolean;
+}
+
+export interface BankMeta {
+  sections: Record<SectionCode, { title: string; kinds: ItemKind[]; domains: string[] }>;
+  domains: Record<string, string>;
+  default_blueprint: BlueprintSpec;
+  default_totals: { items: number; minutes: number };
+}
+
+export interface BlueprintSpec {
+  sections: Array<{ code: SectionCode; minutes: number; weight: number; slots: Array<{ domain: string; difficulty: Difficulty; count: number }> }>;
+}
+
+export interface Blueprint {
+  blueprint_id: string;
+  name: string;
+  purpose: 'pilot' | 'live';
+  spec: BlueprintSpec;
+  status: 'draft' | 'pending' | 'published' | 'retired';
+  approval_id: string | null;
+  published_at: string | null;
+  updated_at: string;
+}
+
+export interface Passage {
+  passage_id: string;
+  title: string;
+  body: string;
+  status: 'draft' | 'approved' | 'retired';
+  author_email: string;
+  items: number;
+}
+
+export const ITEM_STATUS_LABEL: Record<ItemStatus, string> = {
+  draft: 'Draft',
+  in_review: 'Blind solve',
+  language_check: 'Language check',
+  returned: 'Returned',
+  approved: 'Approved (awaits pilot)',
+  live: 'Live',
+  retired: 'Retired',
 };

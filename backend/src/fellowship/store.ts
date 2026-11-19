@@ -90,10 +90,13 @@ const toApproval = (r: any): ApprovalRow => ({
 
 export async function createApproval(
   actor: HqAuthority,
-  input: { kind: ApprovalKind; object_type: string; object_id: string; college_id?: string | null; summary: string; payload?: unknown; note?: string | null }
+  input: { kind: ApprovalKind; object_type: string; object_id: string; college_id?: string | null; summary: string; payload?: unknown; note?: string | null },
+  /** Pass a transaction client to create the request atomically with the caller's own change. */
+  inTx?: any
 ): Promise<ApprovalRow> {
   const expires = new Date(Date.now() + APPROVAL_TTL_DAYS * 86_400_000);
-  return tx(async (c) => {
+  const run = inTx ? (fn: (c: any) => Promise<ApprovalRow>) => fn(inTx) : tx;
+  return run(async (c: any) => {
     const res = await c.query(
       `INSERT INTO fellow_approval (kind, object_type, object_id, college_id, summary, payload, maker_id, maker_email, maker_note, expires_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
@@ -122,6 +125,17 @@ export async function listApprovals(actor: HqAuthority, state: ApprovalState | '
   return { mine, waiting };
 }
 
+/**
+ * What an approval DOES once approved (publish a blueprint, release results...).
+ * Runs inside the approval's transaction: if the effect fails, the approval is
+ * not recorded either. Modules register their kinds at import time.
+ */
+type ApprovalEffect = (c: any, approval: ApprovalRow, actor: HqAuthority) => Promise<void>;
+const APPROVAL_EFFECTS: Partial<Record<ApprovalKind, { approved?: ApprovalEffect; closed?: ApprovalEffect }>> = {};
+export function registerApprovalEffect(kind: ApprovalKind, fx: { approved?: ApprovalEffect; closed?: ApprovalEffect }) {
+  APPROVAL_EFFECTS[kind] = fx;
+}
+
 export async function decideApproval(actor: HqAuthority, approvalId: string, decision: 'approve' | 'reject', note: string | null): Promise<ApprovalRow> {
   if (decision === 'reject' && !(note || '').trim()) throw new HqError(400, 'Say why you are rejecting it, so the maker can fix it.');
   return tx(async (c) => {
@@ -137,6 +151,9 @@ export async function decideApproval(actor: HqAuthority, approvalId: string, dec
       [approvalId, state, actor.userId, actor.email, note || null]
     );
     const row = toApproval(upd.rows[0]);
+    const fx = APPROVAL_EFFECTS[row.kind];
+    if (state === 'approved' && fx?.approved) await fx.approved(c, row, actor);
+    if (state === 'rejected' && fx?.closed) await fx.closed(c, row, actor);
     await writeHqAudit(
       { actor_id: actor.userId, actor_email: actor.email, action: `approval.${state}`, object_type: 'approval', object_id: approvalId, college_id: row.college_id, before: { state: 'pending' }, after: { state }, reason: note },
       c
@@ -158,6 +175,8 @@ export async function withdrawApproval(actor: HqAuthority, approvalId: string): 
     if (current.maker_id !== actor.userId) throw new HqError(403, 'Only the person who made the request can withdraw it.');
     if (current.state !== 'pending') throw new HqError(409, `This approval is already ${current.state}.`);
     const upd = await c.query(`UPDATE fellow_approval SET state = 'withdrawn', decided_at = NOW() WHERE approval_id = $1 RETURNING *`, [approvalId]);
+    const fxw = APPROVAL_EFFECTS[current.kind];
+    if (fxw?.closed) await fxw.closed(c, toApproval(upd.rows[0]), actor);
     await writeHqAudit({ actor_id: actor.userId, actor_email: actor.email, action: 'approval.withdrawn', object_type: 'approval', object_id: approvalId, college_id: current.college_id }, c);
     return toApproval(upd.rows[0]);
   });
@@ -356,6 +375,11 @@ export async function runHqSweep(now: Date = new Date()): Promise<{ escalated: n
     });
   }
   const exp = await getPool().query(`UPDATE fellow_approval SET state = 'expired', decided_at = NOW() WHERE state = 'pending' AND expires_at <= $1`, [now]);
+  // A blueprint waiting on an approval that expired goes back to draft.
+  await getPool().query(
+    `UPDATE fellow_blueprint SET status = 'draft', approval_id = NULL, updated_at = NOW()
+      WHERE status = 'pending' AND approval_id IN (SELECT approval_id FROM fellow_approval WHERE state = 'expired')`
+  );
   return { escalated: due.length, expired: exp.rowCount || 0 };
 }
 

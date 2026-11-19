@@ -22,6 +22,10 @@ export const APPROVAL_KINDS = {
     label: 'Send text the claims checker warned about',
     checkerPermission: 'hq.claims.approve',
   },
+  blueprint_publish: {
+    label: 'Publish an entry-test blueprint',
+    checkerPermission: 'hq.assessment.approve',
+  },
 } as const;
 
 export type ApprovalKind = keyof typeof APPROVAL_KINDS;

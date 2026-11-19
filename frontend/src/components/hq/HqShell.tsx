@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { HqProvider, useHq } from '@/context/HqContext';
-import { BellRing, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users } from 'lucide-react';
+import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users } from 'lucide-react';
 
 /**
  * Chrome and entry guard for every `/hq/*` screen (FELLOWSHIP_PORTAL_PLAN.md §3).
@@ -23,12 +23,14 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  permission: string;
+  /** Shown when the person holds any of these. */
+  permission: string | string[];
 }
 
 const NAV: NavItem[] = [
   { href: '/hq', label: 'Home', icon: Home, permission: 'hq.home.read' },
   { href: '/hq/colleges', label: 'Colleges', icon: Building2, permission: 'hq.colleges.read' },
+  { href: '/hq/bank', label: 'Question bank', icon: BookOpenCheck, permission: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'] },
   { href: '/hq/tasks', label: 'Tasks', icon: ClipboardList, permission: 'hq.home.read' },
   { href: '/hq/approvals', label: 'Approvals', icon: CheckSquare, permission: 'hq.home.read' },
   { href: '/hq/claims', label: 'Claims checker', icon: ShieldCheck, permission: 'hq.claims.check' },
@@ -99,7 +101,7 @@ const Shell: React.FC<{ title: string; children: React.ReactNode }> = ({ title, 
   const router = useRouter();
   const { logout } = useAuth();
   const { me, can } = useHq();
-  const items = NAV.filter((i) => can(i.permission));
+  const items = NAV.filter((i) => (Array.isArray(i.permission) ? i.permission.some((p) => can(p)) : can(i.permission)));
   const roleLabel = me?.roles.map((r) => r.label).join(' · ') || '';
   const isActive = (href: string) => (href === '/hq' ? router.pathname === '/hq' : router.pathname.startsWith(href));
 
@@ -277,6 +279,13 @@ const STATUS_STYLE: Record<string, string> = {
   testing: 'bg-warning-soft text-amber-deep',
   lab: 'bg-success-soft text-success',
   completed: 'bg-success-soft text-success',
+  in_review: 'bg-signal-soft text-brand-ink',
+  language_check: 'bg-signal-soft text-brand-ink',
+  returned: 'bg-warning-soft text-amber-deep',
+  live: 'bg-success-soft text-success',
+  retired: 'bg-surface-hover text-body',
+  draft: 'bg-surface-hover text-body',
+  published: 'bg-success-soft text-success',
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -302,6 +311,13 @@ const STATUS_LABEL: Record<string, string> = {
   testing: 'Testing',
   lab: 'Lab running',
   completed: 'Completed',
+  in_review: 'Blind solve',
+  language_check: 'Language check',
+  returned: 'Returned',
+  live: 'Live',
+  retired: 'Retired',
+  draft: 'Draft',
+  published: 'Published',
 };
 
 export const StatusPill: React.FC<{ status: string }> = ({ status }) => (

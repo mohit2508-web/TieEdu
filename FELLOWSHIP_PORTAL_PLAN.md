@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0 and 1 built 2026-11-19 on branch `feat/fellowship-hq` (phase 0 committed 4c796cb; phase 1 uncommitted). Phases 2–9 not started. See §14 for the build log.
+Status: Phases 0, 1 and 2a built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005; 2a uncommitted). Phase 2b and 3–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -599,3 +599,42 @@ Not done in phase 1:
 - No emails to students yet: advisors share the registration link through college channels. Campaign emails come with phase 7.
 - Fee collection is not wired: `fee_inr` is shown, and checkout comes when a college needs it.
 - Excel files must be saved as CSV first.
+
+### Phase 2a: question bank, reviews, blueprints (built 2026-11-19)
+
+Phase 2 was split. 2a is everything before a student sits the test. 2b is the test itself: the student runner with secure mode and autosave, the test-day control room, double scoring, two-person release, score cards, the track rule and pilot statistics.
+
+Two departures from this plan, on purpose:
+- **Separate engine.** The entry test does **not** reuse the skill-test engine's store. That engine keeps attempts in the JSON ledger and has no coding items; 900 students writing at once needs PostgreSQL. The secure-mode hook and the code runner are still reused.
+- **Coding languages.** Coding items support C, C++, Java and Python, the languages the code runner has. JavaScript is not supported.
+
+| Piece | Files |
+| --- | --- |
+| Tables: `fellow_item` (status CHECK), `fellow_item_version` (every save), `fellow_item_review`, `fellow_passage`, `fellow_blueprint` | `backend/src/db/fellowshipMigrate.ts` |
+| Pure rules: sections and domains, automatic item checks, near-duplicates (3-word shingles, 85%), blind-solve comparison, GLA default blueprint (71 items, 150 min, 30/20/30/20), blueprint validation, seeded paper draws (section C from one passage), coverage at 5 items per draw, 20-draw spread within 3%, overlap between papers | `backend/src/fellowship/assessment.ts` |
+| Workflow: draft → submit (checks must pass; duplicates need confirmation; coding reference must pass all tests on the real runner) → blind solve by a second person who never sees the key (mismatch returns the item) → language check by a third person → approved; edits to approved items need the lead and a reason and go back to review; retire with reason; passages approved by someone other than their author | `backend/src/fellowship/assessmentStore.ts` |
+| Blueprints: the lead edits; publication is a two-person approval (`blueprint_publish`, checker `hq.assessment.approve` = programme head) that re-checks the bank inside the approval transaction; one published blueprint per purpose (pilot or live) | `assessmentStore.ts`, `store.ts` (approval effects registry) |
+| API `/api/hq/assessment/*` | `backend/src/routes/hqItems.routes.ts` |
+| HQ screens: Question bank (Items, Review queue, Passages, Blueprints, Coverage), item page (editor for all four kinds, blind solve, language check, history), blueprint page (slots, coverage per slot, 20-paper spread, request publication) | `frontend/src/pages/hq/bank/*` |
+
+Checks run:
+- `npm run test:hq`: 25 + 13 + 15 unit tests, all pass.
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end on in-memory PostgreSQL (scratch only): phase 2a passes 54 of 54; phases 0 and 1 still pass (54 and 77).
+
+Covered:
+- drafts with problems; blocked submission; edit permissions
+- duplicate stop and confirmation
+- blind solver sees no key; a wrong answer returns the item and then shows the key
+- the blind solver cannot also do the language check
+- the reviewer loses access after review; changing an approved item needs the lead and a reason
+- coding items wait for a configured runner (honest 503)
+- passages: length check, approval, locking
+- blueprints: an invalid blueprint is refused; uncovered blueprints cannot be requested; the lead cannot approve their own request
+- approval refused when the bank shrank after the request; approved once it was topped up
+- reject returns to draft; one published blueprint per purpose; full audit trail
+
+Not done in 2a:
+- Not yet checked in a browser.
+- Coding items cannot be submitted until `PISTON_API_URL` or `JUDGE0_API_URL` is set on the server.
+- Pilot statistics (p-value, discrimination) and the move from approved to live come with 2b.

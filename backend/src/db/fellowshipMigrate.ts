@@ -323,6 +323,106 @@ export async function ensureFellowSlotTables(): Promise<void> {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Phase 2a: item bank, reviews, passages, blueprints
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowItemTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_passage (
+      passage_id  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      title       TEXT NOT NULL,
+      body        TEXT NOT NULL,
+      status      TEXT NOT NULL DEFAULT 'draft',
+      author_id   TEXT NOT NULL,
+      author_email TEXT NOT NULL DEFAULT '',
+      approved_by TEXT,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_passage_status_valid CHECK (status IN ('draft','approved','retired'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_item (
+      item_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      code         TEXT NOT NULL UNIQUE,
+      section      TEXT NOT NULL,
+      domain       TEXT NOT NULL,
+      difficulty   TEXT NOT NULL,
+      kind         TEXT NOT NULL,
+      stem         TEXT NOT NULL,
+      options      JSONB NOT NULL DEFAULT '[]',
+      answer       JSONB,
+      coding       JSONB,
+      explanation  TEXT NOT NULL DEFAULT '',
+      passage_id   TEXT,
+      source_type  TEXT NOT NULL DEFAULT 'original',
+      source_note  TEXT NOT NULL DEFAULT '',
+      status       TEXT NOT NULL DEFAULT 'draft',
+      version      INT NOT NULL DEFAULT 1,
+      author_id    TEXT NOT NULL,
+      author_email TEXT NOT NULL DEFAULT '',
+      checks       JSONB NOT NULL DEFAULT '{}',
+      exposure     INT NOT NULL DEFAULT 0,
+      p_value      NUMERIC,
+      discrimination NUMERIC,
+      retired_reason TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_item_section_valid CHECK (section IN ('A','B1','B2','C')),
+      CONSTRAINT fellow_item_difficulty_valid CHECK (difficulty IN ('easy','medium','hard')),
+      CONSTRAINT fellow_item_kind_valid CHECK (kind IN ('mcq_single','mcq_multi','numeric','coding')),
+      CONSTRAINT fellow_item_status_valid CHECK (status IN ('draft','in_review','language_check','returned','approved','live','retired'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_item_slot_idx ON fellow_item(section, domain, difficulty, status);`);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_item_author_idx ON fellow_item(author_id, updated_at DESC);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_item_version (
+      item_id   TEXT NOT NULL,
+      version   INT NOT NULL,
+      content   JSONB NOT NULL,
+      edited_by TEXT NOT NULL,
+      at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (item_id, version)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_item_review (
+      review_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      item_id        TEXT NOT NULL,
+      version        INT NOT NULL,
+      stage          TEXT NOT NULL,
+      reviewer_id    TEXT NOT NULL,
+      reviewer_email TEXT NOT NULL DEFAULT '',
+      given          JSONB,
+      matched        BOOLEAN,
+      verdict        TEXT NOT NULL,
+      notes          TEXT NOT NULL DEFAULT '',
+      at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_item_review_stage_valid CHECK (stage IN ('blind_solve','language')),
+      CONSTRAINT fellow_item_review_verdict_valid CHECK (verdict IN ('pass','return'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_item_review_item_idx ON fellow_item_review(item_id, at DESC);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_blueprint (
+      blueprint_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      name         TEXT NOT NULL,
+      purpose      TEXT NOT NULL,
+      spec         JSONB NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'draft',
+      created_by   TEXT NOT NULL,
+      approval_id  TEXT,
+      published_at TIMESTAMPTZ,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_blueprint_purpose_valid CHECK (purpose IN ('pilot','live')),
+      CONSTRAINT fellow_blueprint_status_valid CHECK (status IN ('draft','pending','published','retired'))
+    );
+  `);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -341,7 +441,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowEnrolmentTable();
     await ensureFellowEnrolRequestTable();
     await ensureFellowSlotTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking).');
+    await ensureFellowItemTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

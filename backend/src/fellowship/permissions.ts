@@ -99,6 +99,14 @@ export const HQ_PERMISSION_GROUPS = {
    * roll numbers); `enrol.verify` decides registrations that did not match.
    */
   colleges: ['hq.colleges.read', 'hq.colleges.write', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify'],
+  /**
+   * Phase 2a: the entry-test bank. `items.write` drafts items (own only);
+   * `items.review` blind-solves and language-checks other people's items;
+   * `items.read` sees the whole bank with keys; `items.manage` retires items,
+   * approves passages and edits blueprints; `assessment.approve` is the
+   * checker who publishes a blueprint (two-person rule).
+   */
+  items: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage', 'hq.assessment.approve'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -121,14 +129,16 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.programme.manage',
     'hq.enrol.read',
     'hq.enrol.verify',
+    'hq.items.read',
+    'hq.assessment.approve',
   ],
   college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify'],
   sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
   sales_exec: [...BASE, 'hq.tasks.write'],
   partnerships_manager: [...BASE, 'hq.tasks.write'],
-  assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read'],
-  item_writer: [...BASE],
-  item_reviewer: [...BASE],
+  assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'],
+  item_writer: [...BASE, 'hq.items.write'],
+  item_reviewer: [...BASE, 'hq.items.review'],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
   content_editor: [...BASE],
   track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read'],
