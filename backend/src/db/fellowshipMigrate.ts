@@ -518,6 +518,105 @@ export async function ensureFellowTestTables(): Promise<void> {
   await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_incident_prog_idx ON fellow_incident(programme_id, at DESC);`);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 3: delivery (pods, check-ins, logs, absences, remaps)
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowDeliveryTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS holidays JSONB NOT NULL DEFAULT '[]';`);
+  await getPool().query(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS lab_ip_prefixes JSONB NOT NULL DEFAULT '[]';`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_pod (
+      pod_id       TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      track        TEXT NOT NULL,
+      name         TEXT NOT NULL,
+      mentor_id    TEXT,
+      mentor_email TEXT,
+      ta_id        TEXT,
+      ta_email     TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_pod_track_valid CHECK (track IN ('standard','development','fde'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_pod_prog_idx ON fellow_pod(programme_id);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_pod_member (
+      enrol_id     TEXT PRIMARY KEY,
+      pod_id       TEXT NOT NULL,
+      programme_id TEXT NOT NULL,
+      assigned_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_pod_member_pod_idx ON fellow_pod_member(pod_id);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_checkin (
+      checkin_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      enrol_id     TEXT NOT NULL,
+      day          DATE NOT NULL,
+      in_at        TIMESTAMPTZ,
+      out_at       TIMESTAMPTZ,
+      in_ip        TEXT,
+      out_ip       TEXT,
+      corrected_by TEXT,
+      correction   TEXT,
+      CONSTRAINT fellow_checkin_order CHECK (out_at IS NULL OR in_at IS NULL OR out_at > in_at)
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_checkin_day_idx ON fellow_checkin(enrol_id, day);`);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_checkin_prog_idx ON fellow_checkin(programme_id, day);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_daily_log (
+      enrol_id   TEXT NOT NULL,
+      day        DATE NOT NULL,
+      text       TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (enrol_id, day)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_absence (
+      absence_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      enrol_id     TEXT NOT NULL,
+      day_from     DATE NOT NULL,
+      day_to       DATE NOT NULL,
+      kind         TEXT NOT NULL,
+      detail       TEXT NOT NULL,
+      evidence     TEXT,
+      status       TEXT NOT NULL DEFAULT 'pending',
+      decided_by   TEXT,
+      decided_note TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at   TIMESTAMPTZ,
+      CONSTRAINT fellow_absence_status_valid CHECK (status IN ('pending','approved','rejected')),
+      CONSTRAINT fellow_absence_order CHECK (day_to >= day_from)
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_absence_prog_idx ON fellow_absence(programme_id, status);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_remap (
+      remap_id     TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      enrol_id     TEXT NOT NULL,
+      from_track   TEXT NOT NULL,
+      to_track     TEXT NOT NULL,
+      trigger      TEXT NOT NULL,
+      reason       TEXT NOT NULL,
+      proposed_by  TEXT NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'proposed',
+      decided_by   TEXT,
+      decided_note TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at   TIMESTAMPTZ,
+      CONSTRAINT fellow_remap_status_valid CHECK (status IN ('proposed','approved','rejected')),
+      CONSTRAINT fellow_remap_two_people CHECK (decided_by IS NULL OR decided_by <> proposed_by)
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_remap_open_idx ON fellow_remap(enrol_id) WHERE status = 'proposed';`);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -538,7 +637,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowSlotTables();
     await ensureFellowItemTables();
     await ensureFellowTestTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident).');
+    await ensureFellowDeliveryTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

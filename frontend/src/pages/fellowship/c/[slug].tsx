@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { CalendarClock, CheckCircle2, Clock, Printer, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { MyLabCard } from '@/components/fellowship/MyLabCard';
 import { MyStatus, OpenSlot, PublicProgramme, ScoreCard, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots, myScoreCard } from '@/lib/fellowshipApi';
 
 /**
@@ -387,7 +388,7 @@ export default function FellowshipCollegePage() {
               </p>
             </Card>
 
-            {!p.registration_open ? (
+            {!p.registration_open && me?.enrolment?.status !== 'registered' ? (
               <Card>
                 <p className="text-base text-body">{p.stage === 'setup' ? 'Registration opens soon. Your college will share the date.' : 'Registration for this cohort is closed.'}</p>
               </Card>
@@ -418,7 +419,10 @@ export default function FellowshipCollegePage() {
                   </p>
                 </Card>
                 {card?.released ? (
-                  <ScoreCardView card={card} />
+                  <>
+                    {(p.stage === 'lab' || p.stage === 'completed') && <MyLabCard slug={slug} />}
+                    <ScoreCardView card={card} />
+                  </>
                 ) : (
                   <>
                     {me.booking && (

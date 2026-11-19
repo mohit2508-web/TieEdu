@@ -6,6 +6,7 @@ import { CONSENT_TEXT, CONSENT_VERSION, TEST_MINUTES, BOOKING_CUTOFF_HOURS } fro
 import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register } from '../fellowship/programmeStore';
 
 import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswer, startAttempt, submitAttempt, testStatus } from '../fellowship/testStore';
+import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fellowship/deliveryStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
  *
@@ -163,6 +164,43 @@ fellowshipRouter.post('/c/:slug/test/submit', requireAuth, async (req: Request, 
 fellowshipRouter.get('/c/:slug/result', requireAuth, async (req: Request, res: Response) => {
   try {
     res.json(await myResult(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 3: the daily lab
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.get('/c/:slug/lab', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await myLab(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/checkin', requireAuth, rateLimit(20), async (req: Request, res: Response) => {
+  try {
+    res.json(await scanCheckin(req.user!, req.params.slug, String(req.body?.token ?? ''), clientIp(req as any)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/log', requireAuth, rateLimit(20), async (req: Request, res: Response) => {
+  try {
+    res.json(await writeLog(req.user!, req.params.slug, String(req.body?.text ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/absences', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    const b = req.body || {};
+    res.status(201).json(await requestAbsence(req.user!, req.params.slug, { from: String(b.from ?? ''), to: String(b.to ?? ''), kind: String(b.kind ?? ''), detail: String(b.detail ?? ''), evidence: b.evidence ? String(b.evidence) : undefined }));
   } catch (err) {
     fail(res, err);
   }

@@ -2,6 +2,7 @@ import { runFellowshipMigrations } from '../db/fellowshipMigrate';
 import { bootstrapHqOwner } from './access';
 import { startHqSweep } from './store';
 import { startCodingQueue } from './testStore';
+import { startDeliveryAlerts } from './deliveryStore';
 
 /**
  * Fellowship HQ boot: schema, owner grant, escalation sweep.
@@ -16,6 +17,7 @@ export async function runHqBoot(): Promise<boolean> {
     if (process.env.HQ_SWEEP !== '0') {
       startHqSweep();
       startCodingQueue();
+      startDeliveryAlerts();
     }
     return true;
   } catch (err: any) {

@@ -118,3 +118,26 @@ export const testStrike = (slug: string, reason: string) => req<{ strikes: numbe
 export const testNextSection = (slug: string) => req<{ finished: boolean }>('POST', `${s(slug)}/test/next-section`);
 export const testSubmit = (slug: string) => req<{ status: string }>('POST', `${s(slug)}/test/submit`);
 export const myScoreCard = (slug: string) => req<ScoreCard>('GET', `${s(slug)}/result`);
+
+// ---------------------------------------------------------------------------
+// Daily lab (phase 3)
+// ---------------------------------------------------------------------------
+
+export interface MyLab {
+  stage: string;
+  lab: { start: string | null; end: string | null };
+  track: 'standard' | 'development' | 'fde' | null;
+  pod: { name: string; mentor_email: string | null; ta_email: string | null; track: string } | null;
+  today: { in_at: string | null; out_at: string | null; logged: boolean } | null;
+  today_log: string;
+  attendance_pct: number | null;
+  hours: number;
+  bar: { hours: number; hours_needed: number; hours_left: number; attendance_pct: number; attendance_needed: number; on_track: boolean; hours_reachable: boolean } | null;
+  absences: Array<{ absence_id: string; from: string; to: string; kind: string; status: string; note: string | null }>;
+  moves: Array<{ from: string; to: string; reason: string; at: string }>;
+}
+
+export const myLab = (slug: string) => req<MyLab>('GET', `${s(slug)}/lab`);
+export const scanCheckin = (slug: string, token: string) => req<{ kind: 'in' | 'out'; already: boolean; at: string; needs_log?: boolean }>('POST', `${s(slug)}/checkin`, { token });
+export const writeLog = (slug: string, text: string) => req<{ ok: true }>('POST', `${s(slug)}/log`, { text });
+export const requestAbsence = (slug: string, body: { from: string; to: string; kind: string; detail: string; evidence?: string }) => req<{ absence_id: string }>('POST', `${s(slug)}/absences`, body);

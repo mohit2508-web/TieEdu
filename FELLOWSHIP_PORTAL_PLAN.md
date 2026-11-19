@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0, 1, 2a and 2b built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af; 2b uncommitted). Phases 3–9 not started. See §14 for the build log.
+Status: Phases 0–3 built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b; 3 uncommitted). Phases 4–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -673,3 +673,35 @@ Not done in 2b:
 - A load test at 1.5× the slot size is still to run against the real server.
 - Coding is scored only when the server has `PISTON_API_URL` or `JUDGE0_API_URL`.
 - The Angoff cut-off panel tool is not built; the cut-offs are the GLA plan numbers, as `gla-v1`.
+
+### Phase 3: the daily lab (built 2026-11-19)
+
+| Piece | Files |
+| --- | --- |
+| Tables: `fellow_pod`, `fellow_pod_member`, `fellow_checkin` (one row per student per day; check-out after check-in), `fellow_daily_log`, `fellow_absence`, `fellow_remap` (CHECK decider ≠ proposer; one open proposal per student); the programme gets holidays and lab network prefixes | `backend/src/db/fellowshipMigrate.ts` |
+| Pure rules: lab days (Mon–Sat minus holidays), attendance excluding approved absences, absence streak, credited hours (≤ 5.5 per day, half without a log, 0 without check-out), bar progress (450 h and 80%, and whether 450 h is still reachable), pod forming (10 per pod per track, snake by entry score), rotating signed QR token (60 s, current and previous window), lab IP check, one-step remaps, the low-recent-attendance trigger (< 60% over the last 12 lab days, at least 6 days) | `backend/src/fellowship/delivery.ts` |
+| Rows and rules: | `backend/src/fellowship/deliveryStore.ts` |
+| · Pods | formed only after release; mentor and TA must hold a grant for the college (mentor also for the track); a mentor's total load is capped at 30 |
+| · Check-in | the QR screen is rendered by the server (`qrcode`); check-in only on lab days and only in stage `lab`; optional lab-network-only check-in; check-out opens 30 min after check-in |
+| · Corrections | by the College Advisor or the pod's TA, with a reason |
+| · Daily log | only after checking in |
+| · Absences | approved by the pod mentor or the College Advisor; at most 10 days per request; up to 7 days back |
+| · Remaps | down moves only for now, triggered by the student's request or by low attendance (checked against data); decided by a track lead who did not propose them; the student leaves their pod and the College Advisor is told to re-place them |
+| · Alerts | from 11:00 IST, once per student per day: absent 2 days in a row → mentor; attendance under 70% → advisor on Mondays |
+| Permissions: `hq.delivery.read/manage`, `hq.absence.approve`, `hq.remap.propose/approve`; mentors and TAs see only their pods | `backend/src/fellowship/permissions.ts` |
+| API `/api/hq/programmes/:id/delivery/*`; students `/api/fellowship/c/:slug/lab`, `/checkin`, `/log`, `/absences` | `routes/hqProgrammes.routes.ts`, `routes/fellowship.routes.ts` |
+| Screens: workspace tab Daily lab (today, averages, at risk, pods with each student's attendance, hours and streak, staff, unpodded placement, absences, track moves, lab settings); `/hq/colleges/[id]/checkin-screen` for the projector (morning and evening codes, refreshed every minute); student `/fellowship/c/[slug]/checkin` (scan landing); "Your lab" card on the programme page (track, pod, mentor, today, daily log, hours and attendance bars, absence requests, track changes) | `components/hq/DeliveryTab.tsx`, `pages/hq/colleges/[id]/checkin-screen.tsx`, `pages/fellowship/c/[slug]/checkin.tsx`, `components/fellowship/MyLabCard.tsx` |
+
+Also fixed: the programme page now shows registered students their own content after registration closes. Before the fix, it showed "Registration is closed".
+
+Checks run:
+- `npm run test:hq`: 72 unit tests pass (11 new).
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end on in-memory PostgreSQL (scratch only): phase 3 passes 53 of 53; phases 0, 1, 2a and 2b still pass (54, 77, 54, 57).
+
+Not done in phase 3:
+- Not yet checked in a browser or on phones with the real projector screen.
+- Up-moves wait for milestones and the upgrade test (phase 4).
+- The "no commit for 3 days" alert and commit-based hour credit wait for Pulse milestones (phase 4).
+- `/fellowship/me`, a page listing all of a student's programmes, is not built; students use their college's programme page.
+- Weekly brief release (Monday 08:00) comes with the content studio.

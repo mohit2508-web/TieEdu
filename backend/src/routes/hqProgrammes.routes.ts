@@ -22,6 +22,7 @@ import {
 } from '../fellowship/programmeStore';
 
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
+import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
 /**
  * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
  * Mounted at /api/hq/programmes behind requireHqAuth. Every route checks the
@@ -268,6 +269,104 @@ hqProgrammeRouter.post('/:id/results/score-coding', requireHq('hq.results.manage
 hqProgrammeRouter.post('/:id/results/request-release', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
   try {
     res.status(201).json(await requestRelease(req.hq!, req.params.id, s(req.body?.note, 1000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 3: delivery (pods, check-in screen, lab settings, absences, track moves)
+// ---------------------------------------------------------------------------
+
+hqProgrammeRouter.get('/:id/delivery', requireHq('hq.delivery.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await deliveryOverview(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/pods', requireHq('hq.delivery.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await createPods(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.patch('/:id/delivery/pods/:podId', requireHq('hq.delivery.manage'), async (req: Request, res: Response) => {
+  try {
+    const m = req.body?.mentor_email === undefined ? null : s(req.body.mentor_email, 200);
+    const t = req.body?.ta_email === undefined ? null : s(req.body.ta_email, 200);
+    res.json(await assignPodStaff(req.hq!, req.params.id, req.params.podId, m, t));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/move', requireHq('hq.delivery.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await movePodMember(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.pod_id, 64), s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.put('/:id/delivery/settings', requireHq('hq.delivery.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(
+      await setLabSettings(
+        req.hq!,
+        req.params.id,
+        Array.isArray(req.body?.holidays) ? req.body.holidays : undefined,
+        Array.isArray(req.body?.ip_prefixes) ? req.body.ip_prefixes : undefined,
+        s(req.body?.reason, 500)
+      )
+    );
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/delivery/qr', requireHq('hq.delivery.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await qrScreen(req.hq!, req.params.id, req.query.kind === 'out' ? 'out' : 'in', s(req.query.origin, 200)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/checkins/correct', requireHq('hq.delivery.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await correctCheckin(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.day, 10), req.body?.in_at || null, req.body?.out_at || null, s(req.body?.reason, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/absences/:absenceId/decide', requireHq('hq.absence.approve'), async (req: Request, res: Response) => {
+  try {
+    const d = req.body?.decision;
+    if (d !== 'approve' && d !== 'reject') return res.status(400).json({ error: 'Decision must be approve or reject.' });
+    res.json(await decideAbsence(req.hq!, req.params.id, req.params.absenceId, d, s(req.body?.note, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/remaps', requireHq('hq.remap.propose'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await proposeRemap(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.to, 20), s(req.body?.trigger, 30), s(req.body?.reason, 1000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/delivery/remaps/:remapId/decide', requireHq('hq.remap.approve'), async (req: Request, res: Response) => {
+  try {
+    const d = req.body?.decision;
+    if (d !== 'approve' && d !== 'reject') return res.status(400).json({ error: 'Decision must be approve or reject.' });
+    res.json(await decideRemap(req.hq!, req.params.id, req.params.remapId, d, s(req.body?.note, 500)));
   } catch (err) {
     fail(res, err);
   }
