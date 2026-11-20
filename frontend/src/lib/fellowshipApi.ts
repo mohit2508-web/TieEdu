@@ -165,3 +165,51 @@ export const submitMilestone = (slug: string, n: number, repo: string) =>
   req<{ repo: string; head_sha: string; files: number; languages: string[]; late: boolean; commits: number }>('POST', `${s(slug)}/milestones/${n}/submit`, { repo });
 export const appealMilestone = (slug: string, n: number, reason: string) => req<{ ok: true }>('POST', `${s(slug)}/milestones/${n}/appeal`, { reason });
 export const respondCase = (slug: string, caseId: string, text: string) => req<{ ok: true }>('POST', `${s(slug)}/integrity/${encodeURIComponent(caseId)}/respond`, { text });
+
+// ---------------------------------------------------------------------------
+// Agent lab (phase 5)
+// ---------------------------------------------------------------------------
+
+export interface AgentRunView {
+  run_id: string;
+  mode: 'practice' | 'graded' | 'regression';
+  status: 'queued' | 'running' | 'done' | 'error';
+  created_at: string;
+  finished_at: string | null;
+  error: string | null;
+  dims: Record<string, number | null> | null;
+  total: number | null;
+  provisional: number | null;
+  pass: boolean | null;
+  critical: string[];
+  failed_categories: Record<string, number>;
+  p95_ms: number | null;
+  usd_per_100: number | null;
+  readiness: number | null;
+}
+
+export interface MyAgentsView {
+  track: string;
+  briefs: Array<{
+    key: string;
+    title: string;
+    summary: string;
+    sandbox_ready: boolean;
+    tools: Array<{ name: string; write: boolean }>;
+    testset_ready: boolean;
+    agent: { endpoint: string; has_secret: boolean; updated_at: string } | null;
+    runs: AgentRunView[];
+  }>;
+  gateway: { key_prefix: string | null; spent_usd: number; budget_usd: number; models: string[] };
+}
+
+export interface AgentRunDetail {
+  run: AgentRunView;
+  cases: Array<{ case_id: string; category: string; message: string; as_user: string | null; passed: boolean; reasons: string[]; critical: string | null; answer: string; calls: Array<{ tool: string; args: any; write: boolean; denied: boolean }>; ms: number; error: string | null }>;
+}
+
+export const myAgentsView = (slug: string) => req<MyAgentsView>('GET', `${s(slug)}/agents`);
+export const registerAgentEndpoint = (slug: string, brief: string, endpoint: string, secret: string) => req<{ ok: true }>('PUT', `${s(slug)}/agents/${brief}`, { endpoint, secret });
+export const startAgentRun = (slug: string, brief: string, mode: 'practice' | 'graded') => req<{ run_id: string }>('POST', `${s(slug)}/agents/${brief}/run`, { mode });
+export const agentRunDetail = (slug: string, runId: string) => req<AgentRunDetail>('GET', `${s(slug)}/agent-runs/${encodeURIComponent(runId)}`);
+export const newGatewayKey = (slug: string) => req<{ key: string; note: string }>('POST', `${s(slug)}/gateway-key`);

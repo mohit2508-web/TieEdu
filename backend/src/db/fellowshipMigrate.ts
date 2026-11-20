@@ -731,6 +731,116 @@ export async function ensureFellowGradingTables(): Promise<void> {
   await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_integrity_ms_idx ON fellow_integrity_case(milestone_id, status);`);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 5: agent lab
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowAgentTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS llm_budget_usd NUMERIC NOT NULL DEFAULT 5;`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_agent_testset (
+      testset_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id    TEXT NOT NULL,
+      brief_key       TEXT NOT NULL,
+      seed            BIGINT NOT NULL,
+      version         INT NOT NULL DEFAULT 1,
+      cases           JSONB NOT NULL,
+      status          TEXT NOT NULL DEFAULT 'draft',
+      judge_enabled   BOOLEAN NOT NULL DEFAULT FALSE,
+      judge_agreement NUMERIC,
+      created_by      TEXT NOT NULL,
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      published_at    TIMESTAMPTZ,
+      CONSTRAINT fellow_agent_testset_status_valid CHECK (status IN ('draft','published','retired'))
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_agent_testset_live_idx ON fellow_agent_testset(programme_id, brief_key) WHERE status = 'published';`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_agent (
+      agent_id     TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      enrol_id     TEXT NOT NULL,
+      brief_key    TEXT NOT NULL,
+      endpoint     TEXT NOT NULL,
+      secret       TEXT NOT NULL DEFAULT '',
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_agent_one_idx ON fellow_agent(enrol_id, brief_key);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_agent_run (
+      run_id        TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      agent_id      TEXT NOT NULL,
+      enrol_id      TEXT NOT NULL,
+      programme_id  TEXT NOT NULL,
+      brief_key     TEXT NOT NULL,
+      testset_id    TEXT NOT NULL,
+      mode          TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'queued',
+      requested_by  TEXT NOT NULL,
+      summary       JSONB,
+      readiness     NUMERIC,
+      readiness_by  TEXT,
+      readiness_note TEXT,
+      error         TEXT,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      finished_at   TIMESTAMPTZ,
+      CONSTRAINT fellow_agent_run_mode_valid CHECK (mode IN ('practice','graded','regression')),
+      CONSTRAINT fellow_agent_run_status_valid CHECK (status IN ('queued','running','done','error'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_agent_run_agent_idx ON fellow_agent_run(agent_id, created_at DESC);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_agent_case (
+      run_id       TEXT NOT NULL,
+      case_id      TEXT NOT NULL,
+      repeat       INT NOT NULL,
+      reply        JSONB NOT NULL,
+      score        JSONB NOT NULL,
+      judge        JSONB,
+      audit_needed BOOLEAN NOT NULL DEFAULT FALSE,
+      audit        JSONB,
+      PRIMARY KEY (run_id, case_id, repeat)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_judge_label (
+      label_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      testset_id TEXT NOT NULL,
+      case_id    TEXT NOT NULL,
+      answer     TEXT NOT NULL,
+      human_pass BOOLEAN NOT NULL,
+      judge_pass BOOLEAN,
+      by_id      TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_gateway_key (
+      enrol_id   TEXT PRIMARY KEY,
+      key_hash   TEXT NOT NULL UNIQUE,
+      prefix     TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_llm_usage (
+      id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      enrol_id      TEXT NOT NULL,
+      programme_id  TEXT NOT NULL,
+      run_token     TEXT,
+      model         TEXT NOT NULL,
+      input_tokens  INT NOT NULL,
+      output_tokens INT NOT NULL,
+      usd           NUMERIC NOT NULL,
+      at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_llm_usage_enrol_idx ON fellow_llm_usage(enrol_id);`);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_llm_usage_run_idx ON fellow_llm_usage(run_token);`);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -753,7 +863,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowTestTables();
     await ensureFellowDeliveryTables();
     await ensureFellowGradingTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity).');
+    await ensureFellowAgentTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

@@ -24,6 +24,7 @@ import {
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
 import { agreementFor, closeMilestone, createSchedule, decideAppeal, decideCase, gradingQueue, listCasesAndAppeals, listMilestones, recordViva, releaseMilestone, signGrade, updateMilestone } from '../fellowship/gradingStore';
+import { addJudgeLabels, agentOverview, apiBaseFor, calibrateJudge, generateTestset, getTestset, publishTestset, resolveAudit, runForCohort, setBudget, setReadiness, updateTestsetCases } from '../fellowship/agentStore';
 /**
  * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
  * Mounted at /api/hq/programmes behind requireHqAuth. Every route checks the
@@ -469,6 +470,99 @@ hqProgrammeRouter.post('/:id/appeals/:appealId/decide', requireHq('hq.grading.mo
     const o = req.body?.outcome;
     if (o !== 'kept' && o !== 'changed') return res.status(400).json({ error: 'Outcome must be kept or changed.' });
     res.json(await decideAppeal(req.hq!, req.params.id, req.params.appealId, o, o === 'changed' ? scoresOf(req.body) : null, s(req.body?.note, 2000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 5: agent lab
+// ---------------------------------------------------------------------------
+
+hqProgrammeRouter.get('/:id/agents', requireHq('hq.colleges.read'), async (req: Request, res: Response) => {
+  try {
+    res.json(await agentOverview(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/testsets', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await generateTestset(req.hq!, req.params.id, s(req.body?.brief, 4)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/agents/testsets/:tsId', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await getTestset(req.hq!, req.params.id, req.params.tsId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.put('/:id/agents/testsets/:tsId', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await updateTestsetCases(req.hq!, req.params.id, req.params.tsId, Array.isArray(req.body?.cases) ? req.body.cases : []));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/testsets/:tsId/publish', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await publishTestset(req.hq!, req.params.id, req.params.tsId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/testsets/:tsId/labels', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await addJudgeLabels(req.hq!, req.params.id, req.params.tsId, Array.isArray(req.body?.labels) ? req.body.labels : []));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/testsets/:tsId/calibrate', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await calibrateJudge(req.hq!, req.params.id, req.params.tsId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/cohort-run', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(202).json(await runForCohort(req.hq!, req.params.id, s(req.body?.brief, 4), req.body?.mode === 'regression' ? 'regression' : 'graded', apiBaseFor(req as any)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/runs/:runId/readiness', requireHq('hq.agents.review'), async (req: Request, res: Response) => {
+  try {
+    res.json(await setReadiness(req.hq!, req.params.id, req.params.runId, Number(req.body?.score), s(req.body?.note, 2000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/agents/audits/resolve', requireHq('hq.agents.review'), async (req: Request, res: Response) => {
+  try {
+    if (typeof req.body?.pass !== 'boolean') return res.status(400).json({ error: 'Say whether the answer passes.' });
+    res.json(await resolveAudit(req.hq!, req.params.id, s(req.body?.run_id, 64), s(req.body?.case_id, 64), Number(req.body?.repeat) || 0, req.body.pass, s(req.body?.note, 1000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.put('/:id/agents/budget', requireHq('hq.agents.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await setBudget(req.hq!, req.params.id, Number(req.body?.usd), s(req.body?.reason, 500)));
   } catch (err) {
     fail(res, err);
   }

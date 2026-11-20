@@ -6,6 +6,7 @@ import { CalendarClock, CheckCircle2, Clock, Printer, ShieldCheck } from 'lucide
 import { useAuth } from '@/context/AuthContext';
 import { MyLabCard } from '@/components/fellowship/MyLabCard';
 import { MilestonesCard } from '@/components/fellowship/MilestonesCard';
+import { AgentsCard } from '@/components/fellowship/AgentsCard';
 import { MyStatus, OpenSlot, PublicProgramme, ScoreCard, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots, myScoreCard } from '@/lib/fellowshipApi';
 
 /**
@@ -425,6 +426,7 @@ export default function FellowshipCollegePage() {
                       <>
                         <MyLabCard slug={slug} />
                         <MilestonesCard slug={slug} />
+                        <AgentsCard slug={slug} />
                       </>
                     )}
                     <ScoreCardView card={card} />

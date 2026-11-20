@@ -9,6 +9,7 @@ import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register 
 import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswer, startAttempt, submitAttempt, testStatus } from '../fellowship/testStore';
 import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fellowship/deliveryStore';
 import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fellowship/gradingStore';
+import { apiBaseFor, gatewayMessage, myAgents, registerAgent, requestRun, rotateGatewayKey, runDetail, sandboxCall } from '../fellowship/agentStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
  *
@@ -31,8 +32,8 @@ import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fel
  * would share one bucket. Students here are always signed in, so key on them.
  */
 const buckets = new Map<string, { n: number; reset: number }>();
-const rateLimit = (perMinute: number) => (req: Request, res: Response, next: NextFunction) => {
-  const key = `${req.user?.id || req.ip}|${req.route?.path || req.path}`;
+const rateLimit = (perMinute: number, keyOf?: (req: Request) => string) => (req: Request, res: Response, next: NextFunction) => {
+  const key = `${keyOf ? keyOf(req) : req.user?.id || req.ip}|${req.route?.path || req.path}`;
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || b.reset < now) {
@@ -260,6 +261,66 @@ fellowshipRouter.post('/c/:slug/milestones/:n/appeal', requireAuth, rateLimit(6)
 fellowshipRouter.post('/c/:slug/integrity/:caseId/respond', requireAuth, rateLimit(6), async (req: Request, res: Response) => {
   try {
     res.json(await respondToCase(req.user!, req.params.slug, req.params.caseId, String(req.body?.text ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Phase 5: agent lab (student side; sandbox tools and the AI gateway are called by students' agents)
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.get('/c/:slug/agents', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await myAgents(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.put('/c/:slug/agents/:brief', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    res.json(await registerAgent(req.user!, req.params.slug, req.params.brief, String(req.body?.endpoint ?? ''), String(req.body?.secret ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/agents/:brief/run', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    res.status(202).json(await requestRun(req.user!, req.params.slug, req.params.brief, req.body?.mode === 'graded' ? 'graded' : 'practice', apiBaseFor(req as any)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.get('/c/:slug/agent-runs/:runId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await runDetail(req.user!, req.params.slug, req.params.runId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/gateway-key', requireAuth, rateLimit(5), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await rotateGatewayKey(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/sandbox/:tool', rateLimit(600, (req) => `sbx:${req.header('x-sandbox-token') || req.ip}`), async (req: Request, res: Response) => {
+  try {
+    res.json({ result: sandboxCall(String(req.header('x-sandbox-token') || ''), req.params.tool, req.body?.args ?? req.body) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/gateway/v1/messages', rateLimit(600, (req) => `gw:${String(req.header('x-tieedu-key') || req.ip).slice(0, 80)}`), async (req: Request, res: Response) => {
+  try {
+    res.json(await gatewayMessage(String(req.header('x-tieedu-key') || ''), req.header('x-tieedu-run') || null, req.body || {}));
   } catch (err) {
     fail(res, err);
   }

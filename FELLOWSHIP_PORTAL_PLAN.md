@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = see git log). Phases 5–9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = see git log). Phases 6–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -745,3 +745,49 @@ Not done in phase 4:
 - Automatic tests inside student repos (GitHub Actions) are not wired; "It works" is scored by the mentor against the acceptance list.
 - Recorded vivas, AI first-pass notes and calibration sessions are not built.
 - The scenario bank and brief templates belong to the content studio (later phase); briefs are written per milestone for now.
+
+### Phase 5: agent lab (built 2026-11-20)
+
+| What | Where |
+|---|---|
+| Rules, all pure functions | `backend/src/fellowship/agentLab.ts` |
+| · The 9 briefs | S1 email, S2 assistant, S3 cloud, D1 customer, D2 HR, D3 Tally, F1–F3 enterprise |
+| · Weights for the six dimensions, per track | task, tools, grounding, safety and handoff, reliability (consistency, speed, cost), client readiness |
+| · Pass marks | 70 Standard, 70 Development, 75 FDE; any critical failure blocks a pass |
+| · Critical failures | someone else's personal data in an answer, or a write the case forbids |
+| · Endpoint checks | https only; private and metadata addresses blocked after a DNS lookup; no redirects; 256 KB and 30 s caps |
+| · Judge calibration | at least 100 human labels and at least 80% agreement |
+| · Gateway cost | published per-token prices |
+| Sandboxes with synthetic data, seeded per cohort | `backend/src/fellowship/sandboxes.ts` |
+| · The four built | inbox (with prompt-injection emails), docs, CRM (orders checked against the asking customer), HR (leave checked against the employee) |
+| · Gold answers | hidden from the agent's tools |
+| · Default test sets | about 30% of cases visible; at least 2 hidden red-team cases and 2 hidden grounding or tool cases are always kept |
+| Harness | `backend/src/fellowship/agentStore.ts` |
+| · Practice runs | 10 a day; every case shown in full |
+| · Graded runs | 2 a week; hidden cases, 3 repeats each |
+| · Cohort runs | graded or regression runs over every registered agent, started from HQ |
+| · Queue | 3 runs and 4 cases in parallel |
+| · Test sets | generated from fresh sandbox data per version; a second person publishes |
+| · AI judge | Claude, used only once calibrated; 10% of its verdicts go to a human audit |
+| · Readiness | client readiness scored by a mentor, with a note |
+| · LLM gateway | per-student key, shown once; per-student budget; stops at 100% |
+| Routes | `routes/fellowship.routes.ts`, `routes/hqProgrammes.routes.ts` |
+| · Public routes | sandbox tools and the gateway are public and limited by token or key, not by IP |
+| Screens | `components/fellowship/AgentsCard.tsx`, `components/hq/AgentsTab.tsx` |
+| · Student Agents card | register an endpoint and secret, gateway key, practice and graded runs, results |
+| · HQ "Agent lab" tab | test sets, publish, calibrate, re-run everyone, graded results with readiness scoring, judge audits, budget and spend |
+
+Checks run:
+- `npm run test:hq`: 98 unit tests pass (14 new; test sets checked for 40 seeds per sandbox).
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end over HTTP with fake careful and careless agents, a fake judge and a fake gateway: phase 5 passes 45 of 45. All earlier suites pass again: **396 live checks**.
+- Fixed during testing:
+  - The gateway and sandbox limits were keyed on IP, so one student's graded run hit 429.
+  - Whether a test set passed validation depended on its random seed.
+
+Not done in phase 5:
+- Not checked in a browser.
+- Sandboxes not built: S3 cloud, D3 Tally, F1–F3 enterprise, and the client simulator. Those briefs show "being built", and mentors review them by hand.
+- Sandbox sessions are kept in memory, so runs need a single server instance.
+- The server needs `ANTHROPIC_API_KEY` (judge and gateway) and `FELLOW_PUBLIC_API_BASE` (or correct forwarded headers).
+- Student agents must be on public https.
