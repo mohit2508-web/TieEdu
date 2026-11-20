@@ -13,6 +13,7 @@ import { apiBaseFor, gatewayMessage, myAgents, registerAgent, requestRun, rotate
 import { myCertification, setDemandOptIn } from '../fellowship/certifyStore';
 import { websiteLead } from '../fellowship/salesStore';
 import { studentCreateTicket, studentReply, studentTickets } from '../fellowship/supportStore';
+import { fellowshipPublic, isTrackSlug, trackPublic } from '../fellowship/publicContent';
 import { bookDemoSlot, cancelDemoSlot, myDemand, publicOutcomes, studentConfirmOutcome, studentInterviewDecide, studentReportOutcome } from '../fellowship/demandStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
@@ -367,3 +368,17 @@ fellowshipRouter.post('/colleges/lead', rateLimit(5, (req) => `lead:${req.ip}`),
 fellowshipRouter.get('/c/:slug/tickets', requireAuth, handle((req) => studentTickets(req.user!, req.params.slug)));
 fellowshipRouter.post('/c/:slug/tickets', requireAuth, rateLimit(5), handle((req) => studentCreateTicket(req.user!, req.params.slug, req.body || {}), 201));
 fellowshipRouter.post('/c/:slug/tickets/:id/reply', requireAuth, rateLimit(20), handle((req) => studentReply(req.user!, req.params.slug, req.params.id, String(req.body?.body ?? ''))));
+
+// ---------------------------------------------------------------------------
+// Phase 9: the public description, read from the same rules the system enforces
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.get('/public', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(fellowshipPublic());
+});
+fellowshipRouter.get('/public/tracks/:track', (req: Request, res: Response) => {
+  if (!isTrackSlug(req.params.track)) return res.status(404).json({ error: 'No such track.' });
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(trackPublic(req.params.track));
+});

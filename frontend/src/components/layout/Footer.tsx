@@ -46,6 +46,7 @@ const COLUMNS: Col[] = [
     title: 'For',
     links: [
       { href: '/colleges', label: 'Colleges & TPOs' },
+      { href: '/fellowship', label: 'Final Year Fellowship' },
       { href: '/recruiters', label: 'Recruiters' },
       { href: '/project-pulse', label: 'Project Pulse' },
       { href: '/guarantee', label: 'Accuracy guarantee', navId: 'guarantee' },

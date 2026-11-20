@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /hq
+Disallow: /fellowship/c/
 
 Sitemap: https://tieedu.in/sitemap.xml

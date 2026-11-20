@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = fbfae73, 7 = c822940, 8 = see git log). Phase 9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = fbfae73, 7 = c822940, 8 = 8b4cdff, 9 = see git log). All phases built; not pushed; browser checks still to do. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -968,3 +968,36 @@ Not done in phase 8:
 - No hours-per-mentor figure on the load view.
 - The `/tpo` Fellowship tab for college staff is not built.
 - There is no national dashboard screen beyond the CSV.
+
+### Phase 9: public pages (built 2026-11-20)
+
+| What | Where |
+|---|---|
+| Public content | `backend/src/fellowship/publicContent.ts` |
+| · One source of truth | the numbers on the public pages are read from the constants the system enforces: track rule (`scoring.ts`), the bar (`delivery.ts`, `certify.ts`), agent briefs and pass marks (`agentLab.ts`), the guarantee items (`ops.ts`). The syllabus by block, the sample briefs and the FAQ come from the GLA plan |
+| · Public API | `GET /api/fellowship/public`, `GET /api/fellowship/public/tracks/:track`, cacheable |
+| `/fellowship` | `pages/fellowship/index.tsx` |
+| · Content | the 4 pillars, the 3 tracks with their agents and entry rules, a lab day, the seven-condition bar with grades and the agent-layer renewal, the guarantee ladder in plain words (including what is never promised), FAQ, and a "For colleges" call to action |
+| · Structured data | JSON-LD for the programme and the FAQ |
+| `/fellowship/tracks/[track]` | `pages/fellowship/tracks/[track].tsx` |
+| · Content | who the track fits, how students are placed, 4 blocks of 4 weeks, the three agents and how they are evaluated, a sample brief with acceptance tests, and the capstone |
+| `/fellowship/outcomes` | `pages/fellowship/outcomes.tsx` |
+| · Content | published cohorts only, with counts under 5 hidden. It says plainly that no cohort has finished yet, rather than showing estimates |
+| SEO | `pages/sitemap.xml.tsx`, `public/robots.txt`, `components/layout/Footer.tsx` |
+| · Server rendering | all pages render on the server with `s-maxage` caching |
+| · Sitemap | gains `/fellowship`, `/fellowship/colleges`, `/fellowship/outcomes` and the three track pages |
+| · robots.txt | disallows `/hq` and `/fellowship/c/` (also `noindex` on the pages) |
+| · Footer | links "Final Year Fellowship" |
+
+Checks run:
+- `npm run test:hq`: 133 unit tests pass (2 new: every public sentence passes the claims checker; the public numbers match the enforced rules).
+- The page wording also passes the claims checker.
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live: public endpoints 5 of 5. All earlier suites pass again: **642 live checks**.
+
+Not done in phase 9:
+- Not checked in a browser.
+- `next build` not run locally (disk space).
+- A "Fellowship certified" filter on `/talent`.
+- The `/tpo` Fellowship tab for college staff.
+- Open Graph images.
