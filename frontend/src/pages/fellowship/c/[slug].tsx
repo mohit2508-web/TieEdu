@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { CalendarClock, CheckCircle2, Clock, Printer, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { MyLabCard } from '@/components/fellowship/MyLabCard';
+import { MilestonesCard } from '@/components/fellowship/MilestonesCard';
 import { MyStatus, OpenSlot, PublicProgramme, ScoreCard, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots, myScoreCard } from '@/lib/fellowshipApi';
 
 /**
@@ -420,7 +421,12 @@ export default function FellowshipCollegePage() {
                 </Card>
                 {card?.released ? (
                   <>
-                    {(p.stage === 'lab' || p.stage === 'completed') && <MyLabCard slug={slug} />}
+                    {(p.stage === 'lab' || p.stage === 'completed') && (
+                      <>
+                        <MyLabCard slug={slug} />
+                        <MilestonesCard slug={slug} />
+                      </>
+                    )}
                     <ScoreCardView card={card} />
                   </>
                 ) : (

@@ -19,6 +19,7 @@ import { useHq } from '@/context/HqContext';
 import { TestDayTab } from '@/components/hq/TestDayTab';
 import { ResultsTab } from '@/components/hq/ResultsTab';
 import { DeliveryTab } from '@/components/hq/DeliveryTab';
+import { GradingTab } from '@/components/hq/GradingTab';
 
 /**
  * College workspace (plan §4.4): the College Advisor's daily screen.
@@ -27,7 +28,7 @@ import { DeliveryTab } from '@/components/hq/DeliveryTab';
  * by the server; this screen explains what is blocking what.
  */
 
-type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'testday' | 'results' | 'delivery' | 'settings';
+type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'testday' | 'results' | 'delivery' | 'grading' | 'settings';
 
 // ---------------------------------------------------------------------------
 // Checklist
@@ -864,6 +865,7 @@ const WorkspaceBody: React.FC = () => {
     ['testday', 'Test day'],
     ['results', 'Results'],
     ['delivery', 'Daily lab'],
+    ['grading', 'Milestones'],
     ['settings', 'Settings'],
   ];
 
@@ -899,6 +901,7 @@ const WorkspaceBody: React.FC = () => {
       {tab === 'testday' && <TestDayTab programmeId={p.programme_id} />}
       {tab === 'results' && <ResultsTab programmeId={p.programme_id} />}
       {tab === 'delivery' && <DeliveryTab programmeId={p.programme_id} />}
+      {tab === 'grading' && <GradingTab programmeId={p.programme_id} />}
       {tab === 'settings' && <SettingsTab key={p.programme_id + p.created_at} d={d} canManage={canManage} reload={load} />}
     </>
   );

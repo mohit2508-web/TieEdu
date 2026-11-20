@@ -133,6 +133,7 @@ export interface MyLab {
   attendance_pct: number | null;
   hours: number;
   bar: { hours: number; hours_needed: number; hours_left: number; attendance_pct: number; attendance_needed: number; on_track: boolean; hours_reachable: boolean } | null;
+  milestones?: { released: number; average: number | null; needed: number };
   absences: Array<{ absence_id: string; from: string; to: string; kind: string; status: string; note: string | null }>;
   moves: Array<{ from: string; to: string; reason: string; at: string }>;
 }
@@ -141,3 +142,26 @@ export const myLab = (slug: string) => req<MyLab>('GET', `${s(slug)}/lab`);
 export const scanCheckin = (slug: string, token: string) => req<{ kind: 'in' | 'out'; already: boolean; at: string; needs_log?: boolean }>('POST', `${s(slug)}/checkin`, { token });
 export const writeLog = (slug: string, text: string) => req<{ ok: true }>('POST', `${s(slug)}/log`, { text });
 export const requestAbsence = (slug: string, body: { from: string; to: string; kind: string; detail: string; evidence?: string }) => req<{ absence_id: string }>('POST', `${s(slug)}/absences`, body);
+
+// ---------------------------------------------------------------------------
+// Milestones (phase 4)
+// ---------------------------------------------------------------------------
+
+export interface MyMilestone {
+  number: number;
+  title: string;
+  brief: string;
+  opens_at: string;
+  due_at: string;
+  open: boolean;
+  submission: { repo: string; head_sha: string; submitted_at: string; late: boolean; files: number; languages: string[] } | null;
+  viva_required: boolean;
+  result: { score: number | null; integrity: boolean; feedback: string; viva: number | null; appeal: { status: string; outcome: string | null; note: string | null } | null; appeal_open: boolean } | null;
+  cases: Array<{ case_id: string; kind: string; evidence: any; my_response: string | null; status: string; note: string | null }>;
+}
+
+export const myMilestones = (slug: string) => req<{ track: string; milestones: MyMilestone[] }>('GET', `${s(slug)}/milestones`);
+export const submitMilestone = (slug: string, n: number, repo: string) =>
+  req<{ repo: string; head_sha: string; files: number; languages: string[]; late: boolean; commits: number }>('POST', `${s(slug)}/milestones/${n}/submit`, { repo });
+export const appealMilestone = (slug: string, n: number, reason: string) => req<{ ok: true }>('POST', `${s(slug)}/milestones/${n}/appeal`, { reason });
+export const respondCase = (slug: string, caseId: string, text: string) => req<{ ok: true }>('POST', `${s(slug)}/integrity/${encodeURIComponent(caseId)}/respond`, { text });

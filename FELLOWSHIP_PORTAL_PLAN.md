@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–3 built 2026-11-19 on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b; 3 uncommitted). Phases 4–9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = see git log). Phases 5–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -705,3 +705,43 @@ Not done in phase 3:
 - The "no commit for 3 days" alert and commit-based hour credit wait for Pulse milestones (phase 4).
 - `/fellowship/me`, a page listing all of a student's programmes, is not built; students use their college's programme page.
 - Weekly brief release (Monday 08:00) comes with the content studio.
+
+### Phase 4: milestones and grading (built 2026-11-20)
+
+| Piece | Files |
+| --- | --- |
+| Tables: `fellow_milestone` (8 per track; `brief_key` links the same brief across colleges), `fellow_submission` (repo snapshot: head commit, code files, languages, commits, flags, fingerprints, viva questions), `fellow_grade` (primary, second, moderated, appeal), `fellow_double_mark`, `fellow_viva`, `fellow_appeal` (one per submission), `fellow_integrity_case` | `backend/src/db/fellowshipMigrate.ts` |
+| Pure rules: | `backend/src/fellowship/grading.ts` |
+| · Rubric and score | works 40, brief 20, quality 20, viva 20; without a viva the 80 is scaled to 100 |
+| · Samples | seeded samples for the viva (25%; everyone at M4 and M8) and double marking (10%) |
+| · Agreement | the share of double-marked pairs within 10 points (target 90%); moderation above 15 points |
+| · Commit flags | no commits; everything in 1–2 commits in the 2 h before submitting or the due time; one day of a two-week milestone; several authors |
+| · Copy detection | winnowing for Python, JS/TS, Java, C/C++, Go, SQL (names, comments and strings ignored; starter code removed) |
+| · Viva questions | taken from the student's own functions, with no AI |
+| · Appeals and moves | 7-day appeal window; up-move rule (last two milestones ≥ 85 and upgrade test ≥ 60); schedule (every 2 weeks, due 12 days after opening at 18:00 IST) |
+| GitHub snapshot (read-only REST, `PULSE_GITHUB_TOKEN`; skips `node_modules`, `build`, `venv` and similar) | `backend/src/fellowship/github.ts` |
+| Workflow: | `backend/src/fellowship/gradingStore.ts` |
+| · Submitting | students submit a repo while the milestone is open; resubmitting replaces the snapshot until close; a late submission is marked late |
+| · Grading | the pod mentor signs the grade (feedback required under 40); the second marker is a mentor from another pod and grades blind |
+| · Close | track lead only, after the due time; draws the samples and runs the copy check across every college on the same brief, opening cases for copying and for "no commits" or "last-minute dump" |
+| · Vivas | a viva under 8/20 opens a case |
+| · Release | blocked by unsigned grades, missing second marks, unmoderated disagreements, open vivas or open cases |
+| · Integrity cases | students reply to a case; confirming needs a GLA faculty reviewer and gives each student 3 days to reply; confirmed work scores 0 |
+| · Appeals | decided by a track lead who did not sign the original grade |
+| · Missing work | a missing submission scores 0 once released |
+| Up-moves (phase 3 remaps) now enabled with the milestone trigger; the lab card shows the milestone average | `deliveryStore.ts` |
+| Student routes use a per-account rate limit. The shared `rateLimit()` keys on IP + path, and a whole college lab shares one IP; before the change, 60 students submitting together would have been throttled after 6 | `routes/fellowship.routes.ts` |
+| Screens: workspace tab Milestones (per track: schedule, list, brief editor, close and release with blockers, grading queue with rubric, blind second marking, moderation, viva questions and score, agreement, integrity cases and appeals); Daily lab gains "Move up"; student Milestones card (brief, submit repo, score and feedback, appeal, reply to a case) | `components/hq/GradingTab.tsx`, `components/hq/DeliveryTab.tsx`, `components/fellowship/MilestonesCard.tsx` |
+
+Checks run:
+- `npm run test:hq`: 84 unit tests pass (12 new).
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end on in-memory PostgreSQL with a fake GitHub API: phase 4 passes 56 of 56. All earlier suites pass again (54, 77, 54, 57, 53): **351 live checks**.
+- The phase 1 date checks were made independent of the time of day; before that they failed after midnight.
+
+Not done in phase 4:
+- Not checked in a browser.
+- Real GitHub needs `PULSE_GITHUB_TOKEN` on the server; without it GitHub allows 60 requests an hour, enough for only a few submissions.
+- Automatic tests inside student repos (GitHub Actions) are not wired; "It works" is scored by the mentor against the acceptance list.
+- Recorded vivas, AI first-pass notes and calibration sessions are not built.
+- The scenario bank and brief templates belong to the content studio (later phase); briefs are written per milestone for now.

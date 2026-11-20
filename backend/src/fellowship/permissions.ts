@@ -122,6 +122,14 @@ export const HQ_PERMISSION_GROUPS = {
    * `remap.approve` decides it (never the person who proposed it).
    */
   delivery: ['hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.remap.approve'],
+  /**
+   * Phase 4: grading. `milestones.manage` sets milestones and briefs (track
+   * leads, programme head); `grading.grade` signs grades and runs vivas for the
+   * student's own pod (mentors) or as a second marker; `grading.moderate`
+   * closes milestones, moderates big disagreements, releases grades, decides
+   * appeals and integrity cases (track leads).
+   */
+  grading: ['hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -147,6 +155,7 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.items.read',
     'hq.assessment.approve',
     'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.remap.approve',
+    'hq.milestones.manage',
   ],
   college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose'],
   sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
@@ -157,8 +166,8 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
   item_reviewer: [...BASE, 'hq.items.review'],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
   content_editor: [...BASE],
-  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve'],
-  mentor: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.absence.approve', 'hq.remap.propose'],
+  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve', 'hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate'],
+  mentor: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.absence.approve', 'hq.remap.propose', 'hq.grading.grade'],
   ta: [...BASE, 'hq.colleges.read', 'hq.delivery.read'],
   finance: [...BASE, 'hq.audit.read', 'hq.colleges.read'],
   support_agent: [...BASE],

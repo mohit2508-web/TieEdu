@@ -127,8 +127,11 @@ export const MyLabCard: React.FC<{ slug: string }> = ({ slug }) => {
           <p className="text-sm font-semibold text-heading">Towards your certificate</p>
           <Bar label="Practice hours" value={lab.bar.hours} target={lab.bar.hours_needed} unit=" h" />
           <Bar label="Attendance" value={lab.bar.attendance_pct} target={lab.bar.attendance_needed} unit="%" />
+          {lab.milestones && lab.milestones.released > 0 && lab.milestones.average !== null && (
+            <Bar label={`Milestone average (${lab.milestones.released} released)`} value={lab.milestones.average} target={lab.milestones.needed} unit="" />
+          )}
           {!lab.bar.hours_reachable && <p className="text-sm font-semibold text-danger">At the current pace you cannot reach {lab.bar.hours_needed} hours. Talk to your mentor about catch-up labs.</p>}
-          <p className="text-xs text-[--text-muted]">Milestone scores, the capstone and both layers also count; they appear here as you complete them.</p>
+          <p className="text-xs text-[--text-muted]">The capstone, the technical exam and the agents also count; they appear here as you complete them.</p>
         </div>
       )}
 

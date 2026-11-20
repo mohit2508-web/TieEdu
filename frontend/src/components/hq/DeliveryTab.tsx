@@ -40,6 +40,7 @@ interface Overview {
 
 const t = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date(iso)) : '—');
 const TRACK_DOWN: Record<string, string> = { fde: 'development', development: 'standard' };
+const TRACK_UP: Record<string, string> = { standard: 'development', development: 'fde' };
 
 export const DeliveryTab: React.FC<{ programmeId: string }> = ({ programmeId }) => {
   const { can } = useHq();
@@ -100,6 +101,18 @@ export const DeliveryTab: React.FC<{ programmeId: string }> = ({ programmeId }) 
             className="text-xs font-bold text-link focus-ring rounded"
           >
             Move down
+          </button>
+        )}
+        {can('hq.remap.propose') && s.track && TRACK_UP[s.track] && (
+          <button
+            onClick={() => {
+              const t = window.prompt(`Upgrade test score for ${s.name} (60 or more needed; the last two milestones must be 85 or more)`);
+              const reason = t ? window.prompt(`Move ${s.name} up to the ${TRACK_UP[s.track!]} track: what was discussed with the student?`) : null;
+              if (t && reason?.trim()) void act(() => hqPost(`/programmes/${programmeId}/delivery/remaps`, { enrol_id: s.enrol_id, to: TRACK_UP[s.track!], trigger: 'milestones', reason, upgrade_test: Number(t) }), 'Up-move proposed; a track lead decides.');
+            }}
+            className="text-xs font-bold text-link ml-3 focus-ring rounded"
+          >
+            Move up
           </button>
         )}
       </td>
@@ -308,7 +321,7 @@ export const DeliveryTab: React.FC<{ programmeId: string }> = ({ programmeId }) 
             ))}
           </ul>
         )}
-        <p className="text-xs text-[--text-muted] mt-2">Moves go down one track, when the student asks or attendance falls below 60% over two weeks. Moving up needs milestone scores and an upgrade test (phase 4).</p>
+        <p className="text-xs text-[--text-muted] mt-2">Moves go one track at a time: down when the student asks or attendance falls below 60% over two weeks. Moving up needs the last two milestones at 85 or more and an upgrade test at 60 or more.</p>
       </Panel>
 
       {manage && (

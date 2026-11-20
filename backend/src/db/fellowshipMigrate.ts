@@ -617,6 +617,120 @@ export async function ensureFellowDeliveryTables(): Promise<void> {
   await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_remap_open_idx ON fellow_remap(enrol_id) WHERE status = 'proposed';`);
 }
 
+// ---------------------------------------------------------------------------
+// Phase 4: milestones, submissions, grades, vivas, appeals, integrity
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowGradingTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_milestone (
+      milestone_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      track        TEXT NOT NULL,
+      number       INT NOT NULL,
+      title        TEXT NOT NULL,
+      brief        TEXT NOT NULL DEFAULT '',
+      brief_key    TEXT NOT NULL,
+      opens_at     TIMESTAMPTZ NOT NULL,
+      due_at       TIMESTAMPTZ NOT NULL,
+      viva_all     BOOLEAN NOT NULL DEFAULT FALSE,
+      closed_at    TIMESTAMPTZ,
+      released_at  TIMESTAMPTZ,
+      seed         TEXT NOT NULL DEFAULT gen_random_uuid()::TEXT,
+      created_by   TEXT NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_milestone_track_valid CHECK (track IN ('standard','development','fde')),
+      CONSTRAINT fellow_milestone_order CHECK (due_at > opens_at)
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_milestone_one_idx ON fellow_milestone(programme_id, track, number);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_submission (
+      submission_id  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      milestone_id   TEXT NOT NULL,
+      enrol_id       TEXT NOT NULL,
+      repo           TEXT NOT NULL,
+      head_sha       TEXT NOT NULL DEFAULT '',
+      submitted_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      late           BOOLEAN NOT NULL DEFAULT FALSE,
+      files_count    INT NOT NULL DEFAULT 0,
+      languages      JSONB NOT NULL DEFAULT '[]',
+      commits        JSONB NOT NULL DEFAULT '[]',
+      flags          JSONB NOT NULL DEFAULT '[]',
+      fingerprints   JSONB NOT NULL DEFAULT '[]',
+      viva_questions JSONB NOT NULL DEFAULT '[]'
+    );
+  `);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_submission_one_idx ON fellow_submission(milestone_id, enrol_id);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_grade (
+      submission_id TEXT NOT NULL,
+      kind          TEXT NOT NULL,
+      grader_id     TEXT NOT NULL,
+      grader_email  TEXT NOT NULL DEFAULT '',
+      works         NUMERIC NOT NULL,
+      brief         NUMERIC NOT NULL,
+      quality       NUMERIC NOT NULL,
+      notes         TEXT NOT NULL DEFAULT '',
+      signed_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (submission_id, kind),
+      CONSTRAINT fellow_grade_kind_valid CHECK (kind IN ('primary','second','moderated','appeal'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_double_mark (
+      submission_id    TEXT PRIMARY KEY,
+      second_grader_id TEXT NOT NULL,
+      second_email     TEXT NOT NULL DEFAULT ''
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_viva (
+      submission_id TEXT PRIMARY KEY,
+      score         NUMERIC,
+      notes         TEXT NOT NULL DEFAULT '',
+      examiner_id   TEXT,
+      done_at       TIMESTAMPTZ
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_appeal (
+      appeal_id    TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      submission_id TEXT NOT NULL UNIQUE,
+      enrol_id     TEXT NOT NULL,
+      reason       TEXT NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'open',
+      outcome      TEXT,
+      decided_by   TEXT,
+      note         TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at   TIMESTAMPTZ,
+      CONSTRAINT fellow_appeal_status_valid CHECK (status IN ('open','decided')),
+      CONSTRAINT fellow_appeal_outcome_valid CHECK (outcome IS NULL OR outcome IN ('kept','changed'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS fellow_integrity_case (
+      case_id        TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      milestone_id   TEXT NOT NULL,
+      kind           TEXT NOT NULL,
+      submission_ids JSONB NOT NULL,
+      evidence       JSONB NOT NULL,
+      responses      JSONB NOT NULL DEFAULT '{}',
+      status         TEXT NOT NULL DEFAULT 'open',
+      confirmed_ids  JSONB NOT NULL DEFAULT '[]',
+      decided_by     TEXT,
+      faculty_email  TEXT,
+      note           TEXT,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at     TIMESTAMPTZ,
+      CONSTRAINT fellow_integrity_kind_valid CHECK (kind IN ('similarity','commit_pattern','viva')),
+      CONSTRAINT fellow_integrity_status_valid CHECK (status IN ('open','cleared','confirmed'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS fellow_integrity_ms_idx ON fellow_integrity_case(milestone_id, status);`);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -638,7 +752,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowItemTables();
     await ensureFellowTestTables();
     await ensureFellowDeliveryTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap).');
+    await ensureFellowGradingTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

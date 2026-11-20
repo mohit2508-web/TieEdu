@@ -23,6 +23,7 @@ import {
 
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
+import { agreementFor, closeMilestone, createSchedule, decideAppeal, decideCase, gradingQueue, listCasesAndAppeals, listMilestones, recordViva, releaseMilestone, signGrade, updateMilestone } from '../fellowship/gradingStore';
 /**
  * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
  * Mounted at /api/hq/programmes behind requireHqAuth. Every route checks the
@@ -356,7 +357,7 @@ hqProgrammeRouter.post('/:id/delivery/absences/:absenceId/decide', requireHq('hq
 
 hqProgrammeRouter.post('/:id/delivery/remaps', requireHq('hq.remap.propose'), async (req: Request, res: Response) => {
   try {
-    res.status(201).json(await proposeRemap(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.to, 20), s(req.body?.trigger, 30), s(req.body?.reason, 1000)));
+    res.status(201).json(await proposeRemap(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.to, 20), s(req.body?.trigger, 30), s(req.body?.reason, 1000), req.body?.upgrade_test === undefined || req.body?.upgrade_test === null || req.body?.upgrade_test === '' ? null : Number(req.body.upgrade_test)));
   } catch (err) {
     fail(res, err);
   }
@@ -367,6 +368,107 @@ hqProgrammeRouter.post('/:id/delivery/remaps/:remapId/decide', requireHq('hq.rem
     const d = req.body?.decision;
     if (d !== 'approve' && d !== 'reject') return res.status(400).json({ error: 'Decision must be approve or reject.' });
     res.json(await decideRemap(req.hq!, req.params.id, req.params.remapId, d, s(req.body?.note, 500)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+
+// ---------------------------------------------------------------------------
+// Phase 4: milestones and grading
+// ---------------------------------------------------------------------------
+
+const scoresOf = (b: any) => ({ works: Number(b?.works), brief: Number(b?.brief), quality: Number(b?.quality) });
+
+hqProgrammeRouter.get('/:id/milestones', requireHq('hq.colleges.read'), async (req: Request, res: Response) => {
+  try {
+    res.json({ milestones: await listMilestones(req.hq!, req.params.id), agreement: await agreementFor(req.hq!, req.params.id) });
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/milestones/schedule', requireHq('hq.milestones.manage'), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await createSchedule(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.patch('/:id/milestones/:msId', requireHq('hq.milestones.manage'), async (req: Request, res: Response) => {
+  try {
+    const b = req.body || {};
+    res.json(await updateMilestone(req.hq!, req.params.id, req.params.msId, { title: b.title, brief: b.brief, opens_at: b.opens_at || undefined, due_at: b.due_at || undefined, reason: s(b.reason, 500) }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/milestones/:msId/queue', requireHq('hq.grading.grade'), async (req: Request, res: Response) => {
+  try {
+    res.json(await gradingQueue(req.hq!, req.params.id, req.params.msId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/submissions/:subId/grade', requireHq('hq.grading.grade'), async (req: Request, res: Response) => {
+  try {
+    const kind = req.body?.kind === 'second' ? 'second' : req.body?.kind === 'moderated' ? 'moderated' : 'primary';
+    res.json(await signGrade(req.hq!, req.params.id, req.params.subId, kind, scoresOf(req.body), s(req.body?.notes, 4000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/submissions/:subId/viva', requireHq('hq.grading.grade'), async (req: Request, res: Response) => {
+  try {
+    res.json(await recordViva(req.hq!, req.params.id, req.params.subId, Number(req.body?.score), s(req.body?.notes, 4000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/milestones/:msId/close', requireHq('hq.grading.moderate'), async (req: Request, res: Response) => {
+  try {
+    res.json(await closeMilestone(req.hq!, req.params.id, req.params.msId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/milestones/:msId/release', requireHq('hq.grading.moderate'), async (req: Request, res: Response) => {
+  try {
+    res.json(await releaseMilestone(req.hq!, req.params.id, req.params.msId));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.get('/:id/integrity', requireHq('hq.grading.grade'), async (req: Request, res: Response) => {
+  try {
+    res.json(await listCasesAndAppeals(req.hq!, req.params.id));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/integrity/:caseId/decide', requireHq('hq.grading.moderate'), async (req: Request, res: Response) => {
+  try {
+    const d = req.body?.decision;
+    if (d !== 'cleared' && d !== 'confirmed') return res.status(400).json({ error: 'Decision must be cleared or confirmed.' });
+    res.json(await decideCase(req.hq!, req.params.id, req.params.caseId, d, Array.isArray(req.body?.confirmed_ids) ? req.body.confirmed_ids.map(String) : [], s(req.body?.faculty_email, 200), s(req.body?.note, 2000)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.post('/:id/appeals/:appealId/decide', requireHq('hq.grading.moderate'), async (req: Request, res: Response) => {
+  try {
+    const o = req.body?.outcome;
+    if (o !== 'kept' && o !== 'changed') return res.status(400).json({ error: 'Outcome must be kept or changed.' });
+    res.json(await decideAppeal(req.hq!, req.params.id, req.params.appealId, o, o === 'changed' ? scoresOf(req.body) : null, s(req.body?.note, 2000)));
   } catch (err) {
     fail(res, err);
   }

@@ -24,6 +24,8 @@ import {
   remapAllowed,
   verifyQr,
 } from './delivery';
+import { upMoveReady } from './grading';
+import { releasedScores } from './gradingStore';
 
 /**
  * Fellowship HQ phase 3 — the daily lab (FELLOWSHIP_PORTAL_PLAN.md §4.5, §8).
@@ -435,6 +437,7 @@ export async function myLab(user: User, slug: string) {
   const abs = await c.query(`SELECT absence_id, day_from, day_to, kind, status, decided_note FROM fellow_absence WHERE enrol_id=$1 ORDER BY created_at DESC LIMIT 20`, [e.enrol_id]);
   const rm = await c.query(`SELECT from_track, to_track, status, reason, decided_at FROM fellow_remap WHERE enrol_id=$1 AND status='approved' ORDER BY decided_at DESC LIMIT 5`, [e.enrol_id]);
   const log = (await c.query(`SELECT text FROM fellow_daily_log WHERE enrol_id=$1 AND day=$2`, [e.enrol_id, istDay()])).rows?.[0];
+  const scores = await releasedScores(c, e.enrol_id);
   return {
     stage: p.stage,
     lab: { start: day(p.lab_start), end: day(p.lab_end) },
@@ -445,6 +448,7 @@ export async function myLab(user: User, slug: string) {
     attendance_pct: s?.attendance_pct ?? null,
     hours: s?.hours ?? 0,
     bar: s?.bar || null,
+    milestones: { released: scores.length, average: scores.length ? Math.round((10 * scores.reduce((a, b) => a + b, 0)) / scores.length) / 10 : null, needed: 60 },
     absences: (abs.rows || []).map((a: any) => ({ absence_id: a.absence_id, from: day(a.day_from), to: day(a.day_to), kind: a.kind, status: a.status, note: a.decided_note })),
     moves: (rm.rows || []).map((r: any) => ({ from: r.from_track, to: r.to_track, reason: r.reason, at: iso(r.decided_at) })),
   };
@@ -454,10 +458,10 @@ export async function myLab(user: User, slug: string) {
 // Track moves (remaps)
 // ---------------------------------------------------------------------------
 
-export const REMAP_TRIGGERS = ['low_attendance', 'student_request'] as const;
+export const REMAP_TRIGGERS = ['low_attendance', 'student_request', 'milestones'] as const;
 
-export async function proposeRemap(actor: HqAuthority, id: string, enrolId: string, to: string, trigger: string, reason: string) {
-  if (!(REMAP_TRIGGERS as readonly string[]).includes(trigger)) throw new HqError(400, 'Choose the trigger: low attendance, or the student asked.');
+export async function proposeRemap(actor: HqAuthority, id: string, enrolId: string, to: string, trigger: string, reason: string, upgradeTest: number | null = null) {
+  if (!(REMAP_TRIGGERS as readonly string[]).includes(trigger)) throw new HqError(400, 'Choose the trigger: low attendance, the student asked, or milestone scores (for moving up).');
   if (reason.trim().length < 15) throw new HqError(400, 'Explain the move (what was discussed with the student).');
   return tx(async (c) => {
     const p = await programmeFor(c, actor, id);
@@ -466,7 +470,12 @@ export async function proposeRemap(actor: HqAuthority, id: string, enrolId: stri
     const bad = remapAllowed(pl.track, to);
     if (bad) throw new HqError(400, bad);
     const up = ['standard', 'development', 'fde'].indexOf(to) > ['standard', 'development', 'fde'].indexOf(pl.track);
-    if (up) throw new HqError(409, 'Moving up needs two milestone scores of 85 or more and an upgrade test; that arrives with milestones (phase 4).');
+    if (up && trigger !== 'milestones') throw new HqError(409, 'Moving up uses the milestone trigger: two released milestones at 85 or more and an upgrade test at 60 or more.');
+    if (!up && trigger === 'milestones') throw new HqError(400, 'The milestone trigger is for moving up.');
+    if (up) {
+      const why = upMoveReady(await releasedScores(c, enrolId), upgradeTest);
+      if (why) throw new HqError(409, why);
+    }
     if (!hqCan(actor.permissions, 'hq.delivery.manage') && !hqCan(actor.permissions, 'hq.remap.approve')) {
       const mine = await c.query(`SELECT 1 FROM fellow_pod_member m JOIN fellow_pod pd ON pd.pod_id=m.pod_id WHERE m.enrol_id=$1 AND pd.mentor_id=$2`, [enrolId, actor.userId]);
       if (!mine.rows?.length) throw new HqError(403, 'Mentors propose moves for their own pods only.');
@@ -482,7 +491,8 @@ export async function proposeRemap(actor: HqAuthority, id: string, enrolId: stri
       const recent = lowRecentAttendance(days, new Set((ci.rows || []).map((x: any) => day(x.day)!)), excused, today);
       if (!recent.low) throw new HqError(409, `Attendance over the last two weeks is ${recent.pct}% (the trigger is below 60%, over at least 6 lab days). Overall: ${s?.attendance_pct}%.`);
     }
-    await c.query(`INSERT INTO fellow_remap (programme_id, enrol_id, from_track, to_track, trigger, reason, proposed_by) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, enrolId, pl.track, to, trigger, reason.trim(), actor.userId]);
+    const fullReason = up ? `${reason.trim()} (upgrade test ${upgradeTest})` : reason.trim();
+    await c.query(`INSERT INTO fellow_remap (programme_id, enrol_id, from_track, to_track, trigger, reason, proposed_by) VALUES ($1,$2,$3,$4,$5,$6,$7)`, [id, enrolId, pl.track, to, trigger, fullReason, actor.userId]);
     await writeHqAudit({ actor_id: actor.userId, actor_email: actor.email, action: 'remap.propose', object_type: 'programme', object_id: id, college_id: p.college_id, after: { enrol_id: enrolId, from: pl.track, to, trigger }, reason }, c);
     return { ok: true };
   });

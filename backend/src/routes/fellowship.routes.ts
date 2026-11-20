@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { requireAuth, rateLimit } from '../middleware/auth';
+import { NextFunction } from 'express';
+import { requireAuth } from '../middleware/auth';
 import { isPgConnectionFailure, HQ_UNAVAILABLE } from '../middleware/hqAuth';
 import { HqError } from '../fellowship/store';
 import { CONSENT_TEXT, CONSENT_VERSION, TEST_MINUTES, BOOKING_CUTOFF_HOURS } from '../fellowship/programme';
@@ -7,6 +8,7 @@ import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register 
 
 import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswer, startAttempt, submitAttempt, testStatus } from '../fellowship/testStore';
 import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fellowship/deliveryStore';
+import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fellowship/gradingStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
  *
@@ -21,6 +23,26 @@ import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fello
  * number or email does not match, the registration waits for the College
  * Advisor instead of being refused or silently accepted.
  */
+
+
+/**
+ * Per-account rate limit. The shared rateLimit() keys on IP + path, and a whole
+ * college lab sits behind one IP: 60 students submitting the same milestone
+ * would share one bucket. Students here are always signed in, so key on them.
+ */
+const buckets = new Map<string, { n: number; reset: number }>();
+const rateLimit = (perMinute: number) => (req: Request, res: Response, next: NextFunction) => {
+  const key = `${req.user?.id || req.ip}|${req.route?.path || req.path}`;
+  const now = Date.now();
+  const b = buckets.get(key);
+  if (!b || b.reset < now) {
+    buckets.set(key, { n: 1, reset: now + 60_000 });
+    if (buckets.size > 50_000) for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k);
+    return next();
+  }
+  if (++b.n > perMinute) return res.status(429).json({ error: 'Too many attempts. Wait a minute and try again.' });
+  next();
+};
 
 export const fellowshipRouter = Router();
 
@@ -201,6 +223,43 @@ fellowshipRouter.post('/c/:slug/absences', requireAuth, rateLimit(10), async (re
   try {
     const b = req.body || {};
     res.status(201).json(await requestAbsence(req.user!, req.params.slug, { from: String(b.from ?? ''), to: String(b.to ?? ''), kind: String(b.kind ?? ''), detail: String(b.detail ?? ''), evidence: b.evidence ? String(b.evidence) : undefined }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+
+// ---------------------------------------------------------------------------
+// Phase 4: milestones (submit a GitHub repo, see grades, appeal, answer a case)
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.get('/c/:slug/milestones', requireAuth, async (req: Request, res: Response) => {
+  try {
+    res.json(await myMilestones(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/milestones/:n/submit', requireAuth, rateLimit(6), async (req: Request, res: Response) => {
+  try {
+    res.json(await submitMilestone(req.user!, req.params.slug, Number(req.params.n), String(req.body?.repo ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/milestones/:n/appeal', requireAuth, rateLimit(6), async (req: Request, res: Response) => {
+  try {
+    res.status(201).json(await fileAppeal(req.user!, req.params.slug, Number(req.params.n), String(req.body?.reason ?? '')));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+fellowshipRouter.post('/c/:slug/integrity/:caseId/respond', requireAuth, rateLimit(6), async (req: Request, res: Response) => {
+  try {
+    res.json(await respondToCase(req.user!, req.params.slug, req.params.caseId, String(req.body?.text ?? '')));
   } catch (err) {
     fail(res, err);
   }
