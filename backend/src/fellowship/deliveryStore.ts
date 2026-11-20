@@ -100,7 +100,7 @@ interface StudentStats {
   bar: ReturnType<typeof barProgress>;
 }
 
-async function stats(c: Q, p: any, enrolIds: string[] | null): Promise<StudentStats[]> {
+export async function stats(c: Q, p: any, enrolIds: string[] | null): Promise<StudentStats[]> {
   const today = istDay();
   const days = labDays(day(p.lab_start), day(p.lab_end), j<string[]>(p.holidays, []), today);
   const allDays = labDays(day(p.lab_start), day(p.lab_end), j<string[]>(p.holidays, []), day(p.lab_end) || today);

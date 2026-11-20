@@ -1042,6 +1042,12 @@ export interface Certificate {
    * (which stays frozen at v4). Absent on records issued before exams.
    */
   distinction?: boolean;
+  /**
+   * Fellowship certificates only: the date the agent layer must be renewed by
+   * (12 months, extended on renewal). NOT signed, like `status`: renewing must
+   * not invalidate the signature over the evidence.
+   */
+  layer_valid_until?: string | null;
   /** Which signing version produced `signature`. Absent on pre-v4 records. */
   signing_version?: number;
 }

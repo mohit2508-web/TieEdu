@@ -718,6 +718,20 @@ coursesRouter.get('/verify/:serial', rateLimit(60), (req: Request, res: Response
       xp_at_issue: certificate!.xp_at_issue,
       college: result.recipient?.college || null,
       verification_url: verificationUrlFor(certificate!.serial),
+      // Fellowship certificates carry their evidence (all of it signed) and the
+      // agent-layer expiry (not signed, like status: renewals must not re-sign).
+      ...(certificate!.tier === ('fellowship' as any)
+        ? {
+            fellowship: {
+              evidence: certificate!.skills || [],
+              capstone_title: certificate!.project_title || null,
+              capstone_url: certificate!.project_url || null,
+              milestone_average: certificate!.score_percent ?? null,
+              agent_layer_valid_until: certificate!.layer_valid_until || null,
+              agent_layer_current: !!certificate!.layer_valid_until && new Date(certificate!.layer_valid_until).getTime() > Date.now(),
+            },
+          }
+        : {}),
     },
     // Exactly what a verifier needs to interpret the two checks.
     explanation: !check.signature_valid

@@ -10,6 +10,8 @@ import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswe
 import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fellowship/deliveryStore';
 import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fellowship/gradingStore';
 import { apiBaseFor, gatewayMessage, myAgents, registerAgent, requestRun, rotateGatewayKey, runDetail, sandboxCall } from '../fellowship/agentStore';
+import { myCertification, setDemandOptIn } from '../fellowship/certifyStore';
+import { bookDemoSlot, cancelDemoSlot, myDemand, publicOutcomes, studentConfirmOutcome, studentInterviewDecide, studentReportOutcome } from '../fellowship/demandStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
  *
@@ -325,3 +327,27 @@ fellowshipRouter.post('/gateway/v1/messages', rateLimit(600, (req) => `gw:${Stri
     fail(res, err);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Phase 6: certification and demand (student side), public outcomes
+// ---------------------------------------------------------------------------
+
+const handle = (fn: (req: Request) => Promise<unknown>, status = 200) => async (req: Request, res: Response) => {
+  try {
+    res.status(status).json(await fn(req));
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
+fellowshipRouter.get('/c/:slug/certification', requireAuth, handle((req) => myCertification(req.user!, req.params.slug)));
+fellowshipRouter.post('/c/:slug/certification/opt-in', requireAuth, rateLimit(10), handle((req) => setDemandOptIn(req.user!, req.params.slug, req.body?.on === true)));
+fellowshipRouter.get('/c/:slug/demand', requireAuth, handle((req) => myDemand(req.user!, req.params.slug)));
+fellowshipRouter.post('/c/:slug/demo-slots/:slotId/book', requireAuth, rateLimit(10), handle((req) => bookDemoSlot(req.user!, req.params.slug, req.params.slotId, String(req.body?.project_title ?? ''), String(req.body?.project_url ?? ''))));
+fellowshipRouter.post('/c/:slug/demo-slots/:slotId/cancel', requireAuth, rateLimit(10), handle((req) => cancelDemoSlot(req.user!, req.params.slug, req.params.slotId)));
+fellowshipRouter.post('/c/:slug/interviews/:id', requireAuth, rateLimit(20), handle((req) => studentInterviewDecide(req.user!, req.params.slug, req.params.id, req.body?.accept === true)));
+fellowshipRouter.post('/c/:slug/outcomes', requireAuth, rateLimit(10), handle((req) => studentReportOutcome(req.user!, req.params.slug, req.body || {}), 201));
+fellowshipRouter.post('/c/:slug/outcomes/:id', requireAuth, rateLimit(20), handle((req) => studentConfirmOutcome(req.user!, req.params.slug, req.params.id, req.body?.confirm === true)));
+
+/** Public: confirmed outcome totals for cohorts the programme head published. */
+fellowshipRouter.get('/outcomes', rateLimit(60, (req) => `out:${req.ip}`), handle(() => publicOutcomes()));

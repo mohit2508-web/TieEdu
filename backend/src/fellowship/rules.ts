@@ -30,6 +30,14 @@ export const APPROVAL_KINDS = {
     label: 'Release entry-test results and tracks',
     checkerPermission: 'hq.assessment.approve',
   },
+  certificate_batch: {
+    label: 'Sign a batch of Fellowship certificates',
+    checkerPermission: 'hq.certs.sign',
+  },
+  certificate_revoke: {
+    label: 'Revoke a Fellowship certificate',
+    checkerPermission: 'hq.certs.sign',
+  },
 } as const;
 
 export type ApprovalKind = keyof typeof APPROVAL_KINDS;

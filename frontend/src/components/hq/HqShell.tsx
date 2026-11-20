@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { HqProvider, useHq } from '@/context/HqContext';
-import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users } from 'lucide-react';
+import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users, Briefcase } from 'lucide-react';
 
 /**
  * Chrome and entry guard for every `/hq/*` screen (FELLOWSHIP_PORTAL_PLAN.md §3).
@@ -31,6 +31,7 @@ const NAV: NavItem[] = [
   { href: '/hq', label: 'Home', icon: Home, permission: 'hq.home.read' },
   { href: '/hq/colleges', label: 'Colleges', icon: Building2, permission: 'hq.colleges.read' },
   { href: '/hq/bank', label: 'Question bank', icon: BookOpenCheck, permission: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'] },
+  { href: '/hq/employers', label: 'Employers', icon: Briefcase, permission: 'hq.demand.read' },
   { href: '/hq/tasks', label: 'Tasks', icon: ClipboardList, permission: 'hq.home.read' },
   { href: '/hq/approvals', label: 'Approvals', icon: CheckSquare, permission: 'hq.home.read' },
   { href: '/hq/claims', label: 'Claims checker', icon: ShieldCheck, permission: 'hq.claims.check' },
@@ -257,6 +258,16 @@ export const fmtDateTime = (iso: string | null) => (iso ? IST.format(new Date(is
 export const fmtDate = (iso: string | null) => (iso ? IST_DAY.format(new Date(iso)) : '—');
 
 const STATUS_STYLE: Record<string, string> = {
+  signed: 'bg-success-soft text-success',
+  confirmed: 'bg-success-soft text-success',
+  accepted: 'bg-success-soft text-success',
+  met: 'bg-success-soft text-success',
+  requested: 'bg-signal-soft text-brand-ink',
+  revoked: 'bg-warning-soft text-danger',
+  declined: 'bg-surface-hover text-body',
+  disputed: 'bg-warning-soft text-amber-deep',
+  lapsed: 'bg-surface-hover text-body',
+  no_show: 'bg-warning-soft text-amber-deep',
   not_started: 'bg-surface-hover text-body',
   in_progress: 'bg-signal-soft text-brand-ink',
   blocked: 'bg-warning-soft text-amber-deep',
@@ -318,6 +329,16 @@ const STATUS_LABEL: Record<string, string> = {
   retired: 'Retired',
   draft: 'Draft',
   published: 'Published',
+  signed: 'Signed',
+  revoked: 'Revoked',
+  requested: 'Requested',
+  accepted: 'Accepted',
+  declined: 'Declined',
+  no_show: 'No show',
+  confirmed: 'Confirmed',
+  disputed: 'Disputed',
+  lapsed: 'Lapsed',
+  met: 'Met',
 };
 
 export const StatusPill: React.FC<{ status: string }> = ({ status }) => (

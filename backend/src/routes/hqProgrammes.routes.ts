@@ -24,6 +24,8 @@ import {
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
 import { agreementFor, closeMilestone, createSchedule, decideAppeal, decideCase, gradingQueue, listCasesAndAppeals, listMilestones, recordViva, releaseMilestone, signGrade, updateMilestone } from '../fellowship/gradingStore';
+import { certOverview, openExtension, proposeBatch, recordEvidence, renewLayer, requestRevoke } from '../fellowship/certifyStore';
+import { createDemoDay, demandOverview, inviteEmployer, publishOutcomes, requestInterview, staffInterviewMove, staffLogOutcome } from '../fellowship/demandStore';
 import { addJudgeLabels, agentOverview, apiBaseFor, calibrateJudge, generateTestset, getTestset, publishTestset, resolveAudit, runForCohort, setBudget, setReadiness, updateTestsetCases } from '../fellowship/agentStore';
 /**
  * Fellowship HQ phase 1 — college programmes (FELLOWSHIP_PORTAL_PLAN.md §4.4).
@@ -567,3 +569,34 @@ hqProgrammeRouter.put('/:id/agents/budget', requireHq('hq.agents.manage'), async
     fail(res, err);
   }
 });
+
+// ---------------------------------------------------------------------------
+// Phase 6: certification (bar, evidence, batches, revoke, renew, extensions)
+// ---------------------------------------------------------------------------
+
+const run = (fn: (req: Request) => Promise<unknown>, status = 200) => async (req: Request, res: Response) => {
+  try {
+    res.status(status).json(await fn(req));
+  } catch (err) {
+    fail(res, err);
+  }
+};
+
+hqProgrammeRouter.get('/:id/certification', requireHq('hq.certs.read'), run((req) => certOverview(req.hq!, req.params.id)));
+hqProgrammeRouter.put('/:id/certification/evidence', requireHq('hq.grading.moderate'), run((req) => recordEvidence(req.hq!, req.params.id, req.body || {})));
+hqProgrammeRouter.post('/:id/certification/batch', requireHq('hq.certs.propose'), run((req) => proposeBatch(req.hq!, req.params.id, s(req.body?.note, 1000)), 201));
+hqProgrammeRouter.post('/:id/certification/extension', requireHq('hq.certs.propose'), run((req) => openExtension(req.hq!, req.params.id, s(req.body?.enrol_id, 64), s(req.body?.reason, 1000)), 201));
+hqProgrammeRouter.post('/:id/certification/revoke', requireHq('hq.certs.revoke'), run((req) => requestRevoke(req.hq!, req.params.id, s(req.body?.serial, 40), s(req.body?.reason, 1000)), 201));
+hqProgrammeRouter.post('/:id/certification/renew', requireHq('hq.agents.manage'), run((req) => renewLayer(req.hq!, req.params.id, s(req.body?.serial, 40))));
+
+// ---------------------------------------------------------------------------
+// Phase 6: demand (Demo Day, interviews, outcomes) for one programme
+// ---------------------------------------------------------------------------
+
+hqProgrammeRouter.get('/:id/demand', requireHq('hq.demand.read'), run((req) => demandOverview(req.hq!, req.params.id)));
+hqProgrammeRouter.post('/:id/demand/demo-days', requireHq('hq.demand.manage'), run((req) => createDemoDay(req.hq!, req.params.id, req.body || {}), 201));
+hqProgrammeRouter.post('/:id/demand/demo-days/:demoId/invite', requireHq('hq.demand.manage'), run((req) => inviteEmployer(req.hq!, req.params.id, req.params.demoId, s(req.body?.employer_id, 64), s(req.body?.status, 20) || 'invited')));
+hqProgrammeRouter.post('/:id/demand/interviews', requireHq('hq.demand.manage'), run((req) => requestInterview(req.hq!, req.params.id, req.body || {}), 201));
+hqProgrammeRouter.post('/:id/demand/interviews/:iid', requireHq('hq.demand.manage'), run((req) => staffInterviewMove(req.hq!, req.params.id, req.params.iid, s(req.body?.status, 20))));
+hqProgrammeRouter.post('/:id/demand/outcomes', requireHq('hq.demand.manage'), run((req) => staffLogOutcome(req.hq!, req.params.id, req.body || {}), 201));
+hqProgrammeRouter.post('/:id/demand/outcomes/publish', requireHq('hq.certs.sign'), run((req) => publishOutcomes(req.hq!, req.params.id, req.body?.on !== false)));

@@ -160,13 +160,52 @@ export default function VerifyPage() {
               <Row label="Serial" value={<span className="font-mono">{cert.serial}</span>} />
               <Row label="Issued to" value={cert.recipient_name} />
               {cert.college && <Row label="College" value={cert.college} />}
-              <Row label="Course" value={cert.course_title} />
-              <Row
-                label="Lessons completed"
-                value={`${cert.lessons_completed} of ${cert.lessons_required}`}
-              />
-              <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
-              <Row label="XP at issue" value={String(cert.xp_at_issue)} />
+              <Row label={cert.fellowship ? 'Programme' : 'Course'} value={cert.course_title} />
+              {cert.fellowship ? (
+                <>
+                  <Row label="Certification bar" value="All 7 conditions met" />
+                  <Row
+                    label="Evidence"
+                    value={
+                      <ul className="space-y-0.5">
+                        {cert.fellowship.evidence.map((x) => (
+                          <li key={x}>{x}</li>
+                        ))}
+                      </ul>
+                    }
+                  />
+                  {cert.fellowship.capstone_title && (
+                    <Row
+                      label="Capstone"
+                      value={
+                        cert.fellowship.capstone_url ? (
+                          <a href={cert.fellowship.capstone_url} target="_blank" rel="noopener noreferrer" className="text-link underline">
+                            {cert.fellowship.capstone_title}
+                          </a>
+                        ) : (
+                          cert.fellowship.capstone_title
+                        )
+                      }
+                    />
+                  )}
+                  {cert.fellowship.agent_layer_valid_until && (
+                    <Row
+                      label="Agent layer"
+                      value={`${cert.fellowship.agent_layer_current ? 'Valid until' : 'Expired on'} ${new Date(cert.fellowship.agent_layer_valid_until).toLocaleDateString()}`}
+                    />
+                  )}
+                  <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
+                </>
+              ) : (
+                <>
+                  <Row
+                    label="Lessons completed"
+                    value={`${cert.lessons_completed} of ${cert.lessons_required}`}
+                  />
+                  <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
+                  <Row label="XP at issue" value={String(cert.xp_at_issue)} />
+                </>
+              )}
               {check?.signing_key_id && (
                 <Row
                   label="Signing key"

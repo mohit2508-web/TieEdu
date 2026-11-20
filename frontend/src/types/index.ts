@@ -1347,6 +1347,15 @@ export interface CertificateVerifyResponse {
     xp_at_issue: number;
     college: string | null;
     verification_url: string;
+    /** Fellowship certificates only: signed evidence plus the agent-layer expiry. */
+    fellowship?: {
+      evidence: string[];
+      capstone_title: string | null;
+      capstone_url: string | null;
+      milestone_average: number | null;
+      agent_layer_valid_until: string | null;
+      agent_layer_current: boolean;
+    };
   } | null;
 }
 

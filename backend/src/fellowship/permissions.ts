@@ -136,6 +136,19 @@ export const HQ_PERMISSION_GROUPS = {
    * `agents.review` scores client readiness and audits judge decisions.
    */
   agents: ['hq.agents.manage', 'hq.agents.review'],
+  /**
+   * Phase 6: certification. `certs.read` sees every student's bar status;
+   * `certs.propose` proposes a batch and opens extension rounds (College
+   * Advisor); `certs.revoke` asks for a revoke (track lead); `certs.sign` is
+   * the checker who signs a batch or a revoke (programme head).
+   */
+  certs: ['hq.certs.read', 'hq.certs.propose', 'hq.certs.revoke', 'hq.certs.sign'],
+  /**
+   * Phase 6: demand. `demand.read` sees employers, Demo Days, interviews and
+   * outcome totals; `demand.manage` runs the employer pipeline, Demo Days,
+   * interview requests and the outcomes log (partnerships manager).
+   */
+  demand: ['hq.demand.read', 'hq.demand.manage'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -164,17 +177,19 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.milestones.manage',
     'hq.agents.manage',
     'hq.agents.review',
+    'hq.certs.read', 'hq.certs.propose', 'hq.certs.revoke', 'hq.certs.sign',
+    'hq.demand.read', 'hq.demand.manage',
   ],
-  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose'],
+  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.certs.read', 'hq.certs.propose', 'hq.demand.read'],
   sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
   sales_exec: [...BASE, 'hq.tasks.write'],
-  partnerships_manager: [...BASE, 'hq.tasks.write'],
+  partnerships_manager: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.demand.read', 'hq.demand.manage'],
   assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage', 'hq.results.manage'],
   item_writer: [...BASE, 'hq.items.write'],
   item_reviewer: [...BASE, 'hq.items.review'],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
   content_editor: [...BASE],
-  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve', 'hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate', 'hq.agents.manage', 'hq.agents.review'],
+  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve', 'hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate', 'hq.agents.manage', 'hq.agents.review', 'hq.certs.read', 'hq.certs.revoke'],
   mentor: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.absence.approve', 'hq.remap.propose', 'hq.grading.grade', 'hq.agents.review'],
   ta: [...BASE, 'hq.colleges.read', 'hq.delivery.read'],
   finance: [...BASE, 'hq.audit.read', 'hq.colleges.read'],

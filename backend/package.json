@@ -17,7 +17,7 @@
     "test:security": "ts-node --transpile-only scripts/security-unblock.test.ts",
     "test:rbac": "ts-node --transpile-only scripts/rbac-devices.test.ts",
     "test:placement": "ts-node --transpile-only scripts/placement-auth.test.ts && ts-node --transpile-only scripts/gla-import.test.ts",
-    "test:hq": "ts-node --transpile-only scripts/fellowship-hq.test.ts && ts-node --transpile-only scripts/fellowship-programme.test.ts && ts-node --transpile-only scripts/fellowship-assessment.test.ts && ts-node --transpile-only scripts/fellowship-scoring.test.ts && ts-node --transpile-only scripts/fellowship-delivery.test.ts && ts-node --transpile-only scripts/fellowship-grading.test.ts && ts-node --transpile-only scripts/fellowship-agents.test.ts",
+    "test:hq": "ts-node --transpile-only scripts/fellowship-hq.test.ts && ts-node --transpile-only scripts/fellowship-programme.test.ts && ts-node --transpile-only scripts/fellowship-assessment.test.ts && ts-node --transpile-only scripts/fellowship-scoring.test.ts && ts-node --transpile-only scripts/fellowship-delivery.test.ts && ts-node --transpile-only scripts/fellowship-grading.test.ts && ts-node --transpile-only scripts/fellowship-agents.test.ts && ts-node --transpile-only scripts/fellowship-certify.test.ts",
     "test:school": "ts-node --transpile-only scripts/school-tenant.test.ts",
     "import:gla": "ts-node --transpile-only scripts/glaImportCli.ts",
     "test:notifications": "ts-node --transpile-only scripts/notifications-admin.test.ts && ts-node --transpile-only scripts/notifications-broadcast.test.ts && ts-node --transpile-only scripts/notifications-reminders.test.ts",

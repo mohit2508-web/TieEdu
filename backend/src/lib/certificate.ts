@@ -688,7 +688,11 @@ export async function buildCertificatePdf(
   page.drawText('Technology  ×  Intelligence  ×  Education', {
     x: 140, y: H - 66, size: 9.5, font: sans, color: AMBER,
   });
-  const style = course?.certificate_style;
+  // Fellowship certificates have no course record; they carry their own wording.
+  const fellow = (certificate.tier as string) === 'fellowship';
+  const style = fellow
+    ? { header: 'FELLOWSHIP CERTIFICATE', title: 'TiEEdu Fellow', body: 'has met all seven conditions of the certification bar of the', closing: undefined as string | undefined, show_score: false }
+    : course?.certificate_style;
   const headerRight = style?.header || 'CERTIFICATE OF COURSE COMPLETION';
   page.drawText(headerRight, {
     x: W - 44 - sansBold.widthOfTextAtSize(headerRight, 11),
@@ -756,12 +760,20 @@ export async function buildCertificatePdf(
 
   const statsY = H - 330 - courseLines.length * 27 - 26 - closingLines * 20;
   const showScore = !!style?.show_score && typeof certificate.score_percent === 'number';
-  const stats: [string, string][] = [
-    ['Lessons completed', `${certificate.lessons_completed} of ${certificate.lessons_required}`],
-    showScore ? ['Final Exam-Ready Test', `${certificate.score_percent}%`] : ['XP earned', `${certificate.xp_at_issue} XP`],
-    ['Date of issue', formatDate(certificate.issued_at)],
-  ];
-  const colW = 168;
+  const fromSkills = (label: string) => (certificate.skills || []).find((x) => x.startsWith(`${label}: `))?.slice(label.length + 2) || '-';
+  const stats: [string, string][] = fellow
+    ? [
+        ['Grade', fromSkills('Grade')],
+        ['Practice hours', fromSkills('Practice hours')],
+        ['Milestone average', fromSkills('Milestone average')],
+        ['Date of issue', formatDate(certificate.issued_at)],
+      ]
+    : [
+        ['Lessons completed', `${certificate.lessons_completed} of ${certificate.lessons_required}`],
+        showScore ? ['Final Exam-Ready Test', `${certificate.score_percent}%`] : ['XP earned', `${certificate.xp_at_issue} XP`],
+        ['Date of issue', formatDate(certificate.issued_at)],
+      ];
+  const colW = stats.length > 3 ? 140 : 168;
   const tableW = colW * stats.length;
   stats.forEach(([label, value], i) => {
     const cx = (W - tableW) / 2 + i * colW + colW / 2;

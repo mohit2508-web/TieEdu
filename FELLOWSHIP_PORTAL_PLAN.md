@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = see git log). Phases 6–9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = see git log). Phases 7–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -791,3 +791,62 @@ Not done in phase 5:
 - Sandbox sessions are kept in memory, so runs need a single server instance.
 - The server needs `ANTHROPIC_API_KEY` (judge and gateway) and `FELLOW_PUBLIC_API_BASE` (or correct forwarded headers).
 - Student agents must be on public https.
+
+### Phase 6: certification and demand (built 2026-11-20)
+
+| What | Where |
+|---|---|
+| The certification bar, pure functions | `backend/src/fellowship/certify.ts` |
+| · Seven conditions | attendance 80%; 450 hours; every milestone released, average 60 or more; capstone 65 or more; final viva 12 of 20 or more; no confirmed integrity case; the week-8 practical and every agent of the track passed |
+| · Condition states | a condition still running shows "in progress", not failed |
+| · Grades | Distinction, Merit, Pass |
+| · Batch preview | counts, flags on single students, a college outlier against other colleges |
+| · Agent layer | 90-day check; 12-month validity and renewal |
+| · Extension rounds | one per student, after the lab ends; not given for a confirmed integrity case or for attendance |
+| Certification workflow | `backend/src/fellowship/certifyStore.ts` |
+| · Evidence | entered by a track lead with a note: week-8 practical, capstone (title and https link), agents with no sandbox. A harness-scored agent cannot be scored by hand, and evidence is frozen once a student is certified |
+| · Batch | the College Advisor proposes it, which takes a snapshot; the programme head signs it. The bar is checked again when signing, and a batch where any student has changed is refused |
+| · Issue | certificates go into the existing signed ledger (tier `fellowship`), so `/verify` and the PDF download work for them. The roll-list name is printed, and all evidence is signed |
+| · Revoke | asked for by a track lead, approved by the programme head; `/verify` then shows "revoked" with the reason |
+| · Renew | extends the agent layer; the expiry is not signed, so renewing leaves the signature valid |
+| · Sweep | extension rounds lapse when their date passes |
+| Demand rules | `backend/src/fellowship/demand.ts` |
+| · Employer pipeline | Lead → Contacted → Interested → MoU → Active → Repeat, or Lost. Skipping or going back needs a reason; MoU and later stages need a verified recruiter account |
+| · Interviews | the student accepts or declines; contact is shared only after "yes" |
+| · Outcomes | pay bands only; totals count students who confirmed; public counts under 5 are hidden |
+| Demand workflow | `backend/src/fellowship/demandStore.ts` |
+| · Employer CRM | linked to the existing recruiter verification; a stale-employer alert once per stale spell |
+| · Anonymous Fellow pool | opted-in Fellows only, under a reference like `F-XXXXXXXX` |
+| · Demo Day | slots, invites (verified employers only), student booking |
+| · Interviews and outcomes | interview requests; outcomes logged by staff (the student confirms) or by the student; publishing by the programme head; public `GET /api/fellowship/outcomes` |
+| Shared | `fellowship/store.ts` |
+| · Approval effects | can now run work after the commit; certificate notifications are sent only after the batch is committed |
+| Screens: HQ | `components/hq/CertificationTab.tsx`, `components/hq/DemandTab.tsx`, `pages/hq/employers.tsx` |
+| · College workspace tabs | "Certification" (bar dots per student, evidence entry, batches, extension rounds, revoke, renew) and "Demo Day and outcomes" |
+| · Employers page | new `/hq/employers` page, also on the HQ rail |
+| Screens: student and public | `components/fellowship/CertificationCard.tsx`, `pages/verify/[serial].tsx` |
+| · Student card | seven conditions, certificate with PDF and verify link, opt-in, Demo Day booking, interview accept or decline, outcomes |
+| · Verify page | a Fellowship evidence block; the PDF has Fellowship wording |
+
+Checks run:
+- `npm run test:hq`: 113 unit tests pass (15 new).
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end with a throwaway signing key: phase 6 passes 82 of 82, including a real signed certificate, `/verify`, the PDF, revoke and renew. All earlier suites pass again: **478 live checks**.
+- Fixed during testing:
+  - Notifications sent inside the approval transaction broke the transaction. They now go out after the commit.
+  - The phase 4 suite depended on which student the random second-marking sample drew, and failed about 1 run in 6. It now passes whatever is drawn (12 of 12 runs).
+
+Owner to confirm (defaults built in):
+- Week-8 practical pass mark: 60.
+- Grade bands: Distinction is a milestone average and capstone of 80 or more with every agent at 85 or more; Merit is 70 or more on both.
+- 30-day extension round.
+- Public counts under 5 hidden.
+- Pay bands: under ₹3, ₹3–5, ₹5–8, ₹8–12 and ₹12 LPA or more.
+
+Not done in phase 6:
+- Not checked in a browser.
+- Layer-only certificates: a technical-layer certificate for students who miss only the agent layer.
+- Employer briefs flowing into a scenario bank (content studio, later).
+- Email or WhatsApp invites to employers (sent by hand for now).
+- Renewal reminders to students.
+- The public `/fellowship/outcomes` page itself (phase 9; the data endpoint exists).

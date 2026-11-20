@@ -27,6 +27,7 @@ import {
 } from '../fellowship/store';
 import { hqProgrammeRouter } from './hqProgrammes.routes';
 import { hqItemsRouter } from './hqItems.routes';
+import { hqDemandRouter } from './hqDemand.routes';
 
 /**
  * Fellowship HQ API — phase 0 (FELLOWSHIP_PORTAL_PLAN.md §3, §11).
@@ -46,6 +47,7 @@ export const hqRouter = Router();
 hqRouter.use(requireHqAuth);
 hqRouter.use('/programmes', hqProgrammeRouter);
 hqRouter.use('/assessment', hqItemsRouter);
+hqRouter.use('/employers', hqDemandRouter);
 
 const fail = (res: Response, err: any) => {
   if (err instanceof HqError) return res.status(err.status).json({ error: err.message });

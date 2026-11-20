@@ -3,6 +3,8 @@ import { bootstrapHqOwner } from './access';
 import { startHqSweep } from './store';
 import { startCodingQueue } from './testStore';
 import { startDeliveryAlerts } from './deliveryStore';
+import { lapseExtensions } from './certifyStore';
+import { alertStaleEmployers } from './demandStore';
 
 /**
  * Fellowship HQ boot: schema, owner grant, escalation sweep.
@@ -18,6 +20,12 @@ export async function runHqBoot(): Promise<boolean> {
       startHqSweep();
       startCodingQueue();
       startDeliveryAlerts();
+      // Phase 6: lapse extension rounds, nudge owners of stale employers.
+      const t = setInterval(() => {
+        void lapseExtensions().catch(() => undefined);
+        void alertStaleEmployers().catch(() => undefined);
+      }, 60 * 60_000);
+      t.unref?.();
     }
     return true;
   } catch (err: any) {

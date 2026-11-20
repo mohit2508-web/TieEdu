@@ -129,8 +129,10 @@ export async function listApprovals(actor: HqAuthority, state: ApprovalState | '
  * What an approval DOES once approved (publish a blueprint, release results...).
  * Runs inside the approval's transaction: if the effect fails, the approval is
  * not recorded either. Modules register their kinds at import time.
+ * An effect may return a function to run AFTER the commit (notifications,
+ * anything that must not happen if the approval rolls back).
  */
-type ApprovalEffect = (c: any, approval: ApprovalRow, actor: HqAuthority) => Promise<void>;
+type ApprovalEffect = (c: any, approval: ApprovalRow, actor: HqAuthority) => Promise<void | (() => void)>;
 const APPROVAL_EFFECTS: Partial<Record<ApprovalKind, { approved?: ApprovalEffect; closed?: ApprovalEffect }>> = {};
 export function registerApprovalEffect(kind: ApprovalKind, fx: { approved?: ApprovalEffect; closed?: ApprovalEffect }) {
   APPROVAL_EFFECTS[kind] = fx;
@@ -138,7 +140,8 @@ export function registerApprovalEffect(kind: ApprovalKind, fx: { approved?: Appr
 
 export async function decideApproval(actor: HqAuthority, approvalId: string, decision: 'approve' | 'reject', note: string | null): Promise<ApprovalRow> {
   if (decision === 'reject' && !(note || '').trim()) throw new HqError(400, 'Say why you are rejecting it, so the maker can fix it.');
-  return tx(async (c) => {
+  const after: { fn: void | (() => void) } = { fn: undefined };
+  const out = await tx(async (c) => {
     const res = await c.query(`SELECT * FROM fellow_approval WHERE approval_id = $1 FOR UPDATE`, [approvalId]);
     if (!res.rows?.length) throw new HqError(404, 'Approval not found');
     const current = toApproval(res.rows[0]);
@@ -152,8 +155,8 @@ export async function decideApproval(actor: HqAuthority, approvalId: string, dec
     );
     const row = toApproval(upd.rows[0]);
     const fx = APPROVAL_EFFECTS[row.kind];
-    if (state === 'approved' && fx?.approved) await fx.approved(c, row, actor);
-    if (state === 'rejected' && fx?.closed) await fx.closed(c, row, actor);
+    if (state === 'approved' && fx?.approved) after.fn = await fx.approved(c, row, actor);
+    if (state === 'rejected' && fx?.closed) after.fn = await fx.closed(c, row, actor);
     await writeHqAudit(
       { actor_id: actor.userId, actor_email: actor.email, action: `approval.${state}`, object_type: 'approval', object_id: approvalId, college_id: row.college_id, before: { state: 'pending' }, after: { state }, reason: note },
       c
@@ -165,6 +168,15 @@ export async function decideApproval(actor: HqAuthority, approvalId: string, dec
     );
     return row;
   });
+  const fn = after.fn;
+  if (typeof fn === 'function') {
+    try {
+      fn();
+    } catch (e: any) {
+      console.log(`💡 [HQ] After-approval step failed: ${e?.message}`);
+    }
+  }
+  return out;
 }
 
 export async function withdrawApproval(actor: HqAuthority, approvalId: string): Promise<ApprovalRow> {

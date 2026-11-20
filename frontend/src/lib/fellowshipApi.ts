@@ -213,3 +213,50 @@ export const registerAgentEndpoint = (slug: string, brief: string, endpoint: str
 export const startAgentRun = (slug: string, brief: string, mode: 'practice' | 'graded') => req<{ run_id: string }>('POST', `${s(slug)}/agents/${brief}/run`, { mode });
 export const agentRunDetail = (slug: string, runId: string) => req<AgentRunDetail>('GET', `${s(slug)}/agent-runs/${encodeURIComponent(runId)}`);
 export const newGatewayKey = (slug: string) => req<{ key: string; note: string }>('POST', `${s(slug)}/gateway-key`);
+
+// ---------------------------------------------------------------------------
+// Certification and demand (phase 6)
+// ---------------------------------------------------------------------------
+
+export interface BarCondition { n: number; key: string; label: string; state: 'met' | 'not_met' | 'pending'; detail: string }
+export interface MyCertification {
+  lab_over: boolean;
+  track: string | null;
+  conditions: BarCondition[];
+  eligible: boolean;
+  grade: 'distinction' | 'merit' | 'pass' | null;
+  agents: Array<{ key: string; title: string; score: number | null; passed: boolean; source: string | null }>;
+  certificate: {
+    serial: string;
+    status: 'active' | 'revoked';
+    grade: string;
+    track: string;
+    issued_at: string;
+    layer_valid_until: string;
+    layer_state: 'valid' | 'renewal_due' | 'expired' | null;
+    deploy_check: 'not_due' | 'passed' | 'due' | 'missed' | null;
+    revoke_reason: string | null;
+    demand_opt_in: boolean;
+    verification_url: string;
+    download_path: string;
+  } | null;
+  extension: { status: string; due_at: string } | null;
+}
+export interface MyDemand {
+  certified: boolean;
+  opted_in: boolean;
+  fellow_ref: string | null;
+  demo_days: Array<{ demo_id: string; title: string; starts_at: string; venue: string; my_slot: { slot_id: string; slot_at: string; project_title: string } | null; free: Array<{ slot_id: string; slot_at: string }> }>;
+  interviews: Array<{ interview_id: string; employer_name: string; role: string; proposed_at: string; status: string; note: string }>;
+  outcomes: Array<{ outcome_id: string; kind: string; employer_name: string; ctc_label: string | null; gig_value_inr: number | null; occurred_on: string; status: string; reporter_kind: string }>;
+  ctc_bands: Array<{ key: string; label: string }>;
+}
+
+export const myCertification = (slug: string) => req<MyCertification>('GET', `${s(slug)}/certification`);
+export const setDemandOptIn = (slug: string, on: boolean) => req<{ demand_opt_in: boolean }>('POST', `${s(slug)}/certification/opt-in`, { on });
+export const myDemand = (slug: string) => req<MyDemand>('GET', `${s(slug)}/demand`);
+export const bookDemoSlot = (slug: string, slotId: string, project_title: string, project_url: string) => req<{ ok: true }>('POST', `${s(slug)}/demo-slots/${encodeURIComponent(slotId)}/book`, { project_title, project_url });
+export const cancelDemoSlot = (slug: string, slotId: string) => req<{ ok: true }>('POST', `${s(slug)}/demo-slots/${encodeURIComponent(slotId)}/cancel`);
+export const decideInterview = (slug: string, id: string, accept: boolean) => req<{ status: string }>('POST', `${s(slug)}/interviews/${encodeURIComponent(id)}`, { accept });
+export const reportOutcome = (slug: string, body: { kind: string; employer_name: string; ctc_band?: string | null; gig_value_inr?: number | null; occurred_on: string }) => req<{ outcome_id: string }>('POST', `${s(slug)}/outcomes`, body);
+export const confirmOutcome = (slug: string, id: string, confirm: boolean) => req<{ status: string }>('POST', `${s(slug)}/outcomes/${encodeURIComponent(id)}`, { confirm });
