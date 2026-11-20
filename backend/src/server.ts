@@ -125,6 +125,9 @@ app.use((req, res, next) => {
   res.on('finish', () => { if (res.statusCode === 400 || res.statusCode === 409 || res.statusCode === 422 || res.statusCode >= 500) invalidateDbCache(); });
   dbTimings.run(t, next);
 });
+// Signed MoU uploads (Fellowship HQ phase 7) carry a scanned PDF of up to 5 MB as base64;
+// only that path gets the larger limit. body-parser skips a body that is already parsed.
+app.use('/api/hq/sales/mou', express.json({ limit: '8mb' }));
 app.use(express.json({
   limit: '1mb',
   verify: (req: any, res, buf) => { req.rawBody = buf.toString('utf8'); } // byte-exact body for webhook HMAC

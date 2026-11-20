@@ -38,6 +38,22 @@ export const APPROVAL_KINDS = {
     label: 'Revoke a Fellowship certificate',
     checkerPermission: 'hq.certs.sign',
   },
+  proposal_discount: {
+    label: 'Approve a discounted proposal',
+    checkerPermission: 'hq.sales.approve',
+  },
+  price_floor: {
+    label: 'Approve a quote below the price floor',
+    checkerPermission: 'hq.deal.approve',
+  },
+  mou_clause: {
+    label: 'Approve non-standard MoU clauses',
+    checkerPermission: 'hq.deal.approve',
+  },
+  bulk_send: {
+    label: 'Send a campaign to more than 200 people',
+    checkerPermission: 'hq.campaign.approve',
+  },
 } as const;
 
 export type ApprovalKind = keyof typeof APPROVAL_KINDS;

@@ -74,6 +74,7 @@ const A4_ALT_SUBJECT: Record<EmailTemplateId, string> = {
   reengage: 'The course link you saved',
   'drive-update': 'Your mock drive update',
   'infosys-se': 'Your Infosys SE plan, saved for you',
+  'fellowship-note': 'About the TiEEdu Fellowship',
 };
 
 export interface AutomationPassResult {
@@ -162,7 +163,7 @@ function segmentLeads(db: any, campaign: EmailCampaign): EmailLead[] {
   const tags = campaign.segment?.tags || [];
   const year = campaign.segment?.year;
   return (db.email_leads || []).filter((l: EmailLead) =>
-    l && typeof l.email === 'string' &&
+    l && typeof l.email === 'string' && l.scope !== 'fellowship' &&
     statuses.includes(l.status) &&
     (!year || String(l.year || '') === String(year)) &&
     (!tags.length || tags.every((t: string) => (l.tags || []).includes(t)))
@@ -183,7 +184,8 @@ export function runEmailAutomations(now: number = Date.now()): AutomationPassRes
   };
 
   const leads = new Map<string, EmailLead>(
-    ((db.email_leads || []) as EmailLead[]).filter((l) => l && l.id).map((l) => [l.id, l])
+    // Fellowship contacts (college staff, roll-list students) never enter the marketing automations.
+    ((db.email_leads || []) as EmailLead[]).filter((l) => l && l.id && l.scope !== 'fellowship').map((l) => [l.id, l])
   );
   const messages: EmailMessage[] = (db.email_messages || []) as EmailMessage[];
   const campaigns: EmailCampaign[] = (db.email_campaigns || []) as EmailCampaign[];

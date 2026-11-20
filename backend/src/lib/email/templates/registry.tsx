@@ -282,6 +282,29 @@ const DriveUpdate: React.FC<TemplateProps> = (p) => {
   );
 };
 
+/* --------------------------------------------------------- fellowship-note */
+
+/** Fellowship mail: sales sequences to college contacts and student campaigns. Text written and claims-checked in HQ. */
+const FellowshipNote: React.FC<TemplateProps> = (p) => {
+  const body = V(p, 'body', '');
+  const ctaUrl = V(p, 'cta_url', '');
+  const ctaLabel = V(p, 'cta_label', 'Open the Fellowship page');
+  const paragraphs = body.split(/\n\s*\n/).filter((s) => s.trim());
+  return (
+    <Layout preview={body.replace(/\s+/g, ' ').slice(0, 110)} unsubUrl={p.unsubUrl} transactional={p.transactional}>
+      <Headline>{V(p, 'subject', 'TiEEdu Final Year Fellowship')}</Headline>
+      <P>{(p.name || '').trim() ? `Hello ${(p.name || '').trim()},` : 'Hello,'}</P>
+      {paragraphs.map((para, i) => (
+        <P key={i}>{para.split(/\n/).map((line, j) => (
+          <React.Fragment key={j}>{j > 0 ? <br /> : null}{line}</React.Fragment>
+        ))}</P>
+      ))}
+      {ctaUrl ? <Button href={p.href(ctaUrl)}>{ctaLabel}</Button> : null}
+      <Note>{V(p, 'note', '') || 'TiEEdu Final Year Fellowship.'}</Note>
+    </Layout>
+  );
+};
+
 /* ------------------------------------------------------------------ registry */
 
 export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
@@ -330,6 +353,11 @@ export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
     preheader: (p) => (V(p, 'body', '') || 'A drive update.').replace(/\s+/g, ' ').slice(0, 120),
     Component: DriveUpdate,
   },
+  'fellowship-note': {
+    subject: (p) => (V(p, 'subject', '') || 'TiEEdu Final Year Fellowship').slice(0, 150),
+    preheader: (p) => (V(p, 'body', '') || 'TiEEdu Final Year Fellowship').replace(/\s+/g, ' ').slice(0, 120),
+    Component: FellowshipNote,
+  },
   'infosys-se': {
     subject: () => 'Your Infosys SE prep plan is live',
     preheader: () => '54 questions, 100 minutes. Train · Test · Track for it on TiEEdu.',
@@ -348,4 +376,5 @@ export const TEMPLATE_LIST: { id: EmailTemplateId; label: string }[] = [
   { id: 'reengage', label: 'Re-engage (non-openers)' },
   { id: 'drive-update', label: 'Drive update (payment / slot / link)' },
   { id: 'infosys-se', label: 'Infosys SE launch (final year)' },
+  { id: 'fellowship-note', label: 'Fellowship note (written and sent from Fellowship HQ)' },
 ];

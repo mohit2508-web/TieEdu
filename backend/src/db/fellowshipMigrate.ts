@@ -1026,6 +1026,191 @@ export async function ensureFellowCertDemandTables(): Promise<void> {
   `);
   await q(`CREATE INDEX IF NOT EXISTS fellow_outcome_prog_idx ON fellow_outcome(programme_id, status);`);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 7: sales CRM, proposals, MoU, sequences, student campaigns
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowSalesTables(): Promise<void> {
+  const q = (t: string) => getPool().query(t);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_setting (
+      key        TEXT PRIMARY KEY,
+      value      JSONB NOT NULL,
+      updated_by TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_lead (
+      lead_id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      name                TEXT NOT NULL,
+      city                TEXT NOT NULL DEFAULT '',
+      state               TEXT NOT NULL DEFAULT '',
+      university          TEXT NOT NULL DEFAULT '',
+      aishe_code          TEXT,
+      website             TEXT NOT NULL DEFAULT '',
+      domain              TEXT,
+      approvals           TEXT NOT NULL DEFAULT '',
+      branches            JSONB NOT NULL DEFAULT '[]',
+      final_year_size     INT,
+      lab_seats           INT,
+      bandwidth_link_sent BOOLEAN NOT NULL DEFAULT FALSE,
+      budget_window       TEXT NOT NULL DEFAULT '',
+      source              TEXT NOT NULL DEFAULT 'manual',
+      owner_id            TEXT,
+      owner_email         TEXT NOT NULL DEFAULT '',
+      stage               TEXT NOT NULL DEFAULT 'lead',
+      value_inr           NUMERIC NOT NULL DEFAULT 0,
+      expected_close      DATE,
+      next_step           TEXT NOT NULL DEFAULT '',
+      next_step_at        TIMESTAMPTZ,
+      lost_reason         TEXT,
+      lost_note           TEXT,
+      college_id          TEXT,
+      programme_id        TEXT,
+      last_activity       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      stale_alerted       TIMESTAMPTZ,
+      stale_escalated     TIMESTAMPTZ,
+      created_by          TEXT NOT NULL,
+      created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_lead_stage_valid CHECK (stage IN ('lead','contacted','qualified','demo','proposal','negotiation','mou_signed','onboarding','live','renewal','lost'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_lead_aishe_idx ON fellow_lead(aishe_code) WHERE aishe_code IS NOT NULL;`);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_lead_domain_idx ON fellow_lead(domain) WHERE domain IS NOT NULL;`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_lead_contact (
+      contact_id     TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      lead_id        TEXT NOT NULL,
+      name           TEXT NOT NULL,
+      role           TEXT NOT NULL DEFAULT '',
+      email          TEXT NOT NULL DEFAULT '',
+      phone          TEXT NOT NULL DEFAULT '',
+      decision_maker BOOLEAN NOT NULL DEFAULT FALSE,
+      lawful_basis   TEXT NOT NULL,
+      basis_note     TEXT NOT NULL DEFAULT '',
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_lead_contact_basis_valid CHECK (lawful_basis IN ('consent','legitimate_interest'))
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_lead_activity (
+      activity_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      lead_id     TEXT NOT NULL,
+      kind        TEXT NOT NULL,
+      text        TEXT NOT NULL,
+      at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      case_study  BOOLEAN NOT NULL DEFAULT FALSE,
+      actor_id    TEXT NOT NULL,
+      actor_email TEXT NOT NULL DEFAULT '',
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_lead_activity_kind_valid CHECK (kind IN ('call','meeting','email','visit','note','demo','reference_visit','outcome_report','stage','proposal','mou','website'))
+    );
+  `);
+  await q(`CREATE INDEX IF NOT EXISTS fellow_lead_activity_idx ON fellow_lead_activity(lead_id, created_at DESC);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_proposal (
+      proposal_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      lead_id     TEXT NOT NULL,
+      version     INT NOT NULL,
+      inputs      JSONB NOT NULL,
+      quote       JSONB NOT NULL,
+      pricing     JSONB NOT NULL,
+      notes       TEXT NOT NULL DEFAULT '',
+      status      TEXT NOT NULL DEFAULT 'draft',
+      approval_id TEXT,
+      created_by  TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      sent_at     TIMESTAMPTZ,
+      CONSTRAINT fellow_proposal_status_valid CHECK (status IN ('pending','approved','rejected','sent','superseded'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_proposal_ver_idx ON fellow_proposal(lead_id, version);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_mou (
+      mou_id         TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      lead_id        TEXT NOT NULL,
+      version        INT NOT NULL,
+      proposal_id    TEXT NOT NULL,
+      cohort         TEXT NOT NULL,
+      std_version    TEXT NOT NULL,
+      clauses        JSONB NOT NULL,
+      diff           JSONB NOT NULL,
+      status         TEXT NOT NULL DEFAULT 'draft',
+      approval_id    TEXT,
+      signed_pdf     TEXT,
+      signed_by_name TEXT,
+      signed_on      DATE,
+      created_by     TEXT NOT NULL,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      signed_at      TIMESTAMPTZ,
+      CONSTRAINT fellow_mou_status_valid CHECK (status IN ('draft','pending','approved','signed','superseded'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_mou_ver_idx ON fellow_mou(lead_id, version);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_sequence (
+      sequence_id        TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      name               TEXT NOT NULL,
+      steps              JSONB NOT NULL,
+      status             TEXT NOT NULL DEFAULT 'active',
+      claims_approval_id TEXT,
+      created_by         TEXT NOT NULL,
+      created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_sequence_status_valid CHECK (status IN ('active','archived'))
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_sequence_enrol (
+      seq_enrol_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      sequence_id  TEXT NOT NULL,
+      contact_id   TEXT NOT NULL,
+      lead_id      TEXT NOT NULL,
+      step         INT NOT NULL DEFAULT 0,
+      started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      next_at      TIMESTAMPTZ NOT NULL,
+      status       TEXT NOT NULL DEFAULT 'active',
+      stop_reason  TEXT,
+      created_by   TEXT NOT NULL,
+      CONSTRAINT fellow_sequence_enrol_status_valid CHECK (status IN ('active','done','stopped'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_sequence_enrol_one_idx ON fellow_sequence_enrol(sequence_id, contact_id);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_campaign (
+      campaign_id        TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id       TEXT NOT NULL,
+      name               TEXT NOT NULL,
+      audience           TEXT NOT NULL,
+      subject            TEXT NOT NULL,
+      body               TEXT NOT NULL,
+      cta                TEXT NOT NULL DEFAULT 'page',
+      status             TEXT NOT NULL DEFAULT 'draft',
+      claims_approval_id TEXT,
+      approval_id        TEXT,
+      recipients         INT NOT NULL DEFAULT 0,
+      stats              JSONB NOT NULL DEFAULT '{}',
+      created_by         TEXT NOT NULL,
+      created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      sent_at            TIMESTAMPTZ,
+      CONSTRAINT fellow_campaign_status_valid CHECK (status IN ('draft','pending','sent','cancelled')),
+      CONSTRAINT fellow_campaign_audience_valid CHECK (audience IN ('not_registered','registered_no_slot','registered'))
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_campaign_send (
+      campaign_id TEXT NOT NULL,
+      enrol_id    TEXT NOT NULL,
+      channel     TEXT NOT NULL,
+      status      TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (campaign_id, enrol_id),
+      CONSTRAINT fellow_campaign_send_status_valid CHECK (status IN ('queued','skipped_cap','skipped_unsubscribed','skipped_no_email'))
+    );
+  `);
+  await q(`CREATE INDEX IF NOT EXISTS fellow_campaign_send_enrol_idx ON fellow_campaign_send(enrol_id, created_at DESC);`);
+}
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -1050,7 +1235,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowGradingTables();
     await ensureFellowAgentTables();
     await ensureFellowCertDemandTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab, certificates, employers, demo days, outcomes).');
+    await ensureFellowSalesTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab, certificates, employers, demo days, outcomes, sales CRM, proposals, MoU, sequences, campaigns).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

@@ -149,6 +149,21 @@ export const HQ_PERMISSION_GROUPS = {
    * interview requests and the outcomes log (partnerships manager).
    */
   demand: ['hq.demand.read', 'hq.demand.manage'],
+  /**
+   * Phase 7: selling to colleges. `sales.read` sees the pipeline; `sales.write`
+   * works own leads (sales executives see only their own); `sales.manage` sees
+   * and assigns every lead and runs sequences; `sales.approve` is the checker
+   * for discounted proposals (sales manager); `deal.approve` is the checker for
+   * quotes below the price floor and non-standard MoU clauses (programme head);
+   * `pricing.write` sets list price, floor and cost.
+   */
+  sales: ['hq.sales.read', 'hq.sales.write', 'hq.sales.manage', 'hq.sales.approve', 'hq.deal.approve', 'hq.pricing.write'],
+  /**
+   * Phase 7: student campaigns inside a signed college. `campaign.send` drafts
+   * and sends; `campaign.approve` is the checker for sends to more than 200
+   * people (sales manager or programme head).
+   */
+  campaigns: ['hq.campaign.send', 'hq.campaign.approve'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -179,10 +194,12 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.agents.review',
     'hq.certs.read', 'hq.certs.propose', 'hq.certs.revoke', 'hq.certs.sign',
     'hq.demand.read', 'hq.demand.manage',
+    'hq.sales.read', 'hq.sales.write', 'hq.sales.manage', 'hq.deal.approve', 'hq.pricing.write',
+    'hq.campaign.send', 'hq.campaign.approve',
   ],
-  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.certs.read', 'hq.certs.propose', 'hq.demand.read'],
-  sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read'],
-  sales_exec: [...BASE, 'hq.tasks.write'],
+  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.certs.read', 'hq.certs.propose', 'hq.demand.read', 'hq.campaign.send'],
+  sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read', 'hq.sales.read', 'hq.sales.write', 'hq.sales.manage', 'hq.sales.approve', 'hq.campaign.approve'],
+  sales_exec: [...BASE, 'hq.tasks.write', 'hq.sales.read', 'hq.sales.write'],
   partnerships_manager: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.demand.read', 'hq.demand.manage'],
   assessment_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage', 'hq.results.manage'],
   item_writer: [...BASE, 'hq.items.write'],

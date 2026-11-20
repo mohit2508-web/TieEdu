@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { HqProvider, useHq } from '@/context/HqContext';
-import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users, Briefcase } from 'lucide-react';
+import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users, Briefcase, TrendingUp } from 'lucide-react';
 
 /**
  * Chrome and entry guard for every `/hq/*` screen (FELLOWSHIP_PORTAL_PLAN.md §3).
@@ -31,6 +31,7 @@ const NAV: NavItem[] = [
   { href: '/hq', label: 'Home', icon: Home, permission: 'hq.home.read' },
   { href: '/hq/colleges', label: 'Colleges', icon: Building2, permission: 'hq.colleges.read' },
   { href: '/hq/bank', label: 'Question bank', icon: BookOpenCheck, permission: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'] },
+  { href: '/hq/sales', label: 'Sales', icon: TrendingUp, permission: 'hq.sales.read' },
   { href: '/hq/employers', label: 'Employers', icon: Briefcase, permission: 'hq.demand.read' },
   { href: '/hq/tasks', label: 'Tasks', icon: ClipboardList, permission: 'hq.home.read' },
   { href: '/hq/approvals', label: 'Approvals', icon: CheckSquare, permission: 'hq.home.read' },

@@ -23,6 +23,7 @@ import { GradingTab } from '@/components/hq/GradingTab';
 import { AgentsTab } from '@/components/hq/AgentsTab';
 import { CertificationTab } from '@/components/hq/CertificationTab';
 import { DemandTab } from '@/components/hq/DemandTab';
+import { CampaignsTab } from '@/components/hq/CampaignsTab';
 
 /**
  * College workspace (plan §4.4): the College Advisor's daily screen.
@@ -31,7 +32,7 @@ import { DemandTab } from '@/components/hq/DemandTab';
  * by the server; this screen explains what is blocking what.
  */
 
-type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'testday' | 'results' | 'delivery' | 'grading' | 'agents' | 'certification' | 'demand' | 'settings';
+type Tab = 'checklist' | 'lab' | 'students' | 'requests' | 'slots' | 'testday' | 'results' | 'delivery' | 'grading' | 'agents' | 'certification' | 'demand' | 'campaigns' | 'settings';
 
 // ---------------------------------------------------------------------------
 // Checklist
@@ -872,6 +873,7 @@ const WorkspaceBody: React.FC = () => {
     ['agents', 'Agent lab'],
     ['certification', 'Certification'],
     ['demand', 'Demo Day and outcomes'],
+    ['campaigns', 'Student campaigns'],
     ['settings', 'Settings'],
   ];
 
@@ -910,6 +912,7 @@ const WorkspaceBody: React.FC = () => {
       {tab === 'grading' && <GradingTab programmeId={p.programme_id} />}
       {tab === 'agents' && <AgentsTab programmeId={p.programme_id} />}
       {tab === 'certification' && (can('hq.certs.read') ? <CertificationTab programmeId={p.programme_id} /> : <Empty>Your role cannot see certification status.</Empty>)}
+      {tab === 'campaigns' && <CampaignsTab programmeId={p.programme_id} />}
       {tab === 'demand' && (can('hq.demand.read') ? <DemandTab programmeId={p.programme_id} /> : <Empty>Your role cannot see Demo Day or outcomes.</Empty>)}
       {tab === 'settings' && <SettingsTab key={p.programme_id + p.created_at} d={d} canManage={canManage} reload={load} />}
     </>

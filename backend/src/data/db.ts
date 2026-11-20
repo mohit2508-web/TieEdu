@@ -1307,6 +1307,11 @@ export interface EmailLead {
   tags: string[];
   /** DPDP/CAN-SPAM: when consent for this address was recorded. */
   consent_at: string;
+  /**
+   * 'fellowship': a college contact or roll-list student added by Fellowship HQ.
+   * Such leads get only Fellowship mail: general campaigns and automations skip them.
+   */
+  scope?: 'fellowship';
   last_activity_at?: string;
   created_at: string;
   updated_at: string;
@@ -1322,7 +1327,8 @@ export type EmailTemplateId =
   | 'offer'
   | 'reengage'
   | 'drive-update'
-  | 'infosys-se';
+  | 'infosys-se'
+  | 'fellowship-note';
 
 export interface EmailCampaign {
   id: string;

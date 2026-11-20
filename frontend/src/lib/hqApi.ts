@@ -35,6 +35,27 @@ export const hqPost = <T>(path: string, body?: unknown) => request<T>('POST', pa
 export const hqPatch = <T>(path: string, body: unknown) => request<T>('PATCH', path, body);
 export const hqPut = <T>(path: string, body: unknown) => request<T>('PUT', path, body);
 
+/** Download a file (PDF) from HQ with the signed-in session, then save it in the browser. */
+export async function hqDownload(path: string, fallbackName = 'download.pdf'): Promise<void> {
+  const res = await apiFetch(`${API_BASE_URL}/hq${path}`, { method: 'GET' });
+  if (!res.ok) {
+    let msg = `Download failed (${res.status})`;
+    try {
+      msg = (await res.json()).error || msg;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(msg);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 // ---------------------------------------------------------------------------
 // Types (mirror backend/src/routes/hq.routes.ts)
 // ---------------------------------------------------------------------------

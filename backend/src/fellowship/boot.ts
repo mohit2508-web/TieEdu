@@ -5,6 +5,9 @@ import { startCodingQueue } from './testStore';
 import { startDeliveryAlerts } from './deliveryStore';
 import { lapseExtensions } from './certifyStore';
 import { alertStaleEmployers } from './demandStore';
+import { runSalesSweep } from './salesStore';
+// Registers the bulk-send approval effect.
+import './campaignStore';
 
 /**
  * Fellowship HQ boot: schema, owner grant, escalation sweep.
@@ -24,6 +27,7 @@ export async function runHqBoot(): Promise<boolean> {
       const t = setInterval(() => {
         void lapseExtensions().catch(() => undefined);
         void alertStaleEmployers().catch(() => undefined);
+        void runSalesSweep().catch(() => undefined);
       }, 60 * 60_000);
       t.unref?.();
     }

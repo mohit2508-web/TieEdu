@@ -11,6 +11,7 @@ import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fello
 import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fellowship/gradingStore';
 import { apiBaseFor, gatewayMessage, myAgents, registerAgent, requestRun, rotateGatewayKey, runDetail, sandboxCall } from '../fellowship/agentStore';
 import { myCertification, setDemandOptIn } from '../fellowship/certifyStore';
+import { websiteLead } from '../fellowship/salesStore';
 import { bookDemoSlot, cancelDemoSlot, myDemand, publicOutcomes, studentConfirmOutcome, studentInterviewDecide, studentReportOutcome } from '../fellowship/demandStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
@@ -351,3 +352,9 @@ fellowshipRouter.post('/c/:slug/outcomes/:id', requireAuth, rateLimit(20), handl
 
 /** Public: confirmed outcome totals for cohorts the programme head published. */
 fellowshipRouter.get('/outcomes', rateLimit(60, (req) => `out:${req.ip}`), handle(() => publicOutcomes()));
+
+// ---------------------------------------------------------------------------
+// Phase 7: the public "Book a call" form on /fellowship/colleges
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.post('/colleges/lead', rateLimit(5, (req) => `lead:${req.ip}`), handle((req) => websiteLead(req.body || {}), 201));

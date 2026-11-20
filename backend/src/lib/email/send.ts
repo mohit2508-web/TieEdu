@@ -279,6 +279,8 @@ export function materialiseCampaign(db: any, campaign: EmailCampaign): { queued:
   let skipped = 0;
   for (const lead of db.email_leads || []) {
     if (!lead || typeof lead.email !== 'string') continue;
+    // Fellowship contacts get only Fellowship mail, never general campaigns.
+    if (lead.scope === 'fellowship') { skipped++; continue; }
     if (!(statuses as readonly string[]).includes(lead.status)) { skipped++; continue; }
     if (year && String(lead.year || '') !== String(year)) { skipped++; continue; }
     if (tags.length && !tags.every((t: string) => (lead.tags || []).includes(t))) { skipped++; continue; }

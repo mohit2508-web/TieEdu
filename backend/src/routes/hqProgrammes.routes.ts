@@ -24,6 +24,7 @@ import {
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
 import { agreementFor, closeMilestone, createSchedule, decideAppeal, decideCase, gradingQueue, listCasesAndAppeals, listMilestones, recordViva, releaseMilestone, signGrade, updateMilestone } from '../fellowship/gradingStore';
+import { cancelCampaign, createCampaign, listCampaigns, sendCampaign } from '../fellowship/campaignStore';
 import { certOverview, openExtension, proposeBatch, recordEvidence, renewLayer, requestRevoke } from '../fellowship/certifyStore';
 import { createDemoDay, demandOverview, inviteEmployer, publishOutcomes, requestInterview, staffInterviewMove, staffLogOutcome } from '../fellowship/demandStore';
 import { addJudgeLabels, agentOverview, apiBaseFor, calibrateJudge, generateTestset, getTestset, publishTestset, resolveAudit, runForCohort, setBudget, setReadiness, updateTestsetCases } from '../fellowship/agentStore';
@@ -600,3 +601,12 @@ hqProgrammeRouter.post('/:id/demand/interviews', requireHq('hq.demand.manage'), 
 hqProgrammeRouter.post('/:id/demand/interviews/:iid', requireHq('hq.demand.manage'), run((req) => staffInterviewMove(req.hq!, req.params.id, req.params.iid, s(req.body?.status, 20))));
 hqProgrammeRouter.post('/:id/demand/outcomes', requireHq('hq.demand.manage'), run((req) => staffLogOutcome(req.hq!, req.params.id, req.body || {}), 201));
 hqProgrammeRouter.post('/:id/demand/outcomes/publish', requireHq('hq.certs.sign'), run((req) => publishOutcomes(req.hq!, req.params.id, req.body?.on !== false)));
+
+// ---------------------------------------------------------------------------
+// Phase 7: student campaigns inside the college
+// ---------------------------------------------------------------------------
+
+hqProgrammeRouter.get('/:id/campaigns', requireHq('hq.campaign.send'), run((req) => listCampaigns(req.hq!, req.params.id)));
+hqProgrammeRouter.post('/:id/campaigns', requireHq('hq.campaign.send'), run((req) => createCampaign(req.hq!, req.params.id, req.body || {}), 201));
+hqProgrammeRouter.post('/:id/campaigns/:cid/send', requireHq('hq.campaign.send'), run((req) => sendCampaign(req.hq!, req.params.id, req.params.cid, s(req.body?.note, 1000))));
+hqProgrammeRouter.post('/:id/campaigns/:cid/cancel', requireHq('hq.campaign.send'), run((req) => cancelCampaign(req.hq!, req.params.id, req.params.cid)));

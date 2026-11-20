@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = see git log). Phases 7–9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = fbfae73, 7 = see git log). Phases 8–9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -850,3 +850,59 @@ Not done in phase 6:
 - Email or WhatsApp invites to employers (sent by hand for now).
 - Renewal reminders to students.
 - The public `/fellowship/outcomes` page itself (phase 9; the data endpoint exists).
+
+### Phase 7: sales CRM and campaigns (built 2026-11-20)
+
+| What | Where |
+|---|---|
+| Rules, pure functions | `backend/src/fellowship/sales.ts` |
+| · Pipeline | the 10 stages plus Lost, with the exit criteria from §4.2. A lead moves one stage at a time, only when the criteria are met. Going back needs a reason; Lost needs a reason category and a note; a lost lead reopens as a Lead |
+| · Stale leads | stale with no next step, an overdue next step, or 7 quiet days |
+| · Dedupe | on the AISHE code and the website domain |
+| · Pricing calculator | list price, discount, GST, margin, a payment schedule that adds up exactly, and who must approve |
+| · Standard MoU | 10 clauses, filled from the proposal; diffed against the standard for changed, added or removed clauses |
+| · Email sequences | 1 to 6 emails, at least 2 days apart |
+| · Campaign frequency cap | 1 a day, 4 a week |
+| Workflow | `backend/src/fellowship/salesStore.ts`, `backend/src/fellowship/salesPdf.ts` |
+| · Leads | sales executives see only their own leads; managers and the programme head see all. Contacts need a lawful basis (legitimate interest needs a note) |
+| · Proposals | made from the calculator. Any discount → the sales manager approves; below the floor → the programme head approves. Notes are claims-checked. A PDF with a DRAFT watermark until approved |
+| · MoU | drafted from the sent proposal. Changed clauses → the programme head approves (re-checked by a hash of the clauses). The signed PDF is uploaded, up to 5 MB; the server takes 8 MB bodies on that path only |
+| · Signing | the lead moves to MoU signed; a task to raise the advance invoice goes to finance |
+| · Hand-over | creates the college record first, then the programme with its six-week checklist (the advisor needs a grant for the new college in between). When the lab starts, the lead moves to Live |
+| · Sequences | sent through the existing email queue. A sequence stops on unsubscribe, on a lost lead, or when the lead reaches the proposal |
+| · Website form | the public "Book a call" form, with a honeypot and consent. It dedupes by domain and creates a lead for the sales manager |
+| · Sweep | stale leads alert the owner, then the sales manager 3 days later |
+| Student campaigns | `backend/src/fellowship/campaignStore.ts` |
+| · Audiences | roll-list students only: not registered, registered without a slot, or all registered |
+| · Checks | every message is claims-checked, and the frequency cap applies. More than 200 recipients → a second person approves |
+| · Delivery | registered students get it through their TiEEdu notifications (their own settings); others get an email with an unsubscribe link |
+| Email plumbing | `fellowship/fellowMail.ts`, new `fellowship-note` template |
+| · Unsubscribe | every recipient gets an email-lead row, so unsubscribe works |
+| · Separate from marketing | these rows are `scope: 'fellowship'`, and general campaigns and automations skip them, so college staff never get student course mail |
+| Screens | `pages/hq/sales/index.tsx`, `pages/hq/sales/[id].tsx`, `pages/hq/sales/setup.tsx`, `components/hq/CampaignsTab.tsx`, `pages/fellowship/colleges.tsx` |
+| · Sales pages | `/hq/sales` (pipeline, forecast, add a college); `/hq/sales/[id]` (stage checks, contacts, activity, proposals with a live calculator, MoU editor and signed upload, sequences, hand-over); `/hq/sales/setup` (pricing, sequences) |
+| · College workspace tab | "Student campaigns" |
+| · Public page | `/fellowship/colleges` with the "Book a call" form |
+
+Checks run:
+- `npm run test:hq`: 123 unit tests pass (10 new, including every clause of the filled standard MoU passing the claims checker).
+- The existing email (28) and messaging (21) suites pass. The new template is added to the email registry list.
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end: phase 7 passes 91 of 91. All earlier suites pass again: **569 live checks**.
+- The public page copy passes the claims checker.
+- Fixed during testing:
+  - Approving MoU clause changes always failed, because JSONB reorders keys and the hash changed. It now hashes a fixed shape.
+  - Greetings read "Hello Ms,"; Fellowship mail now uses the full name.
+
+Owner to confirm (placeholders in HQ until set):
+- List price, floor and cost per student.
+- The payment schedule (30/50/20).
+- The standard MoU text: a draft for legal review (`MOU_VERSION std-2026-11-draft`).
+
+Not done in phase 7:
+- Not checked in a browser.
+- Proposals are downloaded and sent by hand (no email attachment).
+- WhatsApp campaigns and orientation-webinar booking.
+- Scholarship or waiver codes.
+- The forecast is per lead, not split by payment month.
+- `/fellowship/colleges` is not in the sitemap yet (phase 9 SEO).

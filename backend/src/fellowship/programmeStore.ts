@@ -253,7 +253,7 @@ async function isEligibleAdvisor(userId: string, collegeId: string): Promise<boo
   });
 }
 
-const slugify = (s: string) =>
+export const slugify = (s: string) =>
   String(s || '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
