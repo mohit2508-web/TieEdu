@@ -1211,6 +1211,188 @@ export async function ensureFellowSalesTables(): Promise<void> {
   `);
   await q(`CREATE INDEX IF NOT EXISTS fellow_campaign_send_enrol_idx ON fellow_campaign_send(enrol_id, created_at DESC);`);
 }
+
+// ---------------------------------------------------------------------------
+// Phase 8: finance, people, support
+// ---------------------------------------------------------------------------
+
+export async function ensureFellowOpsTables(): Promise<void> {
+  const q = (t: string) => getPool().query(t);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_invoice (
+      invoice_id          TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id        TEXT NOT NULL,
+      number              TEXT UNIQUE,
+      kind                TEXT NOT NULL,
+      schedule_key        TEXT,
+      description         TEXT NOT NULL,
+      amount_inr          NUMERIC NOT NULL,
+      gst_pct             NUMERIC NOT NULL,
+      gst_inr             NUMERIC NOT NULL,
+      total_inr           NUMERIC NOT NULL,
+      due_on              DATE NOT NULL,
+      status              TEXT NOT NULL DEFAULT 'draft',
+      bill_to             TEXT NOT NULL DEFAULT '',
+      college_gstin       TEXT NOT NULL DEFAULT '',
+      notes               TEXT NOT NULL DEFAULT '',
+      issued_at           TIMESTAMPTZ,
+      reminded_finance_at TIMESTAMPTZ,
+      reminded_advisor_at TIMESTAMPTZ,
+      created_by          TEXT NOT NULL,
+      created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_invoice_kind_valid CHECK (kind IN ('advance','milestone','outcome','other')),
+      CONSTRAINT fellow_invoice_status_valid CHECK (status IN ('draft','issued','part_paid','paid','cancelled')),
+      CONSTRAINT fellow_invoice_amount_valid CHECK (amount_inr > 0)
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_invoice_sched_idx ON fellow_invoice(programme_id, schedule_key) WHERE schedule_key IS NOT NULL;`);
+  await q(`CREATE TABLE IF NOT EXISTS fellow_invoice_seq (fy TEXT PRIMARY KEY, last INT NOT NULL);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_payment (
+      payment_id  TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      invoice_id  TEXT NOT NULL,
+      amount_inr  NUMERIC NOT NULL,
+      received_on DATE NOT NULL,
+      method      TEXT NOT NULL,
+      reference   TEXT NOT NULL,
+      recorded_by TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_payment_amount_valid CHECK (amount_inr > 0),
+      CONSTRAINT fellow_payment_method_valid CHECK (method IN ('bank','upi','cheque','other'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_payment_ref_idx ON fellow_payment(invoice_id, reference);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_credit (
+      credit_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id   TEXT NOT NULL,
+      invoice_id     TEXT,
+      kind           TEXT NOT NULL,
+      guarantee_item TEXT,
+      amount_inr     NUMERIC NOT NULL,
+      extra_weeks    INT NOT NULL DEFAULT 0,
+      reason         TEXT NOT NULL,
+      status         TEXT NOT NULL DEFAULT 'pending',
+      approval_id    TEXT,
+      created_by     TEXT NOT NULL,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at     TIMESTAMPTZ,
+      CONSTRAINT fellow_credit_kind_valid CHECK (kind IN ('credit','refund')),
+      CONSTRAINT fellow_credit_status_valid CHECK (status IN ('pending','approved','rejected'))
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_cost (
+      cost_id      TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      programme_id TEXT NOT NULL,
+      kind         TEXT NOT NULL,
+      month        DATE NOT NULL,
+      amount_inr   NUMERIC NOT NULL,
+      note         TEXT NOT NULL DEFAULT '',
+      recorded_by  TEXT NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_cost_kind_valid CHECK (kind IN ('mentor','ta','llm','travel','venue','other')),
+      CONSTRAINT fellow_cost_amount_valid CHECK (amount_inr > 0)
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_candidate (
+      candidate_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      name           TEXT NOT NULL,
+      email          TEXT NOT NULL,
+      phone          TEXT NOT NULL DEFAULT '',
+      role           TEXT NOT NULL,
+      track          TEXT,
+      city           TEXT NOT NULL DEFAULT '',
+      source         TEXT NOT NULL DEFAULT '',
+      stage          TEXT NOT NULL DEFAULT 'applied',
+      trial_score    NUMERIC,
+      notes          TEXT NOT NULL DEFAULT '',
+      decided_reason TEXT,
+      owner_id       TEXT NOT NULL,
+      owner_email    TEXT NOT NULL DEFAULT '',
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_candidate_role_valid CHECK (role IN ('mentor','ta')),
+      CONSTRAINT fellow_candidate_stage_valid CHECK (stage IN ('applied','screened','trial','hired','rejected','withdrawn'))
+    );
+  `);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_candidate_email_idx ON fellow_candidate(LOWER(email), role) WHERE stage NOT IN ('rejected','withdrawn');`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_training (
+      training_id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      user_id     TEXT NOT NULL,
+      email       TEXT NOT NULL,
+      kind        TEXT NOT NULL,
+      title       TEXT NOT NULL,
+      held_on     DATE NOT NULL,
+      evidence    TEXT NOT NULL DEFAULT '',
+      recorded_by TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_training_kind_valid CHECK (kind IN ('onboarding','facilitator_credential','calibration','other'))
+    );
+  `);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_ticket (
+      ticket_id         TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      number            SERIAL,
+      programme_id      TEXT,
+      college_id        TEXT,
+      requester_kind    TEXT NOT NULL,
+      requester_user_id TEXT,
+      requester_name    TEXT NOT NULL,
+      requester_email   TEXT NOT NULL DEFAULT '',
+      enrol_id          TEXT,
+      category          TEXT NOT NULL,
+      issue             TEXT,
+      subject           TEXT NOT NULL,
+      priority          TEXT NOT NULL DEFAULT 'normal',
+      level             INT NOT NULL DEFAULT 0,
+      status            TEXT NOT NULL DEFAULT 'open',
+      assignee_id       TEXT,
+      assignee_email    TEXT,
+      test_day          BOOLEAN NOT NULL DEFAULT FALSE,
+      sla_due_at        TIMESTAMPTZ NOT NULL,
+      breached_at       TIMESTAMPTZ,
+      first_response_at TIMESTAMPTZ,
+      resolved_at       TIMESTAMPTZ,
+      created_by        TEXT NOT NULL,
+      created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_ticket_kind_valid CHECK (requester_kind IN ('student','college_staff','recruiter','staff')),
+      CONSTRAINT fellow_ticket_status_valid CHECK (status IN ('open','waiting','resolved','closed')),
+      CONSTRAINT fellow_ticket_level_valid CHECK (level BETWEEN 0 AND 3),
+      CONSTRAINT fellow_ticket_priority_valid CHECK (priority IN ('low','normal','high','urgent'))
+    );
+  `);
+  await q(`CREATE INDEX IF NOT EXISTS fellow_ticket_open_idx ON fellow_ticket(status, sla_due_at);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_ticket_event (
+      event_id    TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      ticket_id   TEXT NOT NULL,
+      kind        TEXT NOT NULL,
+      body        TEXT NOT NULL DEFAULT '',
+      internal    BOOLEAN NOT NULL DEFAULT FALSE,
+      author_id   TEXT,
+      author_name TEXT NOT NULL DEFAULT '',
+      author_kind TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT fellow_ticket_event_kind_valid CHECK (kind IN ('message','note','status','escalation','assign','level'))
+    );
+  `);
+  await q(`CREATE INDEX IF NOT EXISTS fellow_ticket_event_idx ON fellow_ticket_event(ticket_id, created_at);`);
+  await q(`
+    CREATE TABLE IF NOT EXISTS fellow_ticket_macro (
+      macro_id   TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      title      TEXT NOT NULL,
+      body       TEXT NOT NULL,
+      category   TEXT,
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await q(`CREATE TABLE IF NOT EXISTS fellow_ticket_pattern (issue_key TEXT NOT NULL, week_start DATE NOT NULL, alerted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (issue_key, week_start));`);
+}
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -1236,7 +1418,8 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowAgentTables();
     await ensureFellowCertDemandTables();
     await ensureFellowSalesTables();
-    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab, certificates, employers, demo days, outcomes, sales CRM, proposals, MoU, sequences, campaigns).');
+    await ensureFellowOpsTables();
+    console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab, certificates, employers, demo days, outcomes, sales CRM, proposals, MoU, sequences, campaigns, invoices, payments, credits, costs, hiring, training, tickets).');
     return true;
   } catch (err: any) {
     console.log('💡 [HQ] Migration failed: ' + err.message);

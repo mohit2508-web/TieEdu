@@ -8,6 +8,7 @@ import { MyLabCard } from '@/components/fellowship/MyLabCard';
 import { MilestonesCard } from '@/components/fellowship/MilestonesCard';
 import { AgentsCard } from '@/components/fellowship/AgentsCard';
 import { CertificationCard } from '@/components/fellowship/CertificationCard';
+import { SupportCard } from '@/components/fellowship/SupportCard';
 import { MyStatus, OpenSlot, PublicProgramme, ScoreCard, fellowBook, fellowCancel, fellowMe, fellowProgramme, fellowRegister, fellowSlots, myScoreCard } from '@/lib/fellowshipApi';
 
 /**
@@ -429,6 +430,7 @@ export default function FellowshipCollegePage() {
                         <MilestonesCard slug={slug} />
                         <AgentsCard slug={slug} />
                         <CertificationCard slug={slug} />
+                        <SupportCard slug={slug} />
                       </>
                     )}
                     <ScoreCardView card={card} />

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { HqPage, Panel, PageTitle, Empty, ErrorNote, StatusPill, fmtDate, inputCls } from '@/components/hq/HqShell';
-import { ProgrammeSummary, hqGet, hqPost } from '@/lib/hqApi';
+import { ProgrammeSummary, hqDownload, hqGet, hqPost } from '@/lib/hqApi';
 import { useHq } from '@/context/HqContext';
 
 /**
@@ -144,11 +144,18 @@ const CollegesBody: React.FC = () => {
         title="Colleges"
         lead="Each college runs one programme per cohort. The checklist gates every stage: nothing opens until the steps before it are done."
         action={
-          can('hq.colleges.write') ? (
-            <button onClick={() => setShowNew((v) => !v)} className="btn btn-primary px-4 text-sm focus-ring">
-              {showNew ? 'Close' : 'Start a programme'}
-            </button>
-          ) : null
+          <span className="flex gap-2">
+            {can('hq.dashboard.read') && (
+              <button onClick={() => hqDownload('/reports/national.csv', 'fellowship-national.csv').catch((e) => setError(e.message))} className="btn btn-ghost px-4 text-sm focus-ring">
+                National export (CSV)
+              </button>
+            )}
+            {can('hq.colleges.write') && (
+              <button onClick={() => setShowNew((v) => !v)} className="btn btn-primary px-4 text-sm focus-ring">
+                {showNew ? 'Close' : 'Start a programme'}
+              </button>
+            )}
+          </span>
         }
       />
       <ErrorNote message={error} />

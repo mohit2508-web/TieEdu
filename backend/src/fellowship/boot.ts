@@ -6,6 +6,8 @@ import { startDeliveryAlerts } from './deliveryStore';
 import { lapseExtensions } from './certifyStore';
 import { alertStaleEmployers } from './demandStore';
 import { runSalesSweep } from './salesStore';
+import { runFinanceSweep } from './financeStore';
+import { runSupportSweep } from './supportStore';
 // Registers the bulk-send approval effect.
 import './campaignStore';
 
@@ -28,8 +30,12 @@ export async function runHqBoot(): Promise<boolean> {
         void lapseExtensions().catch(() => undefined);
         void alertStaleEmployers().catch(() => undefined);
         void runSalesSweep().catch(() => undefined);
+        void runFinanceSweep().catch(() => undefined);
       }, 60 * 60_000);
       t.unref?.();
+      // Support response times can be 4 hours, so check them every 15 minutes.
+      const ts = setInterval(() => void runSupportSweep().catch(() => undefined), 15 * 60_000);
+      ts.unref?.();
     }
     return true;
   } catch (err: any) {

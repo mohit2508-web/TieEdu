@@ -54,6 +54,14 @@ export const APPROVAL_KINDS = {
     label: 'Send a campaign to more than 200 people',
     checkerPermission: 'hq.campaign.approve',
   },
+  credit_note: {
+    label: 'Issue a credit note to a college',
+    checkerPermission: 'hq.finance.approve',
+  },
+  refund: {
+    label: 'Refund a college payment',
+    checkerPermission: 'hq.finance.approve',
+  },
 } as const;
 
 export type ApprovalKind = keyof typeof APPROVAL_KINDS;

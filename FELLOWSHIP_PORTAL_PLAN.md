@@ -1,6 +1,6 @@
 # TiEEdu Fellowship HQ — Complete Portal Plan
 
-Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = fbfae73, 7 = see git log). Phases 8–9 not started. See §14 for the build log.
+Status: Phases 0–4 built on branch `feat/fellowship-hq` (0 = 4c796cb, 1 = 8a91005, 2a = 4cf31af, 2b = 24faf6b, 3 = 4c7bb91, 4 = 49adf9b, 5 = c6b0c92, 6 = fbfae73, 7 = c822940, 8 = see git log). Phase 9 not started. See §14 for the build log.
 
 Companion documents:
 - GLA Implementation Plan: https://claude.ai/artifact/GoEwDSgucuybsqxeDBYdQ6
@@ -906,3 +906,65 @@ Not done in phase 7:
 - Scholarship or waiver codes.
 - The forecast is per lead, not split by payment month.
 - `/fellowship/colleges` is not in the sitemap yet (phase 9 SEO).
+
+### Phase 8: finance, people, support, reports (built 2026-11-20)
+
+| What | Where |
+|---|---|
+| Rules, pure functions | `backend/src/fellowship/ops.ts` |
+| · Invoices | numbers per Indian financial year (`TFI/2026-27/0001`); GST |
+| · Payments and ageing | payment status; ageing buckets; overdue reminders (finance at 7 days, the College Advisor at 15) |
+| · Credits | the guarantee-ladder items (test, track, hours, mentor ratio, grading, certificate); credit and refund rules (a refund never exceeds what was paid) |
+| · Margin | per college |
+| · Mentor load | 100% = 20 students and 25 open reviews; flagged over 110% |
+| · Hiring | applied → screened → trial lesson → hired, with a trial score of 70 or more |
+| · Support response times | campus same day (by 20:00 IST); College Advisor 24 h; HQ 48 h; test days and urgent tickets 4 h |
+| · Pattern alert | 10 tickets on the same issue in a week |
+| Finance | `backend/src/fellowship/financeStore.ts` |
+| · Settings | legal name, GSTIN, dollar rate |
+| · Invoices | the three invoices drafted from the signed MoU's schedule (safe to repeat); a sequential number on issue; manual invoices; cancelling an unpaid invoice with a reason |
+| · Payments | the reference must be unique and the amount within the balance |
+| · Credit notes and refunds | two-person: finance raises, the programme head approves. A credit can grant free extra weeks, which become a task for the College Advisor |
+| · Costs and margin | costs by kind and month; AI spend counted from the gateway |
+| · Ageing and sweep | ageing per college and nationally; the overdue sweep |
+| · PDF | a tax invoice, or proforma without a GSTIN |
+| People | `backend/src/fellowship/teamStore.ts` |
+| · Load across colleges | pods, students, ungraded submissions, vivas, second marks |
+| · Hiring pipeline | a hire gives the programme head the grant-and-onboarding task |
+| · Training records | onboarding, facilitator credential, calibration attendance |
+| Support desk | `backend/src/fellowship/supportStore.ts` |
+| · Who raises tickets | students on their Fellowship page; staff log tickets for college staff, recruiters and colleagues |
+| · Levels and alerts | levels 0–3. The pod's TA and mentor are told first, then the College Advisor, HQ support and central. Test-day tickets go straight to central with 4 hours |
+| · Ticket work | internal notes (never shown to the student), macros, assignment, escalation, issue tags |
+| · Escalation | the sweep moves overdue tickets up one level at a time |
+| · Pattern alert | 10 tickets on the same issue in a week alert product (owner and programme head), once a week |
+| Reports | `backend/src/fellowship/reportStore.ts`, `fellowship/opsPdf.ts` |
+| · College reports | the college weekly report (JSON and PDF) and the cohort outcome PDF, totals only with no names or roll numbers |
+| · National CSV | one row per college; spreadsheet formulas neutralised |
+| · Audit log | gains a college filter and CSV export |
+| Screens | `pages/hq/finance.tsx`, `pages/hq/team.tsx`, `pages/hq/support.tsx`, `components/hq/ReportsTab.tsx`, `components/fellowship/SupportCard.tsx` |
+| · HQ pages | `/hq/finance`, `/hq/team` (load, hiring, training), `/hq/support` (queue, ticket, log a ticket, macros) |
+| · College workspace tab | "Reports" (weekly totals, weekly PDF, outcome PDF) |
+| · Other buttons | national CSV on Colleges; the audit page gains a CSV export |
+| · Student card | "Help" card on `/fellowship/c/[slug]` |
+
+Checks run:
+- `npm run test:hq`: 131 unit tests pass (8 new).
+- The email (28) and messaging (21) suites pass.
+- Backend and frontend `tsc`: clean. `next lint`: clean.
+- Live end-to-end: phase 8 passes 68 of 68. All earlier suites pass again: **637 live checks**.
+
+Owner to confirm:
+- TiEEdu's legal name, GSTIN and address for invoices (until then, issuing is blocked).
+- Due dates: advance 7 days after signing; milestone 60 days into the lab; outcome 30 days after the lab ends.
+- Mentor capacity (20 students, 25 reviews) and the trial-lesson pass mark (70).
+- The support response times above.
+
+Not done in phase 8:
+- Not checked in a browser.
+- Invoices are not emailed to colleges (download and send).
+- No ticket attachments.
+- Weekly reports are not emailed to colleges automatically.
+- No hours-per-mentor figure on the load view.
+- The `/tpo` Fellowship tab for college staff is not built.
+- There is no national dashboard screen beyond the CSV.

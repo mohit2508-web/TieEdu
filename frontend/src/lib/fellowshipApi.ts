@@ -260,3 +260,15 @@ export const cancelDemoSlot = (slug: string, slotId: string) => req<{ ok: true }
 export const decideInterview = (slug: string, id: string, accept: boolean) => req<{ status: string }>('POST', `${s(slug)}/interviews/${encodeURIComponent(id)}`, { accept });
 export const reportOutcome = (slug: string, body: { kind: string; employer_name: string; ctc_band?: string | null; gig_value_inr?: number | null; occurred_on: string }) => req<{ outcome_id: string }>('POST', `${s(slug)}/outcomes`, body);
 export const confirmOutcome = (slug: string, id: string, confirm: boolean) => req<{ status: string }>('POST', `${s(slug)}/outcomes/${encodeURIComponent(id)}`, { confirm });
+
+// ---------------------------------------------------------------------------
+// Help requests (phase 8)
+// ---------------------------------------------------------------------------
+
+export interface MyTickets {
+  tickets: Array<{ ticket_id: string; number: string; subject: string; category: string; status: string; created_at: string; events: Array<{ kind: string; body: string; from: string; at: string }> }>;
+  categories: string[];
+}
+export const myTickets = (slug: string) => req<MyTickets>('GET', `${s(slug)}/tickets`);
+export const createTicket = (slug: string, body: { category: string; subject: string; body: string }) => req<{ ticket_id: string; number: string }>('POST', `${s(slug)}/tickets`, body);
+export const replyTicket = (slug: string, id: string, body: string) => req<{ ok: true }>('POST', `${s(slug)}/tickets/${encodeURIComponent(id)}/reply`, { body });

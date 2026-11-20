@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { HqProvider, useHq } from '@/context/HqContext';
-import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users, Briefcase, TrendingUp } from 'lucide-react';
+import { BellRing, BookOpenCheck, Building2, CheckSquare, ClipboardList, Home, Lock, LogOut, ScrollText, ServerCrash, ShieldCheck, Users, Briefcase, TrendingUp, Wallet, UserCog, LifeBuoy } from 'lucide-react';
 
 /**
  * Chrome and entry guard for every `/hq/*` screen (FELLOWSHIP_PORTAL_PLAN.md §3).
@@ -33,6 +33,9 @@ const NAV: NavItem[] = [
   { href: '/hq/bank', label: 'Question bank', icon: BookOpenCheck, permission: ['hq.items.write', 'hq.items.review', 'hq.items.read', 'hq.items.manage'] },
   { href: '/hq/sales', label: 'Sales', icon: TrendingUp, permission: 'hq.sales.read' },
   { href: '/hq/employers', label: 'Employers', icon: Briefcase, permission: 'hq.demand.read' },
+  { href: '/hq/finance', label: 'Finance', icon: Wallet, permission: 'hq.finance.read' },
+  { href: '/hq/team', label: 'Team', icon: UserCog, permission: 'hq.team.read' },
+  { href: '/hq/support', label: 'Support desk', icon: LifeBuoy, permission: 'hq.support.work' },
   { href: '/hq/tasks', label: 'Tasks', icon: ClipboardList, permission: 'hq.home.read' },
   { href: '/hq/approvals', label: 'Approvals', icon: CheckSquare, permission: 'hq.home.read' },
   { href: '/hq/claims', label: 'Claims checker', icon: ShieldCheck, permission: 'hq.claims.check' },

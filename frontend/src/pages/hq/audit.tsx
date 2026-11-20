@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HqPage, Panel, PageTitle, Empty, ErrorNote, fmtDateTime, inputCls } from '@/components/hq/HqShell';
-import { HqAuditEntry, hqGet } from '@/lib/hqApi';
+import { HqAuditEntry, hqDownload, hqGet } from '@/lib/hqApi';
 
 /**
  * Audit log (plan §4.15, §7.5): every HQ write, who made it, what changed, why.
@@ -44,11 +44,17 @@ const AuditBody: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [actor, setActor] = useState('');
   const [objectType, setObjectType] = useState('');
-
-  const load = useCallback(async () => {
+  const [action, setAction] = useState('');
+  const query = () => {
     const q = new URLSearchParams({ limit: '200' });
     if (actor.trim()) q.set('actor', actor.trim());
     if (objectType) q.set('object_type', objectType);
+    if (action.trim()) q.set('action', action.trim());
+    return q;
+  };
+
+  const load = useCallback(async () => {
+    const q = query();
     try {
       const r = await hqGet<{ entries: HqAuditEntry[] }>(`/audit?${q.toString()}`);
       setEntries(r.entries);
@@ -56,7 +62,8 @@ const AuditBody: React.FC = () => {
     } catch (e: any) {
       setError(e.message);
     }
-  }, [actor, objectType]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actor, objectType, action]);
 
   useEffect(() => {
     void load();
@@ -87,10 +94,32 @@ const AuditBody: React.FC = () => {
               <option value="access">Access</option>
               <option value="approval">Approvals</option>
               <option value="task">Tasks</option>
+              <option value="programme">College programmes</option>
+              <option value="lead">Sales leads</option>
+              <option value="certificate">Certificates</option>
+              <option value="ticket">Support tickets</option>
+              <option value="candidate">Hiring</option>
+              <option value="setting">Settings</option>
             </select>
+          </label>
+          <label className="text-sm font-semibold text-heading">
+            Action starts with
+            <input className={`${inputCls} mt-1 w-44`} value={action} onChange={(e) => setAction(e.target.value)} placeholder="invoice." />
           </label>
           <button type="submit" className="btn btn-ghost px-4 text-sm focus-ring">
             Filter
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const q = query();
+              q.set('format', 'csv');
+              q.set('limit', '10000');
+              hqDownload(`/audit?${q.toString()}`, 'fellowship-audit.csv').catch((e) => setError(e.message));
+            }}
+            className="btn btn-ghost px-4 text-sm focus-ring"
+          >
+            Export CSV
           </button>
         </form>
         {!entries ? (

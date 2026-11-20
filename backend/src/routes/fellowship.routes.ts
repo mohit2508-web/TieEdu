@@ -12,6 +12,7 @@ import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fel
 import { apiBaseFor, gatewayMessage, myAgents, registerAgent, requestRun, rotateGatewayKey, runDetail, sandboxCall } from '../fellowship/agentStore';
 import { myCertification, setDemandOptIn } from '../fellowship/certifyStore';
 import { websiteLead } from '../fellowship/salesStore';
+import { studentCreateTicket, studentReply, studentTickets } from '../fellowship/supportStore';
 import { bookDemoSlot, cancelDemoSlot, myDemand, publicOutcomes, studentConfirmOutcome, studentInterviewDecide, studentReportOutcome } from '../fellowship/demandStore';
 /**
  * Student side of a college programme (FELLOWSHIP_PORTAL_PLAN.md §4.3, §5):
@@ -358,3 +359,11 @@ fellowshipRouter.get('/outcomes', rateLimit(60, (req) => `out:${req.ip}`), handl
 // ---------------------------------------------------------------------------
 
 fellowshipRouter.post('/colleges/lead', rateLimit(5, (req) => `lead:${req.ip}`), handle((req) => websiteLead(req.body || {}), 201));
+
+// ---------------------------------------------------------------------------
+// Phase 8: the student's support requests
+// ---------------------------------------------------------------------------
+
+fellowshipRouter.get('/c/:slug/tickets', requireAuth, handle((req) => studentTickets(req.user!, req.params.slug)));
+fellowshipRouter.post('/c/:slug/tickets', requireAuth, rateLimit(5), handle((req) => studentCreateTicket(req.user!, req.params.slug, req.body || {}), 201));
+fellowshipRouter.post('/c/:slug/tickets/:id/reply', requireAuth, rateLimit(20), handle((req) => studentReply(req.user!, req.params.slug, req.params.id, String(req.body?.body ?? ''))));

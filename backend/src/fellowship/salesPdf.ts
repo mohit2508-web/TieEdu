@@ -7,9 +7,9 @@ import type { Clause, Quote } from './sales';
  * DRAFT watermark so an unapproved quote cannot be mistaken for an offer.
  */
 
-const INK = rgb(0.16, 0.12, 0.08);
-const MUTED = rgb(0.42, 0.36, 0.29);
-const TEAL = rgb(0.04, 0.31, 0.29);
+export const INK = rgb(0.16, 0.12, 0.08);
+export const MUTED = rgb(0.42, 0.36, 0.29);
+export const TEAL = rgb(0.04, 0.31, 0.29);
 const W = 595.28;
 const H = 841.89;
 const M = 56;
@@ -25,7 +25,7 @@ const ascii = (s: string) =>
     .replace(/[ ]/g, ' ')
     .replace(/[^\x20-\x7E\n]/g, '');
 
-class Writer {
+export class Writer {
   page!: PDFPage;
   y = 0;
   constructor(private pdf: PDFDocument, private font: PDFFont, private bold: PDFFont, private draft: boolean) {
@@ -81,10 +81,10 @@ class Writer {
   }
 }
 
-const rs = (n: number) => `Rs ${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
-const dateText = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+export const rs = (n: number) => `Rs ${Math.round(Number(n) || 0).toLocaleString('en-IN')}`;
+export const dateText = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
-async function setup(draft: boolean, title: string) {
+export async function setup(draft: boolean, title: string) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(title);
   pdf.setAuthor('TiEEdu');

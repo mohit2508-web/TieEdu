@@ -29,6 +29,8 @@ import { hqProgrammeRouter } from './hqProgrammes.routes';
 import { hqItemsRouter } from './hqItems.routes';
 import { hqDemandRouter } from './hqDemand.routes';
 import { hqSalesRouter } from './hqSales.routes';
+import { hqOpsRouter } from './hqOps.routes';
+import { toCsv } from '../fellowship/reportStore';
 
 /**
  * Fellowship HQ API — phase 0 (FELLOWSHIP_PORTAL_PLAN.md §3, §11).
@@ -50,6 +52,7 @@ hqRouter.use('/programmes', hqProgrammeRouter);
 hqRouter.use('/assessment', hqItemsRouter);
 hqRouter.use('/employers', hqDemandRouter);
 hqRouter.use('/sales', hqSalesRouter);
+hqRouter.use('/', hqOpsRouter);
 
 const fail = (res: Response, err: any) => {
   if (err instanceof HqError) return res.status(err.status).json({ error: err.message });
@@ -428,6 +431,7 @@ hqRouter.get('/audit', requireHq('hq.audit.read'), async (req: Request, res: Res
     if (req.query.object_id) add('object_id = ?', str(req.query.object_id, 200));
     if (req.query.actor) add('actor_email ILIKE ?', `%${str(req.query.actor, 200)}%`);
     if (req.query.action) add('action ILIKE ?', `${str(req.query.action, 64)}%`);
+    if (req.query.college_id) add('college_id = ?', str(req.query.college_id, 64));
     if (req.query.before) {
       const d = parseDate(req.query.before);
       if (d && d !== 'invalid') add('at < ?', d);
@@ -436,9 +440,20 @@ hqRouter.get('/audit', requireHq('hq.audit.read'), async (req: Request, res: Res
       params.push(req.hq!.collegeScope);
       clauses.push(`college_id = ANY($${params.length}::text[])`);
     }
-    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+    const csv = req.query.format === 'csv';
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), csv ? 10_000 : 500);
     const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
     const r = await getPool().query(`SELECT * FROM fellow_audit ${where} ORDER BY at DESC LIMIT ${limit}`, params);
+    if (csv) {
+      const body = toCsv(
+        ['At (UTC)', 'Actor', 'Action', 'Object type', 'Object id', 'College id', 'Reason', 'Before', 'After'],
+        (r.rows || []).map((x: any) => [new Date(x.at).toISOString(), x.actor_email, x.action, x.object_type, x.object_id, x.college_id ?? '', x.reason ?? '', x.before ? JSON.stringify(x.before) : '', x.after ? JSON.stringify(x.after) : ''])
+      );
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="fellowship-audit-${new Date().toISOString().slice(0, 10)}.csv"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.send('\uFEFF' + body);
+    }
     res.json({
       entries: (r.rows || []).map((x: any) => ({
         id: x.id,

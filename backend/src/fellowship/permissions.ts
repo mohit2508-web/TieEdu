@@ -164,6 +164,17 @@ export const HQ_PERMISSION_GROUPS = {
    * people (sales manager or programme head).
    */
   campaigns: ['hq.campaign.send', 'hq.campaign.approve'],
+  /**
+   * Phase 8: finance. `finance.read` sees invoices, payments, costs and
+   * margins; `finance.write` issues invoices, records payments and costs and
+   * raises credits and refunds (finance); `finance.approve` is the checker for
+   * credit notes and refunds (programme head).
+   */
+  finance: ['hq.finance.read', 'hq.finance.write', 'hq.finance.approve'],
+  /** Phase 8: people. `team.read` sees mentor load and training; `team.write` runs hiring and records training. */
+  team: ['hq.team.read', 'hq.team.write'],
+  /** Phase 8: support desk. `support.work` answers tickets in scope; `support.manage` writes macros and reassigns. */
+  support: ['hq.support.work', 'hq.support.manage'],
 } as const;
 
 export const ALL_HQ_PERMISSIONS: string[] = Object.values(HQ_PERMISSION_GROUPS).flat() as string[];
@@ -196,8 +207,9 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
     'hq.demand.read', 'hq.demand.manage',
     'hq.sales.read', 'hq.sales.write', 'hq.sales.manage', 'hq.deal.approve', 'hq.pricing.write',
     'hq.campaign.send', 'hq.campaign.approve',
+    'hq.finance.read', 'hq.finance.approve', 'hq.team.read', 'hq.team.write', 'hq.support.work', 'hq.support.manage',
   ],
-  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.certs.read', 'hq.certs.propose', 'hq.demand.read', 'hq.campaign.send'],
+  college_advisor: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.programme.manage', 'hq.enrol.read', 'hq.enrol.verify', 'hq.delivery.read', 'hq.delivery.manage', 'hq.absence.approve', 'hq.remap.propose', 'hq.certs.read', 'hq.certs.propose', 'hq.demand.read', 'hq.campaign.send', 'hq.team.read', 'hq.support.work'],
   sales_manager: [...BASE, 'hq.tasks.write', 'hq.claims.approve', 'hq.colleges.read', 'hq.sales.read', 'hq.sales.write', 'hq.sales.manage', 'hq.sales.approve', 'hq.campaign.approve'],
   sales_exec: [...BASE, 'hq.tasks.write', 'hq.sales.read', 'hq.sales.write'],
   partnerships_manager: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.demand.read', 'hq.demand.manage'],
@@ -206,11 +218,11 @@ export const HQ_ROLE_PERMISSIONS: Record<HqRole, string[]> = {
   item_reviewer: [...BASE, 'hq.items.review'],
   content_lead: [...BASE, 'hq.tasks.write', 'hq.claims.approve'],
   content_editor: [...BASE],
-  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve', 'hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate', 'hq.agents.manage', 'hq.agents.review', 'hq.certs.read', 'hq.certs.revoke'],
-  mentor: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.absence.approve', 'hq.remap.propose', 'hq.grading.grade', 'hq.agents.review'],
-  ta: [...BASE, 'hq.colleges.read', 'hq.delivery.read'],
-  finance: [...BASE, 'hq.audit.read', 'hq.colleges.read'],
-  support_agent: [...BASE],
+  track_lead: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.delivery.read', 'hq.remap.propose', 'hq.remap.approve', 'hq.milestones.manage', 'hq.grading.grade', 'hq.grading.moderate', 'hq.agents.manage', 'hq.agents.review', 'hq.certs.read', 'hq.certs.revoke', 'hq.team.read'],
+  mentor: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.absence.approve', 'hq.remap.propose', 'hq.grading.grade', 'hq.agents.review', 'hq.support.work'],
+  ta: [...BASE, 'hq.colleges.read', 'hq.delivery.read', 'hq.support.work'],
+  finance: [...BASE, 'hq.tasks.write', 'hq.audit.read', 'hq.colleges.read', 'hq.finance.read', 'hq.finance.write'],
+  support_agent: [...BASE, 'hq.tasks.write', 'hq.colleges.read', 'hq.support.work', 'hq.support.manage'],
   viewer: ['hq.home.read', 'hq.dashboard.read', 'hq.colleges.read'],
 };
 
