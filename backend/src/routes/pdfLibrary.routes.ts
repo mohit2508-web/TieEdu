@@ -175,7 +175,7 @@ pdfLibraryRouter.get('/file/:storedName', optionalAuth, async (req: Request, res
   try {
     const user = req.user;
     const studentName = user?.name || 'Authorized Student';
-    const studentEmail = user?.email || 'student@tieedu.com';
+    const studentEmail = user?.email || 'student@tieedu.in';
     const rawId = user?.id || 'GUEST';
     const licenseId = user?.license_id || `LIC-${rawId.slice(-6).toUpperCase()}`;
     const rollNo = user?.roll_no || `ROLL-${rawId.slice(-6).toUpperCase()}`;

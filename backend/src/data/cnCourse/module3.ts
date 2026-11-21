@@ -133,7 +133,7 @@ export const module3: CourseModule = {
           'Explain the four DHCP steps (DORA) and what each returns',
         ],
         hook:
-          'Opening tieedu.com runs two applications you never see: DNS (find the address) and DHCP (you already had one when you joined the Wi-Fi). Both are "boring" until they are down — then everything is broken.',
+          'Opening tieedu.in runs two applications you never see: DNS (find the address) and DHCP (you already had one when you joined the Wi-Fi). Both are "boring" until they are down — then everything is broken.',
         concept: `**DNS (Domain Name System) — application layer, port 53 (UDP for queries, TCP for zone transfers):**
 - Hierarchical tree: root → TLD (.com, .in) → authoritative (example.com) servers.
 - **Iterative vs recursive:** client asks resolver recursively ("answer me fully"); resolver walks the tree iteratively, caching as it goes.

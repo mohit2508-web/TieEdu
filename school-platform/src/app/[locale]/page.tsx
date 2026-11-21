@@ -54,7 +54,7 @@ export default async function LandingPage({ params: { locale } }: { params: { lo
 
       <footer className="mt-auto flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-400">
         <span>{nav('home')}</span>
-        <span>www.tieedu.com/school · schools@tieedu.com</span>
+        <span>www.tieedu.in/school · schools@tieedu.in</span>
       </footer>
     </main>
   );

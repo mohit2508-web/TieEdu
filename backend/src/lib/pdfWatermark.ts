@@ -35,7 +35,7 @@ export async function buildPersonalizedPdf(
   const issuedDate = opts.issuedDate || new Date().toISOString().split('T')[0];
 
   const studentName = cleanText(opts.studentName) || 'Authorized Student';
-  const studentEmail = cleanText(opts.studentEmail) || 'student@tieedu.com';
+  const studentEmail = cleanText(opts.studentEmail) || 'student@tieedu.in';
   const rollNo = cleanText(opts.rollNo) || 'N/A';
   const licenseId = cleanText(opts.licenseId) || 'LIC-000000';
   const companyName = cleanText(opts.companyName) || 'TiEEdu Placement Vault';
