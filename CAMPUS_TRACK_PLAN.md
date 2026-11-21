@@ -35,8 +35,8 @@ pdf-lib). It has its own tables, roles, APIs, pages, layout and login.
 
 | Stage | URL | When | What is needed |
 |---|---|---|---|
-| **1 – Today** | `tieedu.com/track` (login at `/track/login`) | GLA MVP | nothing extra. The user's org is read from their membership after login. Login page can take `?org=gla` only to show the GLA logo. |
-| **2 – 2nd/3rd college** | `gla.track.tieedu.com`, `xyz.track.tieedu.com` | when a second client signs | one wildcard DNS record `*.track` + Next.js middleware that maps host → org (for logo/branding only; data access still comes from login) |
+| **1 – Today** | `tieedu.in/track` (login at `/track/login`) | GLA MVP | nothing extra. The user's org is read from their membership after login. Login page can take `?org=gla` only to show the GLA logo. |
+| **2 – 2nd/3rd college** | `gla.track.tieedu.in`, `xyz.track.tieedu.in` | when a second client signs | one wildcard DNS record `*.track` + Next.js middleware that maps host → org (for logo/branding only; data access still comes from login) |
 | **3 – Big clients** | `placement.gla.ac.in` (their own domain) | premium clients | client adds a CNAME; we add the domain on the org row + TLS certificate |
 
 The owner can sell it white-label: the portal shows **the client's name and logo**; TiEEdu appears only as a small "Powered by TiEEdu" line in the footer (owner decides, D6).
@@ -364,7 +364,7 @@ Total ≈ 13 hours of work. If the day is short, cut order: PDFs for trainer/stu
 | D7 | Named student reports for college heads/trainers OK (unlike E2 aggregates rule)? | yes, for this programme |
 | D8 | Call summaries visible to student by default? | yes (as asked), trainer can mark internal |
 | D9 | Attendance edit window for trainers | 48 hours |
-| D10 | URL for GLA today | `tieedu.com/track` |
+| D10 | URL for GLA today | `tieedu.in/track` |
 
 ## 15. Inputs needed today
 1. Student list (columns in §10), trainer list with batch mapping, heads list.
