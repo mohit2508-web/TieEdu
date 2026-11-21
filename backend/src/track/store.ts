@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { tq } from './db';
+import { tqReady as tq } from './db';
 import type {
   Assign, Attendance, Batch, Call, Member, Note, Org, Programme, Score, Session, Snapshot, Test,
 } from './engine';

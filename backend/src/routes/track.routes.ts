@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { loadDb, saveDb } from '../data/db';
 import { rateLimit } from '../middleware/auth';
 import { requireTrack, isHeadish, canWriteAsHead, TrackRole } from '../middleware/trackAuth';
-import { isTrackConnectionFailure, TRACK_PG_ERROR, tq } from '../track/db';
+import { isTrackConnectionFailure, TRACK_PG_ERROR, tqReady as tq } from '../track/db';
 import * as store from '../track/store';
 import {
   AttStatus, Index, Member, TestKind, adviceFor, buildIndex, buildOverview, isDate, istToday, addDays, studentMetrics, studentTrend,
@@ -36,7 +36,9 @@ const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) 
     if (isTrackConnectionFailure(err)) return res.status(503).json({ error: TRACK_PG_ERROR });
     if (err?.status && err.status < 500) return res.status(err.status).json({ error: err.message });
     console.error('[Track] route failed:', req.method, req.path, err?.stack || err?.message);
-    if (!res.headersSent) res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    // TiEEdu admins see the real cause, so a setup problem can be diagnosed from the screen.
+    const detail = req.user?.role === 'admin' ? ` (${String(err?.message || err).slice(0, 300)})` : '';
+    if (!res.headersSent) res.status(500).json({ error: `Something went wrong. Please try again.${detail}` });
     else next(err);
   });
 };

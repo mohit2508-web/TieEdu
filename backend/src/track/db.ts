@@ -219,6 +219,17 @@ export function runTrackMigrations(): Promise<void> {
   return migrated;
 }
 
+/**
+ * Query that first makes sure the trk_* tables exist. Boot runs the migration
+ * too, but if the database was slow or unreachable at that moment the tables
+ * would never be created and every request would fail; this heals that on the
+ * first request instead. After the first success it is a resolved promise.
+ */
+export const tqReady: TrackQuery = async (text, params = []) => {
+  await runTrackMigrations();
+  return tq(text, params);
+};
+
 /** Tests only. */
 export function __resetTrackMigrations(): void {
   migrated = null;

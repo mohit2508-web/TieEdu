@@ -101,9 +101,11 @@ export function requireTrack(...roles: TrackRole[]) {
           if (member && !member.activated_at) void markActivated(user.id).catch(() => {});
           next();
         } catch (err: any) {
-          if (isTrackConnectionFailure(err)) return res.status(503).json({ error: TRACK_PG_ERROR });
           console.error('[Track] auth failed:', err?.stack || err?.message);
-          return res.status(500).json({ error: 'Could not open the training portal.' });
+          // TiEEdu admins see the real cause, so a setup problem can be diagnosed from the screen.
+          const detail = req.user?.role === 'admin' ? ` Details: ${String(err?.message || err).slice(0, 300)}` : '';
+          if (isTrackConnectionFailure(err)) return res.status(503).json({ error: `${TRACK_PG_ERROR}${detail}` });
+          return res.status(500).json({ error: `Could not open the training portal.${detail}` });
         }
       })();
     });
