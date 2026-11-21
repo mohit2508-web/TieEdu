@@ -101,7 +101,7 @@ function People() {
   return (
     <div className="space-y-4">
       <Sheet open={importOpen} onClose={() => setImportOpen(false)} title={`Import ${tab}`} wide
-        footer={<><Button variant="ghost" onClick={() => setImportOpen(false)}>Cancel</Button><Button disabled={!csv.trim() || busy} onClick={runPreview}>Check file</Button><Button variant="primary" disabled={!preview || busy || preview.total === 0} onClick={commit}>Import {preview ? preview.total - preview.errors.filter((e) => e.line > 1).length : ''} rows</Button></>}>
+        footer={<><Button variant="ghost" onClick={() => setImportOpen(false)}>Cancel</Button><Button disabled={!csv.trim() || busy} onClick={runPreview}>Check file</Button><Button variant="primary" disabled={!preview || busy || preview.total === 0} onClick={commit}>Import {preview ? `${preview.total} ${preview.total === 1 ? 'row' : 'rows'}` : 'rows'}</Button></>}>
         <div className="space-y-3 text-sm">
           <p className="text-muted">Save your Excel sheet as <b>CSV</b>, then choose it here or paste the rows. Headers like &quot;Student Name&quot;, &quot;Mobile&quot;, &quot;Father Mobile&quot; are understood. Re-importing the same file updates people; nobody is duplicated.</p>
           <div className="flex flex-wrap items-center gap-3">
@@ -115,7 +115,7 @@ function People() {
               <div className="text-xs text-muted">Columns read: {preview.columns.join(', ')}</div>
               {preview.new_batches.length > 0 && <div className="text-xs">New batches will be created: <b>{preview.new_batches.join(', ')}</b></div>}
               {preview.existing_tieedu_accounts.length > 0 && <div className="text-xs text-muted">{preview.existing_tieedu_accounts.length} already have a TiEEdu account; they keep it and sign in with their existing password.</div>}
-              {preview.errors.length > 0 && <div><div className="text-xs font-semibold text-danger">{preview.errors.length} rows will be skipped:</div><ul className="max-h-32 overflow-y-auto text-xs text-danger">{preview.errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}</ul></div>}
+              {preview.errors.length > 0 && <div><div className="text-xs font-semibold text-danger">{preview.errors.length} {preview.errors.length === 1 ? 'row' : 'rows'} will be skipped:</div><ul className="max-h-32 overflow-y-auto text-xs text-danger">{preview.errors.map((e, i) => <li key={i}>Line {e.line}: {e.message}</li>)}</ul></div>}
               {preview.warnings.length > 0 && <details className="text-xs"><summary className="cursor-pointer text-muted">{preview.warnings.length} warnings</summary><ul className="mt-1 max-h-32 overflow-y-auto text-muted">{preview.warnings.map((w, i) => <li key={i}>Line {w.line}: {w.message}</li>)}</ul></details>}
             </div>
           )}
