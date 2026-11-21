@@ -286,7 +286,7 @@ authRouter.post('/forgot', rateLimit(5), (req: Request, res: Response) => {
   if (user && !user.disabled) {
     const token = issueAccountToken(db, user.id, 'reset');
     saveDb(db);
-    void sendPasswordResetEmail(user.email, user.name, token);
+    void sendPasswordResetEmail(user.email, user.name, token, user.portal_scope === 'track' ? 'track' : undefined);
   }
   return res.json(generic);
 });
@@ -424,7 +424,11 @@ function admitSignIn(user: User, req: Request):
   const device = deviceNameFromUA(req.headers['user-agent'], req.body?.standalone === true);
   const db = loadDb();
   const current = activeSignIns(db.sessions || [], user.id, Date.now(), REFRESH_GRACE_MS);
-  const check = checkSignInLimit(user.role, current, req.body?.sign_out_device);
+  // Campus Track accounts are exempt: the 2-device limit protects paid TiEEdu
+  // accounts from sharing, while a college may share one head login among its
+  // programme heads (CAMPUS_TRACK_PLAN.md D1).
+  const isTrack = user.portal_scope === 'track';
+  const check = checkSignInLimit(isTrack ? 'admin' : user.role, current, req.body?.sign_out_device);
   if (!check.ok) {
     return {
       ok: false,
@@ -445,7 +449,7 @@ function admitSignIn(user: User, req: Request):
     ok: true,
     device,
     after: () => {
-      if (isNewDevice) void sendToUser(user.id, msgEvents.newSignIn(device));
+      if (isNewDevice && !isTrack) void sendToUser(user.id, msgEvents.newSignIn(device));
     },
   };
 }

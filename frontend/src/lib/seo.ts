@@ -21,6 +21,7 @@ const NOINDEX_PREFIXES = [
   '/admin',
   '/tpo',
   '/school',
+  '/track',
   '/parent',
   '/parent-email',
   '/my-courses',

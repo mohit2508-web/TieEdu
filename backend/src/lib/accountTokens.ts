@@ -51,7 +51,19 @@ export function consumeAccountToken(db: any, token: string, kind: AccountTokenKi
   return row.user_id;
 }
 
-export function sendPasswordResetEmail(to: string, name: string, token: string) {
+export function sendPasswordResetEmail(to: string, name: string, token: string, portal?: 'track') {
+  if (portal === 'track') {
+    // Campus Track accounts reset inside their own portal, without TiEEdu branding.
+    return sendDriveEmail({
+      to,
+      subject: 'Reset your training portal password',
+      body: 'Someone (hopefully you) asked to reset the password for your training portal account. The link below works once and expires in 30 minutes.\n\nIf you did not ask for this, you can ignore this email; your password stays the same.',
+      driveName: 'Training portal',
+      url: `/track/set-password?token=${encodeURIComponent(token)}&reset=1`,
+      ctaLabel: 'Choose a new password',
+      note: 'You are getting this because a password reset was requested for your account.',
+    });
+  }
   return sendDriveEmail({
     to,
     subject: 'Reset your TiEEdu password',

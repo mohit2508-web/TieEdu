@@ -118,6 +118,8 @@ export interface User {
   onboarded_at?: string;
   /** True once any order of theirs was paid; paying students see no ads. */
   has_paid?: boolean;
+  /** 'track' = a Campus Track account: it may use /track and /api/track only (CAMPUS_TRACK_PLAN.md §4). */
+  portal_scope?: 'track';
   created_at: string;
 }
 

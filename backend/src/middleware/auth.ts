@@ -103,6 +103,7 @@ export function safeUser(u: User) {
     whatsapp: u.whatsapp ? { number: u.whatsapp.number, verified: !!u.whatsapp.verified } : null,
     needs_onboarding: !u.onboarded_at && u.role === 'user',
     has_paid: !!u.has_paid,
+    portal_scope: u.portal_scope || null,
   };
 }
 

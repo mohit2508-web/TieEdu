@@ -722,7 +722,7 @@ export const MOBILE_TAB_ACTIONS: NavActionItem['id'][] = ['search', 'cart'];
  */
 // `/mock-drive` left this list in Phase 5: it now sits inside the site shell under
 // Practise, with its five screens as an in-page strip (DriveShell).
-export const SHELL_EXCLUDED_ROUTES: string[] = ['/login', '/signup', '/admin', '/tpo', '/school', '/practice/problem'];
+export const SHELL_EXCLUDED_ROUTES: string[] = ['/login', '/signup', '/admin', '/tpo', '/school', '/track', '/practice/problem'];
 
 /** True when this pathname opts out of the site shell entirely. */
 export const isShellExcluded = (pathname: string): boolean =>

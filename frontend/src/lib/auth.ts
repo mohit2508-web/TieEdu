@@ -26,6 +26,8 @@ export interface AuthUser {
   needs_onboarding?: boolean;
   /** Paid for anything; paying students see no ads. */
   has_paid?: boolean;
+  /** 'track' = a Campus Track account, kept inside /track (CAMPUS_TRACK_PLAN.md §4). */
+  portal_scope?: 'track' | null;
 }
 
 export interface AuthLoginPayload {

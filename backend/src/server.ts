@@ -82,6 +82,9 @@ import { runMigrations } from './db/migrate';
 import { runPlacementBoot } from './placement/seed';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
+import { trackRouter } from './routes/track.routes';
+import { trackScopeLock } from './middleware/trackAuth';
+import { runTrackMigrations } from './track/db';
 import { startPulseScheduler } from './lib/pulse/sync';
 import { runSchoolBoot } from './school/seed';
 import { backfillDevicesFromJson } from './store/devices';
@@ -148,6 +151,9 @@ app.use((req: any, res: any, next: any) => {
 // while backend/data/.pg-write-freeze exists. A no-op otherwise.
 app.use(writeFreezeMiddleware);
 
+// Campus Track accounts may use only /api/track and sign-in (CAMPUS_TRACK_PLAN.md §4).
+app.use(trackScopeLock);
+
 // Malformed JSON bodies ko crash hone se rokta hai (400 dekar, kaam jari rakhta hai).
 // The general error handler lives at the BOTTOM of this file, after every route —
 // see the note there for why it cannot be mounted here.
@@ -162,6 +168,7 @@ process.on('uncaughtException', (err) => console.error('❌ [UNCAUGHT EXCEPTION]
 pdfLibraryRouter.use('/admin', requireAdmin); // upload/delete protected; GET /file stays locked-guarded
 
 // API Route Bindings
+app.use('/api/track', trackRouter);
 app.use('/api/companies', companiesRouter);
 app.use('/api/pricing', pricingRouter);
 app.use('/api/public', publicStatsRouter);
@@ -540,6 +547,14 @@ export const httpServer = app.listen(PORT, async () => {
     await runPlacementBoot();
   } catch (e: any) {
     console.log('💡 [Placement] Boot skipped: ' + (e?.message || e));
+  }
+
+  // Campus Track — PostgreSQL-only, own trk_* tables; reports its own failures.
+  try {
+    await runTrackMigrations();
+    console.log('✅ [Track] Campus Track tables ready.');
+  } catch (e: any) {
+    console.log('💡 [Track] Boot skipped: ' + (e?.message || e));
   }
 
   // Mock Drive & Assessment Bridge — PostgreSQL-only, no JSON fallback. Reports
