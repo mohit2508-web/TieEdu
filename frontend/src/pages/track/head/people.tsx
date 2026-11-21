@@ -219,7 +219,7 @@ function People() {
                       <>
                         {!m.activated_at && <button className="text-link hover:underline" onClick={() => { if (confirm(`Send a login email to ${m.email}?`)) void invite([m.id]); }}>{m.invite_sent_at ? 'Resend' : 'Send login'}</button>}
                         <button className="ml-3 text-link hover:underline" onClick={() => setEdit({ ...m })}>Edit</button>
-                        {m.id !== me.member.id && <button className="ml-3 text-muted hover:text-danger" onClick={() => setStatus(m, 'inactive')}>Deactivate</button>}
+                        {m.id !== me.member?.id && <button className="ml-3 text-muted hover:text-danger" onClick={() => setStatus(m, 'inactive')}>Deactivate</button>}
                       </>
                     )}
                     {!ro && m.status !== 'active' && <button className="text-link hover:underline" onClick={() => setStatus(m, 'active')}>Reactivate</button>}

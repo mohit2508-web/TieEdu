@@ -120,7 +120,7 @@ trackRouter.get('/brand/:slug', rateLimit(60), wrap(async (req, res) => {
 trackRouter.get('/me', requireTrack(), wrap(async (req, res) => {
   const t = req.trk!;
   if (t.role === 'super' && !t.org) {
-    return res.json({ role: 'super', orgs: await store.listOrgs(), home: '/track/admin' });
+    return res.json({ role: 'super', orgs: await store.listOrgs(), home: '/track/admin', member: { id: null, name: t.actor.name, email: '' }, batches: [], read_only: false });
   }
   const c = await ctx(req);
   const p = c.idx.programme;

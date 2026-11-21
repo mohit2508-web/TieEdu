@@ -160,7 +160,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
               <span className="hidden rounded-full bg-paper px-2.5 py-1 text-[11px] text-muted sm:inline">Admin view: {me.org.short_name}</span>
             )}
             <span className="hidden text-right sm:block">
-              <span className="block text-sm font-medium leading-tight text-heading">{me?.member.name || user?.name}</span>
+              <span className="block text-sm font-medium leading-tight text-heading">{me?.member?.name || user?.name}</span>
               <span className="block text-[11px] capitalize leading-tight text-muted">{me ? (me.role === 'super' ? 'TiEEdu admin' : me.role === 'viewer' ? 'Programme head (view only)' : me.role === 'head' ? 'Programme head' : me.role) : ''}</span>
             </span>
             <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button>
