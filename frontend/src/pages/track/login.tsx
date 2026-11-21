@@ -112,6 +112,7 @@ export default function TrackLogin() {
             {mode === 'login' ? 'Forgot password?' : 'Back to sign in'}
           </button>
           <p className="mt-8 text-center text-xs text-muted">First time here? Open the link in the email from your college to set your password.</p>
+          <p className="mt-3 text-center text-xs"><a href={`/track/app${org ? `?org=${encodeURIComponent(org)}` : ''}`} className="font-semibold text-link hover:underline">Get the app on your phone</a></p>
         </form>
       </div>
     </div>

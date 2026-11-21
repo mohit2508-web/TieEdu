@@ -134,7 +134,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
         <meta name="robots" content="noindex, nofollow" />
         <meta name="theme-color" content={accent} />
       </Head>
-      <style dangerouslySetInnerHTML={{ __html: TRACK_CSS + VIZ_CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: TRACK_CSS + VIZ_CSS + '@media (display-mode: standalone){.trk-getapp{display:none}}' }} />
 
       {/* Top bar */}
       <header className="sticky top-0 z-40 border-b border-line bg-card/95 backdrop-blur">
@@ -163,6 +163,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
               <span className="block text-sm font-medium leading-tight text-heading">{me?.member?.name || user?.name}</span>
               <span className="block text-[11px] capitalize leading-tight text-muted">{me ? (me.role === 'super' ? 'TiEEdu admin' : me.role === 'viewer' ? 'Programme head (view only)' : me.role === 'head' ? 'Programme head' : me.role) : ''}</span>
             </span>
+            <Link href={`/track/app${me?.org?.slug ? `?org=${encodeURIComponent(me.org.slug)}` : ''}`} className="trk-getapp rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-heading hover:bg-paper">Get the app</Link>
             <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button>
           </div>
         </div>

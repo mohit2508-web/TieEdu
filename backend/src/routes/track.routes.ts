@@ -545,10 +545,11 @@ trackRouter.post('/invites', requireTrack('head', 'super'), rateLimit(20), wrap(
     const roleLine = m.role === 'student' ? 'see your attendance, test marks, readiness score and remarks from your trainer'
       : m.role === 'trainer' ? 'mark attendance, enter test marks, call your students and track your batch'
         : 'track every batch, trainer and student, and download reports';
+    const appUrl = `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://tieedu.in').replace(/\/+$/, '')}/track/app?org=${encodeURIComponent(org.slug)}`;
     const ok = await sendDriveEmail({
       to: m.email,
       subject: `Your ${org.short_name || org.name} ${programme} login`,
-      body: `Hello ${m.name.split(' ')[0]},\n\nYour account for the ${org.name} ${programme} portal is ready. Use it to ${roleLine}.\n\nYour login email is ${m.email}.${locked ? ' Click the button to set your password. The link works once and is valid for 7 days.' : ' Sign in with the password you already use for this email.'}`,
+      body: `Hello ${m.name.split(' ')[0]},\n\nYour account for the ${org.name} ${programme} portal is ready. Use it to ${roleLine}.\n\nYour login email is ${m.email}.${locked ? ' Click the button to set your password. The link works once and is valid for 7 days.' : ' Sign in with the password you already use for this email.'}\n\nGet the app on your phone (no Play Store download needed, it installs from the browser in a few seconds): ${appUrl}`,
       driveName: org.name,
       url,
       ctaLabel: locked ? 'Set your password' : 'Open the portal',
