@@ -185,7 +185,7 @@ check('phones', ['98765 43210', '+91-9876543210', '09876543210', '12345', ''].ma
   check('roster valid rows', r.rows.map((x) => x.email), ['asha@gla.ac.in', 'np@gla.ac.in']);
   check('roster errors', r.errors.map((e) => e.line), [3, 4]);
   check('father relation implied', [r.rows[0].parent1_relation, r.rows[0].parent1_phone], ['Father', '+919812345678']);
-  check('mother relation implied', [r.rows[1].parent2_relation, r.rows[1].parent2_phone], ['Mother', '+919898989898']);
+  check('mother columns are not imported', [r.rows[1].parent2_relation, r.rows[1].parent2_phone], ['', '']);
   ok('bad phone is a warning', r.warnings.some((w) => w.line === 5));
   check('batch parsed', r.rows[0].batches, ['Batch A']);
 }

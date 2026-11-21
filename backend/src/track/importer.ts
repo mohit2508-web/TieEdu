@@ -61,9 +61,9 @@ const ALIASES: Record<string, string> = {
   'parent1 name': 'parent1_name', 'parent name': 'parent1_name', 'father name': 'parent1_name', "father's name": 'parent1_name', 'guardian name': 'parent1_name',
   'parent1 relation': 'parent1_relation', 'parent relation': 'parent1_relation',
   'parent1 phone': 'parent1_phone', 'parent phone': 'parent1_phone', 'parent mobile': 'parent1_phone', 'father phone': 'parent1_phone', 'father mobile': 'parent1_phone', "father's mobile": 'parent1_phone', 'guardian phone': 'parent1_phone',
-  'parent2 name': 'parent2_name', 'mother name': 'parent2_name', "mother's name": 'parent2_name',
+  'parent2 name': 'parent2_name',
   'parent2 relation': 'parent2_relation',
-  'parent2 phone': 'parent2_phone', 'mother phone': 'parent2_phone', 'mother mobile': 'parent2_phone', "mother's mobile": 'parent2_phone',
+  'parent2 phone': 'parent2_phone',
   marks: 'marks', score: 'marks', 'marks obtained': 'marks',
   attempted: 'attempted', absent: 'absent',
 };
@@ -78,8 +78,6 @@ export function mapHeaders(header: string[]): { keys: (string | null)[]; implied
     if (key === 'parent1_name' && /father/.test(n)) implied.parent1_relation = 'Father';
     if (key === 'parent1_phone' && /father/.test(n)) implied.parent1_relation = 'Father';
     if (key === 'parent1_name' && /guardian/.test(n)) implied.parent1_relation = 'Guardian';
-    if (key === 'parent2_name' && /mother/.test(n)) implied.parent2_relation = 'Mother';
-    if (key === 'parent2_phone' && /mother/.test(n)) implied.parent2_relation = 'Mother';
     return key;
   });
   return { keys, implied };

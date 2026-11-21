@@ -8,7 +8,7 @@ interface Member { id: string; role: string; name: string; email: string; phone:
 interface Preview { columns: string[]; errors: { line: number; message: string }[]; warnings: { line: number; message: string }[]; total: number; new_people: number; updates: number; existing_tieedu_accounts: string[]; new_batches: string[]; sample: any[] }
 
 const TEMPLATES: Record<Kind, string> = {
-  students: 'name,email,phone,roll_no,branch,section,year,batch,father_name,father_mobile,mother_name,mother_mobile\nAsha Verma,asha.verma@college.edu,9876543210,2101001,CSE,A,2027,Batch A,Ramesh Verma,9812345678,Sunita Verma,9898989898\n',
+  students: 'name,email,phone,roll_no,branch,section,year,batch,father_name,father_mobile\nAsha Verma,asha.verma@college.edu,9876543210,2101001,CSE,A,2027,Batch A,Ramesh Verma,9812345678\n',
   trainers: 'name,email,phone,batch\nRahul Mehta,rahul.mehta@college.edu,9811111111,Batch A | Batch B\n',
   heads: 'name,email,phone,role\nDr. Priya Singh,priya.singh@college.edu,9822222222,head\nTPO Office,tpo.view@college.edu,,viewer\n',
 };
@@ -128,8 +128,8 @@ function People() {
           {[['name', 'Name'], ['email', 'Email'], ['phone', 'Mobile']].map(([k, l]) => (
             <div key={k} className={k === 'name' ? 'col-span-2' : ''}><Field label={l}><input className={inputCls} value={form[k] || ''} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></Field></div>
           ))}
-          {tab === 'students' && [['roll_no', 'Roll no'], ['branch', 'Branch'], ['parent1_name', 'Father / parent name'], ['parent1_phone', 'Father / parent mobile'], ['parent2_name', 'Mother name'], ['parent2_phone', 'Mother mobile']].map(([k, l]) => (
-            <Field key={k} label={l}><input className={inputCls} value={form[k] || ''} onChange={(e) => setForm({ ...form, [k]: e.target.value, ...(k === 'parent1_name' ? { parent1_relation: 'Father' } : k === 'parent2_name' ? { parent2_relation: 'Mother' } : {}) })} /></Field>
+          {tab === 'students' && [['roll_no', 'Roll no'], ['branch', 'Branch'], ['parent1_name', 'Father / parent name'], ['parent1_phone', 'Father / parent mobile']].map(([k, l]) => (
+            <Field key={k} label={l}><input className={inputCls} value={form[k] || ''} onChange={(e) => setForm({ ...form, [k]: e.target.value, ...(k === 'parent1_name' ? { parent1_relation: 'Father' } : {}) })} /></Field>
           ))}
           {tab === 'students' && (
             <div className="col-span-2"><Field label="Batch">
