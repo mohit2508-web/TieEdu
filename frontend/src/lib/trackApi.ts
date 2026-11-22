@@ -1,8 +1,9 @@
-import { API_BASE_URL, apiFetch } from '@/lib/api';
+import { API_BASE_URL } from '@/lib/api';
+import { trackFetch as apiFetch } from '@/lib/trackSession';
 
 /**
- * Campus Track API client (CAMPUS_TRACK_PLAN.md §8). Shares the site's
- * single-flight 401 → refresh → retry behaviour through `apiFetch`.
+ * Campus Track API client (CAMPUS_TRACK_PLAN.md §8). Uses the portal's own
+ * sign-in (lib/trackSession), never the main app's, with 401 → renew → retry.
  *
  * A TiEEdu admin with no membership works "as" an organisation picked on
  * /track/admin; that choice rides along as `?org=` and is ignored by the

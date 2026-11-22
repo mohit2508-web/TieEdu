@@ -2,14 +2,12 @@ import { FormEvent, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useAuth } from '@/context/AuthContext';
-import { apiResetPassword } from '@/lib/auth';
+import { trackSetPassword } from '@/lib/trackSession';
 import { inputCls } from '@/components/track/ui';
 
 /** Landing page for the invitation / reset link: choose a password, then straight into the portal. */
 export default function TrackSetPassword() {
   const router = useRouter();
-  const { adoptSession } = useAuth();
   const token = typeof router.query.token === 'string' ? router.query.token : '';
   const isReset = router.query.reset === '1';
   const [pw, setPw] = useState('');
@@ -24,8 +22,7 @@ export default function TrackSetPassword() {
     if (pw !== pw2) return setError('The two passwords do not match.');
     setBusy(true);
     try {
-      const data = await apiResetPassword(token, pw);
-      adoptSession(data);
+      await trackSetPassword(token, pw);
       void router.replace('/track');
     } catch (err: any) {
       setError(err?.message || 'This link is invalid or has expired.');

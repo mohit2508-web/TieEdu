@@ -17,6 +17,8 @@ dotenv.config();
 export const ACCESS_TTL = process.env.ACCESS_TTL || '15m';
 export const REFRESH_TTL_DAYS = Number(process.env.REFRESH_TTL_DAYS || 30);
 export const COOKIE_NAME = 'tieedu_refresh';
+/** The Campus Track portal's own sign-in, so a main-app login never opens the portal (and the other way round). */
+export const TRACK_COOKIE_NAME = 'tieedu_trk_refresh';
 
 /**
  * The signing secret for session tokens.
@@ -66,12 +68,14 @@ declare global {
       userId?: string;
       /** Present once `requirePermission`/`requireAdmin` has resolved authority. */
       authority?: ResolvedAuthority;
+      /** 'track' when the access token came from a Campus Track portal sign-in. */
+      tokenPortal?: 'track' | null;
     }
   }
 }
 
-export function signAccessToken(user: { id: string; role: string }): string {
-  return jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: ACCESS_TTL });
+export function signAccessToken(user: { id: string; role: string }, portal?: 'track'): string {
+  return jwt.sign(portal ? { sub: user.id, role: user.role, pt: portal } : { sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: ACCESS_TTL });
 }
 
 export function hashRefresh(token: string): string {
@@ -104,6 +108,7 @@ export function safeUser(u: User) {
     needs_onboarding: !u.onboarded_at && u.role === 'user',
     has_paid: !!u.has_paid,
     portal_scope: u.portal_scope || null,
+    track_member: !!u.track_member,
   };
 }
 
@@ -115,12 +120,13 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!token) return res.status(401).json({ error: 'Authentication required' });
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET) as { sub: string; role: string };
+    const payload = jwt.verify(token, JWT_SECRET) as { sub: string; role: string; pt?: string };
     const db = loadDb();
     const user = (db.users || []).find((u: User) => u.id === payload.sub);
     if (!user || user.disabled) return res.status(401).json({ error: 'Account not found or disabled' });
     req.user = user;
     req.userId = user.id;
+    req.tokenPortal = payload.pt === 'track' ? 'track' : null;
     next();
   } catch {
     return res.status(401).json({ error: 'Session expired — sign in again' });

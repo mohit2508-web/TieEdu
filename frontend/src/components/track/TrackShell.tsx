@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { useAuth } from '@/context/AuthContext';
+import { useTrackSession } from '@/lib/trackSession';
 import { getAdminOrg, setAdminOrg, tget, TrackError, TrackMe, Role } from '@/lib/trackApi';
 import { VIZ_CSS } from './charts';
 import { Button, cx, ErrorNote, Skeleton, Toaster } from './ui';
@@ -68,7 +68,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
   title: string; roles?: Role[]; children: React.ReactNode; wide?: boolean; actions?: React.ReactNode;
 }) {
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout } = useTrackSession();
   const [me, setMe] = useState<TrackMe | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -164,8 +164,11 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
               <span className="block text-sm font-medium leading-tight text-heading">{me?.member?.name || user?.name}</span>
               <span className="block text-[11px] capitalize leading-tight text-muted">{me ? (me.role === 'super' ? 'TiEEdu admin' : me.role === 'viewer' ? 'Programme head (view only)' : me.role === 'head' ? 'Programme head' : me.role) : ''}</span>
             </span>
-            <Link href={`/track/app${me?.org?.slug ? `?org=${encodeURIComponent(me.org.slug)}` : ''}`} className="trk-getapp rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-heading hover:bg-paper">Get the app</Link>
-            <Button size="sm" variant="ghost" onClick={signOut}>Sign out</Button>
+            {me?.role === 'student' && (
+              <Link href="/" className="whitespace-nowrap rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-heading hover:bg-paper">TiEEdu app</Link>
+            )}
+            <Link href={`/track/app${me?.org?.slug ? `?org=${encodeURIComponent(me.org.slug)}` : ''}`} className="trk-getapp whitespace-nowrap rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-heading hover:bg-paper">Get the app</Link>
+            <Button size="sm" variant="ghost" className="whitespace-nowrap" onClick={signOut}>Sign out</Button>
           </div>
         </div>
       </header>

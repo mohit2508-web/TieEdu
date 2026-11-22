@@ -83,7 +83,7 @@ import { runPlacementBoot } from './placement/seed';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
 import { trackRouter } from './routes/track.routes';
-import { trackScopeLock } from './middleware/trackAuth';
+import { syncTrackAccounts, trackScopeLock } from './middleware/trackAuth';
 import { runTrackMigrations } from './track/db';
 import { startPulseScheduler } from './lib/pulse/sync';
 import { runSchoolBoot } from './school/seed';
@@ -553,6 +553,8 @@ export const httpServer = app.listen(PORT, async () => {
   try {
     await runTrackMigrations();
     console.log('✅ [Track] Campus Track tables ready.');
+    const acc = await syncTrackAccounts();
+    if (acc.unlocked || acc.marked) console.log(`✅ [Track] Accounts synced: ${acc.unlocked} student login(s) opened to the main app, ${acc.marked} marked.`);
   } catch (e: any) {
     console.log('💡 [Track] Boot skipped: ' + (e?.message || e));
   }

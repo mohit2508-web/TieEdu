@@ -317,8 +317,13 @@ trackRouter.get('/members', requireTrack(...HEADS), wrap(async (req, res) => {
   res.json({ members: rows });
 }));
 
-/** Creates (or links) TiEEdu user accounts for new members, in one store write. */
-function ensureUsers(people: { email: string; name: string }[]): Map<string, { user_id: string; existing: boolean; locked: boolean }> {
+/**
+ * Creates (or links) TiEEdu user accounts for new members, in one store write.
+ * Students get a normal TiEEdu account, so the same login opens both this
+ * portal and the main app. Trainers and heads are locked to the portal
+ * (portal_scope 'track') unless they already had a TiEEdu account.
+ */
+function ensureUsers(people: { email: string; name: string; role: string }[]): Map<string, { user_id: string; existing: boolean; locked: boolean }> {
   const db = loadDb();
   db.users = db.users || [];
   const byEmail = new Map<string, any>(db.users.map((u: any) => [String(u.email || '').toLowerCase(), u]));
@@ -328,10 +333,12 @@ function ensureUsers(people: { email: string; name: string }[]): Map<string, { u
   for (const p of people) {
     const hit = byEmail.get(p.email);
     if (hit) {
-      out.set(p.email, { user_id: hit.id, existing: hit.portal_scope !== 'track', locked: hit.portal_scope === 'track' });
+      if (!hit.track_member) { hit.track_member = true; changed = true; }
+      out.set(p.email, { user_id: hit.id, existing: hit.portal_scope !== 'track' && !hit.track_created, locked: hit.portal_scope === 'track' });
       continue;
     }
-    const user = {
+    const staff = p.role !== 'student';
+    const user: any = {
       id: `user-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`,
       name: p.name,
       email: p.email,
@@ -340,14 +347,16 @@ function ensureUsers(people: { email: string; name: string }[]): Map<string, { u
       role: 'user',
       xp: 0,
       streak: 0,
-      portal_scope: 'track',
+      track_created: true,
+      track_member: true,
       onboarded_at: at,
       email_verified: false,
       created_at: at,
     };
+    if (staff) user.portal_scope = 'track';
     db.users.push(user);
     byEmail.set(p.email, user);
-    out.set(p.email, { user_id: user.id, existing: false, locked: true });
+    out.set(p.email, { user_id: user.id, existing: false, locked: staff });
     changed = true;
   }
   if (changed) saveDb(db);
@@ -380,7 +389,7 @@ trackRouter.post('/members', requireTrack('head', 'super'), wrap(async (req, res
     if (p === null) throw fail(400, `${k.replace('_', ' ')} is not a valid mobile number.`);
     phones[k] = p;
   }
-  const users = ensureUsers([{ email, name }]);
+  const users = ensureUsers([{ email, name, role }]);
   const u = users.get(email)!;
   const id = await store.insertMember(c.orgId, {
     user_id: u.user_id, role, name, email, phone: phones.phone,
@@ -443,7 +452,7 @@ trackRouter.post('/import/preview', requireTrack('head', 'super'), wrap(async (r
   const existing = new Map(c.idx.snap.members.map((m) => [m.email, m]));
   const other = await emailsInOtherOrgs(c.orgId, parsed.rows.map((r) => r.email));
   const db = loadDb();
-  const tieeduEmails = new Set((db.users || []).filter((u: any) => u.portal_scope !== 'track').map((u: any) => String(u.email || '').toLowerCase()));
+  const tieeduEmails = new Set((db.users || []).filter((u: any) => u.portal_scope !== 'track' && !u.track_created).map((u: any) => String(u.email || '').toLowerCase()));
   const batchNames = new Set(c.idx.snap.batches.filter((b) => b.status === 'active').map((b) => b.name.toLowerCase()));
   const newBatches = [...new Set(parsed.rows.flatMap((r) => r.batches))].filter((b) => !batchNames.has(b.toLowerCase()));
   res.json({
@@ -480,7 +489,7 @@ trackRouter.post('/import/commit', requireTrack('head', 'super'), wrap(async (re
   }
 
   const existing = new Map(c.idx.snap.members.map((m) => [m.email, m]));
-  const users = ensureUsers(rows.filter((r) => !existing.has(r.email)).map((r) => ({ email: r.email, name: r.name })));
+  const users = ensureUsers(rows.filter((r) => !existing.has(r.email)).map((r) => ({ email: r.email, name: r.name, role: r.role })));
   let created = 0;
   let updated = 0;
   const linked: string[] = [];
@@ -537,7 +546,8 @@ trackRouter.post('/invites', requireTrack('head', 'super'), rateLimit(20), wrap(
     const db = loadDb();
     const user = (db.users || []).find((u: any) => u.id === m.user_id);
     if (!user) { failed++; continue; }
-    const locked = user.portal_scope === 'track';
+    // A set-password link for accounts this portal created, until the person has signed in.
+    const locked = user.portal_scope === 'track' || (!!user.track_created && !m.activated_at);
     let url = `/track/login?org=${encodeURIComponent(org.slug)}`;
     if (locked) {
       const token = issueAccountToken(db, user.id, 'reset', new Date(), 7 * 24 * 60);
@@ -551,7 +561,7 @@ trackRouter.post('/invites', requireTrack('head', 'super'), rateLimit(20), wrap(
     const ok = await sendDriveEmail({
       to: m.email,
       subject: `Your ${org.short_name || org.name} ${programme} login`,
-      body: `Hello ${m.name.split(' ')[0]},\n\nYour account for the ${org.name} ${programme} portal is ready. Use it to ${roleLine}.\n\nYour login email is ${m.email}.${locked ? ' Click the button to set your password. The link works once and is valid for 7 days.' : ' Sign in with the password you already use for this email.'}\n\nGet the app on your phone (no Play Store download needed, it installs from the browser in a few seconds): ${appUrl}`,
+      body: `Hello ${m.name.split(' ')[0]},\n\nYour account for the ${org.name} ${programme} portal is ready. Use it to ${roleLine}.\n\nYour login email is ${m.email}.${locked ? ' Click the button to set your password. The link works once and is valid for 7 days.' : ' Sign in with the password you already use for this email.'}${m.role === 'student' ? '\n\nThe same login also opens the full TiEEdu app at tieedu.in, with courses, practice and mock tests.' : ''}\n\nGet the app on your phone (no Play Store download needed, it installs from the browser in a few seconds): ${appUrl}`,
       driveName: org.name,
       url,
       ctaLabel: locked ? 'Set your password' : 'Open the portal',

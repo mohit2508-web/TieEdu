@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { loadDb, saveDb, User, Session } from '../data/db';
 import {
   requireAuth, requireAdmin, signAccessToken, safeUser, hashRefresh,
-  COOKIE_NAME, REFRESH_TTL_DAYS,
+  COOKIE_NAME, TRACK_COOKIE_NAME, REFRESH_TTL_DAYS,
 } from '../middleware/auth';
 import { rateLimit } from '../middleware/auth';
 import { OAuth2Client } from 'google-auth-library';
@@ -19,8 +19,17 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Not a local machine: the cookie stays Secure everywhere except http://localhost runs. */
 const isRemoteHost = (res: Response): boolean => !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(String(res.req?.headers['x-forwarded-host'] || res.req?.headers.host || ''));
 
-function setRefreshCookie(res: Response, token: string) {
-  res.cookie(COOKIE_NAME, token, {
+/**
+ * `portal: 'track'` in the body = a Campus Track portal sign-in. It has its own
+ * cookie and session rows, so signing in to the main app never signs anyone in
+ * to the portal, and the other way round (CAMPUS_TRACK_PLAN.md §4).
+ */
+type Portal = 'track' | undefined;
+const portalOf = (req: Request): Portal => (req.body?.portal === 'track' ? 'track' : undefined);
+const cookieFor = (portal: Portal) => (portal === 'track' ? TRACK_COOKIE_NAME : COOKIE_NAME);
+
+function setRefreshCookie(res: Response, token: string, name: string = COOKIE_NAME) {
+  res.cookie(name, token, {
     httpOnly: true,
     // Secure only over HTTPS: a production build served on http://localhost would otherwise never
     // store the cookie, and every page fails with "Session expired" once the 15-minute token ends.
@@ -43,7 +52,7 @@ export const REFRESH_GRACE_MS = 2 * 60 * 1000;
 const usable = (s: Session, now = Date.now()) =>
   new Date(s.expires_at).getTime() >= now && (!s.rotated_at || now - Date.parse(s.rotated_at) <= REFRESH_GRACE_MS);
 
-function issueSession(userId: string, replaces?: string, deviceName?: string) {
+function issueSession(userId: string, replaces?: string, deviceName?: string, portal?: Portal) {
   const db = loadDb();
   const refreshToken = crypto.randomBytes(48).toString('base64url');
   const now = Date.now();
@@ -59,6 +68,7 @@ function issueSession(userId: string, replaces?: string, deviceName?: string) {
   session.family = session.id;
   session.device_name = deviceName || 'Unknown device';
   session.signed_in_at = session.created_at;
+  if (portal) session.portal = portal;
   if (replaces) {
     const old = db.sessions.find((s: Session) => s.id === replaces);
     if (old) {
@@ -67,6 +77,7 @@ function issueSession(userId: string, replaces?: string, deviceName?: string) {
       session.family = old.family || old.id;
       session.device_name = old.device_name || session.device_name;
       session.signed_in_at = old.signed_in_at || old.created_at;
+      if (old.portal) session.portal = old.portal;
     }
   }
   db.sessions.push(session);
@@ -142,13 +153,14 @@ authRouter.post('/login', rateLimit(10), (req: Request, res: Response) => {
   }
   if (user.disabled) return res.status(403).json({ error: 'Account disabled — contact support' });
 
-  const gate = admitSignIn(user, req);
+  const portal = portalOf(req);
+  const gate = admitSignIn(user, req, portal);
   if (!gate.ok) return res.status(409).json(gate.body);
-  const refreshToken = issueSession(user.id, undefined, gate.device);
-  setRefreshCookie(res, refreshToken);
+  const refreshToken = issueSession(user.id, undefined, gate.device, portal);
+  setRefreshCookie(res, refreshToken, cookieFor(portal));
   gate.after();
   const unlocks = (db.unlocks || []).filter((u: any) => u.user_id === user.id && u.status === 'active').map((u: any) => u.company_id);
-  return res.json({ status: 'success', user: safeUser(user), accessToken: signAccessToken(user), unlocked_company_ids: unlocks });
+  return res.json({ status: 'success', user: safeUser(user), accessToken: signAccessToken(user, portal), unlocked_company_ids: unlocks });
 });
 
 // GET /api/auth/me — profile + unlocks + orders summary
@@ -199,7 +211,9 @@ authRouter.put('/profile', requireAuth, (req: Request, res: Response) => {
 // POST /api/auth/refresh — rotate refresh token, mint new access token
 authRouter.post('/refresh', (req: Request, res: Response) => {
   const db = loadDb();
-  const token = req.cookies?.[COOKIE_NAME];
+  const portal = portalOf(req);
+  const COOKIE = cookieFor(portal);
+  const token = req.cookies?.[COOKIE];
   // No cookie at all is the ordinary anonymous visit, not a failure: answering
   // 401 put a red network error in every visitor's console. The client reads
   // "no accessToken" as signed out either way. A bad cookie below stays a 401.
@@ -207,33 +221,34 @@ authRouter.post('/refresh', (req: Request, res: Response) => {
 
   const hash = hashRefresh(token);
   const session = (db.sessions || []).find((s: Session) => s.token_hash === hash);
-  if (!session || (session.rotated_at && !usable(session))) {
-    res.clearCookie(COOKIE_NAME);
+  if (!session || (session.rotated_at && !usable(session)) || session.portal !== portal) {
+    res.clearCookie(COOKIE);
     return res.status(401).json({ error: 'Session expired' });
   }
   if (new Date(session.expires_at).getTime() < Date.now()) {
     destroySession(token);
-    res.clearCookie(COOKIE_NAME);
+    res.clearCookie(COOKIE);
     return res.status(401).json({ error: 'Session expired' });
   }
 
   const user = (db.users || []).find((u: User) => u.id === session.user_id);
   if (!user || user.disabled) {
     destroySession(token);
-    res.clearCookie(COOKIE_NAME);
+    res.clearCookie(COOKIE);
     return res.status(401).json({ error: 'Account unavailable' });
   }
 
   // Rotate: mint a new token; the old one stays valid for REFRESH_GRACE_MS only.
   const newRefresh = issueSession(user.id, session.id);
-  setRefreshCookie(res, newRefresh);
-  return res.json({ accessToken: signAccessToken(user), user: safeUser(user) });
+  setRefreshCookie(res, newRefresh, COOKIE);
+  return res.json({ accessToken: signAccessToken(user, portal), user: safeUser(user) });
 });
 
 // POST /api/auth/logout
 authRouter.post('/logout', (req: Request, res: Response) => {
-  destroySession(req.cookies?.[COOKIE_NAME]);
-  res.clearCookie(COOKIE_NAME);
+  const name = cookieFor(portalOf(req));
+  destroySession(req.cookies?.[name]);
+  res.clearCookie(name);
   return res.json({ status: 'success' });
 });
 
@@ -286,7 +301,8 @@ authRouter.post('/forgot', rateLimit(5), (req: Request, res: Response) => {
   if (user && !user.disabled) {
     const token = issueAccountToken(db, user.id, 'reset');
     saveDb(db);
-    void sendPasswordResetEmail(user.email, user.name, token, user.portal_scope === 'track' ? 'track' : undefined);
+    // Asked from the training portal (or a portal-only account): the link opens the portal's set-password page.
+    void sendPasswordResetEmail(user.email, user.name, token, portalOf(req) || (user.portal_scope === 'track' ? 'track' : undefined));
   }
   return res.json(generic);
 });
@@ -307,9 +323,11 @@ authRouter.post('/reset', rateLimit(10), (req: Request, res: Response) => {
   user.email_verified = true; // they just proved they read this inbox
   db.sessions = (db.sessions || []).filter((s: Session) => s.user_id !== user.id);
   saveDb(db);
-  const refreshToken = issueSession(user.id);
-  setRefreshCookie(res, refreshToken);
-  return res.json({ status: 'success', user: safeUser(user), accessToken: signAccessToken(user) });
+  // Set from the training portal's invite link: sign in to the portal only.
+  const portal = portalOf(req);
+  const refreshToken = issueSession(user.id, undefined, undefined, portal);
+  setRefreshCookie(res, refreshToken, cookieFor(portal));
+  return res.json({ status: 'success', user: safeUser(user), accessToken: signAccessToken(user, portal) });
 });
 
 // POST /api/auth/verify-email { token }
@@ -418,12 +436,14 @@ authRouter.post('/google', rateLimit(10), async (req: Request, res: Response) =>
 // `sign_out_device`. Only reached after the password / Google check passed, so
 // the device list is never shown to someone who does not own the account.
 // ---------------------------------------------------------------------------
-function admitSignIn(user: User, req: Request):
+function admitSignIn(user: User, req: Request, portal?: Portal):
   | { ok: true; device: string; after: () => void }
   | { ok: false; body: Record<string, unknown> } {
-  const device = deviceNameFromUA(req.headers['user-agent'], req.body?.standalone === true);
+  const ua = deviceNameFromUA(req.headers['user-agent'], req.body?.standalone === true);
+  const device = portal === 'track' ? `${ua} · Training portal` : ua;
   const db = loadDb();
-  const current = activeSignIns(db.sessions || [], user.id, Date.now(), REFRESH_GRACE_MS);
+  // The main app and the training portal each have their own sign-ins and their own limit.
+  const current = activeSignIns((db.sessions || []).filter((s: Session) => s.portal === portal), user.id, Date.now(), REFRESH_GRACE_MS);
   // Campus Track accounts are exempt: the 2-device limit protects paid TiEEdu
   // accounts from sharing, while a college may share one head login among its
   // programme heads (CAMPUS_TRACK_PLAN.md D1).

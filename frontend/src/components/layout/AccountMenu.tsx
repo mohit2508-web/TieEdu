@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Award, ChevronDown, LogOut, ShieldCheck, UserRound } from 'lucide-react';
+import { Award, ChevronDown, GraduationCap, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 /**
@@ -166,6 +166,17 @@ export const AccountMenu: React.FC<{ onOpenChange?: (open: boolean) => void }> =
               >
                 <ShieldCheck size={16} className="text-brand-ink" aria-hidden />
                 Admin console
+              </Link>
+            )}
+            {user?.track_member && (
+              <Link
+                href="/track"
+                onClick={() => setMenuOpen(false)}
+                role="menuitem"
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-body hover:bg-surface-hover"
+              >
+                <GraduationCap size={16} className="text-brand-ink" aria-hidden />
+                My training
               </Link>
             )}
             <Link

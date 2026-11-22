@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ChevronRight, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
+import { ChevronRight, GraduationCap, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
 import {
   ALL_NAV_ITEMS,
   NAV_ACTIONS,
@@ -57,6 +57,11 @@ export const MobileNavDrawer: React.FC = () => {
     router.events.on('routeChangeComplete', onRouteChange);
     return () => router.events.off('routeChangeComplete', onRouteChange);
   }, [router.events, closeOverlay]);
+
+  const TRAINING_ITEM: NavItem = {
+    id: 'my-training', href: '/track', label: 'My training', icon: GraduationCap, match: 'prefix', primary: false,
+    description: 'Your college programme: attendance, marks and readiness',
+  };
 
   const Row: React.FC<{ item: NavItem }> = ({ item }) => {
     const active = isNavActive(router.pathname, item.href);
@@ -191,6 +196,7 @@ export const MobileNavDrawer: React.FC = () => {
               {signedIn && (
                 <Row item={NAV_ITEMS.account} />
               )}
+              {signedIn && user?.track_member && <Row item={TRAINING_ITEM} />}
               {accountItems.map((item) => (
                 <Row key={item.id} item={item} />
               ))}
