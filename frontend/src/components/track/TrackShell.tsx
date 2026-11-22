@@ -50,7 +50,8 @@ function navFor(role: Role, hasOrg: boolean): NavItem[] {
     { href: '/track/calls', label: 'Calls', icon: '☏' },
     { href: '/track/reports', label: 'Reports', icon: '⇩' },
   ];
-  if (role === 'trainer') return [{ href: '/track/trainer', label: 'Home', icon: '⌂' }, ...shared];
+  // Attendance and marks are uploaded by the programme head, so trainers do not see those pages.
+  if (role === 'trainer') return [{ href: '/track/trainer', label: 'Home', icon: '⌂' }, ...shared.filter((x) => x.href !== '/track/attendance' && x.href !== '/track/tests')];
   const head: NavItem[] = [
     { href: '/track/head', label: 'Dashboard', icon: '▦' },
     ...shared.slice(0, 1),

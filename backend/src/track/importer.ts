@@ -220,3 +220,102 @@ export function toCsv(headers: string[], rows: (string | number | null | undefin
   };
   return '﻿' + [headers, ...rows].map((r) => r.map(esc).join(',')).join('\r\n') + '\r\n';
 }
+
+// ---------------------------------------------------------------------------
+// Attendance upload (programme head). Three layouts are accepted:
+//  1. one day:   roll_no (or email), status            → the date picked on screen
+//  2. long:      roll_no, date, status [, reason]       → one row per student per day
+//  3. register:  roll_no, 21-11-2026, 22-11-2026, ...   → one column per day (P / A / L / E)
+// ---------------------------------------------------------------------------
+
+export type AttCode = 'present' | 'absent' | 'late' | 'excused';
+export interface AttRow { line: number; key: string; date: string; status: AttCode; reason: string }
+
+const STATUS_WORDS: Record<string, AttCode> = {
+  p: 'present', present: 'present', '1': 'present', y: 'present', yes: 'present', pr: 'present',
+  a: 'absent', absent: 'absent', '0': 'absent', n: 'absent', no: 'absent', ab: 'absent',
+  l: 'late', late: 'late', lt: 'late',
+  e: 'excused', excused: 'excused', leave: 'excused', lv: 'excused', od: 'excused', ml: 'excused', ex: 'excused', 'on duty': 'excused',
+};
+
+export function attStatus(raw: string): AttCode | null | '' {
+  const s = String(raw || '').trim().toLowerCase().replace(/\.$/, '');
+  if (!s || s === '-') return '';
+  return STATUS_WORDS[s] || null;
+}
+
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+
+/** A date as colleges write it (day first) → YYYY-MM-DD, or null. */
+export function parseDay(raw: string): string | null {
+  const s = String(raw || '').trim().toLowerCase();
+  let y = 0; let m = 0; let d = 0;
+  let r = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (r) { y = +r[1]; m = +r[2]; d = +r[3]; } else {
+    r = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+    if (r) { d = +r[1]; m = +r[2]; y = +r[3]; } else {
+      r = s.match(/^(\d{1,2})[-\s/.]?([a-z]{3,4})[a-z]*[-\s/.,]*(\d{2}|\d{4})$/);
+      if (!r || !MONTHS[r[2]]) return null;
+      d = +r[1]; m = MONTHS[r[2]]; y = +r[3];
+    }
+  }
+  if (y < 100) y += 2000;
+  if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCMonth() !== m - 1) return null;
+  return dt.toISOString().slice(0, 10);
+}
+
+export const MAX_ATT_ROWS = 20000;
+
+export function parseAttendance(csv: string, defaultDate: string | null): { rows: AttRow[]; errors: Issue[]; by: 'roll_no' | 'email' | null; layout: 'day' | 'long' | 'register' | null } {
+  const table = parseCsv(csv);
+  if (table.length < 2) return { rows: [], errors: [{ line: 1, message: 'The file needs a header row and at least one data row.' }], by: null, layout: null };
+  const header = table[0];
+  const norm = header.map((h) => h.toLowerCase().replace(/[_.]+/g, ' ').replace(/\s+/g, ' ').trim());
+  const { keys } = mapHeaders(header);
+  const by = keys.includes('roll_no') ? 'roll_no' : keys.includes('email') ? 'email' : null;
+  if (!by) return { rows: [], errors: [{ line: 1, message: 'The header row needs a "roll_no" (or "email") column.' }], by, layout: null };
+  const ki = keys.indexOf(by);
+  const si = norm.findIndex((h) => ['status', 'attendance', 'present', 'p/a', 'p / a', 'mark'].includes(h));
+  const di = norm.findIndex((h) => ['date', 'class date', 'session date', 'day'].includes(h));
+  const ri = norm.findIndex((h) => ['reason', 'remarks', 'remark', 'note', 'notes'].includes(h));
+  const dateCols = header.map((h, i) => ({ i, date: i === ki ? null : parseDay(h) })).filter((x) => x.date) as { i: number; date: string }[];
+  const errors: Issue[] = [];
+  const rows: AttRow[] = [];
+  if (table.length - 1 > MAX_ATT_ROWS) return { rows, errors: [{ line: 1, message: `At most ${MAX_ATT_ROWS} rows per file.` }], by, layout: null };
+  const keyOf = (v: string) => (by === 'email' ? v.toLowerCase() : v);
+
+  if (si < 0 && dateCols.length) {
+    for (let i = 1; i < table.length; i++) {
+      const key = (table[i][ki] || '').trim();
+      if (!key) continue;
+      for (const col of dateCols) {
+        const raw = table[i][col.i] || '';
+        const st = attStatus(raw);
+        if (st === '') continue;
+        if (st === null) { errors.push({ line: i + 1, message: `"${raw}" on ${col.date} is not P, A, L or E.` }); continue; }
+        rows.push({ line: i + 1, key: keyOf(key), date: col.date, status: st, reason: '' });
+      }
+    }
+    return { rows, errors, by, layout: 'register' };
+  }
+  if (si < 0) return { rows, errors: [{ line: 1, message: 'Add a "status" column (P / A / L / E), or one column per date.' }], by, layout: null };
+  if (di < 0 && !defaultDate) return { rows, errors: [{ line: 1, message: 'Choose the date for this file, or add a "date" column.' }], by, layout: null };
+  for (let i = 1; i < table.length; i++) {
+    const key = (table[i][ki] || '').trim();
+    if (!key) continue;
+    const raw = table[i][si] || '';
+    const st = attStatus(raw);
+    if (st === '') { errors.push({ line: i + 1, message: `No status for ${key}.` }); continue; }
+    if (st === null) { errors.push({ line: i + 1, message: `"${raw}" is not P, A, L or E.` }); continue; }
+    let date = defaultDate as string;
+    if (di >= 0) {
+      const dv = parseDay(table[i][di] || '');
+      if (!dv) { errors.push({ line: i + 1, message: `"${table[i][di] || ''}" is not a date (use DD-MM-YYYY).` }); continue; }
+      date = dv;
+    }
+    rows.push({ line: i + 1, key: keyOf(key), date, status: st, reason: ri >= 0 && st !== 'present' ? (table[i][ri] || '').slice(0, 300) : '' });
+  }
+  return { rows, errors, by, layout: di >= 0 ? 'long' : 'day' };
+}

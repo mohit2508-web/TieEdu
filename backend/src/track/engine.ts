@@ -710,9 +710,7 @@ export function trainerCards(idx: Index, today: string, metrics: Map<string, Stu
     const change = withChange.length ? round(withChange.reduce((n, x) => n + (x.change_7d as number), 0) / withChange.length) : null;
 
     const behind: string[] = [];
-    if (batchIds.length && (!last || daysBetween(last, today) > 3)) behind.push(last ? `No class logged since ${last}` : 'No class logged yet');
-    if (unmarked > 0) behind.push(`${unmarked} session${unmarked > 1 ? 's' : ''} without attendance`);
-    if (overdue > 0) behind.push(`Marks missing for ${overdue} test${overdue > 1 ? 's' : ''}`);
+    // Attendance and marks are uploaded by the programme head, so they are not held against the trainer.
     if (atRisk.length && atRiskNotCalled / atRisk.length > 0.3) behind.push(`${atRiskNotCalled} at-risk students not called`);
     if (fuOverdue > 5) behind.push(`${fuOverdue} follow-ups overdue`);
     if (change !== null && change <= -5) behind.push(`Batch readiness fell ${-change} points this week`);

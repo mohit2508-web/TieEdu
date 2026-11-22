@@ -24,15 +24,6 @@ function TrainerHome() {
   const calls = useCallFlow(load);
   const batches = me.batches || [];
 
-  const startClass = async (batchId: string) => {
-    try {
-      const r = await tsend<{ id: string }>('POST', '/sessions', { batch_id: batchId, date: istToday(), topic: '' });
-      void router.push(`/track/attendance?session=${r.id}`);
-    } catch (e: any) {
-      toast(e.message, 'err');
-    }
-  };
-
   const doneFollowUp = async (id: string) => {
     try { await tsend('PUT', `/calls/${id}`, { follow_up_done: true }); toast('Follow-up marked done'); void load(); } catch (e: any) { toast(e.message, 'err'); }
   };
@@ -45,25 +36,7 @@ function TrainerHome() {
     <div className="space-y-5">
       {calls.ui}
       {!home ? <Skeleton className="h-40" /> : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <Card title={`Today · ${fmtDate(home.today)}`}>
-            <div className="space-y-2">
-              {batches.map((b) => {
-                const s = home.sessions_today.find((x) => x.batch_id === b.id);
-                return (
-                  <div key={b.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2.5">
-                    <div>
-                      <div className="text-sm font-medium text-heading">{b.name}</div>
-                      <div className="text-xs text-muted">{s ? (s.marked ? 'Attendance marked' : 'Class created, attendance not marked') : 'No class logged today'}</div>
-                    </div>
-                    {s
-                      ? <Link href={`/track/attendance?session=${s.id}`}><Button size="sm" variant={s.marked ? 'secondary' : 'primary'}>{s.marked ? 'Edit' : 'Mark'}</Button></Link>
-                      : <Button size="sm" variant="primary" onClick={() => startClass(b.id)}>Mark attendance</Button>}
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+        <div className="grid gap-4 lg:grid-cols-2">
           <Card title={`Calls waiting for notes (${home.pending_calls.length})`}>
             {home.pending_calls.length === 0 ? <p className="text-sm text-muted">All calls have notes.</p> : (
               <ul className="space-y-2">

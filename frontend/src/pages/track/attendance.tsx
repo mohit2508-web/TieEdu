@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { TrackShell, useTrack } from '@/components/track/TrackShell';
 import { Button, Card, Empty, ErrorNote, Field, inputCls, Sheet, Skeleton, toast, cx } from '@/components/track/ui';
 import { fmtDate, istToday, tdownload, tget, tsend } from '@/lib/trackApi';
+import { AttendanceUpload, UploadBoard, useUploadStatus } from '@/components/track/UploadBoard';
 
 type Status = 'present' | 'absent' | 'late' | 'excused';
 interface SessionRow { id: string; batch_id: string; batch_name: string; date: string; topic: string; counts: Record<Status, number> | null }
@@ -145,8 +146,10 @@ function Sessions() {
   const [error, setError] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [form, setForm] = useState({ batch_id: '', date: istToday(), topic: '' });
+  const [uploadFor, setUploadFor] = useState<string | null>(null);
+  const status = useUploadStatus(14);
   const batches = me.batches || [];
-  const canWrite = me.role !== 'viewer';
+  const canWrite = me.role === 'head' || me.role === 'super';
 
   const load = useCallback(async () => {
     try { setList((await tget<{ sessions: SessionRow[] }>(`/sessions${batch ? `?batch=${batch}` : ''}`)).sessions); } catch (e: any) { setError(e.message); }
@@ -169,6 +172,9 @@ function Sessions() {
 
   return (
     <div className="space-y-4">
+      <AttendanceUpload open={uploadFor !== null} initialDate={uploadFor || undefined} onClose={() => setUploadFor(null)} onDone={() => { void status.reload(); void load(); }} />
+      <UploadBoard data={status.data} error={status.error} reload={status.reload} onUpload={(d) => setUploadFor(d)} canWrite={canWrite} />
+      <h2 className="pt-2 text-[15px] font-semibold text-heading">Classes uploaded</h2>
       <Sheet open={newOpen} onClose={() => setNewOpen(false)} title="New class"
         footer={<><Button variant="ghost" onClick={() => setNewOpen(false)}>Cancel</Button><Button variant="primary" onClick={create}>Create and mark</Button></>}>
         <div className="space-y-3">
@@ -177,7 +183,7 @@ function Sessions() {
               {batches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
           </Field>
-          <Field label="Date" hint="Trainers can mark today and the last 2 days."><input type="date" className={inputCls} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+          <Field label="Date"><input type="date" className={inputCls} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
           <Field label="Topic (optional)"><input className={inputCls} value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value })} /></Field>
         </div>
       </Sheet>
@@ -191,13 +197,14 @@ function Sessions() {
         )}
         <div className="ml-auto flex gap-2">
           <Button size="sm" onClick={() => tdownload(`/reports/attendance.csv${batch ? `?batch=${batch}` : ''}`).catch((e) => toast(e.message, 'err'))}>⇩ Register (CSV)</Button>
-          {canWrite && batches.length > 0 && <Button variant="primary" onClick={() => setNewOpen(true)}>+ New class</Button>}
+          {canWrite && batches.length > 0 && <Button onClick={() => setNewOpen(true)}>+ Mark one class by hand</Button>}
+          {canWrite && <Button variant="primary" onClick={() => setUploadFor(istToday())}>⇧ Upload attendance (CSV)</Button>}
         </div>
       </div>
 
       {error && <ErrorNote error={error} onRetry={load} />}
       {!list && !error && <Skeleton className="h-80" />}
-      {list && list.length === 0 && <Empty title="No classes logged yet">Create today&apos;s class to mark attendance.</Empty>}
+      {list && list.length === 0 && <Empty title="No attendance uploaded yet">Upload the attendance CSV to see each class here.</Empty>}
       {list && list.length > 0 && (
         <Card pad={false}>
           <table className="w-full text-sm">
@@ -232,7 +239,7 @@ function Sessions() {
 
 export default function AttendancePage() {
   return (
-    <TrackShell title="Attendance" roles={['head', 'viewer', 'super', 'trainer']}>
+    <TrackShell title="Attendance" roles={['head', 'viewer', 'super']}>
       <Sessions />
     </TrackShell>
   );

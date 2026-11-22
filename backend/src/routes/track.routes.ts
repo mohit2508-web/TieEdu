@@ -10,7 +10,7 @@ import {
   AttStatus, Index, Member, TestKind, adviceFor, buildIndex, buildOverview, isDate, istToday, addDays, studentMetrics, studentTrend,
   studentsIn, testsForBatch, validateWeights, weightsOf, thresholdsOf, PART_LABELS, BAND_LABELS, DEFAULT_THRESHOLDS,
 } from '../track/engine';
-import { EMAIL_RE, normalizePhone, parseMarks, parseRoster, RosterKind } from '../track/importer';
+import { EMAIL_RE, normalizePhone, parseAttendance, parseMarks, parseRoster, RosterKind } from '../track/importer';
 import { attendanceCsv, callsCsv, marksCsv, overviewPdf, studentPdf, studentsCsv, trainersCsv } from '../track/reports';
 import { issueAccountToken } from '../lib/accountTokens';
 import { sendDriveEmail } from '../lib/driveEmail';
@@ -29,6 +29,8 @@ export const trackRouter = Router();
 const HEADS: TrackRole[] = ['head', 'viewer', 'super'];
 const STAFF: TrackRole[] = ['head', 'viewer', 'super', 'trainer'];
 const WRITERS: TrackRole[] = ['head', 'super', 'trainer'];
+/** Attendance, classes, tests and marks are entered by the programme head only (CSV upload). */
+const DATA_WRITERS: TrackRole[] = ['head', 'super'];
 
 type Handler = (req: Request, res: Response) => Promise<unknown>;
 const wrap = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
@@ -590,7 +592,7 @@ const editWindowOk = (c: Ctx, date: string) => {
   return date >= addDays(today(), -Math.ceil(hours / 24));
 };
 
-trackRouter.post('/sessions', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.post('/sessions', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const batchId = str(req.body?.batch_id, 60);
   assertBatchWritable(c, batchId);
@@ -622,11 +624,11 @@ trackRouter.get('/sessions/:id', requireTrack(...STAFF), wrap(async (req, res) =
   res.json({
     session: { ...s, batch_name: c.idx.batches.get(s.batch_id)?.name || '' },
     students,
-    editable: c.role !== 'viewer' && editWindowOk(c, s.date),
+    editable: canWriteAsHead(c.role),
   });
 }));
 
-trackRouter.put('/sessions/:id', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.put('/sessions/:id', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const s = sessionInScope(c, req.params.id);
   assertBatchWritable(c, s.batch_id);
@@ -642,7 +644,7 @@ trackRouter.put('/sessions/:id', requireTrack(...WRITERS), wrap(async (req, res)
   res.json({ ok: true });
 }));
 
-trackRouter.delete('/sessions/:id', requireTrack('head', 'super', 'trainer'), wrap(async (req, res) => {
+trackRouter.delete('/sessions/:id', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const s = sessionInScope(c, req.params.id);
   assertBatchWritable(c, s.batch_id);
@@ -661,7 +663,7 @@ const rating = (v: unknown): number | null => {
   return n;
 };
 
-trackRouter.put('/sessions/:id/attendance', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.put('/sessions/:id/attendance', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const s = sessionInScope(c, req.params.id);
   assertBatchWritable(c, s.batch_id);
@@ -698,6 +700,150 @@ trackRouter.put('/sessions/:id/attendance', requireTrack(...WRITERS), wrap(async
 }));
 
 // ---------------------------------------------------------------------------
+// Attendance upload and the daily status board (programme head)
+// ---------------------------------------------------------------------------
+
+const noClassDays = (c: Ctx): string[] => {
+  const v = (c.idx.programme?.thresholds as any)?.no_class_days;
+  return Array.isArray(v) ? v.filter((d: unknown) => isDate(d)) : [];
+};
+const isSunday = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay() === 0;
+
+trackRouter.post('/attendance/upload', requireTrack(...DATA_WRITERS), rateLimit(30), wrap(async (req, res) => {
+  const c = await ctx(req);
+  requireHeadWrite(c);
+  const day = isDate(req.body?.date) ? String(req.body.date) : null;
+  const parsed = parseAttendance(String(req.body?.csv || ''), day);
+  const errors = [...parsed.errors];
+  const warnings: { line: number; message: string }[] = [];
+  const lookup = new Map<string, string>();
+  for (const m of c.idx.snap.members) {
+    if (m.role !== 'student' || m.status !== 'active') continue;
+    lookup.set(parsed.by === 'email' ? m.email.toLowerCase() : m.roll_no.trim().toLowerCase(), m.id);
+  }
+  const now = today();
+  const groups = new Map<string, { batch_id: string; date: string; rows: Map<string, { status: AttStatus; reason: string }> }>();
+  for (const r of parsed.rows) {
+    const sid = lookup.get(r.key.toLowerCase());
+    if (!sid) { errors.push({ line: r.line, message: `${r.key} is not a student in this programme.` }); continue; }
+    const bid = c.idx.studentBatch.get(sid);
+    if (!bid) { errors.push({ line: r.line, message: `${r.key} is not in a batch yet. Place the student first.` }); continue; }
+    if (r.date > now) { errors.push({ line: r.line, message: `${r.date} is in the future.` }); continue; }
+    const k = `${bid}|${r.date}`;
+    if (!groups.has(k)) groups.set(k, { batch_id: bid, date: r.date, rows: new Map() });
+    const g = groups.get(k)!;
+    if (g.rows.has(sid)) warnings.push({ line: r.line, message: `${r.key} appears twice for ${r.date}; the last row is used.` });
+    g.rows.set(sid, { status: r.status as AttStatus, reason: r.reason });
+  }
+  const sessionFor = (bid: string, date: string) => c.idx.snap.sessions
+    .filter((s) => s.batch_id === bid && s.date === date)
+    .sort((a, b) => (a.created_at < b.created_at ? -1 : 1))[0] || null;
+  const summary = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).map((g) => {
+    const s = sessionFor(g.batch_id, g.date);
+    const roster = c.idx.batchStudents.get(g.batch_id) || [];
+    const statuses = [...g.rows.values()].map((x) => x.status);
+    return {
+      batch_id: g.batch_id,
+      batch_name: c.idx.batches.get(g.batch_id)?.name || '',
+      date: g.date,
+      rows: g.rows.size,
+      present: statuses.filter((x) => x === 'present' || x === 'late').length,
+      absent: statuses.filter((x) => x === 'absent').length,
+      not_in_file: roster.filter((sid) => !g.rows.has(sid)).length,
+      replaces: !!s && c.idx.snap.attendance.some((a) => a.session_id === s.id),
+    };
+  });
+  for (const g of summary) if (g.not_in_file) warnings.push({ line: 0, message: `${g.batch_name}, ${g.date}: ${g.not_in_file} student${g.not_in_file > 1 ? 's are' : ' is'} not in the file and stay unmarked.` });
+  const matched = summary.reduce((n, g) => n + g.rows, 0);
+  if (!req.body?.commit) return res.json({ layout: parsed.layout, matched, groups: summary, errors: errors.slice(0, 200), warnings: warnings.slice(0, 200) });
+  if (!matched) throw fail(400, 'No rows matched a student. Check the roll numbers.');
+  if (errors.length && !req.body?.skip_errors) return res.status(400).json({ error: 'Fix the errors first, or save only the matched rows.', errors: errors.slice(0, 200) });
+  const at = new Date().toISOString();
+  const by = actorMemberId(req);
+  const topic = str(req.body?.topic, 160);
+  let created = 0;
+  for (const g of groups.values()) {
+    const s = sessionFor(g.batch_id, g.date);
+    let sid = s?.id;
+    if (!sid) { sid = await store.insertSession(c.orgId, { batch_id: g.batch_id, date: g.date, topic, created_by: by }); created++; } else if (topic && !s?.topic) await store.updateSession(c.orgId, sid, { topic });
+    await store.saveAttendance(c.orgId, sid, [...g.rows.entries()].map(([member_id, x]) => ({
+      member_id, status: x.status, attentiveness: null, reason_code: '', reason_text: x.reason, marked_by: by, marked_at: at,
+    })));
+  }
+  // A day uploaded is no longer a "no class" day.
+  const nc = noClassDays(c);
+  const uploadedDays = new Set([...groups.values()].map((g) => g.date));
+  if (nc.some((d) => uploadedDays.has(d)) && c.idx.programme) {
+    await store.updateProgramme(c.orgId, c.idx.programme.id, { thresholds: { ...(c.idx.programme.thresholds || {}), no_class_days: nc.filter((d) => !uploadedDays.has(d)) } as any });
+  }
+  await store.audit(c.orgId, actor(req), 'attendance.upload', 'org', c.orgId, {
+    layout: parsed.layout, saved: matched, skipped: errors.length, classes_created: created, days: [...uploadedDays].sort().slice(0, 60),
+  });
+  res.json({ ok: true, saved: matched, skipped: errors.length, classes_created: created, groups: summary.length });
+}));
+
+/** Day by day: has each batch's attendance been uploaded? Plus tests still missing marks. */
+trackRouter.get('/attendance/status', requireTrack(...HEADS), wrap(async (req, res) => {
+  const c = await ctx(req);
+  const now = today();
+  const span = Math.min(Math.max(Number(req.query.days) || 14, 1), 62);
+  const p = c.idx.programme;
+  const nc = new Set(noClassDays(c));
+  const batches = [...c.idx.batches.values()].filter((b) => b.status === 'active')
+    .map((b) => ({ id: b.id, name: b.name, students: (c.idx.batchStudents.get(b.id) || []).length }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const marked = new Map<string, number>();
+  for (const a of c.idx.snap.attendance) marked.set(a.session_id, (marked.get(a.session_id) || 0) + 1);
+  const days: any[] = [];
+  for (let i = 0; i < span; i++) {
+    const date = addDays(now, -i);
+    if (p?.starts_on && date < p.starts_on) break;
+    if (p?.ends_on && date > p.ends_on) continue;
+    const off = isSunday(date);
+    const cells: Record<string, { status: 'done' | 'partial' | 'missing' | 'none'; marked: number; students: number; session_id: string | null }> = {};
+    for (const b of batches) {
+      const ss = c.idx.snap.sessions.filter((s) => s.batch_id === b.id && s.date === date);
+      const n = ss.reduce((m, s) => Math.max(m, marked.get(s.id) || 0), 0);
+      const sess = ss.find((s) => (marked.get(s.id) || 0) === n) || ss[0] || null;
+      const status = !b.students ? 'none' : n >= b.students ? 'done' : n > 0 ? 'partial' : 'missing';
+      cells[b.id] = { status, marked: n, students: b.students, session_id: sess?.id || null };
+    }
+    const vals = Object.values(cells).filter((x) => x.status !== 'none');
+    days.push({
+      date,
+      off,
+      no_class: nc.has(date),
+      pending: off || nc.has(date) ? 0 : vals.filter((x) => x.status === 'missing' || x.status === 'partial').length,
+      cells,
+    });
+  }
+  const roster = new Set(studentsIn(c.idx, null));
+  const marks_pending = c.idx.snap.tests.filter((t) => t.date <= now && t.date >= addDays(now, -30)).map((t) => {
+    const eligible = t.batch_id ? (c.idx.batchStudents.get(t.batch_id) || []).length : roster.size;
+    const entered = c.idx.snap.scores.filter((s) => s.test_id === t.id && (t.batch_id ? c.idx.studentBatch.get(s.member_id) === t.batch_id : roster.has(s.member_id))).length;
+    return { id: t.id, title: t.title, kind: t.kind, date: t.date, batch_name: t.batch_id ? c.idx.batches.get(t.batch_id)?.name || '' : 'All batches', entered, eligible };
+  }).filter((t) => t.eligible > 0 && t.entered < t.eligible).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 30);
+  const todayRow = days.find((d) => d.date === now) || null;
+  res.json({ today: now, batches, days, marks_pending, today_pending: todayRow && !todayRow.off && !todayRow.no_class ? todayRow.pending : 0 });
+}));
+
+/** Mark a date as "no class" (holiday, exam day) so it is not shown as pending. */
+trackRouter.post('/attendance/no-class', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
+  const c = await ctx(req);
+  requireHeadWrite(c);
+  const p = c.idx.programme;
+  if (!p) throw fail(400, 'This organisation has no programme yet.');
+  const date = String(req.body?.date || '');
+  if (!isDate(date)) throw fail(400, 'Choose a valid date.');
+  const set = new Set(noClassDays(c));
+  if (req.body?.no_class === false) set.delete(date); else set.add(date);
+  const list = [...set].sort().slice(-400);
+  await store.updateProgramme(c.orgId, p.id, { thresholds: { ...(p.thresholds || {}), no_class_days: list } as any });
+  await store.audit(c.orgId, actor(req), req.body?.no_class === false ? 'attendance.class_day' : 'attendance.no_class', 'programme', p.id, { date });
+  res.json({ ok: true });
+}));
+
+// ---------------------------------------------------------------------------
 // Tests and marks
 // ---------------------------------------------------------------------------
 
@@ -720,7 +866,7 @@ trackRouter.get('/tests', requireTrack(...STAFF), wrap(async (req, res) => {
         entered: rows.length,
         eligible,
         avg_pct: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null,
-        editable: canWriteAsHead(c.role) || (c.role === 'trainer' && t.batch_id !== null && (c.batchIds || []).includes(t.batch_id)),
+        editable: canWriteAsHead(c.role),
       };
     });
   res.json({ tests: list });
@@ -755,7 +901,7 @@ function readTestInput(body: any, partial: boolean) {
   return out;
 }
 
-trackRouter.post('/tests', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.post('/tests', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   if (!c.idx.programme) throw fail(400, 'This organisation has no programme yet.');
   const batchId = str(req.body?.batch_id, 60) || null;
@@ -778,7 +924,7 @@ function testInScope(c: Ctx, id: string, write: boolean) {
   return t;
 }
 
-trackRouter.put('/tests/:id', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.put('/tests/:id', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const t = testInScope(c, req.params.id, true);
   const data = readTestInput(req.body, true);
@@ -787,7 +933,7 @@ trackRouter.put('/tests/:id', requireTrack(...WRITERS), wrap(async (req, res) =>
   res.json({ ok: true });
 }));
 
-trackRouter.delete('/tests/:id', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.delete('/tests/:id', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const t = testInScope(c, req.params.id, true);
   const rows = c.idx.snap.scores.filter((s) => s.test_id === t.id).length;
@@ -813,11 +959,11 @@ trackRouter.get('/tests/:id', requireTrack(...STAFF), wrap(async (req, res) => {
   const students = ids.map((s) => c.idx.members.get(s)!).map((m) => ({
     id: m.id, name: m.name, roll_no: m.roll_no, batch_name: c.idx.batches.get(c.idx.studentBatch.get(m.id) || '')?.name || '', score: scores.get(m.id) || null,
   })).sort((a, b) => a.batch_name.localeCompare(b.batch_name) || (a.roll_no && b.roll_no ? a.roll_no.localeCompare(b.roll_no, undefined, { numeric: true }) : a.name.localeCompare(b.name)));
-  const editable = c.role !== 'viewer' && (canWriteAsHead(c.role) || c.role === 'trainer');
+  const editable = canWriteAsHead(c.role);
   res.json({ test: { ...t, batch_name: t.batch_id ? c.idx.batches.get(t.batch_id)?.name || '' : 'All batches' }, students, editable });
 }));
 
-trackRouter.put('/tests/:id/scores', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.put('/tests/:id/scores', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const t = testInScope(c, req.params.id, false);
   if (c.role === 'viewer') throw fail(403, 'Your account is read-only.');
@@ -851,7 +997,7 @@ trackRouter.put('/tests/:id/scores', requireTrack(...WRITERS), wrap(async (req, 
   res.json({ ok: true, saved: save.length, cleared: clear.length });
 }));
 
-trackRouter.post('/tests/:id/scores-csv', requireTrack(...WRITERS), wrap(async (req, res) => {
+trackRouter.post('/tests/:id/scores-csv', requireTrack(...DATA_WRITERS), wrap(async (req, res) => {
   const c = await ctx(req);
   const t = testInScope(c, req.params.id, false);
   if (c.role === 'viewer') throw fail(403, 'Your account is read-only.');
@@ -1041,7 +1187,7 @@ trackRouter.put('/programme', requireTrack('head', 'super'), wrap(async (req, re
       th[k] = nv;
     }
     if (th.on_track >= th.ready) throw fail(400, 'The On track mark must be below the Ready mark.');
-    fields.thresholds = th;
+    fields.thresholds = { ...th, no_class_days: noClassDays(c) };
   }
   await store.updateProgramme(c.orgId, p.id, fields);
   await store.audit(c.orgId, actor(req), 'programme.update', 'programme', p.id, { before: { weights: weightsOf(p), name: p.name }, after: fields });

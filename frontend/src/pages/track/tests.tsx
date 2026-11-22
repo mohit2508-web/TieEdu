@@ -179,7 +179,7 @@ function TestsList() {
   };
 
   if (testId) return <MarksGrid testId={testId} onBack={() => router.push('/track/tests')} />;
-  const canCreate = me.role !== 'viewer' && (isHead || batches.length > 0);
+  const canCreate = isHead;
 
   return (
     <div className="space-y-4">
@@ -249,7 +249,7 @@ function TestsList() {
 
 export default function TestsPage() {
   return (
-    <TrackShell title="Tests & marks" roles={['head', 'viewer', 'super', 'trainer']}>
+    <TrackShell title="Tests & marks" roles={['head', 'viewer', 'super']}>
       <TestsList />
     </TrackShell>
   );

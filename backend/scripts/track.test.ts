@@ -9,7 +9,7 @@ import {
   AttRow, ScoreRow, Snapshot, buildIndex, buildOverview, computeReadiness, DEFAULT_THRESHOLDS, DEFAULT_WEIGHTS, studentMetrics,
   validateWeights, bandFor, addDays, istToday,
 } from '../src/track/engine';
-import { normalizePhone, parseCsv, parseMarks, parseRoster, toCsv } from '../src/track/importer';
+import { attStatus, normalizePhone, parseAttendance, parseCsv, parseDay, parseMarks, parseRoster, toCsv } from '../src/track/importer';
 import { isAllowedForTrack } from '../src/middleware/trackAuth';
 import { overviewPdf, studentPdf, studentsCsv, attendanceCsv, marksCsv } from '../src/track/reports';
 
@@ -161,8 +161,8 @@ check('trend starts at first data day', ov.readiness_trend.dates[0], '2026-11-12
 check('trend ends today', ov.readiness_trend.dates[ov.readiness_trend.dates.length - 1], T);
 check('heatmap 14 days', ov.heatmap.dates.length, 14);
 const tB = ov.trainers.find((t) => t.id === 't2')!;
-ok('trainer B flagged for unmarked session', tB.behind.some((x) => /without attendance/.test(x)));
-ok('trainer B not flagged: logged a class yesterday', !tB.behind.some((x) => /No class logged/.test(x)));
+ok('trainer not blamed for attendance or marks (the head uploads them)', !tB.behind.some((x) => /without attendance|No class logged|Marks missing/.test(x)));
+ok('unmarked session still counted for the head', tB.unmarked_sessions > 0);
 const tA = ov.trainers.find((t) => t.id === 't1')!;
 check('trainer A follow-ups overdue', tA.follow_ups_overdue, 1);
 check('trainer A at-risk not called', tA.at_risk_not_called, 1);
@@ -248,6 +248,21 @@ check('lock blocks', ['/api/tracks', '/api/companies', '/api/auth/signup', '/api
   check('big cohort counted', bigOv.kpis.students, 500);
   ok(`500 students overview under 4s (took ${ms} ms)`, ms < 4000);
   console.log(`  overview for 500 students x 60 days: ${ms} ms`);
+
+  // Attendance upload parser (programme head)
+  check('dates, day first', ['21-11-2026', '21/11/26', '2026-11-21', '21 Nov 2026', '21-Nov-26', '31-02-2026', 'roll_no'].map(parseDay), ['2026-11-21', '2026-11-21', '2026-11-21', '2026-11-21', '2026-11-21', null, null]);
+  check('status words', ['P', 'a', 'Late', 'leave', 'OD', '1', '0', '', 'x'].map(attStatus), ['present', 'absent', 'late', 'excused', 'excused', 'present', 'absent', '', null]);
+  {
+    const one = parseAttendance('roll_no,name,status\n101,Asha,P\n102,Ravi,A\n103,Meena,?\n', '2026-11-21');
+    check('one-day layout', [one.layout, one.rows.map((r) => `${r.key}:${r.date}:${r.status}`), one.errors.map((e) => e.line)], ['day', ['101:2026-11-21:present', '102:2026-11-21:absent'], [4]]);
+    check('one-day layout needs a date', parseAttendance('roll_no,status\n101,P\n', null).errors.length, 1);
+    const long = parseAttendance('Roll No,Date,Status,Remarks\n101,20-11-2026,P,\n101,21-11-2026,A,fever\n', null);
+    check('long layout with reason', [long.layout, long.rows.map((r) => `${r.date}:${r.status}:${r.reason}`)], ['long', ['2026-11-20:present:', '2026-11-21:absent:fever']]);
+    const reg = parseAttendance('roll_no,name,20-11-2026,21-11-2026\n101,Asha,P,A\n102,Ravi,,L\n', null);
+    check('register layout', [reg.layout, reg.rows.map((r) => `${r.key}:${r.date}:${r.status}`)], ['register', ['101:2026-11-20:present', '101:2026-11-21:absent', '102:2026-11-21:late']]);
+    check('email key lower-cased', parseAttendance('email,status\nASHA@x.in,P\n', '2026-11-21').rows[0].key, 'asha@x.in');
+    check('no key column', parseAttendance('name,status\nAsha,P\n', '2026-11-21').errors.length, 1);
+  }
 
   console.log(`\nCampus Track: ${pass} passed, ${fail} failed`);
   if (fail) process.exit(1);
