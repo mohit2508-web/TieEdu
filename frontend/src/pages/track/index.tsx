@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useAuth } from '@/context/AuthContext';
+import { useTrackSession } from '@/lib/trackSession';
 import { tget, TrackMe } from '@/lib/trackApi';
 
 /** /track → the signed-in person's home in the portal. */
 export default function TrackIndex() {
   const router = useRouter();
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout } = useTrackSession();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {

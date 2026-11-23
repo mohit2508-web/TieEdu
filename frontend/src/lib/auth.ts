@@ -28,6 +28,8 @@ export interface AuthUser {
   has_paid?: boolean;
   /** 'track' = a Campus Track account, kept inside /track (CAMPUS_TRACK_PLAN.md §4). */
   portal_scope?: 'track' | null;
+  /** In a college training programme (Campus Track); the site shows a "My training" link. */
+  track_member?: boolean;
 }
 
 export interface AuthLoginPayload {
@@ -101,8 +103,9 @@ async function signInRequest<T>(path: string, body: Record<string, unknown>, fal
   }
 }
 
-export const apiLogin = (email: string, password: string) =>
-  signInRequest<AuthLoginPayload>('/auth/login', { email, password }, 'Login failed');
+/** `portal: 'track'` signs in to the Campus Track portal only (lib/trackSession). */
+export const apiLogin = (email: string, password: string, portal?: 'track') =>
+  signInRequest<AuthLoginPayload>('/auth/login', { email, password, ...(portal ? { portal } : {}) }, 'Login failed');
 
 export const apiRefresh = async (): Promise<AuthLoginPayload | null> => {
   try {
@@ -167,8 +170,8 @@ export const apiGoogleConfig = async (): Promise<{ enabled: boolean; client_id: 
 
 export const apiGoogleSignIn = (credential: string) =>
   signInRequest<AuthLoginPayload & { created: boolean }>('/auth/google', { credential }, 'Google sign-in failed');
-export const apiForgotPassword = (email: string) => postJson<{ message: string }>('/auth/forgot', { email });
-export const apiResetPassword = (token: string, password: string) => postJson<AuthLoginPayload>('/auth/reset', { token, password });
+export const apiForgotPassword = (email: string, portal?: 'track') => postJson<{ message: string }>('/auth/forgot', { email, ...(portal ? { portal } : {}) });
+export const apiResetPassword = (token: string, password: string, portal?: 'track') => postJson<AuthLoginPayload>('/auth/reset', { token, password, ...(portal ? { portal } : {}) });
 export const apiVerifyEmail = (token: string) => postJson<{ email: string }>('/auth/verify-email', { token });
 export const apiResendVerification = () => postJson<{ already?: boolean }>('/auth/resend-verification', {}, true);
 

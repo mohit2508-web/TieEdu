@@ -120,6 +120,10 @@ export interface User {
   has_paid?: boolean;
   /** 'track' = a Campus Track account: it may use /track and /api/track only (CAMPUS_TRACK_PLAN.md §4). */
   portal_scope?: 'track';
+  /** Created by a Campus Track roster import (not signed up on TiEEdu). */
+  track_created?: boolean;
+  /** Belongs to a Campus Track programme; the main site shows a "My training" link. */
+  track_member?: boolean;
   created_at: string;
 }
 
@@ -1082,6 +1086,8 @@ export interface Session {
   device_name?: string;
   /** When this sign-in began (rotations inherit it; created_at is the last refresh). */
   signed_in_at?: string;
+  /** 'track' = a Campus Track portal sign-in, kept apart from the main app's (own cookie). */
+  portal?: 'track';
 }
 
 // ============================================================================

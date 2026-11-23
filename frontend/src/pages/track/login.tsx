@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useAuth } from '@/context/AuthContext';
+import { useTrackSession } from '@/lib/trackSession';
 import { API_BASE_URL } from '@/lib/api';
 import { apiForgotPassword } from '@/lib/auth';
 import { inputCls } from '@/components/track/ui';
@@ -11,7 +11,7 @@ interface Brand { name: string; short_name: string; logo_url: string; theme_colo
 /** Branded sign-in for the training portal (?org=<code> shows the college's name and logo). */
 export default function TrackLogin() {
   const router = useRouter();
-  const { user, loading, login } = useAuth();
+  const { user, loading, login } = useTrackSession();
   const [brand, setBrand] = useState<Brand | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,7 +37,7 @@ export default function TrackLogin() {
     setBusy(true);
     try {
       if (mode === 'forgot') {
-        await apiForgotPassword(email.trim());
+        await apiForgotPassword(email.trim(), 'track');
         setMode('sent');
       } else {
         await login(email.trim(), password);
