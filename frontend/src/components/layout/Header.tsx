@@ -8,6 +8,7 @@ import { useReducedMotion } from 'framer-motion';
 import { Award, ChevronDown, ChevronLeft, Command, LogOut, Search, ShieldCheck, ShoppingBag, Trophy, UserRound } from 'lucide-react';
 import { TieEduLogo } from '@/components/common/TieEduLogo';
 import { HeaderDiya, HeaderFestival } from '@/components/festival/HeaderFestival';
+import { AiqBar } from '@/components/aiq/AiqBar';
 import { PWAInstallButton } from '@/components/common/PWAInstallButton';
 import { PrefsControl } from '@/components/common/PrefsControl';
 import { useAuth } from '@/context/AuthContext';
@@ -257,6 +258,7 @@ export const Header: React.FC = () => {
       }}
     >
       <HeaderFestival />
+      <AiqBar />
       {/*
         Phase 1 — §1.3. The native nav bar a pushed screen gets below `md`.
 

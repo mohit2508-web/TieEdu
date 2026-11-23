@@ -1,0 +1,454 @@
+/**
+ * AIQ India 2026 — the rules, with no database (AIQ_INDIA_2026_PLAN.md).
+ *
+ * Everything here is pure so the test suite can pin the dates, the scoring and
+ * the ranking without a server. The store (store.ts) and the routes only move
+ * rows in and out of these functions.
+ */
+
+export const AIQ = {
+  id: 'aiq-2026',
+  name: 'AIQ India 2026',
+  registration_opens: '2026-11-26T00:00:00+05:30',
+  registration_closes: '2026-12-20T13:00:00+05:30',
+  daily_from: '2026-11-26',
+  daily_to: '2026-12-19',
+  test_opens: '2026-12-20T11:00:00+05:30',
+  last_start: '2026-12-20T13:35:00+05:30',
+  test_closes: '2026-12-20T14:00:00+05:30',
+  questions: 25,
+  minutes: 25,
+  points_each: 8,
+  practice_questions: 10,
+} as const;
+
+export const MAX_SCORE = AIQ.questions * AIQ.points_each;
+
+export const TRACKS = ['junior', 'senior', 'college'] as const;
+export type Track = (typeof TRACKS)[number];
+export const TRACK_LABEL: Record<Track, string> = {
+  junior: 'Junior · Class 8–10',
+  senior: 'Senior · Class 11–12',
+  college: 'College · UG/PG',
+};
+export const isTrack = (t: unknown): t is Track => TRACKS.includes(t as Track);
+/** School tracks are for under-18s: a parent must consent. */
+export const isMinorTrack = (t: Track) => t !== 'college';
+
+export const GRADES: Record<Track, string[]> = {
+  junior: ['Class 8', 'Class 9', 'Class 10'],
+  senior: ['Class 11', 'Class 12'],
+  college: ['1st year', '2nd year', '3rd year', '4th year', '5th year', 'PG', 'Graduated'],
+};
+
+export const STATES = [
+  'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir',
+  'Jharkhand', 'Karnataka', 'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya',
+  'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
+  'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Outside India',
+];
+
+// ---------------------------------------------------------------------------
+// Settings and phase
+// ---------------------------------------------------------------------------
+
+export type Switch = 'auto' | 'on' | 'off';
+
+export interface AiqSettings {
+  registration: Switch;
+  test: Switch;
+  results_published: boolean;
+  /** Staff who may take the test outside the window (dry run). Lower-case emails. */
+  dry_run_emails: string[];
+}
+
+export const DEFAULT_SETTINGS: AiqSettings = { registration: 'auto', test: 'auto', results_published: false, dry_run_emails: [] };
+
+const asSwitch = (v: unknown): Switch => (v === 'on' || v === 'off' ? v : 'auto');
+
+export function readSettings(db: any): AiqSettings {
+  const s = db?.settings?.aiq || {};
+  return {
+    registration: asSwitch(s.registration),
+    test: asSwitch(s.test),
+    results_published: s.results_published === true,
+    dry_run_emails: Array.isArray(s.dry_run_emails)
+      ? s.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter(Boolean)
+      : [],
+  };
+}
+
+const ms = (iso: string) => new Date(iso).getTime();
+
+export function registrationOpen(s: AiqSettings, now = Date.now()): boolean {
+  if (s.registration === 'off') return false;
+  if (s.registration === 'on') return true;
+  return now >= ms(AIQ.registration_opens) && now < ms(AIQ.registration_closes);
+}
+
+/** Whether a NEW attempt may start now (resuming an open one is separate). */
+export function testStartOpen(s: AiqSettings, now = Date.now()): boolean {
+  if (s.test === 'off') return false;
+  if (s.test === 'on') return true;
+  return now >= ms(AIQ.test_opens) && now <= ms(AIQ.last_start);
+}
+
+export type Phase = 'before' | 'registration' | 'test_live' | 'scoring' | 'results';
+
+export function phaseOf(s: AiqSettings, now = Date.now()): Phase {
+  if (s.results_published) return 'results';
+  if (testStartOpen(s, now) || (s.test !== 'off' && now >= ms(AIQ.test_opens) && now < ms(AIQ.test_closes))) return 'test_live';
+  if (now >= ms(AIQ.test_closes)) return 'scoring';
+  if (registrationOpen(s, now)) return 'registration';
+  return 'before';
+}
+
+/** "2026-11-26" in IST. */
+export const istDay = (now = Date.now()) => new Date(now + 330 * 60 * 1000).toISOString().slice(0, 10);
+
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------
+// Registration
+// ---------------------------------------------------------------------------
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Indian mobile → 10 digits starting 6–9, else null. Accepts +91 / 91 / 0 prefixes and spaces. */
+export function normalizePhone(raw: unknown): string | null {
+  let d = String(raw ?? '').replace(/[^\d]/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+}
+
+export interface RegistrationInput {
+  track: Track;
+  grade: string;
+  phone: string;
+  institution_code: string | null;
+  institution_name: string;
+  state: string;
+  city: string;
+  referred_by_code: string | null;
+  source: string;
+  consent_contact: boolean;
+  show_name: boolean;
+  parent_name: string;
+  parent_email: string;
+  parent_consent: boolean;
+}
+
+const clean = (v: unknown, max = 120) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+export const cleanCode = (v: unknown) => String(v ?? '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+
+export function validateRegistration(body: any): { ok: true; value: RegistrationInput } | { ok: false; error: string } {
+  const track = body?.track;
+  if (!isTrack(track)) return { ok: false, error: 'Please choose your track.' };
+  const grade = clean(body?.grade, 20);
+  if (!GRADES[track].includes(grade)) return { ok: false, error: 'Please choose your class or year.' };
+  const phone = normalizePhone(body?.phone);
+  if (!phone) return { ok: false, error: 'Please enter a valid 10-digit Indian mobile number.' };
+  const institution_name = clean(body?.institution_name, 160);
+  if (institution_name.length < 3) return { ok: false, error: 'Please enter your school, college or institute name.' };
+  const state = clean(body?.state, 60);
+  if (!STATES.includes(state)) return { ok: false, error: 'Please choose your state.' };
+  const city = clean(body?.city, 60);
+  if (city.length < 2) return { ok: false, error: 'Please enter your city.' };
+  const minor = isMinorTrack(track);
+  const parent_name = minor ? clean(body?.parent_name, 80) : '';
+  const parent_email = minor ? clean(body?.parent_email, 120).toLowerCase() : '';
+  const parent_consent = minor ? body?.parent_consent === true : false;
+  if (minor) {
+    if (parent_name.length < 2) return { ok: false, error: "Please enter your parent's or guardian's name." };
+    if (!EMAIL_RE.test(parent_email)) return { ok: false, error: "Please enter your parent's or guardian's email." };
+    if (!parent_consent) return { ok: false, error: 'A parent or guardian must agree before a school student can take part.' };
+  }
+  const inst = cleanCode(body?.institution_code);
+  const ref = cleanCode(body?.ref);
+  return {
+    ok: true,
+    value: {
+      track,
+      grade,
+      phone,
+      institution_code: inst || null,
+      institution_name,
+      state,
+      city,
+      referred_by_code: ref || null,
+      source: clean(body?.source, 40).toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'direct',
+      consent_contact: body?.consent_contact === true,
+      show_name: body?.show_name !== false,
+      parent_name,
+      parent_email,
+      parent_consent,
+    },
+  };
+}
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** A short shareable code ("AIQ-7KQ2MX"). `rand` is injectable for tests. */
+export function newRefCode(rand: () => number = Math.random): string {
+  let s = '';
+  for (let i = 0; i < 6; i++) s += CODE_ALPHABET[Math.floor(rand() * CODE_ALPHABET.length)];
+  return `AIQ-${s}`;
+}
+
+/** What a public board shows: minors as "Riya S.", adults full name unless hidden. */
+export function displayName(name: string, track: Track, showName: boolean): string {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'AIQ player';
+  const first = parts[0];
+  const initial = parts.length > 1 ? ` ${parts[parts.length - 1][0].toUpperCase()}.` : '';
+  if (isMinorTrack(track)) return `${first}${initial}`;
+  if (!showName) return `${first[0].toUpperCase()}. ${parts.length > 1 ? parts[parts.length - 1][0].toUpperCase() + '.' : ''}`.trim();
+  return parts.join(' ');
+}
+
+// ---------------------------------------------------------------------------
+// Questions
+// ---------------------------------------------------------------------------
+
+export type QuestionKind = 'test' | 'practice' | 'daily';
+export const QUESTION_KINDS: QuestionKind[] = ['test', 'practice', 'daily'];
+export const TOPICS = ['basics', 'daily_life', 'prompting', 'ethics', 'news'] as const;
+
+export interface Question {
+  id: string;
+  /** A track, or 'all' for a question every track gets. */
+  track: Track | 'all';
+  kind: QuestionKind;
+  topic: string;
+  text: string;
+  options: string[];
+  answer: number;
+  explanation: string;
+  image_url: string;
+  /** Daily questions only: the IST day it runs. */
+  day: string | null;
+  active: boolean;
+}
+
+export function validateQuestion(q: any): { ok: true; value: Omit<Question, 'id' | 'active'> } | { ok: false; error: string } {
+  const track = q?.track === 'all' ? 'all' : q?.track;
+  if (track !== 'all' && !isTrack(track)) return { ok: false, error: 'track must be junior, senior, college or all' };
+  const kind = q?.kind;
+  if (!QUESTION_KINDS.includes(kind)) return { ok: false, error: 'kind must be test, practice or daily' };
+  const text = String(q?.text ?? '').trim();
+  if (text.length < 5) return { ok: false, error: 'text is too short' };
+  const options = Array.isArray(q?.options) ? q.options.map((o: unknown) => String(o ?? '').trim()) : [];
+  if (options.length < 2 || options.length > 6 || options.some((o: string) => !o)) return { ok: false, error: 'options must be 2 to 6 non-empty strings' };
+  if (new Set(options.map((o: string) => o.toLowerCase())).size !== options.length) return { ok: false, error: 'options must be different' };
+  const answer = Number(q?.answer);
+  if (!Number.isInteger(answer) || answer < 0 || answer >= options.length) return { ok: false, error: 'answer must be the index of the right option' };
+  let day: string | null = null;
+  if (kind === 'daily') {
+    day = String(q?.day ?? '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: 'a daily question needs day as YYYY-MM-DD' };
+  }
+  return {
+    ok: true,
+    value: {
+      track,
+      kind,
+      topic: String(q?.topic ?? 'basics').trim().toLowerCase().slice(0, 30) || 'basics',
+      text: text.slice(0, 2000),
+      options: options.map((o: string) => o.slice(0, 400)),
+      answer,
+      explanation: String(q?.explanation ?? '').trim().slice(0, 2000),
+      image_url: String(q?.image_url ?? '').trim().slice(0, 500),
+      day,
+    },
+  };
+}
+
+/** Deterministic 32-bit hash → PRNG, so a resumed attempt sees the same order. */
+function hash32(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function seededRandom(seed: string): () => number {
+  let a = hash32(seed) || 1;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function shuffle<T>(items: T[], rand: () => number): T[] {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Questions a track may draw: its own plus 'all'. */
+export const bankFor = (bank: Question[], track: Track, kind: QuestionKind) =>
+  bank.filter((q) => q.active && q.kind === kind && (q.track === track || q.track === 'all'));
+
+export interface Paper {
+  question_ids: string[];
+  /** option_orders[i][shown] = original option index. */
+  option_orders: number[][];
+}
+
+/**
+ * The paper a student sits: `n` questions drawn from the bank, spread across
+ * topics as evenly as the bank allows, each with its options shuffled.
+ */
+export function buildPaper(bank: Question[], seed: string, n: number): Paper {
+  const rand = seededRandom(seed);
+  const byTopic = new Map<string, Question[]>();
+  for (const q of shuffle(bank, rand)) {
+    const list = byTopic.get(q.topic) || [];
+    list.push(q);
+    byTopic.set(q.topic, list);
+  }
+  const topics = shuffle([...byTopic.keys()].sort(), rand);
+  const picked: Question[] = [];
+  while (picked.length < n && topics.some((t) => (byTopic.get(t) || []).length)) {
+    for (const t of topics) {
+      const list = byTopic.get(t)!;
+      if (list.length && picked.length < n) picked.push(list.shift()!);
+    }
+  }
+  const ordered = shuffle(picked, rand);
+  return {
+    question_ids: ordered.map((q) => q.id),
+    option_orders: ordered.map((q) => shuffle(q.options.map((_, i) => i), rand)),
+  };
+}
+
+/** A question as the student sees it: shuffled options, no answer. */
+export function presentQuestion(q: Question, order: number[]) {
+  return { id: q.id, topic: q.topic, text: q.text, image_url: q.image_url || null, options: order.map((i) => q.options[i]) };
+}
+
+export interface Scored {
+  correct: number;
+  score: number;
+  correct_last10: number;
+  /** Per question: shown choice, whether right. */
+  marks: { choice: number | null; correct: boolean }[];
+}
+
+/** `answers[i]` is the SHOWN option index the student picked (null = skipped). */
+export function scorePaper(paper: Paper, answers: (number | null)[], byId: Map<string, Question>): Scored {
+  const marks = paper.question_ids.map((id, i) => {
+    const q = byId.get(id);
+    const shown = answers[i];
+    const original = shown === null || shown === undefined ? null : paper.option_orders[i]?.[shown];
+    return { choice: shown ?? null, correct: !!q && original !== null && original !== undefined && original === q.answer };
+  });
+  const correct = marks.filter((m) => m.correct).length;
+  const last = marks.slice(-10);
+  return { correct, score: correct * AIQ.points_each, correct_last10: last.filter((m) => m.correct).length, marks };
+}
+
+// ---------------------------------------------------------------------------
+// Results
+// ---------------------------------------------------------------------------
+
+export interface RankInput {
+  user_id: string;
+  score: number;
+  time_ms: number;
+  correct_last10: number;
+  state: string;
+  institution_key: string;
+}
+
+export interface RankOutput {
+  rank_national: number;
+  rank_state: number;
+  rank_institution: number;
+  /** Share of the track this student scored at or above, 0–100. */
+  percentile: number;
+  badge: Badge;
+}
+
+export type Badge = 'elite' | 'star' | 'certified';
+
+const better = (a: RankInput, b: RankInput) =>
+  b.score - a.score || a.time_ms - b.time_ms || b.correct_last10 - a.correct_last10;
+
+/** Standard competition ranking: equal on all three keys share a rank (1, 2, 2, 4). */
+function rankWithin(rows: RankInput[]): Map<string, number> {
+  const sorted = rows.slice().sort(better);
+  const out = new Map<string, number>();
+  sorted.forEach((r, i) => {
+    const prev = sorted[i - 1];
+    out.set(r.user_id, prev && better(prev, r) === 0 ? out.get(prev.user_id)! : i + 1);
+  });
+  return out;
+}
+
+function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
+  const m = new Map<string, T[]>();
+  for (const r of rows) {
+    const k = key(r);
+    const list = m.get(k) || [];
+    list.push(r);
+    m.set(k, list);
+  }
+  return m;
+}
+
+/** Rank ONE track. Badges: top 1% elite, top 10% star, everyone else certified. */
+export function rankTrack(rows: RankInput[]): Map<string, RankOutput> {
+  const n = rows.length;
+  const national = rankWithin(rows);
+  const state = new Map<string, number>();
+  for (const list of groupBy(rows, (r) => r.state).values()) for (const [k, v] of rankWithin(list)) state.set(k, v);
+  const inst = new Map<string, number>();
+  for (const list of groupBy(rows, (r) => r.institution_key).values()) for (const [k, v] of rankWithin(list)) inst.set(k, v);
+  const out = new Map<string, RankOutput>();
+  for (const r of rows) {
+    const rank = national.get(r.user_id)!;
+    const percentile = n ? Math.round(((n - rank + 1) / n) * 1000) / 10 : 0;
+    const badge: Badge = rank <= Math.max(1, Math.ceil(n * 0.01)) ? 'elite' : rank <= Math.max(1, Math.ceil(n * 0.1)) ? 'star' : 'certified';
+    out.set(r.user_id, { rank_national: rank, rank_state: state.get(r.user_id)!, rank_institution: inst.get(r.user_id)!, percentile, badge });
+  }
+  return out;
+}
+
+/** Institution key for grouping: the tracking code when present, else the typed name normalised. */
+export const institutionKey = (code: string | null, name: string) =>
+  code ? `code:${code}` : `name:${String(name).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+
+// ---------------------------------------------------------------------------
+// Daily question streak
+// ---------------------------------------------------------------------------
+
+/** Consecutive answered days ending today (or yesterday, if today is not answered yet). */
+export function streakOf(days: string[], today: string): number {
+  const set = new Set(days);
+  let d = set.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (set.has(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
+export const STREAK_BADGE_DAYS = 7;
+export const SQUAD_BADGE_FRIENDS = 5;
+export const EARLY_BIRD_UNTIL = '2026-12-02T23:59:59+05:30';

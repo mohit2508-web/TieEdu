@@ -1,0 +1,314 @@
+import { Router, Request, Response, NextFunction } from 'express';
+import { loadDb, saveDb } from '../data/db';
+import { optionalAuth, rateLimit, requireAuth } from '../middleware/auth';
+import { appendAudit } from '../store/audit';
+import { AIQ_PG_ERROR, isAiqConnectionFailure } from '../aiq/db';
+import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch } from '../aiq/engine';
+import * as svc from '../aiq/service';
+import * as store from '../aiq/store';
+
+/**
+ * AIQ India 2026 (AIQ_INDIA_2026_PLAN.md).
+ *
+ * Public:  GET  /api/aiq                         event info, phase, registration count
+ *          GET  /api/aiq/institution/:code       name behind a tracking link
+ *          GET  /api/aiq/board/institutions      institutions by registrations
+ *          GET  /api/aiq/board                   results board (after results)
+ * Student: GET  /api/aiq/me · PATCH /api/aiq/me · POST /api/aiq/register
+ *          GET/POST /api/aiq/daily · GET/POST /api/aiq/practice
+ *          POST /api/aiq/attempt/start · GET /api/aiq/attempt · PUT /api/aiq/attempt/answer
+ *          POST /api/aiq/attempt/tab · POST /api/aiq/attempt/submit · GET /api/aiq/result
+ * Admin:   /api/admin/aiq/*
+ *
+ * No rate limit on the test routes: a whole school lab shares one IP address.
+ */
+export const aiqRouter = Router();
+export const aiqAdminRouter = Router();
+
+const SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://tieedu.in').replace(/\/+$/, '');
+
+type Handler = (req: Request, res: Response) => Promise<unknown>;
+const h = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
+  fn(req, res).catch((e: any) => {
+    if (e instanceof svc.AiqError) return res.status(e.status).json({ error: e.message, code: e.code });
+    if (isAiqConnectionFailure(e)) return res.status(503).json({ error: AIQ_PG_ERROR });
+    next(e);
+  });
+};
+
+const settings = () => readSettings(loadDb());
+
+/** Audit entries land in the JSON ledger first, so the store must be saved after. */
+async function audit(req: Request, action: string, detail: string) {
+  const db = loadDb();
+  await appendAudit(db, { actor: req.userId || 'admin', action, detail });
+  saveDb(db);
+}
+const noStore = (res: Response) => res.setHeader('Cache-Control', 'private, no-store');
+
+// Registration count is on every landing view; ask the database at most every 30 s.
+let countCache: { at: number; total: number } | null = null;
+async function registrationsTotal(): Promise<number | null> {
+  if (countCache && Date.now() - countCache.at < 30_000) return countCache.total;
+  try {
+    const c = await store.registrationCounts();
+    countCache = { at: Date.now(), total: c.total };
+    return c.total;
+  } catch {
+    return countCache?.total ?? null;
+  }
+}
+
+let instBoardCache: { at: number; rows: any[] } | null = null;
+
+// ---------------------------------------------------------------------------
+// Public
+// ---------------------------------------------------------------------------
+
+aiqRouter.get('/', h(async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=30');
+  res.json(svc.publicInfo(settings(), await registrationsTotal()));
+}));
+
+aiqRouter.get('/institution/:code', h(async (req, res) => {
+  const inst = await store.getInstitution(cleanCode(req.params.code));
+  if (!inst) return res.status(404).json({ error: 'Unknown institution link.' });
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({ code: inst.code, name: inst.name, city: inst.city, state: inst.state, kind: inst.kind });
+}));
+
+aiqRouter.get('/board/institutions', h(async (_req, res) => {
+  if (!instBoardCache || Date.now() - instBoardCache.at > 60_000) instBoardCache = { at: Date.now(), rows: await store.institutionBoard(20, 5) };
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.json({ rows: instBoardCache.rows });
+}));
+
+aiqRouter.get('/board', h(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.json(await svc.board(settings(), req.query));
+}));
+
+// ---------------------------------------------------------------------------
+// Student
+// ---------------------------------------------------------------------------
+
+aiqRouter.get('/me', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.me(settings(), req.userId!, SITE_URL));
+}));
+
+aiqRouter.patch('/me', requireAuth, h(async (req, res) => {
+  const patch: { show_name?: boolean; consent_contact?: boolean } = {};
+  if (typeof req.body?.show_name === 'boolean') patch.show_name = req.body.show_name;
+  if (typeof req.body?.consent_contact === 'boolean') patch.consent_contact = req.body.consent_contact;
+  const reg = await store.updateRegistration(req.userId!, patch);
+  if (!reg) return res.status(404).json({ error: 'Not registered.' });
+  res.json({ registration: reg });
+}));
+
+aiqRouter.post('/register', requireAuth, rateLimit(60), h(async (req, res) => {
+  const reg = await svc.register(loadDb(), settings(), req.userId!, req.body);
+  countCache = null;
+  res.status(201).json({ registration: reg });
+}));
+
+aiqRouter.get('/daily', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.daily(req.userId!));
+}));
+
+aiqRouter.post('/daily', requireAuth, h(async (req, res) => {
+  res.json(await svc.answerDaily(req.userId!, req.body?.choice));
+}));
+
+aiqRouter.get('/practice', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.practicePaper(req.userId!));
+}));
+
+aiqRouter.post('/practice', requireAuth, h(async (req, res) => {
+  res.json(await svc.scorePractice(req.userId!, req.body));
+}));
+
+aiqRouter.post('/attempt/start', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.startAttempt(settings(), req.userId!));
+}));
+
+aiqRouter.get('/attempt', requireAuth, h(async (req, res) => {
+  noStore(res);
+  const view = await svc.getAttemptView(req.userId!);
+  if (!view) return res.status(404).json({ error: 'No test started.' });
+  res.json(view);
+}));
+
+aiqRouter.put('/attempt/answer', requireAuth, h(async (req, res) => {
+  res.json(await svc.answer(req.userId!, req.body));
+}));
+
+aiqRouter.post('/attempt/tab', requireAuth, h(async (req, res) => {
+  res.json(await svc.tabSwitch(req.userId!));
+}));
+
+aiqRouter.post('/attempt/submit', requireAuth, h(async (req, res) => {
+  res.json(await svc.submit(req.userId!));
+}));
+
+aiqRouter.get('/result', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.result(settings(), req.userId!));
+}));
+
+// Signed-out visitors may ask /me too; answer "not registered" instead of a 401 storm.
+aiqRouter.get('/status', optionalAuth, h(async (req, res) => {
+  noStore(res);
+  if (!req.userId) return res.json({ signed_in: false });
+  res.json({ signed_in: true, registered: !!(await store.getRegistration(req.userId)) });
+}));
+
+// ---------------------------------------------------------------------------
+// Admin (mounted behind requireAdmin)
+// ---------------------------------------------------------------------------
+
+const csvCell = (v: unknown) => {
+  const s = v === null || v === undefined ? '' : String(v);
+  // Leading = + - @ would run as a formula in Excel.
+  const safe = /^[=+\-@]/.test(s) ? `'${s}` : s;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+
+aiqAdminRouter.get('/', h(async (_req, res) => {
+  const s = settings();
+  const [counts, attempts, questions] = await Promise.all([store.registrationCounts(), store.attemptCounts(), store.listQuestions()]);
+  const bankSummary: Record<string, Record<string, number>> = {};
+  for (const q of questions.filter((x) => x.active)) {
+    bankSummary[q.kind] = bankSummary[q.kind] || {};
+    bankSummary[q.kind][q.track] = (bankSummary[q.kind][q.track] || 0) + 1;
+  }
+  res.json({ settings: s, info: svc.publicInfo(s, counts.total), registrations: counts, attempts, bank: bankSummary });
+}));
+
+aiqAdminRouter.put('/settings', h(async (req, res) => {
+  const db = loadDb();
+  const cur = readSettings(db);
+  const sw = (v: any, d: Switch): Switch => (v === 'auto' || v === 'on' || v === 'off' ? v : d);
+  const next = {
+    registration: sw(req.body?.registration, cur.registration),
+    test: sw(req.body?.test, cur.test),
+    results_published: typeof req.body?.results_published === 'boolean' ? req.body.results_published : cur.results_published,
+    dry_run_emails: Array.isArray(req.body?.dry_run_emails)
+      ? req.body.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter((e: string) => e.includes('@')).slice(0, 200)
+      : cur.dry_run_emails,
+  };
+  db.settings = { ...(db.settings || {}), aiq: next };
+  await appendAudit(db, { actor: req.userId || 'admin', action: 'aiq.settings', detail: JSON.stringify({ ...next, dry_run_emails: next.dry_run_emails.length }) });
+  saveDb(db);
+  res.json({ settings: readSettings(db) });
+}));
+
+aiqAdminRouter.get('/registrations', h(async (req, res) => {
+  const page = Math.max(0, Number(req.query.page) || 0);
+  const limit = 50;
+  const out = await store.listRegistrations({
+    track: isTrack(req.query.track) ? String(req.query.track) : undefined,
+    q: String(req.query.q || '').trim().slice(0, 80) || undefined,
+    inst: cleanCode(req.query.inst) || undefined,
+    limit,
+    offset: page * limit,
+  });
+  res.json({ ...out, page, limit });
+}));
+
+aiqAdminRouter.get('/registrations.csv', h(async (req, res) => {
+  const { rows } = await store.listRegistrations({ limit: 100000, offset: 0 });
+  const head = ['registered_at', 'name', 'email', 'phone', 'track', 'grade', 'institution', 'institution_code', 'city', 'state', 'source',
+    'ref_code', 'referred_by', 'consent_contact', 'parent_name', 'parent_email', 'parent_consent', 'attempt', 'score', 'rank'];
+  const lines = [head.join(',')].concat(rows.map((r) => [r.created_at, r.name, r.email, r.phone, r.track, r.grade, r.institution_name,
+    r.institution_code, r.city, r.state, r.source, r.ref_code, r.referred_by, r.consent_contact, r.parent_name, r.parent_email,
+    r.parent_consent, r.attempt_status, r.score, r.rank_national].map(csvCell).join(',')));
+  await audit(req, 'aiq.export', `${rows.length} registrations`);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="aiq-registrations.csv"');
+  res.send('﻿' + lines.join('\r\n'));
+}));
+
+aiqAdminRouter.get('/institutions', h(async (_req, res) => {
+  res.json({ rows: await store.listInstitutions(), link_base: `${SITE_URL}/aiq?inst=` });
+}));
+
+aiqAdminRouter.post('/institutions', h(async (req, res) => {
+  const code = cleanCode(req.body?.code);
+  const name = String(req.body?.name || '').trim().slice(0, 160);
+  if (code.length < 3) return res.status(400).json({ error: 'Code must be at least 3 letters or digits.' });
+  if (name.length < 3) return res.status(400).json({ error: 'Name is required.' });
+  const kind = ['school', 'college', 'university', 'coaching', 'club'].includes(req.body?.kind) ? req.body.kind : 'college';
+  const t = (v: any, n = 80) => String(v || '').trim().slice(0, n);
+  const row = await store.upsertInstitution({ code, name, kind, city: t(req.body?.city), state: t(req.body?.state), contact_name: t(req.body?.contact_name), contact_email: t(req.body?.contact_email, 120).toLowerCase() }, new Date().toISOString());
+  instBoardCache = null;
+  res.json(row);
+}));
+
+aiqAdminRouter.delete('/institutions/:code', h(async (req, res) => {
+  await store.deleteInstitution(cleanCode(req.params.code));
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.get('/questions', h(async (req, res) => {
+  const kind = ['test', 'practice', 'daily'].includes(String(req.query.kind)) ? String(req.query.kind) : undefined;
+  res.json({ rows: await store.listQuestions(kind) });
+}));
+
+/** Bulk import: { questions: [...] }. All-or-nothing: one bad row rejects the batch. */
+aiqAdminRouter.post('/questions', h(async (req, res) => {
+  const list: any[] = Array.isArray(req.body?.questions) ? req.body.questions : [];
+  if (!list.length) return res.status(400).json({ error: 'Send { "questions": [ ... ] }.' });
+  if (list.length > 2000) return res.status(400).json({ error: 'At most 2,000 questions per import.' });
+  const valid: any[] = [];
+  const errors: { index: number; error: string }[] = [];
+  list.forEach((q, i) => {
+    const v = validateQuestion(q);
+    if (v.ok) valid.push(v.value);
+    else errors.push({ index: i, error: v.error });
+  });
+  if (errors.length) return res.status(400).json({ error: `${errors.length} question(s) have problems. Nothing was imported.`, errors: errors.slice(0, 50) });
+  const n = await store.insertQuestions(valid, new Date().toISOString());
+  await audit(req, 'aiq.questions.import', `${n} questions`);
+  res.status(201).json({ imported: n });
+}));
+
+aiqAdminRouter.patch('/questions/:id', h(async (req, res) => {
+  await store.setQuestionActive(req.params.id, req.body?.active !== false);
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.delete('/questions/:id', h(async (req, res) => {
+  await store.deleteQuestion(req.params.id);
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.post('/results/compute', h(async (req, res) => {
+  const out = await svc.computeResults();
+  await audit(req, 'aiq.results.compute', JSON.stringify(out));
+  res.json(out);
+}));
+
+aiqAdminRouter.get('/finalists', h(async (req, res) => {
+  const n = Math.min(100, Math.max(1, Number(req.query.n) || 10));
+  const out: Record<string, any[]> = {};
+  for (const t of TRACKS) out[t] = await store.topOfTrack(t, n);
+  res.json(out);
+}));
+
+aiqAdminRouter.put('/awards/:userId', h(async (req, res) => {
+  const award = ['champion', 'runner_up_1', 'runner_up_2', 'finalist'].includes(req.body?.award) ? req.body.award : null;
+  const ok = await store.setAward(req.params.userId, award);
+  if (!ok) return res.status(404).json({ error: 'No attempt for that student.' });
+  await audit(req, 'aiq.award', `${req.params.userId} ${award}`);
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.post('/dry-run/reset', h(async (req, res) => {
+  const removed = await store.deleteDryRuns();
+  await audit(req, 'aiq.dryrun.reset', `${removed} attempts`);
+  res.json({ removed });
+}));

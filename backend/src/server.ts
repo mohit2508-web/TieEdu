@@ -64,6 +64,8 @@ import { startParentWhatsappScheduler } from './lib/parentWhatsappScheduler';
 import { startCountdownPushScheduler } from './lib/countdownPushScheduler';
 import { seedMissing3T } from './lib/seed3T';
 import { festivalRouter, festivalAdminRouter } from './routes/festival.routes';
+import { aiqRouter, aiqAdminRouter } from './routes/aiq.routes';
+import { runAiqMigrations, useLocalPgliteIfAsked } from './aiq/db';
 import { seedTieEduInternshipDrafts } from './lib/internships';
 import { startStudyReminderScheduler } from './lib/studyReminderScheduler';
 import { startStreakNudgeScheduler } from './lib/streakNudges';
@@ -187,6 +189,8 @@ app.use('/api/auth', authRouter);
 // Before the general admin router, so its catch-all cannot swallow /offers.
 app.use('/api/festival', festivalRouter);
 app.use('/api/admin/festival', requireAdmin, festivalAdminRouter);
+app.use('/api/aiq', aiqRouter);
+app.use('/api/admin/aiq', requireAdmin, aiqAdminRouter);
 app.use('/api/admin/practice', requireAdmin, adminPracticeRouter);
 app.use('/api/admin/client-errors', requireAdmin, clientErrorsAdminRouter);
 app.use('/api/admin/store', requireAdmin, storeAdminRouter);
@@ -555,6 +559,15 @@ export const httpServer = app.listen(PORT, async () => {
     console.log('✅ [Track] Campus Track tables ready.');
   } catch (e: any) {
     console.log('💡 [Track] Boot skipped: ' + (e?.message || e));
+  }
+
+  // AIQ India 2026 — PostgreSQL-only aiq_* tables (AIQ_INDIA_2026_PLAN.md).
+  try {
+    await useLocalPgliteIfAsked();
+    await runAiqMigrations();
+    console.log('✅ [AIQ] tables ready.');
+  } catch (e: any) {
+    console.log('💡 [AIQ] Boot skipped: ' + (e?.message || e));
   }
 
   // Mock Drive & Assessment Bridge — PostgreSQL-only, no JSON fallback. Reports

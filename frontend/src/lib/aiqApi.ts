@@ -1,0 +1,180 @@
+import { API_BASE_URL, apiFetch } from './api';
+
+/** AIQ India 2026 — client for backend/src/routes/aiq.routes.ts (AIQ_INDIA_2026_PLAN.md). */
+
+export type Track = 'junior' | 'senior' | 'college';
+export type Phase = 'before' | 'registration' | 'test_live' | 'scoring' | 'results';
+
+export const AIQ_DATES = {
+  registration_opens: '2026-11-26T00:00:00+05:30',
+  test_opens: '2026-12-20T11:00:00+05:30',
+  last_start: '2026-12-20T13:35:00+05:30',
+  test_closes: '2026-12-20T14:00:00+05:30',
+} as const;
+
+export interface AiqInfo {
+  id: string;
+  name: string;
+  phase: Phase;
+  server_now: string;
+  registration_open: boolean;
+  test_start_open: boolean;
+  results_published: boolean;
+  registrations: number | null;
+  dates: Record<string, string>;
+  test: { questions: number; minutes: number; max_score: number };
+  tracks: { id: Track; label: string; grades: string[] }[];
+  states: string[];
+}
+
+export interface Registration {
+  user_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  track: Track;
+  grade: string;
+  institution_code: string | null;
+  institution_name: string;
+  state: string;
+  city: string;
+  ref_code: string;
+  consent_contact: boolean;
+  show_name: boolean;
+  created_at: string;
+}
+
+export interface AiqMe {
+  registered: boolean;
+  phase: Phase;
+  registration?: Registration;
+  referral?: { code: string; link: string; joined: number; tested: number };
+  daily?: { streak: number; answered: number; correct: number };
+  attempt?: {
+    status: 'open' | 'submitted';
+    dry_run: boolean;
+    deadline_at: string;
+    submitted_at: string | null;
+    answered: number;
+    result: { score: number; max_score: number; rank_national: number | null; percentile: number | null; badge: string | null; award: string | null } | null;
+  } | null;
+  badges?: string[];
+  can_start?: boolean;
+}
+
+export interface ShownQuestion {
+  id: string;
+  topic: string;
+  text: string;
+  image_url: string | null;
+  options: string[];
+}
+
+export interface AttemptView {
+  status: 'open' | 'submitted';
+  dry_run: boolean;
+  started_at: string;
+  deadline_at: string;
+  server_now: string;
+  tab_switches: number;
+  answers: (number | null)[];
+  questions: ShownQuestion[];
+}
+
+export interface DailyView {
+  available: boolean;
+  day: string;
+  question?: { id: string; text: string; image_url: string | null; options: string[] };
+  answered?: { choice: number; correct: boolean; correct_index: number; explanation: string } | null;
+}
+
+export interface ResultView {
+  name: string;
+  track: Track;
+  institution: string;
+  state: string;
+  score: number;
+  max_score: number;
+  correct: number;
+  total: number;
+  time_ms: number;
+  rank_national: number | null;
+  rank_state: number | null;
+  rank_institution: number | null;
+  percentile: number | null;
+  badge: string | null;
+  award: string | null;
+  topics: Record<string, { correct: number; total: number }>;
+  review: (ShownQuestion & { choice: number | null; correct: boolean; correct_index: number; explanation: string })[];
+}
+
+export class AiqApiError extends Error {
+  constructor(public status: number, message: string, public code?: string) {
+    super(message);
+  }
+}
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await apiFetch(`${API_BASE_URL}/aiq${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new AiqApiError(res.status, body?.error || `Something went wrong (${res.status}).`, body?.code);
+  return body as T;
+}
+
+const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const aiqInfo = () => call<AiqInfo>('');
+export const aiqInstitution = (code: string) => call<{ code: string; name: string; city: string; state: string; kind: string }>(`/institution/${encodeURIComponent(code)}`);
+export const aiqInstitutionBoard = () => call<{ rows: { name: string; city: string; registrations: number }[] }>('/board/institutions');
+export const aiqBoard = (track: Track, scope = 'national', filter = '') =>
+  call<{ rows: { rank: number; name: string; institution: string; state: string; score: number; award: string | null }[] }>(
+    `/board?track=${track}&scope=${scope}&filter=${encodeURIComponent(filter)}`
+  );
+export const aiqMe = () => call<AiqMe>('/me');
+export const aiqUpdateMe = (patch: { show_name?: boolean; consent_contact?: boolean }) => call<{ registration: Registration }>('/me', send('PATCH', patch));
+export const aiqRegister = (body: Record<string, unknown>) => call<{ registration: Registration }>('/register', send('POST', body));
+export const aiqDaily = () => call<DailyView>('/daily');
+export const aiqAnswerDaily = (choice: number) => call<DailyView>('/daily', send('POST', { choice }));
+export const aiqPractice = () => call<{ items: (ShownQuestion & { order: number[] })[] }>('/practice');
+export const aiqScorePractice = (items: { id: string; order: number[]; choice: number | null }[]) =>
+  call<{ correct: number; total: number; results: { id: string; choice: number | null; correct: boolean; correct_index: number; explanation: string }[] }>(
+    '/practice',
+    send('POST', { items })
+  );
+export const aiqStart = () => call<AttemptView>('/attempt/start', send('POST', {}));
+export const aiqAttempt = () => call<AttemptView>('/attempt');
+export const aiqAnswer = (index: number, choice: number | null) => call<{ saved: boolean }>('/attempt/answer', send('PUT', { index, choice }));
+export const aiqTab = () => call<{ tab_switches: number; warning: boolean }>('/attempt/tab', send('POST', {}));
+export const aiqSubmit = () => call<{ status: string; answered: number }>('/attempt/submit', send('POST', {}));
+export const aiqResult = () => call<ResultView>('/result');
+
+// --- small shared helpers --------------------------------------------------
+
+export const BADGE_LABEL: Record<string, string> = {
+  champion: 'AIQ Champion',
+  finalist: 'AIQ Finalist',
+  elite: 'AIQ Elite · Top 1%',
+  star: 'AIQ Star · Top 10%',
+  certified: 'AIQ Certified',
+  early_bird: 'Early Bird',
+  practice_streak: '7-Day Streak',
+  squad_leader: 'Squad Leader',
+};
+
+export const TOPIC_LABEL: Record<string, string> = {
+  basics: 'AI basics',
+  daily_life: 'AI in daily life',
+  prompting: 'Using AI tools',
+  ethics: 'AI safety & ethics',
+  news: 'AI news',
+};
+
+/** Remaining time split for a countdown. */
+export function timeLeft(targetIso: string, now: number) {
+  const ms = Math.max(0, new Date(targetIso).getTime() - now);
+  const s = Math.floor(ms / 1000);
+  return { ms, days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
+}

@@ -1,0 +1,290 @@
+import React, { useEffect, useState } from 'react';
+import Head from 'next/head';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { Footer } from '@/components/layout/Footer';
+import { useAuth } from '@/context/AuthContext';
+import {
+  AiqShell, BadgeChip, Countdown, NeuralArt, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, rememberCampaignParams,
+} from '@/components/aiq/AiqUi';
+import { AIQ_SPEAKERS } from '@/components/aiq/speakers';
+import { AIQ_DATES, AiqInfo, aiqInfo, aiqInstitution, aiqInstitutionBoard, aiqMe } from '@/lib/aiqApi';
+
+const TRACKS = [
+  { id: 'junior', name: 'Junior', who: 'Class 8–10', line: 'Simple words, picture questions, big ideas.' },
+  { id: 'senior', name: 'Senior', who: 'Class 11–12', line: 'AI in daily life, careers and the news.' },
+  { id: 'college', name: 'College', who: 'UG / PG, any stream', line: 'Engineering, commerce, arts, science: all welcome.' },
+];
+
+const DAY = [
+  ['10:00 am', 'Opening ceremony, live'],
+  ['10:15 am', 'Keynote by an APD Academy chief guest'],
+  ['11:00 am', 'Test opens: start any time till 1:35 pm'],
+  ['12:00 pm', 'Live masterclass: Prompting like a pro'],
+  ['2:00 pm', 'Test closes'],
+  ['3:30 pm', 'Results: every student gets their AIQ'],
+  ['4:30 pm', 'Grand Finale: top 15 go live'],
+  ['7:15 pm', 'Winners crowned'],
+];
+
+const PRIZES = [
+  ['AIQ Champion (each track)', 'Cash prize, trophy, a live spot on APD Academy and 1:1 mentoring with an international speaker'],
+  ['Runners-up', 'Cash prizes, trophies and the APD Live episode'],
+  ['Grand Finalists', 'Live on the national stream, medals, Hall of Fame on tieedu.in'],
+  ['Top 1% of India', 'Free AI.FIRST course and a closed-door APD masterclass'],
+  ['Top 10% of India', 'Merit certificate and the AIQ Star badge'],
+  ['Every student who finishes', 'AIQ score, national rank, certificate and badge'],
+];
+
+const BADGES: [string, string][] = [
+  ['champion', 'AIQ Champion'], ['finalist', 'AIQ Finalist'], ['elite', 'AIQ Elite · Top 1%'], ['star', 'AIQ Star · Top 10%'],
+  ['certified', 'AIQ Certified'], ['early_bird', 'Early Bird'], ['practice_streak', '7-Day Streak'], ['squad_leader', 'Squad Leader'],
+];
+
+const FAQ: [string, string][] = [
+  ['Is it really free?', 'Yes. Registration, the practice test, the daily AI question and the final test are all free.'],
+  ['Do I need to know coding?', 'No. AIQ is about understanding and using AI: what it is, where it is used, how to ask it good questions and how to use it safely.'],
+  ['When is the test?', 'Sunday 20 December 2026. Start any time between 11:00 am and 1:35 pm IST. Once you start, you have 25 minutes for 25 questions.'],
+  ['Can I take it on my phone?', 'Yes. Any phone, tablet or computer with a browser works. Keep 25 quiet minutes and a charged battery.'],
+  ['Who can take part?', 'Students from Class 8 to college (UG or PG), in any stream, anywhere in India. Students under 18 need a parent or guardian to agree on the form.'],
+  ['How is the AIQ score worked out?', 'Each right answer is 8 points, out of 200. There is no negative marking. If two students tie, the one who finished faster ranks higher.'],
+  ['How are the winners chosen?', 'The top 5 in each track play a live Grand Finale the same evening with APD Academy speakers. The finale decides the Champions.'],
+  ['Will my details be shared?', 'Only if you tick the box to hear from our partners. Your phone number and email are never shared otherwise.'],
+];
+
+export default function AiqLanding() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [info, setInfo] = useState<AiqInfo | null>(null);
+  const [registered, setRegistered] = useState<boolean | null>(null);
+  const [inst, setInst] = useState<string>('');
+  const [board, setBoard] = useState<{ name: string; city: string; registrations: number }[]>([]);
+
+  useEffect(() => {
+    aiqInfo().then(setInfo).catch(() => {});
+    aiqInstitutionBoard().then((b) => setBoard(b.rows)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    rememberCampaignParams(router.query);
+    const code = typeof router.query.inst === 'string' ? router.query.inst : '';
+    if (code) aiqInstitution(code).then((i) => setInst(i.name)).catch(() => {});
+  }, [router.isReady, router.query]);
+
+  useEffect(() => {
+    if (!user) { setRegistered(null); return; }
+    aiqMe().then((m) => setRegistered(m.registered)).catch(() => setRegistered(null));
+  }, [user]);
+
+  const cta = registered
+    ? { href: '/aiq/dashboard', label: 'Go to my AIQ dashboard' }
+    : info && !info.registration_open && info.phase !== 'before'
+      ? { href: '/aiq/leaderboard', label: 'See the leaderboard' }
+      : { href: '/aiq/register', label: 'Register free' };
+
+  const eventLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: 'AIQ India 2026 — National AI Quiz for Students',
+    description: "India's national AI quiz for students from Class 8 to college. Free, online, 25 minutes. Find your AIQ and your national rank.",
+    startDate: AIQ_DATES.test_opens,
+    endDate: '2026-12-20T19:45:00+05:30',
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+    location: { '@type': 'VirtualLocation', url: 'https://tieedu.in/aiq' },
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: 'https://tieedu.in/aiq/register', availability: 'https://schema.org/InStock', validFrom: AIQ_DATES.registration_opens },
+    organizer: { '@type': 'Organization', name: 'TiEEdu', url: 'https://tieedu.in' },
+    image: ['https://tieedu.in/logo.svg'],
+  };
+
+  return (
+    <>
+      <Head>
+        <title>AIQ India 2026 — What&apos;s your AIQ? National AI Quiz for Students | TiEEdu</title>
+        <meta name="description" content="AIQ India 2026: a free national AI quiz for Class 8 to college students on Sunday 20 December. 25 minutes, from your phone. Get your AIQ score and national rank. Top 15 go live with APD Academy's international speakers." />
+        <link rel="canonical" href="https://tieedu.in/aiq" />
+        <meta property="og:title" content="AIQ India 2026 — What's your AIQ?" />
+        <meta property="og:description" content="India's national AI quiz for students. Free. 25 minutes. Sunday 20 December 2026." />
+        <meta property="og:url" content="https://tieedu.in/aiq" />
+        <meta name="theme-color" content="#0B0D14" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventLd) }} />
+      </Head>
+
+      <AiqShell>
+        {/* Hero */}
+        <section className="relative overflow-hidden">
+          <NeuralArt className="pointer-events-none absolute -right-40 top-10 hidden w-[620px] md:block" />
+          <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-12 sm:px-6 md:grid-cols-[1.15fr_1fr] md:pt-20">
+            <div>
+              <p className={aiqEyebrow}>India&apos;s national AI quiz · 2026</p>
+              {inst && <p className="mt-3 inline-block rounded-full border border-[#F2C14E]/60 px-3 py-1 text-sm font-semibold text-[#F2C14E]">Invited by {inst}</p>}
+              <h1 className="mt-4 font-display font-extrabold leading-[0.95] tracking-tight">
+                <span className="block text-5xl sm:text-6xl">What&apos;s your</span>
+                <span className="block text-[6.5rem] text-[#F84109] sm:text-[9rem]">AIQ?</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg text-[#C9CCD6]">
+                A free 25-minute AI quiz for students from Class 8 to college. Get your AI Quotient, your national rank and a certificate.
+                The top 15 go live with APD Academy&apos;s international speakers.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href={cta.href} className={aiqBtn}>{cta.label}</Link>
+                <a href="#how" className={aiqBtnGhost}>How it works</a>
+              </div>
+              {info?.registrations ? (
+                <p className="mt-5 text-sm text-[#A3A8B8]"><b className="text-[#F5F3EE]">{info.registrations.toLocaleString('en-IN')}</b> {info.registrations === 1 ? 'student' : 'students'} registered so far</p>
+              ) : null}
+            </div>
+            <div className="self-end">
+              <div className={`${aiqCard} p-5 sm:p-6`}>
+                <Countdown target={AIQ_DATES.test_opens} label="Test opens in" />
+                <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
+                  {[['20 DEC', 'Sunday, 2026'], ['25 MIN', '25 questions'], ['FREE', 'Class 8 to College']].map(([a, b]) => (
+                    <div key={a} className="rounded-xl bg-white/5 px-2 py-3">
+                      <dt className="font-display text-xl font-extrabold">{a}</dt>
+                      <dd className="mt-1 text-xs text-[#A3A8B8]">{b}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-center text-sm text-[#F2C14E]">₹1 Lakh+ in prizes · Knowledge Partner: APD Academy</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>How it works</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Three steps to your AIQ</h2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              ['Register free', 'One minute. Pick your track and your school or college. Students under 18 add a parent.'],
+              ['Practise daily', 'A new AI question every day and a free practice test. Build your 7-day streak.'],
+              ['Take the test', 'Sunday 20 December, any time 11:00 am – 1:35 pm. 25 questions, 25 minutes.'],
+            ].map(([t, d], i) => (
+              <li key={t} className={`${aiqCard} p-6`}>
+                <span className="font-display text-4xl font-extrabold text-[#F84109]">0{i + 1}</span>
+                <h3 className="mt-3 font-display text-xl font-extrabold">{t}</h3>
+                <p className="mt-2 text-[#C9CCD6]">{d}</p>
+              </li>
+            ))}
+          </ol>
+          <div className={`${aiqCard} mt-6 p-6`}>
+            <h3 className="font-display text-xl font-extrabold">20 December, live all day</h3>
+            <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
+              {DAY.map(([t, d]) => (
+                <li key={t} className="flex gap-4 border-b border-white/10 py-2">
+                  <span className="w-20 shrink-0 font-semibold tabular-nums text-[#F2C14E]">{t}</span>
+                  <span className="text-[#E3E5EB]">{d}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Tracks */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>Three tracks</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">One national leaderboard for each</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {TRACKS.map((t) => (
+              <div key={t.id} className={`${aiqCard} p-6`}>
+                <p className="text-sm font-semibold text-[#A3A8B8]">{t.who}</p>
+                <h3 className="mt-1 font-display text-3xl font-extrabold">{t.name}</h3>
+                <p className="mt-3 text-[#C9CCD6]">{t.line}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 text-[#C9CCD6]">Questions cover AI basics, AI in daily life and in India, using and prompting AI tools, AI safety and ethics, and recent AI news.</p>
+        </section>
+
+        {/* Prizes */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>Prizes and opportunities</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">₹1 Lakh+ in prizes, and a live stage</h2>
+          <div className="mt-8 grid gap-3 md:grid-cols-2">
+            {PRIZES.map(([who, what], i) => (
+              <div key={who} className={`${aiqCard} flex gap-4 p-5`}>
+                <span className={`mt-1 h-3 w-3 shrink-0 rounded-full ${i < 2 ? 'bg-[#F2C14E]' : 'bg-[#F84109]'}`} aria-hidden="true" />
+                <div>
+                  <h3 className="font-display text-lg font-extrabold">{who}</h3>
+                  <p className="mt-1 text-[#C9CCD6]">{what}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap gap-2">
+            {BADGES.map(([id, label]) => <BadgeChip key={id} id={id} label={label} />)}
+          </div>
+        </section>
+
+        {/* Speakers */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>Knowledge Partner · APD Academy</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">International AI speakers, live on 20 December</h2>
+          {AIQ_SPEAKERS.length ? (
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {AIQ_SPEAKERS.map((s) => (
+                <div key={s.name} className={`${aiqCard} p-5 text-center`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.photo} alt={s.name} className="mx-auto h-32 w-32 rounded-full object-cover ring-2 ring-[#F84109]" />
+                  <h3 className="mt-4 font-display text-lg font-extrabold">{s.name}</h3>
+                  <p className="text-sm text-[#A3A8B8]">{s.title}</p>
+                  <p className="mt-2 text-sm font-semibold text-[#F2C14E]">{s.slot}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={`${aiqCard} mt-8 p-8 text-center`}>
+              <p className="font-display text-2xl font-extrabold">Speakers revealed from 30 November</p>
+              <p className="mt-2 text-[#C9CCD6]">Keynote, masterclass, guest quizmaster and a careers panel, all live on the day.</p>
+            </div>
+          )}
+        </section>
+
+        {/* Institutions */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>AI-Ready Institutions</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Is yours India&apos;s most AI-ready campus?</h2>
+          {board.length ? (
+            <ol className={`${aiqCard} mt-8 divide-y divide-white/10`}>
+              {board.slice(0, 10).map((b, i) => (
+                <li key={`${b.name}-${i}`} className="flex items-center gap-4 px-5 py-3">
+                  <span className={`w-8 font-display text-xl font-extrabold ${i < 3 ? 'text-[#F2C14E]' : 'text-[#A3A8B8]'}`}>{i + 1}</span>
+                  <span className="flex-1"><b>{b.name}</b>{b.city ? <span className="text-[#A3A8B8]"> · {b.city}</span> : null}</span>
+                  <span className="tabular-nums text-[#C9CCD6]">{b.registrations.toLocaleString('en-IN')} students</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-4 text-[#C9CCD6]">The board fills up as schools and colleges join. Teachers and TPOs: <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20institution%20link" className="font-semibold text-[#F84109] underline">ask for your institution link</a>.</p>
+          )}
+          <Link href="/aiq/leaderboard" className={`${aiqBtnGhost} mt-6`}>Full leaderboard</Link>
+        </section>
+
+        {/* FAQ */}
+        <section className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+          <h2 className="font-display text-3xl font-extrabold">Questions</h2>
+          <div className="mt-6 space-y-3">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className={`${aiqCard} group p-5`}>
+                <summary className="cursor-pointer list-none font-semibold marker:hidden">
+                  <span className="flex items-center justify-between gap-4">{q}<span aria-hidden="true" className="text-[#F84109] transition group-open:rotate-45">+</span></span>
+                </summary>
+                <p className="mt-3 text-[#C9CCD6]">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-20 pt-6 text-center sm:px-6">
+          <h2 className="font-display text-4xl font-extrabold sm:text-5xl">What&apos;s <span className="text-[#F84109]">your</span> AIQ?</h2>
+          <p className="mt-3 text-[#C9CCD6]">Sunday 20 December 2026 · Free · 25 minutes</p>
+          <Link href={cta.href} className={`${aiqBtn} mt-6`}>{cta.label}</Link>
+        </section>
+      </AiqShell>
+      <Footer />
+    </>
+  );
+}

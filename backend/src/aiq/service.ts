@@ -1,0 +1,364 @@
+import * as store from './store';
+import {
+  AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
+  addDays, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
+  scorePaper, streakOf, testStartOpen, validateRegistration,
+} from './engine';
+
+/**
+ * AIQ India 2026 — what each request does (AIQ_INDIA_2026_PLAN.md).
+ * Routes stay thin; this module is what the test suite drives against PGlite.
+ * `db` is the JSON store (users, settings); attempts and registrations are SQL.
+ */
+
+export class AiqError extends Error {
+  constructor(public status: number, message: string, public code?: string) {
+    super(message);
+  }
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+const userOf = (db: any, userId: string) => (db?.users || []).find((u: any) => u.id === userId) || null;
+
+// ---------------------------------------------------------------------------
+// Public
+// ---------------------------------------------------------------------------
+
+export function publicInfo(s: AiqSettings, registrations: number | null, now = Date.now()) {
+  return {
+    id: AIQ.id,
+    name: AIQ.name,
+    phase: phaseOf(s, now),
+    server_now: iso(now),
+    registration_open: registrationOpen(s, now),
+    test_start_open: testStartOpen(s, now),
+    results_published: s.results_published,
+    registrations,
+    dates: {
+      registration_opens: AIQ.registration_opens,
+      registration_closes: AIQ.registration_closes,
+      test_opens: AIQ.test_opens,
+      last_start: AIQ.last_start,
+      test_closes: AIQ.test_closes,
+    },
+    test: { questions: AIQ.questions, minutes: AIQ.minutes, max_score: MAX_SCORE },
+    tracks: TRACKS.map((t) => ({ id: t, label: TRACK_LABEL[t], grades: GRADES[t] })),
+    states: STATES,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Registration
+// ---------------------------------------------------------------------------
+
+export async function register(db: any, s: AiqSettings, userId: string, body: any, now = Date.now()) {
+  if (!registrationOpen(s, now)) throw new AiqError(403, 'Registration is closed right now.');
+  const user = userOf(db, userId);
+  if (!user) throw new AiqError(404, 'Please sign in again.');
+  if (await store.getRegistration(userId)) throw new AiqError(409, 'You are already registered for AIQ India 2026.', 'already');
+  const v = validateRegistration(body);
+  if (!v.ok) throw new AiqError(400, v.error);
+  const input = v.value;
+  if (input.institution_code && !(await store.getInstitution(input.institution_code))) input.institution_code = null;
+  // Typed the name of an institution we track? Count them with it, link or no link.
+  if (!input.institution_code) input.institution_code = (await store.institutionByName(input.institution_name))?.code || null;
+  let referredBy: string | null = null;
+  if (input.referred_by_code) {
+    const ref = await store.getRegistrationByRef(input.referred_by_code);
+    if (ref && ref.user_id !== userId) referredBy = ref.user_id;
+  }
+  const owner = await store.phoneOwner(input.phone);
+  if (owner && owner !== userId) throw new AiqError(409, 'This mobile number is already registered. Each student registers once with their own number.', 'phone');
+  try {
+    return await store.insertRegistration({ id: user.id, name: String(user.name || '').trim() || 'Student', email: user.email }, input, referredBy, iso(now));
+  } catch (e) {
+    if (e instanceof store.DuplicatePhoneError) throw new AiqError(409, 'This mobile number is already registered. Each student registers once with their own number.', 'phone');
+    throw e;
+  }
+}
+
+function longestStreak(days: string[]): number {
+  const set = new Set(days);
+  let best = 0;
+  for (const d of set) {
+    if (set.has(addDays(d, -1))) continue;
+    let n = 0;
+    let x = d;
+    while (set.has(x)) { n++; x = addDays(x, 1); }
+    best = Math.max(best, n);
+  }
+  return best;
+}
+
+export async function me(s: AiqSettings, userId: string, siteUrl: string, now = Date.now()) {
+  const reg = await store.getRegistration(userId);
+  if (!reg) return { registered: false as const, phase: phaseOf(s, now) };
+  const [refs, daily, attempt] = await Promise.all([store.referralStats(userId), store.dailyDays(userId), store.getAttempt(userId)]);
+  const today = istDay(now);
+  const showResult = !!attempt && attempt.status === 'submitted' && (s.results_published || attempt.dry_run);
+  const badges: string[] = [];
+  if (reg.created_at <= iso(new Date(EARLY_BIRD_UNTIL).getTime())) badges.push('early_bird');
+  if (longestStreak(daily.days) >= STREAK_BADGE_DAYS) badges.push('practice_streak');
+  if (refs.tested >= SQUAD_BADGE_FRIENDS) badges.push('squad_leader');
+  if (showResult && attempt!.badge) badges.push(attempt!.badge);
+  if (showResult && attempt!.award) badges.push(attempt!.award === 'finalist' ? 'finalist' : 'champion');
+  return {
+    registered: true as const,
+    phase: phaseOf(s, now),
+    registration: reg,
+    referral: { code: reg.ref_code, link: `${siteUrl}/aiq?ref=${encodeURIComponent(reg.ref_code)}`, joined: refs.joined, tested: refs.tested },
+    daily: { streak: streakOf(daily.days, today), answered: daily.days.length, correct: daily.correct },
+    attempt: attempt
+      ? {
+          status: attempt.status,
+          dry_run: attempt.dry_run,
+          deadline_at: attempt.deadline_at,
+          submitted_at: attempt.submitted_at,
+          answered: attempt.answers.filter((a) => a !== null).length,
+          result: showResult
+            ? { score: attempt.score, max_score: MAX_SCORE, rank_national: attempt.rank_national, percentile: attempt.percentile, badge: attempt.badge, award: attempt.award }
+            : null,
+        }
+      : null,
+    badges,
+    can_start: testStartOpen(s, now) || isDryRunner(s, reg.email),
+  };
+}
+
+export const isDryRunner = (s: AiqSettings, email: string) => s.dry_run_emails.includes(String(email || '').toLowerCase());
+
+async function requireRegistration(userId: string) {
+  const reg = await store.getRegistration(userId);
+  if (!reg) throw new AiqError(403, 'Please register for AIQ India 2026 first.', 'not_registered');
+  return reg;
+}
+
+// ---------------------------------------------------------------------------
+// Daily question
+// ---------------------------------------------------------------------------
+
+export async function daily(userId: string, now = Date.now()) {
+  const reg = await requireRegistration(userId);
+  const day = istDay(now);
+  if (day < AIQ.daily_from || day > AIQ.daily_to) return { available: false as const, day };
+  const q = await store.dailyQuestion(day, reg.track);
+  if (!q) return { available: false as const, day };
+  const ans = await store.getDailyAnswer(userId, day);
+  return {
+    available: true as const,
+    day,
+    question: { id: q.id, text: q.text, image_url: q.image_url || null, options: q.options },
+    answered: ans
+      ? { choice: ans.choice, correct: ans.correct, correct_index: q.answer, explanation: q.explanation }
+      : null,
+  };
+}
+
+export async function answerDaily(userId: string, choice: unknown, now = Date.now()) {
+  const reg = await requireRegistration(userId);
+  const day = istDay(now);
+  const q = day >= AIQ.daily_from && day <= AIQ.daily_to ? await store.dailyQuestion(day, reg.track) : null;
+  if (!q) throw new AiqError(404, "There is no AI question today.");
+  const c = Number(choice);
+  if (!Number.isInteger(c) || c < 0 || c >= q.options.length) throw new AiqError(400, 'Pick one of the options.');
+  await store.insertDailyAnswer(userId, day, q.id, c, c === q.answer, iso(now));
+  return daily(userId, now);
+}
+
+// ---------------------------------------------------------------------------
+// Practice test (unlimited, nothing stored)
+// ---------------------------------------------------------------------------
+
+export async function practicePaper(userId: string, now = Date.now()) {
+  const reg = await requireRegistration(userId);
+  const pool = bankFor(await store.bank('practice'), reg.track, 'practice');
+  if (pool.length < 3) throw new AiqError(503, 'The practice test is being prepared. Please check back soon.', 'no_bank');
+  const paper = buildPaper(pool, `${userId}:${now}`, Math.min(AIQ.practice_questions, pool.length));
+  const byId = new Map(pool.map((q) => [q.id, q]));
+  return {
+    items: paper.question_ids.map((id, i) => ({ ...presentQuestion(byId.get(id)!, paper.option_orders[i]), order: paper.option_orders[i] })),
+  };
+}
+
+export async function scorePractice(userId: string, body: any) {
+  await requireRegistration(userId);
+  const items: any[] = Array.isArray(body?.items) ? body.items.slice(0, 30) : [];
+  if (!items.length) throw new AiqError(400, 'No answers sent.');
+  const byId = await store.questionsByIds(items.map((i) => String(i?.id)));
+  const results = items.map((it) => {
+    const q = byId.get(String(it?.id));
+    if (!q || q.kind !== 'practice') return null;
+    const order: number[] = Array.isArray(it.order) && it.order.length === q.options.length ? it.order.map(Number) : q.options.map((_, k) => k);
+    const shown = it.choice === null || it.choice === undefined ? null : Number(it.choice);
+    const correctShown = order.indexOf(q.answer);
+    return { id: q.id, choice: shown, correct: shown !== null && order[shown] === q.answer, correct_index: correctShown, explanation: q.explanation };
+  }).filter(Boolean) as { correct: boolean }[];
+  return { correct: results.filter((r) => r.correct).length, total: results.length, results };
+}
+
+// ---------------------------------------------------------------------------
+// The test
+// ---------------------------------------------------------------------------
+
+async function attemptView(a: store.Attempt, now: number) {
+  const byId = await store.questionsByIds(a.question_ids);
+  return {
+    status: a.status,
+    dry_run: a.dry_run,
+    started_at: a.started_at,
+    deadline_at: a.deadline_at,
+    server_now: iso(now),
+    tab_switches: a.tab_switches,
+    answers: a.answers,
+    questions: a.status === 'open' ? a.question_ids.map((id, i) => presentQuestion(byId.get(id)!, a.option_orders[i])) : [],
+  };
+}
+
+/** Closes an attempt whose time is up (or on submit). Idempotent. */
+export async function finish(a: store.Attempt, now: number): Promise<store.Attempt> {
+  if (a.status !== 'open') return a;
+  const byId = await store.questionsByIds(a.question_ids);
+  const scored = scorePaper({ question_ids: a.question_ids, option_orders: a.option_orders }, a.answers, byId);
+  const end = Math.min(now, new Date(a.deadline_at).getTime());
+  await store.finishAttempt(a.user_id, scored, end - new Date(a.started_at).getTime(), iso(end));
+  return (await store.getAttempt(a.user_id))!;
+}
+
+async function currentAttempt(userId: string, now: number) {
+  let a = await store.getAttempt(userId);
+  if (a && a.status === 'open' && new Date(a.deadline_at).getTime() <= now) a = await finish(a, now);
+  return a;
+}
+
+export async function startAttempt(s: AiqSettings, userId: string, now = Date.now()) {
+  const reg = await requireRegistration(userId);
+  const existing = await currentAttempt(userId, now);
+  if (existing) {
+    if (existing.status === 'submitted') throw new AiqError(409, 'You have already taken AIQ India 2026.', 'submitted');
+    return attemptView(existing, now);
+  }
+  const live = testStartOpen(s, now);
+  const dry = !live && isDryRunner(s, reg.email);
+  if (!live && !dry) throw new AiqError(403, now < new Date(AIQ.test_opens).getTime() ? 'The test opens on 20 December at 11:00 am IST.' : 'The test window has closed.', 'closed');
+  const pool = bankFor(await store.bank('test'), reg.track, 'test');
+  if (pool.length < AIQ.questions) throw new AiqError(503, 'The test is not ready yet. Please try again in a minute.', 'no_bank');
+  const paper = buildPaper(pool, `${AIQ.id}:${userId}`, AIQ.questions);
+  const a = await store.createAttempt({
+    user_id: userId,
+    track: reg.track,
+    dry_run: dry,
+    question_ids: paper.question_ids,
+    option_orders: paper.option_orders,
+    started_at: iso(now),
+    deadline_at: iso(now + AIQ.minutes * 60 * 1000),
+  });
+  return attemptView(a, now);
+}
+
+export async function getAttemptView(userId: string, now = Date.now()) {
+  const a = await currentAttempt(userId, now);
+  if (!a) return null;
+  return attemptView(a, now);
+}
+
+export async function answer(userId: string, body: any, now = Date.now()) {
+  const a = await currentAttempt(userId, now);
+  if (!a) throw new AiqError(404, 'Start the test first.');
+  if (a.status !== 'open') throw new AiqError(409, 'Time is up — your answers have been submitted.', 'submitted');
+  const index = Number(body?.index);
+  if (!Number.isInteger(index) || index < 0 || index >= a.question_ids.length) throw new AiqError(400, 'Unknown question.');
+  const raw = body?.choice;
+  const choice = raw === null || raw === undefined ? null : Number(raw);
+  if (choice !== null && (!Number.isInteger(choice) || choice < 0 || choice >= a.option_orders[index].length)) throw new AiqError(400, 'Unknown option.');
+  const ok = await store.saveAnswer(userId, index, choice, iso(now));
+  if (!ok) throw new AiqError(409, 'Time is up — your answers have been submitted.', 'submitted');
+  return { saved: true, index, choice };
+}
+
+export async function tabSwitch(userId: string) {
+  const n = await store.addTabSwitch(userId);
+  return { tab_switches: n ?? 0, warning: (n ?? 0) >= 3 };
+}
+
+export async function submit(userId: string, now = Date.now()) {
+  const a = await store.getAttempt(userId);
+  if (!a) throw new AiqError(404, 'Start the test first.');
+  const done = await finish(a, now);
+  return { status: done.status, submitted_at: done.submitted_at, answered: done.answers.filter((x) => x !== null).length };
+}
+
+/** The student's own report: ranks plus a question-by-question review. */
+export async function result(s: AiqSettings, userId: string, now = Date.now()) {
+  const reg = await requireRegistration(userId);
+  const a = await currentAttempt(userId, now);
+  if (!a || a.status !== 'submitted') throw new AiqError(404, 'No submitted test yet.');
+  if (!s.results_published && !a.dry_run) throw new AiqError(403, 'Results are not out yet. They are announced live at 3:30 pm.', 'not_published');
+  const byId = await store.questionsByIds(a.question_ids);
+  const scored = scorePaper({ question_ids: a.question_ids, option_orders: a.option_orders }, a.answers, byId);
+  const topics: Record<string, { correct: number; total: number }> = {};
+  const review = a.question_ids.map((id, i) => {
+    const q = byId.get(id)!;
+    const t = (topics[q.topic] = topics[q.topic] || { correct: 0, total: 0 });
+    t.total++;
+    if (scored.marks[i].correct) t.correct++;
+    return {
+      ...presentQuestion(q, a.option_orders[i]),
+      choice: a.answers[i],
+      correct: scored.marks[i].correct,
+      correct_index: a.option_orders[i].indexOf(q.answer),
+      explanation: q.explanation,
+    };
+  });
+  return {
+    name: reg.name,
+    track: reg.track,
+    institution: reg.institution_name,
+    state: reg.state,
+    score: a.score,
+    max_score: MAX_SCORE,
+    correct: a.correct,
+    total: a.question_ids.length,
+    time_ms: a.time_ms,
+    rank_national: a.rank_national,
+    rank_state: a.rank_state,
+    rank_institution: a.rank_institution,
+    percentile: a.percentile,
+    badge: a.badge,
+    award: a.award,
+    topics,
+    review,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Results (admin) and boards (public)
+// ---------------------------------------------------------------------------
+
+/** Auto-submits every attempt whose time ran out, then ranks each track. */
+export async function computeResults(now = Date.now()) {
+  const expired = await store.openExpiredAttempts(iso(now));
+  for (const a of expired) await finish(a, now);
+  const out: Record<string, number> = {};
+  for (const track of TRACKS) {
+    const rows = await store.rankRows(track);
+    const ranks = rankTrack(rows.map((r) => ({ ...r, institution_key: institutionKey(r.institution_code, r.institution_name) })));
+    await store.writeRanks(ranks);
+    out[track] = rows.length;
+  }
+  return { auto_submitted: expired.length, ranked: out };
+}
+
+export async function board(s: AiqSettings, query: any) {
+  if (!s.results_published) throw new AiqError(403, 'Results are not out yet.', 'not_published');
+  const track = TRACKS.includes(query?.track) ? (query.track as Track) : 'college';
+  const scope = query?.scope === 'state' || query?.scope === 'institution' ? query.scope : 'national';
+  const filter = String(query?.filter || '').trim().slice(0, 80);
+  if (scope !== 'national' && !filter) throw new AiqError(400, 'Choose a state or institution.');
+  const rows = await store.resultsBoard(track, scope, scope === 'institution' ? filter.toUpperCase() : filter, 100);
+  return {
+    track,
+    scope,
+    filter,
+    rows: rows.map((r) => ({ rank: r.rank, name: displayName(r.name, r.track, r.show_name), institution: r.institution, state: r.state, score: r.score, award: r.award })),
+  };
+}
