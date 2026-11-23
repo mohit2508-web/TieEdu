@@ -23,7 +23,10 @@
 @media (max-width: 639px) {
   :root[data-festival-bar='on'] { --festival-bar-h: 34px; }
 }
-:root[data-festival] {
+/* Any strip in the header's top slot (the Diwali bar, the AIQ India bar) grows
+   the header by its height, festival theme or not. */
+:root[data-festival],
+:root[data-festival-bar='on'] {
   --header-total: calc(var(--header-h) + var(--safe-top) + var(--festival-bar-h));
 }
 
