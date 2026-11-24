@@ -164,16 +164,27 @@ export function UploadBoard({ data, error, reload, onUpload, canWrite }: { data:
   if (!data) return <Skeleton className="h-64" />;
   const t = data.days.find((d) => d.date === data.today);
   const pendingDays = data.days.filter((d) => d.date !== data.today && !d.off && !d.no_class && d.pending > 0).length;
+  // Today: batches with nothing uploaded vs batches uploaded with a few students left unmarked.
+  const live = !!t && !t.off && !t.no_class;
+  const notUploaded = live ? data.batches.filter((b) => t!.cells[b.id]?.status === 'missing') : [];
+  const partly = live ? data.batches.filter((b) => t!.cells[b.id]?.status === 'partial') : [];
+  const leftOver = partly.map((b) => `${b.name}: ${t!.cells[b.id].students - t!.cells[b.id].marked}`).join(' · ');
 
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className={cx('rounded-2xl border p-4', data.today_pending ? 'border-danger/40 bg-danger-soft/40' : 'border-line bg-card')}>
+        <div className={cx('rounded-2xl border p-4', notUploaded.length ? 'border-danger/40 bg-danger-soft/40' : partly.length ? 'border-warning/40 bg-warning-soft' : 'border-line bg-card')}>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">Today · {fmtDate(data.today)}</div>
           <div className="mt-1 text-lg font-semibold text-heading">
-            {!t ? 'Outside the programme dates' : t.off ? 'Sunday, no class' : t.no_class ? 'Marked as no class' : data.today_pending ? `${data.today_pending} batch${data.today_pending > 1 ? 'es' : ''} still to upload` : 'All uploaded ✓'}
+            {!t ? 'Outside the programme dates'
+              : t.off ? 'Sunday, no class'
+              : t.no_class ? 'Marked as no class'
+              : notUploaded.length ? `${notUploaded.length} batch${notUploaded.length > 1 ? 'es' : ''} still to upload`
+              : partly.length ? 'Uploaded, a few students unmarked'
+              : 'All uploaded ✓'}
           </div>
-          {canWrite && t && !t.off && !t.no_class && data.today_pending > 0 && <Button variant="primary" size="sm" className="mt-2" onClick={() => onUpload(data.today)}>Upload today&apos;s attendance</Button>}
+          {partly.length > 0 && <div className="mt-1 text-xs text-muted">Students without attendance: {leftOver}. Open the batch&apos;s cell below to mark them.</div>}
+          {canWrite && notUploaded.length > 0 && <Button variant="primary" size="sm" className="mt-2" onClick={() => onUpload(data.today)}>Upload today&apos;s attendance</Button>}
         </div>
         <div className={cx('rounded-2xl border p-4', pendingDays ? 'border-danger/40 bg-danger-soft/30' : 'border-line bg-card')}>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">Earlier days</div>
@@ -183,6 +194,11 @@ export function UploadBoard({ data, error, reload, onUpload, canWrite }: { data:
         <div className={cx('rounded-2xl border p-4', data.marks_pending.length ? 'border-danger/40 bg-danger-soft/30' : 'border-line bg-card')}>
           <div className="text-xs font-medium uppercase tracking-wide text-muted">Marks</div>
           <div className="mt-1 text-lg font-semibold text-heading">{data.marks_pending.length ? `${data.marks_pending.length} test${data.marks_pending.length > 1 ? 's' : ''} waiting for marks` : 'All marks uploaded'}</div>
+          {data.marks_pending.slice(0, 3).map((m) => (
+            <div key={m.id} className="mt-1 text-xs text-muted">
+              {m.title} ({m.batch_name}): {m.entered ? `${m.eligible - m.entered} of ${m.eligible} students left` : 'no marks yet'}
+            </div>
+          ))}
           <Link href="/track/tests" className="mt-1 inline-block text-xs font-semibold text-link hover:underline">Tests & marks →</Link>
         </div>
       </div>
@@ -235,14 +251,18 @@ export function TodayUploads() {
   if (error || !data) return null;
   const t = data.days.find((d) => d.date === data.today);
   const pendingDays = data.days.filter((d) => d.date !== data.today && !d.off && !d.no_class && d.pending > 0).length;
-  const missingBatches = t && !t.off && !t.no_class ? data.batches.filter((b) => ['missing', 'partial'].includes(t.cells[b.id]?.status)) : [];
-  const allGood = !missingBatches.length && !pendingDays && !data.marks_pending.length;
+  const live = !!t && !t.off && !t.no_class;
+  const missingBatches = live ? data.batches.filter((b) => t!.cells[b.id]?.status === 'missing') : [];
+  const partBatches = live ? data.batches.filter((b) => t!.cells[b.id]?.status === 'partial') : [];
+  const allGood = !missingBatches.length && !partBatches.length && !pendingDays && !data.marks_pending.length;
   return (
     <div className={cx('rounded-2xl border p-4 sm:flex sm:items-center sm:justify-between sm:gap-4', allGood ? 'border-line bg-card' : 'border-danger/40 bg-danger-soft/40')}>
       <div className="min-w-0">
         <div className="text-xs font-medium uppercase tracking-wide text-muted">Uploads · {fmtDate(data.today)}</div>
         <div className="mt-1 text-base font-semibold text-heading">
-          {!t ? 'Outside the programme dates' : t.off ? 'Sunday, no class today' : t.no_class ? 'Today is marked as no class' : missingBatches.length ? `Today's attendance still to upload: ${missingBatches.map((b) => b.name).join(', ')}` : "Today's attendance is uploaded ✓"}
+          {!t ? 'Outside the programme dates' : t.off ? 'Sunday, no class today' : t.no_class ? 'Today is marked as no class' : missingBatches.length ? `Today's attendance still to upload: ${missingBatches.map((b) => b.name).join(', ')}`
+            : partBatches.length ? `Uploaded; students left unmarked in ${partBatches.map((b) => `${b.name} (${t.cells[b.id].students - t.cells[b.id].marked})`).join(', ')}`
+            : "Today's attendance is uploaded ✓"}
         </div>
         <div className="mt-0.5 text-sm text-muted">
           {pendingDays ? `${pendingDays} earlier day${pendingDays > 1 ? 's' : ''} not fully uploaded. ` : ''}
