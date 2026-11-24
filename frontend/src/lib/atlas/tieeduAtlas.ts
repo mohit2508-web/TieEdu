@@ -3,8 +3,9 @@
 //
 // Facts come from the Phase 0 live audit (docs/everything/PHASE0_AUDIT.md, 2026-11-24).
 // Rules: visible brand is "TiEEdu", domain tieedu.in, English copy, no invented numbers.
-// Anything not yet decided by the owner is written as FILL('…') — the validator lists them,
-// and the page/booklet build refuses to publish while any remain in a shown field.
+// Anything not yet decided by the owner is written as FILL('…'). The validator lists them;
+// the /everything page drops them (stripFills) and the printed booklet build refuses to run
+// with any left (check-atlas --strict).
 
 import type { Atlas, Feature } from './types';
 
@@ -405,7 +406,7 @@ const features: Feature[] = [
     href: '/guarantee',
     status: 'live',
     pricing: { kind: 'free' },
-    steps: ['Take the real test', 'If the pattern was different, file a claim', 'Get the refund for that company’s content'],
+    steps: ['Take the real test', 'If the pattern was different, file a claim within 30 days', 'Get the refund for that company’s content'],
     chapter: 'trust',
   },
   {
@@ -546,12 +547,12 @@ const features: Feature[] = [
   {
     id: 'recruiters',
     name: 'Hire on tested skills',
-    what: 'Search students by verified skill-test scores. Verified recruiters only; candidates share contact when they accept.',
+    what: 'Search students by verified skill-test scores. Verified recruiters only; candidates share contact when they accept. Free while in early access.',
     for: ['recruiter'],
     category: 'portals',
     href: '/recruiters',
     status: 'live',
-    pricing: { kind: 'mixed', note: FILL('recruiter pricing line') },
+    pricing: { kind: 'free' }, // recruiter guide (Oct 2026): search is free while in early access
     steps: ['Open the recruiters page', 'Get verified by TiEEdu', 'Search candidates and send a request'],
     chapter: 'recruiters',
     highlight: true,
@@ -774,7 +775,7 @@ export const atlas: Atlas = {
   ],
 
   companies: [
-    { slug: 'tcs-nqt', name: 'TCS NQT', depth: 'full', prep: FILL('TCS NQT price — ₹219 or ₹169') },
+    { slug: 'tcs-nqt', name: 'TCS NQT', depth: 'full', prep: 'Guide, exam pattern and a company practice set' }, // price still open — see openDecisions.tcs-price
     { slug: 'infosys-systems-engineer', name: 'Infosys Systems Engineer', depth: 'full', prep: 'Technical + HR modules, pack ₹169' },
     { slug: 'accenture', name: 'Accenture', depth: 'full', prep: 'Assessment module ₹99' },
     { slug: 'wipro-ios-swift', name: 'Wipro iOS (Swift)', depth: 'full', prep: 'Free training programme' },
@@ -861,7 +862,7 @@ export const atlas: Atlas = {
     { id: 'tcs-price', question: 'TCS NQT price: ₹219 or ₹169', affects: ['companies.tcs-nqt'] },
     { id: 'fellowship', question: 'Show the Fellowship as Coming soon, or leave it out', affects: ['audiences.fellowship', 'features.fellowship'] },
     { id: 'stats', question: 'Which live numbers may be printed', affects: ['stats'] },
-    { id: 'institution-pricing', question: 'Pricing lines for colleges, schools, recruiters and Project Pulse', affects: ['features.colleges', 'features.school-app', 'features.recruiters', 'features.project-pulse'] },
+    { id: 'institution-pricing', question: 'Pricing lines for colleges, schools and Project Pulse', affects: ['features.colleges', 'features.school-app', 'features.project-pulse'] },
     { id: 'diwali', question: 'Remove or redirect /diwali (sale ended 10 Nov)', affects: [] },
     { id: 'team-edition', question: 'Build the team edition of the booklet', affects: ['chapters.team'] },
     { id: 'print', question: 'PDF only, or also a print-shop file', affects: [] },

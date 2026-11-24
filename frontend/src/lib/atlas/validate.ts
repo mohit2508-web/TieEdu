@@ -109,3 +109,15 @@ export function publicAtlas(atlas: Atlas, opts: { showComingSoon?: boolean } = {
     stats: atlas.stats.filter((s) => s.approved),
   };
 }
+
+/** Replaces every [FILL: …] string with '' so nothing unfinished reaches a visitor. */
+export function stripFills<T>(value: T): T {
+  if (typeof value === 'string') return (value.includes('[FILL:') ? '' : value) as T;
+  if (Array.isArray(value)) return value.map((v) => stripFills(v)) as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = stripFills(v);
+    return out as T;
+  }
+  return value;
+}

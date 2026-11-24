@@ -53,6 +53,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     ['/guarantee', 0.5, 'monthly'],
     ['/colleges', 0.6, 'monthly'],
     ['/recruiters', 0.5, 'monthly'],
+    ['/everything', 0.7, 'monthly'],
     ['/about', 0.6, 'monthly'],
     ['/contact', 0.6, 'monthly'],
     ['/privacy', 0.3, 'yearly'],
