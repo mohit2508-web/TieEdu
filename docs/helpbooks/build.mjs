@@ -36,7 +36,7 @@ for (const html of books) {
   ], { stdio: 'ignore' });
 
   const doc = await PDFDocument.load(fs.readFileSync(tmp));
-  const title = (/<title>([^<]+)<\/title>/.exec(fs.readFileSync(path.join(here, html), 'utf8'))?.[1] || 'TieEdu')
+  const title = (/<title>([^<]+)<\/title>/.exec(fs.readFileSync(path.join(here, html), 'utf8'))?.[1] || 'TiEEdu')
     .replace(/&amp;/g, '&')
     // The footer font is Latin-only: keep the English part of a bilingual title.
     .replace(/—/g, '-')
@@ -44,7 +44,7 @@ for (const html of books) {
     .replace(/[\s-]+$/, '')
     .trim();
   doc.setTitle(title);
-  doc.setAuthor('TieEdu');
+  doc.setAuthor('TiEEdu');
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const pages = doc.getPages();
   pages.forEach((p, i) => {
