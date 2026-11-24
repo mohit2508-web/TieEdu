@@ -441,6 +441,14 @@ function verifySignature(fields: SignedCertificateFields, signatureB64: string, 
   });
 }
 
+/**
+ * The same check for a record kept outside db.certificates (AIQ India stores
+ * its certificates in PostgreSQL but signs them with this key and payload).
+ */
+export function verifySignedFields(fields: SignedCertificateFields, signatureB64: string, keyId: string): boolean {
+  return verifySignature(fields, signatureB64, keyId);
+}
+
 export interface SignatureCheck {
   signature_valid: boolean;
   record_exists: boolean;

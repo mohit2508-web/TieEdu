@@ -159,14 +159,21 @@ export default function VerifyPage() {
             <dl className="mt-6 space-y-2.5 border-t border-[var(--border-subtle)] pt-5 text-sm">
               <Row label="Serial" value={<span className="font-mono">{cert.serial}</span>} />
               <Row label="Issued to" value={cert.recipient_name} />
-              {cert.college && <Row label="College" value={cert.college} />}
-              <Row label="Course" value={cert.course_title} />
-              <Row
-                label="Lessons completed"
-                value={`${cert.lessons_completed} of ${cert.lessons_required}`}
-              />
+              {cert.college && <Row label={data?.kind === 'aiq' ? 'Institution' : 'College'} value={cert.college} />}
+              {data?.details ? (
+                // AIQ India certificates: award, track, score and rank instead of lessons and XP.
+                data.details.map((d) => <Row key={d.label} label={d.label} value={d.value} />)
+              ) : (
+                <>
+                  <Row label="Course" value={cert.course_title} />
+                  <Row
+                    label="Lessons completed"
+                    value={`${cert.lessons_completed} of ${cert.lessons_required}`}
+                  />
+                </>
+              )}
               <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
-              <Row label="XP at issue" value={String(cert.xp_at_issue)} />
+              {!data?.details && <Row label="XP at issue" value={String(cert.xp_at_issue)} />}
               {check?.signing_key_id && (
                 <Row
                   label="Signing key"
@@ -178,8 +185,9 @@ export default function VerifyPage() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed text-[var(--text-muted)]">
-          The name, course title, lesson count and issue date above are covered by the signature. The
-          XP figure is shown for context; XP itself is recorded in a separate append-only ledger.
+          {data?.kind === 'aiq'
+            ? 'The name, institution, award, track, score, rank and dates above are all covered by the signature.'
+            : 'The name, course title, lesson count and issue date above are covered by the signature. The XP figure is shown for context; XP itself is recorded in a separate append-only ledger.'}
         </p>
 
         <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)]">

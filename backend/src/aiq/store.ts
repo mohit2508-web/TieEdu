@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { aq } from './db';
+import type { AiqCertificate } from './certificate';
 import { Question, RegistrationInput, Track, newRefCode, RankOutput, Scored } from './engine';
 
 /**
@@ -475,4 +476,49 @@ export async function topOfTrack(track: Track, n: number) {
     [track, n]
   );
   return rows.map((r) => ({ ...r, rank_national: Number(r.rank_national), score: Number(r.score), time_ms: Number(r.time_ms), tab_switches: Number(r.tab_switches) }));
+}
+
+// ---------------------------------------------------------------------------
+// Certificates
+// ---------------------------------------------------------------------------
+
+
+const cRow = (r: any): AiqCertificate | null =>
+  r
+    ? {
+        serial: r.serial, user_id: r.user_id, kind: r.kind, title: r.title, recipient_name: r.recipient_name,
+        recipient_email: r.recipient_email, institution: r.institution, track: r.track, score: Number(r.score),
+        correct: Number(r.correct), total: Number(r.total), rank_national: num(r.rank_national), percentile: num(r.percentile),
+        tested_at: r.tested_at, issued_at: r.issued_at, signature: r.signature, signing_key_id: r.signing_key_id,
+        status: r.status === 'revoked' ? 'revoked' : 'active', revoked_reason: r.revoked_reason || '', revoked_at: r.revoked_at || null,
+      }
+    : null;
+
+export async function certificateBySerial(serial: string): Promise<AiqCertificate | null> {
+  const { rows } = await aq('SELECT * FROM aiq_certificate WHERE serial = $1', [serial]);
+  return cRow(rows[0]);
+}
+
+export async function activeCertificateFor(userId: string): Promise<AiqCertificate | null> {
+  const { rows } = await aq(`SELECT * FROM aiq_certificate WHERE user_id = $1 AND status = 'active' ORDER BY issued_at DESC LIMIT 1`, [userId]);
+  return cRow(rows[0]);
+}
+
+export async function insertCertificate(c: AiqCertificate): Promise<void> {
+  await aq(
+    `INSERT INTO aiq_certificate (serial, user_id, kind, title, recipient_name, recipient_email, institution, track, score, correct, total,
+      rank_national, percentile, tested_at, issued_at, signature, signing_key_id, status, revoked_reason, revoked_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'active','',NULL)`,
+    [c.serial, c.user_id, c.kind, c.title, c.recipient_name, c.recipient_email, c.institution, c.track, c.score, c.correct, c.total,
+      c.rank_national, c.percentile, c.tested_at, c.issued_at, c.signature, c.signing_key_id]
+  );
+}
+
+export async function revokeCertificate(serial: string, reason: string, atIso: string): Promise<void> {
+  await aq(`UPDATE aiq_certificate SET status = 'revoked', revoked_reason = $2, revoked_at = $3 WHERE serial = $1 AND status = 'active'`, [serial, reason, atIso]);
+}
+
+export async function certificateCounts() {
+  const { rows } = await aq(`SELECT kind, COUNT(*) AS n FROM aiq_certificate WHERE status = 'active' GROUP BY kind`);
+  return Object.fromEntries(rows.map((r) => [r.kind, Number(r.n)])) as Record<string, number>;
 }

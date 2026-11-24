@@ -6,6 +6,7 @@ import { AIQ_PG_ERROR, isAiqConnectionFailure } from '../aiq/db';
 import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch } from '../aiq/engine';
 import * as svc from '../aiq/service';
 import * as store from '../aiq/store';
+import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '../aiq/certificate';
 
 /**
  * AIQ India 2026 (AIQ_INDIA_2026_PLAN.md).
@@ -157,6 +158,20 @@ aiqRouter.post('/attempt/submit', requireAuth, h(async (req, res) => {
 aiqRouter.get('/result', requireAuth, h(async (req, res) => {
   noStore(res);
   res.json(await svc.result(settings(), req.userId!));
+}));
+
+aiqRouter.post('/certificate', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(svc.certificateSummary(await svc.issueCertificate(settings(), req.userId!)));
+}));
+
+aiqRouter.get('/certificate.pdf', requireAuth, h(async (req, res) => {
+  const c = await svc.issueCertificate(settings(), req.userId!);
+  const pdf = await buildAiqCertificatePdf(c);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2026-${c.serial}.pdf"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(pdf);
 }));
 
 // Signed-out visitors may ask /me too; answer "not registered" instead of a 401 storm.
@@ -311,4 +326,19 @@ aiqAdminRouter.post('/dry-run/reset', h(async (req, res) => {
   const removed = await store.deleteDryRuns();
   await audit(req, 'aiq.dryrun.reset', `${removed} attempts`);
   res.json({ removed });
+}));
+
+/** A watermarked sample of each certificate kind, for checking the design. Nothing is stored or signed. */
+aiqAdminRouter.get('/certificate-sample.pdf', h(async (req, res) => {
+  const kind = (Object.keys(CERT_TITLE).includes(String(req.query.kind)) ? String(req.query.kind) : 'merit_10') as CertKind;
+  const sample: AiqCertificate = {
+    serial: 'AIQ26-SAMPLE00', user_id: 'sample', kind, title: CERT_TITLE[kind], recipient_name: 'Ananya Sharma',
+    recipient_email: 'sample@example.com', institution: 'GLA University, Mathura', track: 'college', score: 184, correct: 23, total: 25,
+    rank_national: 42, percentile: 99.4, tested_at: '2026-12-20T06:10:00.000Z', issued_at: '2026-12-20T10:00:00.000Z',
+    signature: '', signing_key_id: '', status: 'active', revoked_reason: '', revoked_at: null,
+  };
+  const pdf = await buildAiqCertificatePdf(sample, { sample: true });
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename="aiq-sample-${kind}.pdf"`);
+  res.send(pdf);
 }));

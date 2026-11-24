@@ -1348,6 +1348,9 @@ export interface CertificateVerifyResponse {
     college: string | null;
     verification_url: string;
   } | null;
+  /** 'aiq' for AIQ India certificates, which carry their own labelled rows. */
+  kind?: 'aiq';
+  details?: { label: string; value: string }[];
 }
 
 export interface CourseFeedback {

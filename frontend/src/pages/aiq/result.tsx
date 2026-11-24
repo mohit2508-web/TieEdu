@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { AiqShell, BadgeChip, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
+import { ShareAndCertificate } from '@/components/aiq/ShareAndCertificate';
 import { BADGE_LABEL, ResultView, TOPIC_LABEL, aiqResult } from '@/lib/aiqApi';
 
 export default function AiqResult() {
@@ -74,6 +75,8 @@ export default function AiqResult() {
               </div>
             </div>
           </div>
+
+          <ShareAndCertificate result={r} />
 
           <div className={`${aiqCard} mt-4 p-6`}>
             <h2 className="font-display text-xl font-extrabold">Strong and weak topics</h2>

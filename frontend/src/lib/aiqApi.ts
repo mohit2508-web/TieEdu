@@ -178,3 +178,26 @@ export function timeLeft(targetIso: string, now: number) {
   const s = Math.floor(ms / 1000);
   return { ms, days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
 }
+
+// --- certificate (phase D) --------------------------------------------------
+
+export interface AiqCertificateSummary { serial: string; kind: string; title: string; issued_at: string; verify_url: string }
+
+export const aiqCertificate = () => call<AiqCertificateSummary>('/certificate', send('POST', {}));
+
+/** Downloads the signed PDF (needs the auth header, so it goes through fetch, not a plain link). */
+export async function aiqDownloadCertificate(serial: string): Promise<void> {
+  const res = await apiFetch(`${API_BASE_URL}/aiq/certificate.pdf`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new AiqApiError(res.status, body?.error || `Could not download the certificate (${res.status}).`, body?.code);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AIQ-India-2026-${serial}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

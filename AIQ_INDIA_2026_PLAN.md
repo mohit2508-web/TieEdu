@@ -39,4 +39,8 @@ Tracks: `junior` (Class 8–10), `senior` (Class 11–12), `college`. Test: 25 M
       /aiq/dashboard, /aiq/practice, /aiq/test, /aiq/leaderboard, header strip, admin tab.
 - [ ] C. Before 15 Dec: question bank import (owner content), APD speaker names on the page,
       load test (3,000 active), dry run 16 Dec.
-- [ ] D. Before 20 Dec: rank card image + certificate PDF download, results emails.
+- [x] D1. Rank card (story 1080x1920 + square 1080x1080 PNG, drawn in the browser, share or download)
+      and signed certificate PDF (aiq_certificate, same Ed25519 key and /verify page as course
+      certificates; kinds: participation, merit top 10% / 1%, finalist, champion, runner-ups;
+      a changed result revokes the old serial). Admin: watermarked samples of every kind.
+- [ ] D2. Before 20 Dec: results emails.

@@ -118,6 +118,29 @@ const STATEMENTS: string[] = [
     award            TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS aiq_attempt_track ON aiq_attempt (track, status)`,
+  `CREATE TABLE IF NOT EXISTS aiq_certificate (
+    serial           TEXT PRIMARY KEY,
+    user_id          TEXT NOT NULL,
+    kind             TEXT NOT NULL,
+    title            TEXT NOT NULL,
+    recipient_name   TEXT NOT NULL,
+    recipient_email  TEXT NOT NULL,
+    institution      TEXT NOT NULL,
+    track            TEXT NOT NULL,
+    score            INTEGER NOT NULL,
+    correct          INTEGER NOT NULL,
+    total            INTEGER NOT NULL,
+    rank_national    INTEGER,
+    percentile       REAL,
+    tested_at        TEXT NOT NULL,
+    issued_at        TEXT NOT NULL,
+    signature        TEXT NOT NULL,
+    signing_key_id   TEXT NOT NULL,
+    status           TEXT NOT NULL DEFAULT 'active',
+    revoked_reason   TEXT NOT NULL DEFAULT '',
+    revoked_at       TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS aiq_certificate_user ON aiq_certificate (user_id, status)`,
 ];
 
 let migrated: Promise<void> | null = null;

@@ -1,4 +1,6 @@
 import * as store from './store';
+import { AiqCertificate, CERT_TITLE, TRACK_TEXT, aiqSignatureValid, isAiqSerial, kindFor, newSerial, signAiq } from './certificate';
+import { verificationUrlFor } from '../lib/certificate';
 import {
   AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
   addDays, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
@@ -360,5 +362,117 @@ export async function board(s: AiqSettings, query: any) {
     scope,
     filter,
     rows: rows.map((r) => ({ rank: r.rank, name: displayName(r.name, r.track, r.show_name), institution: r.institution, state: r.state, score: r.score, award: r.award })),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Certificates (phase D)
+// ---------------------------------------------------------------------------
+
+/**
+ * Issues (or returns) the student's certificate. Only after results are
+ * published, only for a real (not dry-run) ranked attempt. If the result
+ * changed after issue (a finale award, a re-rank), the old serial is revoked
+ * with a pointer to the new one, so a stale PDF stops verifying as current.
+ */
+export async function issueCertificate(s: AiqSettings, userId: string, now = Date.now()): Promise<AiqCertificate> {
+  const reg = await requireRegistration(userId);
+  const a = await currentAttempt(userId, now);
+  if (!a || a.status !== 'submitted') throw new AiqError(404, 'Take the test first to earn a certificate.');
+  if (a.dry_run) throw new AiqError(403, 'Dry-run attempts do not get certificates.', 'dry_run');
+  if (!s.results_published) throw new AiqError(403, 'Certificates are issued when results are announced at 3:30 pm.', 'not_published');
+  if (a.rank_national === null || a.score === null) throw new AiqError(409, 'Your rank is still being worked out. Please try again in a few minutes.', 'not_ranked');
+  const kind = kindFor(a);
+  const existing = await store.activeCertificateFor(userId);
+  if (existing && existing.kind === kind && existing.score === a.score && existing.rank_national === a.rank_national) return existing;
+  const base = {
+    serial: newSerial(),
+    user_id: userId,
+    kind,
+    title: CERT_TITLE[kind],
+    recipient_name: reg.name,
+    recipient_email: reg.email,
+    institution: reg.institution_name,
+    track: reg.track,
+    score: a.score,
+    correct: a.correct ?? 0,
+    total: a.question_ids.length,
+    rank_national: a.rank_national,
+    percentile: a.percentile,
+    tested_at: a.submitted_at || a.started_at,
+    issued_at: iso(now),
+  };
+  let signed: { signature: string; keyId: string };
+  try {
+    signed = signAiq(base);
+  } catch (e: any) {
+    console.error('[AIQ] certificate signing failed:', e?.message || e);
+    throw new AiqError(503, 'Certificates are temporarily unavailable. Please try again shortly.', 'signing');
+  }
+  const row: AiqCertificate = { ...base, signature: signed.signature, signing_key_id: signed.keyId, status: 'active', revoked_reason: '', revoked_at: null };
+  await store.insertCertificate(row);
+  if (existing) await store.revokeCertificate(existing.serial, `Replaced by ${row.serial} after the result was updated.`, iso(now));
+  return row;
+}
+
+export const certificateSummary = (c: AiqCertificate) => ({
+  serial: c.serial,
+  kind: c.kind,
+  title: c.title,
+  issued_at: c.issued_at,
+  verify_url: verificationUrlFor(c.serial),
+});
+
+/** The public verify answer for an AIQ serial, in the same shape as course certificates, plus labelled details. */
+export async function verifyAiqSerial(serialInput: string): Promise<{ status: number; body: any }> {
+  const serial = String(serialInput || '').trim().toUpperCase();
+  const c = isAiqSerial(serial) ? await store.certificateBySerial(serial) : null;
+  if (!c) {
+    return {
+      status: 404,
+      body: {
+        status: 'not_found',
+        found: false,
+        check: { signature_valid: false, record_exists: false, status: 'unknown', revoked_reason: '', revoked_at: null, signing_key_id: '' },
+        message: 'No certificate exists on TiEEdu with this serial. It was never issued here, or it has a typo.',
+      },
+    };
+  }
+  let signatureValid = false;
+  try { signatureValid = aiqSignatureValid(c); } catch { signatureValid = false; }
+  const revoked = c.status === 'revoked';
+  const valid = signatureValid && !revoked;
+  return {
+    status: 200,
+    body: {
+      status: valid ? 'genuine' : revoked ? 'revoked' : 'invalid',
+      found: true,
+      valid,
+      kind: 'aiq',
+      check: { signature_valid: signatureValid, record_exists: true, status: revoked ? 'revoked' : 'active', revoked_reason: c.revoked_reason, revoked_at: c.revoked_at, signing_key_id: c.signing_key_id },
+      certificate: {
+        serial: c.serial,
+        recipient_name: c.recipient_name,
+        course_title: `AIQ India 2026 - ${c.title}`,
+        issued_at: c.issued_at,
+        lessons_completed: c.correct,
+        lessons_required: c.total,
+        xp_at_issue: c.score,
+        college: c.institution,
+        verification_url: verificationUrlFor(c.serial),
+      },
+      details: [
+        { label: 'Award', value: c.title },
+        { label: 'Track', value: TRACK_TEXT[c.track] },
+        { label: 'AIQ score', value: `${c.score} out of ${MAX_SCORE}` },
+        ...(c.rank_national ? [{ label: 'National rank', value: `#${c.rank_national}` }] : []),
+        { label: 'Test taken', value: new Date(c.tested_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) },
+      ],
+      explanation: !signatureValid
+        ? 'The stored record does not match the signature made over it. This certificate was tampered with or fabricated.'
+        : revoked
+          ? `Issued by TiEEdu but no longer current: ${c.revoked_reason || 'revoked'}`
+          : 'Issued by TiEEdu for AIQ India 2026, signature intact, and current.',
+    },
   };
 }

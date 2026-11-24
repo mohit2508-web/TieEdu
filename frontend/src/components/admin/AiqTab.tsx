@@ -310,6 +310,21 @@ const Results: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: string
         )}
         <span className="text-xs text-muted">Compute after 14:00, check the finalists, then publish at 15:30.</span>
       </div>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4">
+        <span className="font-bold text-heading">Certificate samples:</span>
+        {[['participation', 'Participation'], ['merit_10', 'Merit (top 10%)'], ['merit_1', 'Merit (top 1%)'], ['excellence', 'Finalist'], ['champion', 'Champion'], ['runner_up_1', '1st runner-up'], ['runner_up_2', '2nd runner-up']].map(([k, l]) => (
+          <button key={k} type="button" className={btnGhost} onClick={async () => {
+            const tab = window.open('', '_blank');
+            try {
+              const res = await apiFetch(`${API_BASE_URL}/admin/aiq/certificate-sample.pdf?kind=${k}`);
+              if (!res.ok) throw new Error(`Sample failed (${res.status})`);
+              const url = URL.createObjectURL(await res.blob());
+              if (tab) tab.location.href = url; else window.location.href = url;
+            } catch (e: any) { tab?.close(); onError(e.message); }
+          }}>{l}</button>
+        ))}
+        <span className="text-xs text-muted">Watermarked, not stored or signed. Students download theirs from /aiq/result after results are published.</span>
+      </div>
       {fin && ['junior', 'senior', 'college'].map((t) => (
         <div key={t} className="overflow-x-auto rounded-xl border border-line">
           <h3 className="bg-card p-2 font-bold capitalize text-heading">{t} · top 10</h3>
