@@ -14,14 +14,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findChrome, loadAtlas } from './loadAtlas.mjs';
 import { qrUrl, renderBook } from './render.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..', '..');
 const fe = path.join(root, 'frontend');
-const requireFe = createRequire(path.join(fe, 'package.json'));
 const requireBe = createRequire(path.join(root, 'backend', 'package.json'));
-const ts = requireFe('typescript');
 const QRCode = requireBe('qrcode');
 const { PDFDocument, StandardFonts, rgb } = requireBe('pdf-lib');
 
@@ -30,31 +29,13 @@ const edition = args.has('--team') ? 'team' : 'public';
 const final = args.has('--final');
 const publish = args.has('--publish');
 
-const CHROME = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/usr/bin/google-chrome',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].find((p) => fs.existsSync(p));
-if (!CHROME) throw new Error('Chrome or Edge is needed to print the book.');
+const CHROME = findChrome();
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tieedu-book-'));
 const buildDir = path.join(here, '.build');
 fs.mkdirSync(buildDir, { recursive: true });
 
 // ------------------------------------------------------------------ atlas
-function loadAtlas() {
-  const dir = path.join(work, 'atlas');
-  fs.mkdirSync(dir, { recursive: true });
-  for (const name of ['tieeduAtlas', 'validate']) {
-    const src = fs.readFileSync(path.join(fe, 'src', 'lib', 'atlas', `${name}.ts`), 'utf8');
-    const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
-    fs.writeFileSync(path.join(dir, `${name}.js`), out.outputText);
-  }
-  const req = createRequire(path.join(dir, 'x.js'));
-  return { ...req('./tieeduAtlas.js'), ...req('./validate.js') };
-}
-
 function countFills(value) {
   let n = 0;
   const walk = (v) => {

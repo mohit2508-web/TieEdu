@@ -157,6 +157,11 @@ export default function EverythingPage({ atlas }: Props) {
         <meta property="og:title" content="Everything TiEEdu" key="og:title" />
         <meta property="og:description" content={DESCRIPTION} key="og:description" />
         <meta property="og:url" content={`${SITE_ORIGIN}${PATH}`} key="og:url" />
+        <meta property="og:image" content={`${SITE_ORIGIN}/og/everything.png`} key="og:image" />
+        <meta property="og:image:width" content="1200" key="og:image:width" />
+        <meta property="og:image:height" content="630" key="og:image:height" />
+        <meta property="og:image:alt" content="Everything TiEEdu does, in one place" key="og:image:alt" />
+        <meta name="twitter:image" content={`${SITE_ORIGIN}/og/everything.png`} key="twitter:image" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listLd) }} />
       </Head>

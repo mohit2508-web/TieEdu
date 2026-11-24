@@ -315,7 +315,7 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
     <section class="cover"><div class="glow"></div>${ring}
       ${draft ? `<div class="draft-flag">DRAFT · ${fillCount} detail${fillCount === 1 ? '' : 's'} to fill</div>` : ''}
       <div class="inner">
-        <div class="brand">TiE<b>Edu</b></div>
+        <img class="logo" src="../../../frontend/public/logo.svg" alt="TiEEdu">
         <div class="tag">${esc(atlas.brand.tagline)}</div>
         <h1>The TiEEdu Book <em>2026–27</em></h1>
         <p class="sub">Everything TiEEdu does, who each part is for, and exactly what to do next.${edition === 'team' ? ' Team edition.' : ''}</p>
