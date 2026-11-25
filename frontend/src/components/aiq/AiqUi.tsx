@@ -98,7 +98,7 @@ export const NeuralArt: React.FC<{ className?: string }> = ({ className = '' }) 
 
 const BADGE_TONE: Record<string, string> = {
   champion: '#F2C14E', finalist: '#D9DCE3', elite: '#B69CFF', star: '#6FA8FF', certified: '#3CC8B4',
-  early_bird: '#FFB547', practice_streak: '#F84109', squad_leader: '#FF7AB6',
+  early_bird: '#FFB547', practice_streak: '#F84109', squad_leader: '#FF7AB6', warmup_topper: '#9EE8DD', ambassador: '#F2C14E',
 };
 
 export const BadgeChip: React.FC<{ id: string; label: string }> = ({ id, label }) => {

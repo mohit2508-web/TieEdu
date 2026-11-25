@@ -5,7 +5,7 @@
 // ============================================================================
 import { PGlite } from '@electric-sql/pglite';
 import {
-  AIQ, AIQ_BANDS, MAX_SCORE, DEFAULT_SETTINGS, bandOf, AiqSettings, Question, addDays, buildPaper, displayName, inviterFirstName, istDay, normalizePhone, phaseOf,
+  AIQ, AIQ_BANDS, MAX_SCORE, DEFAULT_SETTINGS, bandOf, lateAnswers, AiqSettings, Question, addDays, buildPaper, displayName, inviterFirstName, istDay, normalizePhone, phaseOf,
   rankTrack, readSettings, registrationOpen, scorePaper, streakOf, testStartOpen, validateQuestion, validateRegistration,
 } from '../src/aiq/engine';
 import { setAiqDb } from '../src/aiq/db';
@@ -90,6 +90,10 @@ check('inviter empty', inviterFirstName('  ', 'college', true), null);
 check('band edges', [0, 72, 80, 112, 120, 152, 160, 184, 192, 200].map((x) => bandOf(x).id),
   ['explorer', 'explorer', 'builder', 'builder', 'thinker', 'thinker', 'pioneer', 'pioneer', 'visionary', 'visionary']);
 check('band bad input', bandOf(NaN).id, 'explorer');
+check('late answers: fill and change only', lateAnswers([1, null, 3], [1, 2, 0], [4, 4, 4]), [{ index: 2, choice: 3 }]);
+check('late answers: wrong length', lateAnswers([1], [1, 2], [4, 4]), null);
+check('late answers: bad option', lateAnswers([9, null], [null, null], [4, 4]), null);
+check('late answers: missing', lateAnswers(undefined, [null], [4]), null);
 ok('bands ascend', AIQ_BANDS.every((b, i) => i === 0 || b.min > AIQ_BANDS[i - 1].min));
 ok('band mins are reachable scores', AIQ_BANDS.every((b) => b.min % AIQ.points_each === 0));
 
@@ -316,8 +320,14 @@ async function flow() {
   await svc.startAttempt(S(), 'u2', t0);
   const a2 = (await store.getAttempt('u2'))!;
   const q2 = await store.questionsByIds(a2.question_ids);
-  for (let i = 0; i < 2; i++) await svc.answer('u2', { index: i, choice: a2.option_orders[i].indexOf(q2.get(a2.question_ids[i])!.answer) }, t0 + 10_000);
-  await svc.submit('u2', t0 + 60_000);
+  const right2 = (i: number) => a2.option_orders[i].indexOf(q2.get(a2.question_ids[i])!.answer);
+  await svc.answer('u2', { index: 0, choice: right2(0) }, t0 + 10_000);
+  // The second answer's own save never arrived; it rides on the submit. The list's null for
+  // question 1 must not clear the stored answer.
+  const sent2: (number | null)[] = a2.question_ids.map(() => null);
+  sent2[1] = right2(1);
+  await svc.submit('u2', t0 + 60_000, sent2);
+  check('answer sent with submit is kept', [(await store.getAttempt('u2'))!.correct, (await store.getAttempt('u2'))!.answers.slice(0, 2)], [2, [right2(0), right2(1)]]);
   await svc.startAttempt(S(), 'u4', t0);
   await rejects('answer after deadline', svc.answer('u4', { index: 0, choice: 0 }, t0 + 26 * 60_000), 409, 'submitted');
   check('auto-submitted at deadline', [(await store.getAttempt('u4'))!.status, (await store.getAttempt('u4'))!.time_ms], ['submitted', 25 * 60_000]);
@@ -381,6 +391,21 @@ async function flow() {
   check('staff dry-run warm-up', [wdry.round, wdry.dry_run], ['w2', true]);
   check('dry-run warm-ups wiped', await store.deleteDryRunWarmups(), 1);
   check('warm-up finishers', (await store.warmupFinishers()).map((w) => w.user_id).sort(), ['u1', 'u2']);
+  {
+    // u4 plays w2: the answers ride on the submit (saves lost on the way).
+    const s4 = T('2026-12-06T19:10:00+05:30');
+    await warmup.start(S(), 'u4', s4);
+    const w4 = (await store.getWarmup('u4', 'w2'))!;
+    const q4 = await store.questionsByIds(w4.question_ids);
+    const sent = w4.question_ids.map((id, i) => w4.option_orders[i].indexOf(q4.get(id)!.answer));
+    check('warm-up answers sent with submit', (await warmup.submit('u4', 'w2', s4 + 60_000, sent)).result!.correct, 10);
+    // u5 plays w2 but submits long after the deadline: the list is ignored.
+    await warmup.start(S(), 'u5', s4);
+    const w5 = (await store.getWarmup('u5', 'w2'))!;
+    const q5 = await store.questionsByIds(w5.question_ids);
+    const late5 = w5.question_ids.map((id, i) => w5.option_orders[i].indexOf(q5.get(id)!.answer));
+    check('too-late answers ignored', (await warmup.submit('u5', 'w2', s4 + 11 * 60_000, late5)).result!.correct, 0);
+  }
 
   // --- Phase 2: ambassadors ----------------------------------------------------
   const amb = await svc.ambassadorStatus('u1');

@@ -17,7 +17,7 @@ const call = async (path: string, init?: RequestInit) => {
   return body;
 };
 
-type Sub = 'overview' | 'registrations' | 'institutions' | 'questions' | 'results';
+type Sub = 'overview' | 'registrations' | 'institutions' | 'questions' | 'engage' | 'results';
 
 const input = 'mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm';
 const btn = 'rounded-lg bg-signal px-3 py-2 text-sm font-bold text-on-primary disabled:opacity-50';
@@ -52,7 +52,7 @@ export const AiqTab: React.FC = () => {
         <p className="text-sm text-muted">One-day national AI quiz · Sun 20 Dec 2026 · test 11:00–14:00 IST · <a className="underline" href="/aiq" target="_blank" rel="noreferrer">open /aiq</a></p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {(['overview', 'registrations', 'institutions', 'questions', 'results'] as Sub[]).map((s) => (
+        {(['overview', 'registrations', 'institutions', 'questions', 'engage', 'results'] as Sub[]).map((s) => (
           <button key={s} type="button" onClick={() => { setSub(s); setError(''); setNote(''); }} className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${sub === s ? 'bg-signal text-on-primary' : 'border border-line text-heading'}`}>{s}</button>
         ))}
       </div>
@@ -63,6 +63,7 @@ export const AiqTab: React.FC = () => {
       {sub === 'registrations' && <Registrations onError={setError} />}
       {sub === 'institutions' && <Institutions onError={setError} />}
       {sub === 'questions' && <Questions onError={setError} onNote={setNote} />}
+      {sub === 'engage' && <Engage onError={setError} onNote={setNote} />}
       {sub === 'results' && ov && <Results ov={ov} save={saveSettings} onError={setError} onNote={setNote} reload={loadOv} />}
     </div>
   );
@@ -104,7 +105,7 @@ const Overview: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: strin
       <div className="rounded-xl border border-line bg-card p-4">
         <h3 className="font-bold text-heading">Question bank (active)</h3>
         <p className="mt-1 text-sm text-body">
-          {['test', 'practice', 'daily'].map((k) => `${k}: ${Object.entries(ov.bank?.[k] || {}).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}`).join(' · ')}
+          {['test', 'practice', 'daily', 'warmup'].map((k) => `${k}: ${Object.entries(ov.bank?.[k] || {}).map(([t, n]) => `${t} ${n}`).join(', ') || 'none'}`).join(' · ')}
         </p>
         <p className="mt-1 text-xs text-muted">Each track needs at least 25 test questions (its own + &quot;all&quot;); aim for 100 so papers differ.</p>
       </div>
@@ -263,7 +264,7 @@ const Questions: React.FC<{ onError: (e: string) => void; onNote: (n: string) =>
     <div className="space-y-4">
       <div className="rounded-xl border border-line bg-card p-4">
         <h3 className="font-bold text-heading">Import questions (JSON)</h3>
-        <p className="text-xs text-muted">track: junior | senior | college | all · kind: test | practice | daily (daily needs &quot;day&quot;) · topic: basics | daily_life | prompting | ethics | news · answer = index of the right option (0 = first). One bad row rejects the whole batch.</p>
+        <p className="text-xs text-muted">track: junior | senior | college | all · kind: test | practice | daily | warmup (daily needs &quot;day&quot;; warm-ups need 10+ per track) · topic: basics | daily_life | prompting | ethics | news · answer = index of the right option (0 = first). One bad row rejects the whole batch.</p>
         <textarea className={`${input} font-mono`} rows={10} value={json} onChange={(e) => setJson(e.target.value)} placeholder={SAMPLE} />
         <button type="button" className={`${btn} mt-2`} onClick={importNow} disabled={!json.trim()}>Import</button>
       </div>
@@ -352,6 +353,126 @@ const Results: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: string
           </table>
         </div>
       ))}
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Engage (AIQ_NEXT_LEVEL_PLAN.md Phase 2): reminder emails, ambassadors, coins
+// ---------------------------------------------------------------------------
+
+const EMAIL_LABEL: Record<string, string> = {
+  welcome: 'Welcome (within 48 h of registering)',
+  parent: 'Parent of an under-18 student (within 48 h)',
+  d7: 'One week to go (13 Dec, 10 am)',
+  d1: 'Tomorrow checklist (19 Dec, 6 pm)',
+  t15: 'Opens in 15 minutes (20 Dec, 10:45 am)',
+  nonstarter: 'Not started yet (20 Dec, 12:30 pm)',
+  results: 'Your AIQ is out (after results are published)',
+};
+
+const Engage: React.FC<{ onError: (e: string) => void; onNote: (n: string) => void }> = ({ onError, onNote }) => {
+  const [em, setEm] = useState<any>(null);
+  const [amb, setAmb] = useState<any[]>([]);
+  const [to, setTo] = useState('');
+  const [busy, setBusy] = useState('');
+
+  const load = useCallback(() => {
+    call('/emails').then(setEm).catch((e) => onError(e.message));
+    call('/ambassadors').then((d) => setAmb(d.rows)).catch((e) => onError(e.message));
+  }, [onError]);
+  useEffect(load, [load]);
+
+  const run = async (what: string, fn: () => Promise<any>, done: (r: any) => string) => {
+    setBusy(what);
+    try { const r = await fn(); onNote(done(r)); load(); } catch (e: any) { onError(e.message); } finally { setBusy(''); }
+  };
+
+  const setSwitch = (v: 'on' | 'off') => {
+    const msg = v === 'on'
+      ? 'Switch AIQ reminder emails ON? Every email whose time window is open starts going out within a minute, to every registered student who has not had it yet.'
+      : 'Switch AIQ reminder emails off?';
+    if (!window.confirm(msg)) return;
+    void run('switch', () => call('/settings', { method: 'PUT', body: JSON.stringify({ emails: v }) }), () => `Reminder emails ${v}.`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3 rounded-xl border border-line p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-display text-lg font-extrabold text-heading">Reminder emails</h3>
+            <p className="text-sm text-muted">Each email goes to a student once, only inside its window. Sent through Resend in batches of 100; logged in PostgreSQL. Opted-out students get only their result.</p>
+          </div>
+          {em && (
+            <div className="flex gap-2">
+              <button type="button" className={em.switch === 'on' ? btn : btnGhost} disabled={!!busy} onClick={() => setSwitch('on')}>On</button>
+              <button type="button" className={em.switch === 'off' ? btn : btnGhost} disabled={!!busy} onClick={() => setSwitch('off')}>Off</button>
+            </div>
+          )}
+        </div>
+        {em && (
+          <>
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-muted"><th className="p-2">Email</th><th className="p-2">Sent</th><th className="p-2">Skipped</th></tr></thead>
+              <tbody>
+                {em.kinds.map((k: string) => (
+                  <tr key={k} className="border-t border-line">
+                    <td className="p-2 text-heading">{EMAIL_LABEL[k] || k}</td>
+                    <td className="p-2 tabular-nums">{em.counts?.[k]?.sent || 0}</td>
+                    <td className="p-2 tabular-nums">{em.counts?.[k]?.skipped || 0}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-sm text-muted">
+              Switch: <b className="text-heading">{em.switch}</b>
+              {em.last_run ? <> · last run {new Date(em.last_run.at).toLocaleString('en-IN')} sent {em.last_run.sent}{em.last_run.error ? <> · <span className="text-red-600">error: {em.last_run.error}</span></> : null}</> : ' · not run yet'}
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-sm font-semibold text-heading">Send me a sample
+                <input className={input} type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="you@tieedu.in" />
+              </label>
+              {em.kinds.map((k: string) => (
+                <button key={k} type="button" className={btnGhost} disabled={!!busy || !to}
+                  onClick={() => run('sample', () => call('/emails/sample', { method: 'POST', body: JSON.stringify({ kind: k, to }) }), () => `Sample "${k}" sent to ${to}.`)}>{k}</button>
+              ))}
+            </div>
+            <button type="button" className={btnGhost} disabled={!!busy || em.switch !== 'on'}
+              onClick={() => run('run', () => call('/emails/run', { method: 'POST' }), (r) => `Sent now: ${JSON.stringify(r.sent)}`)}>Send what is due now</button>
+          </>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Campus Ambassadors</h3>
+        <p className="text-sm text-muted">Students apply from their dashboard once 10 friends they invited are active. Approve to give the badge and put them on the public ambassador board.</p>
+        {amb.length ? (
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-muted"><th className="p-2">Student</th><th className="p-2">Friends</th><th className="p-2">Note</th><th className="p-2">Status</th><th className="p-2" /></tr></thead>
+            <tbody>
+              {amb.map((a) => (
+                <tr key={a.user_id} className="border-t border-line align-top">
+                  <td className="p-2"><b className="text-heading">{a.name}</b><br /><span className="text-muted">{a.institution_name} · {a.track} · {a.email}</span></td>
+                  <td className="p-2 tabular-nums">{a.friends}</td>
+                  <td className="p-2 text-muted">{a.note}</td>
+                  <td className="p-2 capitalize">{a.status}</td>
+                  <td className="p-2 whitespace-nowrap">
+                    {a.status !== 'approved' && <button type="button" className={btn} disabled={!!busy} onClick={() => run('amb', () => call(`/ambassadors/${encodeURIComponent(a.user_id)}/decide`, { method: 'POST', body: JSON.stringify({ status: 'approved' }) }), () => `${a.name} approved.`)}>Approve</button>}{' '}
+                    {a.status !== 'rejected' && <button type="button" className={btnGhost} disabled={!!busy} onClick={() => run('amb', () => call(`/ambassadors/${encodeURIComponent(a.user_id)}/decide`, { method: 'POST', body: JSON.stringify({ status: 'rejected' }) }), () => `${a.name} rejected.`)}>Reject</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="text-sm text-muted">No applications yet.</p>}
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">TiE Coins for AIQ</h3>
+        <p className="text-sm text-muted">Five AIQ coin rules (7-day streak, warm-up, test, friend tested, ambassador) start switched off. Turn them on and set amounts in the Coins admin. A sweep pays what is owed every 5 minutes; this button runs it now.</p>
+        <button type="button" className={btnGhost} disabled={!!busy} onClick={() => run('coins', () => call('/coins/sweep', { method: 'POST' }), (r) => `Coins sweep: ${r.paid} payment(s).`)}>Run the coin sweep now</button>
+      </section>
     </div>
   );
 };

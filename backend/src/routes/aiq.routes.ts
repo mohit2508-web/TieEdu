@@ -240,7 +240,7 @@ aiqRouter.put('/warmup/answer', requireAuth, h(async (req, res) => {
 
 aiqRouter.post('/warmup/submit', requireAuth, h(async (req, res) => {
   noStore(res);
-  res.json(await warmup.submit(req.userId!, req.body?.round));
+  res.json(await warmup.submit(req.userId!, req.body?.round, Date.now(), req.body?.answers));
 }));
 
 aiqRouter.get('/warmup/:round', requireAuth, h(async (req, res) => {
@@ -319,7 +319,7 @@ aiqRouter.post('/attempt/tab', requireAuth, h(async (req, res) => {
 }));
 
 aiqRouter.post('/attempt/submit', requireAuth, h(async (req, res) => {
-  res.json(await svc.submit(req.userId!));
+  res.json(await svc.submit(req.userId!, Date.now(), req.body?.answers));
 }));
 
 aiqRouter.get('/result', requireAuth, h(async (req, res) => {

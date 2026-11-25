@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { AiqShell, aiqBtn, aiqCard, aiqEyebrow, aiqInput } from '@/components/aiq/AiqUi';
-import { AiqInfo, Track, aiqBoard, aiqInfo, aiqInstitutionBoard } from '@/lib/aiqApi';
+import { AiqInfo, Track, aiqAmbassadorBoard, aiqBoard, aiqInfo, aiqInstitutionBoard } from '@/lib/aiqApi';
 
 type Row = { rank: number; name: string; institution: string; state: string; score: number; award: string | null };
 
@@ -12,10 +12,12 @@ export default function AiqLeaderboard() {
   const [state, setState] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [inst, setInst] = useState<{ name: string; city: string; registrations: number }[]>([]);
+  const [amb, setAmb] = useState<{ rank: number; name: string; institution: string; city: string; friends: number }[]>([]);
 
   useEffect(() => {
     aiqInfo().then(setInfo).catch(() => {});
     aiqInstitutionBoard().then((b) => setInst(b.rows)).catch(() => {});
+    aiqAmbassadorBoard().then((b) => setAmb(b.rows)).catch(() => {});
   }, []);
 
   const published = !!info?.results_published;
@@ -94,6 +96,21 @@ export default function AiqLeaderboard() {
             </ol>
           ) : (
             <p className={`${aiqCard} mt-4 p-6 text-[#C9CCD6]`}>The board fills up as schools and colleges join.</p>
+          )}
+          <h2 id="ambassadors" className="mt-10 scroll-mt-24 font-display text-2xl font-extrabold">Campus Ambassadors</h2>
+          <p className="mt-2 text-[#C9CCD6]">Students who brought the most active friends to AIQ. A friend counts once they answer 3 daily questions, play a warm-up or take the test.</p>
+          {amb.length ? (
+            <ol className={`${aiqCard} mt-4 divide-y divide-white/10`}>
+              {amb.map((a) => (
+                <li key={a.rank} className="flex items-center gap-4 px-5 py-3">
+                  <span className={`w-8 font-display text-xl font-extrabold ${a.rank <= 3 ? 'text-[#F2C14E]' : 'text-[#A3A8B8]'}`}>{a.rank}</span>
+                  <span className="flex-1"><b>{a.name}</b><span className="text-[#A3A8B8]"> · {a.institution}</span></span>
+                  <span className="tabular-nums text-[#C9CCD6]">{a.friends} friends</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className={`${aiqCard} mt-4 p-6 text-[#C9CCD6]`}>The first ambassadors appear here soon. Bring 10 active friends to apply from your dashboard.</p>
           )}
           {!published && <Link href="/aiq/register" className={`${aiqBtn} mt-8`}>Register free</Link>}
         </div>

@@ -25,6 +25,30 @@ export const AIQ = {
 export const MAX_SCORE = AIQ.questions * AIQ.points_each;
 
 /**
+ * A submit carries the student's full answer list, so an answer whose own save
+ * was still on the way (slow network, a retry) is not lost when the submit
+ * overtakes it. Accepted only up to this long after the deadline.
+ */
+export const SUBMIT_GRACE_MS = 10_000;
+
+/**
+ * The answers from a submit that should be written: valid indexes and options,
+ * different from what is stored. Null when the list is missing or malformed.
+ */
+export function lateAnswers(sent: unknown, stored: (number | null)[], optionCounts: number[]): { index: number; choice: number | null }[] | null {
+  if (!Array.isArray(sent) || sent.length !== stored.length) return null;
+  const out: { index: number; choice: number | null }[] = [];
+  for (let i = 0; i < sent.length; i++) {
+    const raw = sent[i];
+    const c = raw === null || raw === undefined ? null : Number(raw);
+    if (c !== null && (!Number.isInteger(c) || c < 0 || c >= optionCounts[i])) return null;
+    // Never clear a stored answer from the submit list; only fill or change.
+    if (c !== null && c !== stored[i]) out.push({ index: i, choice: c });
+  }
+  return out;
+}
+
+/**
  * The AIQ Scale (AIQ_NEXT_LEVEL_PLAN.md §1.1): a name for every score, so a
  * student shares "I'm an AI Thinker", not just a number. Fixed cut-offs, not
  * percentiles, so they can be shown before the results. The frontend keeps the

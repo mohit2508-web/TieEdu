@@ -28,6 +28,10 @@ export default function AiqTest() {
   const [answeredCount, setAnsweredCount] = useState(0);
   const offset = useRef(0);
   const submitting = useRef(false);
+  // Saves still on the way, and the latest answers, so a submit never overtakes the last answer.
+  const pendingSaves = useRef(new Set<Promise<unknown>>());
+  const answersRef = useRef<(number | null)[]>([]);
+  useEffect(() => { answersRef.current = answers; }, [answers]);
 
   const idxKey = att ? `aiq_idx_${att.started_at}` : '';
 
@@ -69,14 +73,18 @@ export default function AiqTest() {
   const finish = useCallback(async () => {
     if (submitting.current) return;
     submitting.current = true;
+    // Give saves in flight up to 8 seconds; the submit also carries every answer.
+    if (pendingSaves.current.size) {
+      await Promise.race([Promise.allSettled(Array.from(pendingSaves.current)), new Promise((r) => window.setTimeout(r, 8000))]);
+    }
     try {
-      const r = await aiqSubmit();
+      const r = await aiqSubmit(answersRef.current);
       setAnsweredCount(r.answered);
     } catch {
-      setAnsweredCount(answers.filter((x) => x !== null).length);
+      setAnsweredCount(answersRef.current.filter((x) => x !== null).length);
     }
     setView('done');
-  }, [answers]);
+  }, []);
 
   // Clock: one tick a second while running.
   useEffect(() => {
@@ -118,10 +126,17 @@ export default function AiqTest() {
     return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('beforeunload', onLeave); };
   }, [view]);
 
-  const choose = async (choice: number) => {
+  const choose = (choice: number) => {
     if (!att) return;
     const i = idx;
     setAnswers((a) => a.map((x, k) => (k === i ? choice : x)));
+    answersRef.current = answersRef.current.map((x, k) => (k === i ? choice : x));
+    const p = saveChoice(i, choice);
+    pendingSaves.current.add(p);
+    void p.finally(() => pendingSaves.current.delete(p));
+  };
+
+  const saveChoice = async (i: number, choice: number) => {
     setSaving('saving');
     for (let tries = 0; tries < 4; tries++) {
       try {

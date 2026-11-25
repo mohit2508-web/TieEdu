@@ -5,7 +5,7 @@ import {
   AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
   addDays, bandOf, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
   scorePaper, streakOf, testStartOpen, validateRegistration,
-  ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
+  ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, SUBMIT_GRACE_MS, lateAnswers, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
 } from './engine';
 
 /**
@@ -306,9 +306,18 @@ export async function tabSwitch(userId: string) {
   return { tab_switches: n ?? 0, warning: (n ?? 0) >= 3 };
 }
 
-export async function submit(userId: string, now = Date.now()) {
-  const a = await store.getAttempt(userId);
+export async function submit(userId: string, now = Date.now(), sentAnswers?: unknown) {
+  let a = await store.getAttempt(userId);
   if (!a) throw new AiqError(404, 'Start the test first.');
+  const deadline = new Date(a.deadline_at).getTime();
+  if (a.status === 'open' && now <= deadline + SUBMIT_GRACE_MS) {
+    const late = lateAnswers(sentAnswers, a.answers, a.option_orders.map((o) => o.length));
+    if (late && late.length) {
+      const at = iso(Math.min(now, deadline - 1));
+      for (const l of late) await store.saveAnswer(userId, l.index, l.choice, at);
+      a = (await store.getAttempt(userId))!;
+    }
+  }
   const done = await finish(a, now);
   return { status: done.status, submitted_at: done.submitted_at, answered: done.answers.filter((x) => x !== null).length };
 }

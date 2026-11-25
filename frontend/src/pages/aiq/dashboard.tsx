@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { AiqShell, BadgeChip, Countdown, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
 import { AddToCalendar, CountdownPhrase } from '@/components/aiq/AiqLandingParts';
+import { AmbassadorCard, DailyCalendar, WarmupCard } from '@/components/aiq/AiqDashboardParts';
 import { AIQ_DATES, AiqApiError, AiqMe, BADGE_LABEL, DailyView, aiqAnswerDaily, aiqDaily, aiqMe, aiqUpdateMe } from '@/lib/aiqApi';
 
 const TRACK_NAME: Record<string, string> = { junior: 'Junior · Class 8–10', senior: 'Senior · Class 11–12', college: 'College' };
@@ -48,7 +49,24 @@ const DailyCard: React.FC = () => {
         })}
       </div>
       {a && (
-        <p className="mt-4 text-sm text-[#C9CCD6]"><b className={a.correct ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{a.correct ? 'Correct!' : 'Not quite.'}</b> {a.explanation}</p>
+        <>
+          <p className="mt-4 text-sm text-[#C9CCD6]"><b className={a.correct ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{a.correct ? 'Correct!' : 'Not quite.'}</b> {a.explanation}</p>
+          {d.stats && (
+            <p className="mt-3 text-sm font-semibold text-[#F2C14E]">
+              {d.stats.percent_right}% of {d.stats.answered.toLocaleString('en-IN')} students got this right.
+            </p>
+          )}
+          {d.share_path && (
+            <a
+              className={`${aiqBtnGhost} mt-4`}
+              target="_blank"
+              rel="noopener noreferrer"
+              href={`https://wa.me/?text=${encodeURIComponent(`${a.correct ? "I cracked today's AIQ question." : "Today's AIQ question got me."}${d.stats ? ` ${100 - d.stats.percent_right}% of students got it wrong.` : ''} Can you get it right? ${window.location.origin}${d.share_path}`)}`}
+            >
+              Challenge a friend on WhatsApp
+            </a>
+          )}
+        </>
       )}
       {err && <p role="alert" className="mt-3 text-sm text-[#FFB59A]">{err}</p>}
     </div>
@@ -183,6 +201,13 @@ export default function AiqDashboard() {
               </div>
               <p className="mt-4 text-sm text-[#A3A8B8]"><b className="text-[#F5F3EE]">{me.referral!.joined}</b> joined with your link · <b className="text-[#F5F3EE]">{me.referral!.tested}</b> took the test</p>
             </div>
+          </div>
+
+          {me.daily && <div className="mt-4"><DailyCalendar daily={me.daily} /></div>}
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <WarmupCard />
+            <AmbassadorCard />
           </div>
 
           <div className={`${aiqCard} mt-4 p-6`}>

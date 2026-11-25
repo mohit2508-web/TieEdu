@@ -1,7 +1,7 @@
 import * as store from './store';
 import { AiqError, isDryRunner, requireRegistration } from './service';
 import {
-  AiqSettings, Question, Track, WARMUP, WARMUP_ROUNDS, WarmupRound, bankFor, buildPaper, displayName, liveWarmup,
+  AiqSettings, Question, SUBMIT_GRACE_MS, Track, WARMUP, lateAnswers, WARMUP_ROUNDS, WarmupRound, bankFor, buildPaper, displayName, liveWarmup,
   presentQuestion, scorePaper, warmupRound, warmupStatus,
 } from './engine';
 
@@ -154,11 +154,20 @@ export async function answer(userId: string, body: any, now = Date.now()) {
   return { saved: true, index, choice };
 }
 
-export async function submit(userId: string, roundId: unknown, now = Date.now()) {
+export async function submit(userId: string, roundId: unknown, now = Date.now(), sentAnswers?: unknown) {
   const r = warmupRound(roundId);
   if (!r) throw new AiqError(404, 'Unknown warm-up.');
-  const a = await store.getWarmup(userId, r.id);
+  let a = await store.getWarmup(userId, r.id);
   if (!a) throw new AiqError(404, 'Start the warm-up first.');
+  const deadline = t(a.deadline_at);
+  if (a.status === 'open' && now <= deadline + SUBMIT_GRACE_MS) {
+    const late = lateAnswers(sentAnswers, a.answers, a.option_orders.map((o) => o.length));
+    if (late && late.length) {
+      const at = iso(Math.min(now, deadline - 1));
+      for (const l of late) await store.saveWarmupAnswer(userId, r.id, l.index, l.choice, at);
+      a = (await store.getWarmup(userId, r.id))!;
+    }
+  }
   return view(await finishWarmup(a, now), r, now);
 }
 

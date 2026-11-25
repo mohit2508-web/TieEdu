@@ -49,7 +49,14 @@ export interface AiqMe {
   phase: Phase;
   registration?: Registration;
   referral?: { code: string; link: string; joined: number; tested: number };
-  daily?: { streak: number; answered: number; correct: number };
+  daily?: {
+    streak: number;
+    strict_streak?: number;
+    frozen?: string[];
+    answered: number;
+    correct: number;
+    calendar?: { day: string; state: 'right' | 'wrong' | 'missed' | 'frozen' | 'today' | 'upcoming' }[];
+  };
   attempt?: {
     status: 'open' | 'submitted';
     dry_run: boolean;
@@ -86,6 +93,11 @@ export interface DailyView {
   day: string;
   question?: { id: string; text: string; image_url: string | null; options: string[] };
   answered?: { choice: number; correct: boolean; correct_index: number; explanation: string } | null;
+  track?: Track;
+  /** Shown once 20+ students answered. */
+  stats?: { answered: number; percent_right: number } | null;
+  /** Public link to this question, e.g. /aiq/q/2026-12-01?t=college */
+  share_path?: string;
 }
 
 export interface ResultView {
@@ -151,7 +163,8 @@ export const aiqStart = () => call<AttemptView>('/attempt/start', send('POST', {
 export const aiqAttempt = () => call<AttemptView>('/attempt');
 export const aiqAnswer = (index: number, choice: number | null) => call<{ saved: boolean }>('/attempt/answer', send('PUT', { index, choice }));
 export const aiqTab = () => call<{ tab_switches: number; warning: boolean }>('/attempt/tab', send('POST', {}));
-export const aiqSubmit = () => call<{ status: string; answered: number }>('/attempt/submit', send('POST', {}));
+/** Sends the full answer list too, so an answer whose save is still in flight is not lost. */
+export const aiqSubmit = (answers?: (number | null)[]) => call<{ status: string; answered: number }>('/attempt/submit', send('POST', answers ? { answers } : {}));
 export const aiqResult = () => call<ResultView>('/result');
 
 // --- small shared helpers --------------------------------------------------
@@ -165,6 +178,8 @@ export const BADGE_LABEL: Record<string, string> = {
   early_bird: 'Early Bird',
   practice_streak: '7-Day Streak',
   squad_leader: 'Squad Leader',
+  warmup_topper: 'Warm-up Topper',
+  ambassador: 'Campus Ambassador',
 };
 
 export const TOPIC_LABEL: Record<string, string> = {
@@ -247,3 +262,60 @@ export function saveBlob(blob: Blob, name: string): void {
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// --- Phase 2 (AIQ_NEXT_LEVEL_PLAN.md) ------------------------------------------
+
+export interface PublicDaily {
+  day: string;
+  track: Track;
+  question: { text: string; image_url: string | null; options: string[] };
+  stats: { answered: number; percent_right: number } | null;
+}
+export const aiqPublicDaily = (day: string, track: string) => call<PublicDaily>(`/daily/public/${encodeURIComponent(day)}?t=${encodeURIComponent(track)}`);
+export const aiqCheckPublicDaily = (day: string, track: string, choice: number) =>
+  call<{ correct: boolean; correct_index: number; explanation: string }>(`/daily/public/${encodeURIComponent(day)}/check`, send('POST', { t: track, choice }));
+
+export interface WarmupRoundView {
+  id: string;
+  label: string;
+  opens: string;
+  closes: string;
+  status: 'upcoming' | 'live' | 'closed';
+  mine: { status: 'open' | 'submitted'; dry_run: boolean; correct: number | null; total: number; rank: { rank: number; of: number } | null } | null;
+}
+export interface WarmupOverview { track: Track; questions: number; minutes: number; rounds: WarmupRoundView[]; can_dry_run: boolean }
+export interface WarmupView {
+  round: string;
+  label: string;
+  status: 'open' | 'submitted';
+  dry_run: boolean;
+  started_at: string;
+  deadline_at: string;
+  server_now: string;
+  answers: (number | null)[];
+  total: number;
+  questions: ShownQuestion[];
+  result: { correct: number | null; score: number | null; max_score: number; time_ms: number | null; rank: { rank: number; of: number } | null } | null;
+  review: (ShownQuestion & { choice: number | null; correct_index: number; explanation: string })[] | null;
+}
+export interface WarmupBoard { round: string; label: string; status: string; track: Track; rows: { rank: number; name: string; institution: string; correct: number; time_ms: number }[] }
+
+export const aiqWarmups = () => call<WarmupOverview>('/warmup');
+export const aiqWarmupStart = () => call<WarmupView>('/warmup/start', send('POST', {}));
+export const aiqWarmup = (round: string) => call<WarmupView>(`/warmup/${encodeURIComponent(round)}`);
+export const aiqWarmupAnswer = (round: string, index: number, choice: number | null) => call<{ saved: boolean }>('/warmup/answer', send('PUT', { round, index, choice }));
+export const aiqWarmupSubmit = (round: string, answers?: (number | null)[]) => call<WarmupView>('/warmup/submit', send('POST', { round, answers }));
+export const aiqWarmupBoard = (round: string, track: string) => call<WarmupBoard>(`/warmup/${encodeURIComponent(round)}/board?track=${encodeURIComponent(track)}`);
+
+export interface AmbassadorStatus {
+  friends: number;
+  needed: number;
+  can_apply: boolean;
+  application: { status: 'pending' | 'approved' | 'rejected'; applied_at: string; decided_at: string | null } | null;
+}
+export const aiqAmbassador = () => call<AmbassadorStatus>('/ambassador');
+export const aiqAmbassadorApply = (note: string) => call<AmbassadorStatus>('/ambassador/apply', send('POST', { note }));
+export const aiqAmbassadorBoard = () => call<{ rows: { rank: number; name: string; institution: string; city: string; friends: number }[] }>('/board/ambassadors');
+
+export const aiqUnsubscribe = (u: string, t: string, resubscribe = false) =>
+  call<{ ok: boolean; opted_out: boolean }>('/unsubscribe', send('POST', { u, t, resubscribe }));
