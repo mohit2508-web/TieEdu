@@ -31,12 +31,17 @@ const fail = (res: Response, e: unknown) => {
   return res.status(500).json({ error: 'Something went wrong' });
 };
 
-const publicItem = (db: any, i: any) => ({
-  id: i.id, kind: i.kind, action: i.action || null, name: i.name, blurb: i.blurb, coins: i.coins, art: i.art, image: i.image || null,
-  sizes: i.sizes || null, in_stock: inStock(i), sizes_in_stock: i.sizes ? i.sizes.filter((s: string) => stockLeft(i, s) > 0) : null,
-  featured: !!i.featured, limit_per_user: i.limit_per_user || null,
-  ...showcase(i),
-});
+const publicItem = (db: any, i: any) => {
+  const sc = showcase(i);
+  return {
+    id: i.id, kind: i.kind, action: i.action || null, name: i.name, blurb: i.blurb, coins: i.coins, art: i.art,
+    // The card photo: the main photo, else the first colour's photo.
+    image: i.image || sc.colors.map((c: { hex: string }) => sc.color_images[c.hex]).find(Boolean) || Object.values(sc.color_images)[0] || null,
+    sizes: i.sizes || null, in_stock: inStock(i), sizes_in_stock: i.sizes ? i.sizes.filter((s: string) => stockLeft(i, s) > 0) : null,
+    featured: !!i.featured, limit_per_user: i.limit_per_user || null,
+    ...sc,
+  };
+};
 
 /** Showcase fields: the item's own, else the default content (lib/storeContent). */
 const showcase = (i: any) => {
@@ -51,6 +56,7 @@ const showcase = (i: any) => {
     print_front: i.print_front || null,
     print_back: i.print_back || null,
     gallery: i.gallery || [],
+    color_images: (i.color_images || {}) as Record<string, string>,
     promo: i.promo ?? (['bottle', 'hoodie', 'kit'].includes(i.id)),
   };
 };
@@ -74,7 +80,7 @@ const mediaUpload = multer({
       cb(null, `st-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${['.jpg', '.png', '.webp'].includes(ext) ? ext : '.jpg'}`);
     },
   }),
-  limits: { fileSize: 4 * 1024 * 1024 },
+  limits: { fileSize: 8 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
     if (/^image\/(jpeg|png|webp)$/.test(file.mimetype) && ['.jpg', '.jpeg', '.png', '.webp'].includes(ext)) cb(null, true);
@@ -97,7 +103,7 @@ storeRouter.get('/media/:name', (req: Request, res: Response) => {
 storeRouter.get('/promo', optionalAuth, (req: Request, res: Response) => {
   const db = loadDb();
   if (db.settings?.store_promo_off) return res.json({ items: [] });
-  const items = storeItems(db).filter((i) => i.active && i.kind === 'physical').map((i) => publicItem(db, i)).filter((i) => i.promo && i.model).slice(0, 4)
+  const items = storeItems(db).filter((i) => i.active && i.kind === 'physical').map((i) => publicItem(db, i)).filter((i) => i.promo && (i.model || i.image)).slice(0, 4)
     .map((i) => ({ id: i.id, name: i.name, coins: i.coins, model: i.model, image: i.image, in_stock: i.in_stock, blurb: i.blurb }));
   const me = req.userId ? { coins: balanceOf(db, req.userId), pace: paceOf(db, req.userId) } : null;
   res.setHeader('Cache-Control', req.userId ? 'private, no-store' : 'public, max-age=300');

@@ -18,7 +18,7 @@ const inr = (n: number) => n.toLocaleString('en-IN');
 export function ShowcaseHero({ items, view, typicalPerDay, onOpen, onGoal }: {
   items: StoreItemView[]; view: StoreView; typicalPerDay: number; onOpen: (i: StoreItemView) => void; onGoal: (i: StoreItemView) => void;
 }) {
-  const list = items.filter((i) => i.model && i.kind === 'physical');
+  const list = items.filter((i) => (i.model || i.image) && i.kind === 'physical');
   // Lead with the most wanted piece that is on sale: hoodie, then the kit, then the bottle.
   const start = Math.max(0, ['hoodie', 'kit', 'bottle'].map((id) => list.findIndex((i) => i.id === id)).find((k) => k >= 0) ?? 0);
   const [idx, setIdx] = useState(start);
@@ -42,7 +42,10 @@ export function ShowcaseHero({ items, view, typicalPerDay, onOpen, onGoal }: {
     <section className="mt-5 overflow-hidden rounded-3xl border border-line bg-card" aria-label="Featured swag">
       <div className="grid lg:grid-cols-[1.3fr_1fr] [&>*]:min-w-0">
         <div ref={stage} className="relative h-[340px] swag-stage sm:h-[420px]">
-          {seen && !failed && item.model ? (
+          {item.image ? (
+            // Real product photo, when the admin has uploaded one.
+            <div className="grid h-full place-items-center p-6 sm:p-8"><SwagArt art={item.art} image={item.image} label={item.name} className="h-full w-full max-w-md" /></div>
+          ) : seen && !failed && item.model ? (
             <Viewer3D key={item.id} model={item.model} color={item.colors[0]?.hex} printFront={mediaUrl(item.print_front)} printBack={mediaUrl(item.print_back)} zoom={false} label={item.name} onFail={() => setFailed(true)} />
           ) : (
             <div className="grid h-full place-items-center p-10"><SwagArt art={item.art} image={item.image} label={item.name} className="swag-bob h-56 w-full max-w-sm" /></div>
