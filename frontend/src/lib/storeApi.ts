@@ -10,6 +10,8 @@ export interface StoreItemView {
   model: StoreModel | null; details: string; specs: Array<[string, string]>; in_box: string[];
   colors: Array<{ name: string; hex: string }>; size_chart: Array<{ size: string; chest_cm: number; length_cm: number }> | null;
   print_front: string | null; print_back: string | null; gallery: string[]; promo: boolean;
+  /** One photo per colour, keyed by the colour's hex. */
+  color_images: Record<string, string>;
 }
 export type StoreModel = 'bottle' | 'mug' | 'tshirt' | 'hoodie' | 'cap' | 'stickers' | 'keychain' | 'notebook' | 'kit';
 export interface StorePromo {
@@ -29,11 +31,11 @@ export interface StoreOrder {
   status: OrderStatus; address: Address | null; phone: string | null; courier: string | null; tracking: string | null;
   result: Record<string, string> | null; history: Array<{ status: OrderStatus; at: string; by: string; note?: string }>; created_at: string;
 }
-export interface StoreItemAdmin extends Omit<StoreItemView, 'in_stock' | 'sizes_in_stock' | 'redeemed' | 'action' | 'model' | 'details' | 'specs' | 'in_box' | 'colors' | 'size_chart' | 'gallery' | 'promo'> {
+export interface StoreItemAdmin extends Omit<StoreItemView, 'in_stock' | 'sizes_in_stock' | 'redeemed' | 'action' | 'model' | 'details' | 'specs' | 'in_box' | 'colors' | 'size_chart' | 'gallery' | 'promo' | 'color_images'> {
   action?: string; stock?: Record<string, number>; active: boolean; sort: number;
-  details?: string; specs?: Array<[string, string]>; in_box?: string[]; colors?: Array<{ name: string; hex: string }>; gallery?: string[]; promo?: boolean; model?: StoreModel | null;
+  details?: string; specs?: Array<[string, string]>; in_box?: string[]; colors?: Array<{ name: string; hex: string }>; gallery?: string[]; promo?: boolean; model?: StoreModel | null; color_images?: Record<string, string>;
   /** What students see for the showcase fields. */
-  shown?: Pick<StoreItemView, 'model' | 'details' | 'specs' | 'in_box' | 'colors' | 'print_front' | 'print_back' | 'gallery' | 'promo'>;
+  shown?: Pick<StoreItemView, 'model' | 'details' | 'specs' | 'in_box' | 'colors' | 'print_front' | 'print_back' | 'gallery' | 'promo' | 'color_images'>;
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -48,8 +50,27 @@ export const fetchStore = () => call<StoreView>('/store');
 export const fetchStorePromo = () => call<StorePromo>('/store/promo');
 /** Uploaded store media are stored as /api/store/media/…; resolve them against the API origin. */
 export const mediaUrl = (u: string | null | undefined) => (!u ? null : u.startsWith('/api/') ? `${API_ORIGIN}${u}` : u);
-export async function uploadStoreMedia(file: File): Promise<string> {
-  const fd = new FormData(); fd.append('file', file);
+/**
+ * Product photos are shrunk in the browser before upload: at most 1600 px on the long
+ * side, as WebP (transparency kept). A 6 MB Gemini PNG becomes about 150 KB.
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (typeof document === 'undefined' || !/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/webp', 0.88));
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' });
+  } catch { return file; }
+}
+
+export async function uploadStoreMedia(file: File, opts: { photo?: boolean } = {}): Promise<string> {
+  const fd = new FormData(); fd.append('file', opts.photo ? await shrinkPhoto(file) : file);
   const r = await call<{ url: string }>('/admin/store/media', { method: 'POST', body: fd });
   return r.url;
 }
