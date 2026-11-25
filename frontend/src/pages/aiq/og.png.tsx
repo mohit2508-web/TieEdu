@@ -3,7 +3,9 @@ import path from 'path';
 import React from 'react';
 import type { GetServerSideProps } from 'next';
 import { ImageResponse } from 'next/og';
-import { AIQ_OG_SIZE, AiqOgCard } from '@/lib/aiqOgCard';
+import { AIQ_OG_SIZE, AiqOgCard, AiqResultOgCard } from '@/lib/aiqOgCard';
+import { serverApiBase } from '@/lib/companyPagesApi';
+import { bandById } from '@/lib/aiqScale';
 import { inviteLine, lookupInvite } from '@/lib/aiqInvite';
 
 /**
@@ -44,8 +46,41 @@ function loadAssets() {
 const rendered = new Map<string, Buffer>();
 const MAX_CACHED = 300;
 
+/** A public result (?r=CODE), or null when it is not public. */
+async function publicResult(codeIn: unknown): Promise<any | null> {
+  const code = String(Array.isArray(codeIn) ? codeIn[0] : codeIn ?? '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+  if (!code) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 1500);
+  try {
+    const r = await fetch(`${serverApiBase()}/aiq/r/${encodeURIComponent(code)}`, { signal: ctrl.signal });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const getServerSideProps: GetServerSideProps = async ({ res, query }) => {
   try {
+    if (query.r) {
+      // A result card changes when the result changes, so it is not memoised here.
+      const pr = await publicResult(query.r);
+      if (pr) {
+        const { logo, fonts } = loadAssets();
+        const band = bandById(pr.band);
+        const image = new ImageResponse(
+          <AiqResultOgCard logoSrc={logo} name={pr.name} institution={pr.institution} score={pr.score} maxScore={pr.max_score}
+            bandName={band?.name || ''} bandColor={band?.color || '#F84109'} rankNational={pr.rank_national} topPercent={pr.top_percent} />,
+          { ...AIQ_OG_SIZE, fonts }
+        );
+        res.setHeader('Content-Type', 'image/png');
+        res.setHeader('Cache-Control', 'public, max-age=600');
+        res.end(Buffer.from(await image.arrayBuffer()));
+        return { props: {} };
+      }
+    }
     const invite = inviteLine(await lookupInvite(query));
     let png = rendered.get(invite);
     if (!png) {

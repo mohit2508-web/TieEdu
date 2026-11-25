@@ -114,3 +114,52 @@ export function AiqOgCard({ logoSrc, invite }: AiqOgCardProps) {
     </div>
   );
 }
+
+export interface AiqResultCardProps {
+  logoSrc: string;
+  name: string;
+  institution: string;
+  score: number;
+  maxScore: number;
+  bandName: string;
+  bandColor: string;
+  rankNational: number | null;
+  topPercent: number | null;
+}
+
+/** The link preview of a public result page (AIQ_NEXT_LEVEL_PLAN.md §4.3). */
+export function AiqResultOgCard(p: AiqResultCardProps) {
+  const stat = (big: string, small: string) => (
+    <div style={{ display: 'flex', flexDirection: 'column', padding: '14px 22px', borderRadius: 18, backgroundColor: 'rgba(245,243,238,0.07)', border: '1px solid rgba(245,243,238,0.16)', minWidth: 200 }}>
+      <div style={{ display: 'flex', fontSize: 40, fontWeight: 800 }}>{big}</div>
+      <div style={{ display: 'flex', fontSize: 20, fontWeight: 600, color: MUTED }}>{small}</div>
+    </div>
+  );
+  return (
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '48px 64px', backgroundColor: INK, backgroundImage: 'radial-gradient(circle at 85% 35%, rgba(248,65,9,0.28) 0%, rgba(248,65,9,0) 45%)', color: TEXT, fontFamily: 'Poppins, PoppinsRupee' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+        <img src={p.logoSrc} width={125} height={80} />
+        <div style={{ display: 'flex', fontSize: 24, fontWeight: 600, letterSpacing: 3, color: GOLD }}>AIQ INDIA 2026 · RESULT</div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 640 }}>
+          <div style={{ display: 'flex', fontSize: 52, fontWeight: 800, lineHeight: 1.1 }}>{clipInvite(p.name, 28)}</div>
+          <div style={{ display: 'flex', fontSize: 26, fontWeight: 600, color: MUTED, marginTop: 8 }}>{clipInvite(p.institution, 44)}</div>
+          <div style={{ display: 'flex', fontSize: 44, fontWeight: 800, color: p.bandColor, marginTop: 26 }}>{`${p.bandName}`}</div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ display: 'flex', fontSize: 180, fontWeight: 800, lineHeight: 1, color: ORANGE }}>{String(p.score)}</div>
+          <div style={{ display: 'flex', fontSize: 26, fontWeight: 600, color: MUTED }}>{`AIQ out of ${p.maxScore}`}</div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div style={{ display: 'flex', gap: 16 }}>
+          {p.rankNational ? stat(`#${p.rankNational.toLocaleString('en-IN')}`, 'in India') : null}
+          {p.topPercent !== null ? stat(`Top ${p.topPercent}%`, 'of the track') : null}
+        </div>
+        <div style={{ display: 'flex', fontSize: 26, fontWeight: 600 }}>What&apos;s your AIQ? tieedu.in/aiq</div>
+      </div>
+    </div>
+  );
+}

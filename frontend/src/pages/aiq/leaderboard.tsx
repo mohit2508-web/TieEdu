@@ -112,6 +112,7 @@ export default function AiqLeaderboard() {
           ) : (
             <p className={`${aiqCard} mt-4 p-6 text-[#C9CCD6]`}>The first ambassadors appear here soon. Bring 10 active friends to apply from your dashboard.</p>
           )}
+          {published && <Link href="/aiq/hall-of-fame" className={`${aiqBtn} mt-8`}>See the Hall of Fame</Link>}
           {!published && <Link href="/aiq/register" className={`${aiqBtn} mt-8`}>Register free</Link>}
         </div>
       </AiqShell>

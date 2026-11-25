@@ -125,6 +125,12 @@ export interface ResultView {
   award: string | null;
   topics: Record<string, { correct: number; total: number }>;
   review: (ShownQuestion & { choice: number | null; correct: boolean; correct_index: number; explanation: string })[];
+  /** Phase 4: your track across India (null until results are computed with stats). */
+  national?: { students: number; avg_score: number; topics: Record<string, number>; state_students: number } | null;
+  /** "You did better than X% of students in your state". */
+  state_beat?: number | null;
+  result_public?: boolean;
+  public_path?: string;
 }
 
 export class AiqApiError extends Error {
@@ -154,7 +160,7 @@ export const aiqBoard = (track: Track, scope = 'national', filter = '') =>
     `/board?track=${track}&scope=${scope}&filter=${encodeURIComponent(filter)}`
   );
 export const aiqMe = () => call<AiqMe>('/me');
-export const aiqUpdateMe = (patch: { show_name?: boolean; consent_contact?: boolean }) => call<{ registration: Registration }>('/me', send('PATCH', patch));
+export const aiqUpdateMe = (patch: { show_name?: boolean; consent_contact?: boolean; result_public?: boolean }) => call<{ registration: Registration }>('/me', send('PATCH', patch));
 export const aiqRegister = (body: Record<string, unknown>) => call<{ registration: Registration }>('/register', send('POST', body));
 export const aiqDaily = () => call<DailyView>('/daily');
 export const aiqAnswerDaily = (choice: number) => call<DailyView>('/daily', send('POST', { choice }));
@@ -337,3 +343,35 @@ export const AIQ_HELP_CATEGORIES: [string, string][] = [
   ['other', 'Something else'],
 ];
 export const aiqHelp = (category: string, message: string) => call<{ ok: boolean }>('/help', send('POST', { category, message }));
+
+// --- Phase 4 (AIQ_NEXT_LEVEL_PLAN.md) ------------------------------------------
+
+export interface PublicResult {
+  name: string;
+  track: Track;
+  institution: string;
+  state: string;
+  score: number;
+  max_score: number;
+  band: string;
+  rank_national: number | null;
+  rank_state: number | null;
+  top_percent: number | null;
+  badge: string | null;
+  award: string | null;
+  verify_url: string | null;
+}
+export const aiqPublicResult = (code: string) => call<PublicResult>(`/r/${encodeURIComponent(code)}`);
+
+export interface HallOfFame {
+  tracks: {
+    track: Track;
+    label: string;
+    awards: { award: string; name: string; institution: string; state: string; score: number }[];
+    top10: { rank: number; name: string; institution: string; state: string; score: number }[];
+    state_toppers: { state: string; name: string; institution: string; score: number }[];
+  }[];
+  campuses: { name: string; city: string; tested: number; avg_aiq: number }[];
+  campus_min_tested: number;
+}
+export const aiqHallOfFame = () => call<HallOfFame>('/hall-of-fame');

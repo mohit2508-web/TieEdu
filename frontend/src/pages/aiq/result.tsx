@@ -8,17 +8,28 @@ import { ShareAndCertificate } from '@/components/aiq/ShareAndCertificate';
 import { BADGE_LABEL, ResultView, TOPIC_LABEL, aiqResult } from '@/lib/aiqApi';
 import { bandById, bandOf } from '@/lib/aiqScale';
 import { AiqScale } from '@/components/aiq/AiqScale';
+import { LearnNext, PublicSwitch, Reveal, TopicsVsIndia } from '@/components/aiq/AiqResultParts';
 
 export default function AiqResult() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [r, setR] = useState<ResultView | null>(null);
   const [error, setError] = useState('');
+  const [reveal, setReveal] = useState(false);
 
   useEffect(() => {
     if (loading) return;
     if (!user) { router.replace(`/login?next=${encodeURIComponent('/aiq/result')}`); return; }
-    aiqResult().then(setR).catch((e) => setError(e instanceof Error ? e.message : 'Could not load your result.'));
+    aiqResult()
+      .then((x) => {
+        setR(x);
+        // The reveal plays once per result on this device (§4.1).
+        try {
+          const key = `aiq_revealed_${x.score}_${x.rank_national ?? ''}`;
+          if (!localStorage.getItem(key)) { setReveal(true); localStorage.setItem(key, '1'); }
+        } catch { /* private mode: no reveal */ }
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load your result.'));
   }, [user, loading, router]);
 
   if (error) {
@@ -46,6 +57,7 @@ export default function AiqResult() {
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
+        {reveal && <Reveal r={r} onDone={() => setReveal(false)} />}
         <div className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6">
           <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← My AIQ dashboard</Link>
           <div className={`${aiqCard} mt-6 grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8`}>
@@ -66,6 +78,9 @@ export default function AiqResult() {
                 You&apos;re an {band.name}
               </p>
               <p className="mt-1 text-sm text-[#C9CCD6]">{band.line}.</p>
+              {r.state_beat !== null && r.state_beat !== undefined && (
+                <p className="mt-2 text-sm text-[#C9CCD6]">You did better than <b className="text-[#F5F3EE]">{r.state_beat}%</b> of students in {r.state}.</p>
+              )}
               <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[['India', r.rank_national], [r.state, r.rank_state], ['Institution', r.rank_institution]].map(([l, v]) => (
                   <div key={String(l)} className="rounded-xl bg-white/5 px-2 py-3">
@@ -89,18 +104,9 @@ export default function AiqResult() {
           </div>
           <ShareAndCertificate result={r} />
 
-          <div className={`${aiqCard} mt-4 p-6`}>
-            <h2 className="font-display text-xl font-extrabold">Strong and weak topics</h2>
-            <ul className="mt-4 space-y-3">
-              {Object.entries(r.topics).map(([t, v]) => (
-                <li key={t}>
-                  <div className="flex justify-between text-sm"><span>{TOPIC_LABEL[t] || t}</span><span className="tabular-nums text-[#A3A8B8]">{v.correct}/{v.total}</span></div>
-                  <div className="mt-1 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-[#F84109]" style={{ width: `${(v.correct / Math.max(1, v.total)) * 100}%` }} /></div>
-                </li>
-              ))}
-            </ul>
-            <Link href="/courses" className={`${aiqBtnGhost} mt-5`}>Grow your AIQ with TiEEdu courses</Link>
-          </div>
+          <TopicsVsIndia r={r} />
+          <LearnNext r={r} />
+          <PublicSwitch r={r} onChange={(v) => setR({ ...r, result_public: v })} />
 
           <h2 className="mt-10 font-display text-2xl font-extrabold">Question by question</h2>
           <ol className="mt-4 space-y-3">

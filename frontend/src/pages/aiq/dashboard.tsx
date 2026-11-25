@@ -88,6 +88,14 @@ export default function AiqDashboard() {
       .catch((e) => setError(e instanceof AiqApiError ? e.message : 'Could not load your AIQ dashboard.'));
   }, [router]);
 
+  // Waiting for results (§4.1): check once a minute, so the card flips at 3:30 by itself.
+  const waiting = me?.attempt?.status === 'submitted' && !me.attempt.result && !me.attempt.dry_run;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setInterval(load, 60_000);
+    return () => window.clearInterval(t);
+  }, [waiting, load]);
+
   useEffect(() => {
     if (loading) return;
     if (!user) { router.replace(`/login?next=${encodeURIComponent('/aiq/dashboard')}`); return; }
@@ -110,7 +118,21 @@ export default function AiqDashboard() {
   };
 
   let testCard: React.ReactNode;
+  let revealed = true;
   if (att?.result) {
+    try { revealed = !!localStorage.getItem(`aiq_revealed_${att.result.score}_${att.result.rank_national ?? ''}`); } catch { revealed = true; }
+  }
+  if (att?.result && !revealed) {
+    // Keep the moment for the result page's reveal; no score here yet.
+    testCard = (
+      <>
+        <p className={aiqEyebrow}>Results are out</p>
+        <h2 className="mt-2 font-display text-4xl font-extrabold">Your AIQ is ready, {first}.</h2>
+        <p className="mt-2 text-[#C9CCD6]">Your score, your title on the AIQ Scale and your rank in India.</p>
+        <Link href="/aiq/result" className={`${aiqBtn} mt-5`}>Reveal my AIQ</Link>
+      </>
+    );
+  } else if (att?.result) {
     testCard = (
       <>
         <p className={aiqEyebrow}>Your AIQ</p>
@@ -125,6 +147,7 @@ export default function AiqDashboard() {
         <p className={aiqEyebrow}>Test submitted</p>
         <h2 className="mt-2 font-display text-3xl font-extrabold">Well done, {first}!</h2>
         <p className="mt-2 text-[#C9CCD6]">You answered {att.answered} of 25. Results and your AIQ are announced live at 3:30 pm. The Grand Finale starts at 4:30 pm.</p>
+        {!att.dry_run && <div className="mt-5"><Countdown target="2026-12-20T15:30:00+05:30" size="md" label="Results in" /></div>}
       </>
     );
   } else if (att?.status === 'open') {

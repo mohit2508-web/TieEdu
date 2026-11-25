@@ -310,7 +310,19 @@ const Results: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: string
         ) : (
           <button type="button" className={btn} onClick={() => save({ results_published: true }, 'Publish results to every student now?')}>2. Publish results</button>
         )}
-        <span className="text-xs text-muted">Compute after 14:00, check the finalists, then publish at 15:30.</span>
+        <span className="text-xs text-muted">Compute after 14:00, run the integrity check (live tab), check the finalists, then publish at 15:30.</span>
+        <button type="button" className={btnGhost} onClick={async () => {
+          try {
+            const res = await apiFetch(`${API_BASE_URL}/admin/aiq/elite.csv`);
+            if (!res.ok) throw new Error(`Export failed (${res.status})`);
+            const url = URL.createObjectURL(await res.blob());
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'aiq-top-1-percent.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+          } catch (e: any) { onError(e.message); }
+        }}>Top 1% list (CSV, for the AI.FIRST unlock)</button>
       </div>
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4">
         <span className="font-bold text-heading">Certificate samples:</span>
@@ -370,6 +382,7 @@ const EMAIL_LABEL: Record<string, string> = {
   t15: 'Opens in 15 minutes (20 Dec, 10:45 am)',
   nonstarter: 'Not started yet (20 Dec, 12:30 pm)',
   results: 'Your AIQ is out (after results are published)',
+  results_parent: 'Parent: your child’s AIQ is out (under-18, after results)',
 };
 
 const Engage: React.FC<{ onError: (e: string) => void; onNote: (n: string) => void }> = ({ onError, onNote }) => {
