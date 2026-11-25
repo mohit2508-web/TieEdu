@@ -14,7 +14,7 @@ import * as svc from '../src/aiq/service';
 import { buildPartnerPosterPdf } from '../src/aiq/poster';
 import * as warmup from '../src/aiq/warmup';
 import * as live from '../src/aiq/live';
-import { integrityFlags, readBanner, clampMinutes, perQuestionSeconds, FlagInput } from '../src/aiq/engine';
+import { integrityFlags, readBanner, clampMinutes, perQuestionSeconds, FlagInput, trackStats, beatPercent } from '../src/aiq/engine';
 import * as aiqEmails from '../src/aiq/emails';
 import { owed } from '../src/aiq/coins';
 import { streakWithFreeze, dailyCalendar, dueEmailKinds, warmupStatus, liveWarmup, WARMUP_ROUNDS } from '../src/aiq/engine';
@@ -134,7 +134,7 @@ check('warm-up statuses', WARMUP_ROUNDS.map((r) => warmupStatus(r, T('2026-12-06
 check('emails off sends nothing', dueEmailKinds(S(), T('2026-12-19T19:00:00+05:30')), []);
 check('emails on: d-1 evening', dueEmailKinds(S({ emails: 'on' }), T('2026-12-19T19:00:00+05:30')), ['welcome', 'parent', 'd1']);
 check('emails on: 10:50 on the day', dueEmailKinds(S({ emails: 'on' }), T('2026-12-20T10:50:00+05:30')), ['welcome', 'parent', 't15']);
-check('emails on: results after publish', dueEmailKinds(S({ emails: 'on', results_published: true }), T('2026-12-20T16:00:00+05:30')), ['results']);
+check('emails on: results after publish', dueEmailKinds(S({ emails: 'on', results_published: true }), T('2026-12-20T16:00:00+05:30')), ['results', 'results_parent']);
 check('settings read emails', [readSettings({ settings: { aiq: { emails: 'on' } } }).emails, readSettings({}).emails], ['on', 'off']);
 {
   const o = owed({
@@ -202,6 +202,21 @@ const mkQ = (i: number, track: any = 'all', kind: any = 'test'): Question => ({
   id: `q${i}`, track, kind, topic: TOPICS[i % 5], text: `Question ${i}?`, options: [`A${i}`, `B${i}`, `C${i}`, `D${i}`],
   answer: i % 4, explanation: `because ${i}`, image_url: '', day: null, active: true,
 });
+// --- Phase 4: results-day numbers --------------------------------------------
+{
+  const qa = mkQ(0); const qb = mkQ(1);
+  const byId = new Map([[qa.id, qa], [qb.id, qb]]);
+  const st = trackStats([
+    { track: 'college', state: 'Kerala', score: 200, question_ids: ['q0', 'q1'], option_orders: [[0, 1, 2, 3], [0, 1, 2, 3]], answers: [qa.answer, qb.answer] },
+    { track: 'college', state: 'Goa', score: 80, question_ids: ['q0', 'q1'], option_orders: [[0, 1, 2, 3], [3, 2, 1, 0]], answers: [qa.answer, null] },
+    { track: 'junior', state: 'Goa', score: 0, question_ids: ['q0'], option_orders: [[0, 1, 2, 3]], answers: [2] },
+  ], byId);
+  check('stats: counts and average', [st.college.n, st.college.avg_score, st.junior.n, st.senior.n], [2, 140, 1, 0]);
+  check('stats: topics undo the shuffle', st.college.topics, { [qa.topic]: { correct: 2, total: 2 }, [qb.topic]: { correct: 1, total: 2 } });
+  check('stats: bands and states', [st.college.bands, st.college.states], [{ visionary: 1, builder: 1 }, { Kerala: 1, Goa: 1 }]);
+  check('beat percent', [beatPercent(1, 11), beatPercent(11, 11), beatPercent(6, 11), beatPercent(1, 1), beatPercent(null, 5)], [100, 0, 50, null, null]);
+}
+
 const pool = Array.from({ length: 60 }, (_, i) => mkQ(i));
 const p1 = buildPaper(pool, 'seed-1', 25);
 const p2 = buildPaper(pool, 'seed-1', 25);
@@ -426,6 +441,34 @@ async function flow() {
   check('dry runs wiped', await store.deleteDryRuns(), 1);
   ok('award set', await store.setAward('u1', 'champion'));
   check('finalists', (await store.topOfTrack('college', 2)).map((r: any) => r.user_id), ['u1', 'u2']);
+
+  // --- Phase 4: stats, report, public page, Hall of Fame ------------------------
+  {
+    const st = await store.readTrackStats('college');
+    check('track stats stored', [st.n, st.states['Uttar Pradesh']], [3, 3]);
+    const pubS = S({ results_published: true });
+    const r1 = (await svc.result(pubS, 'u1', T('2026-12-20T15:30:00+05:30'))) as any;
+    ok('report has national topics', r1.national && r1.national.students === 3 && Object.keys(r1.national.topics).length > 0);
+    check('report state beat', r1.state_beat, 100);
+    check('report not public yet', [r1.result_public, r1.public_path.startsWith('/aiq/r/AIQ-')], [false, true]);
+    const code1 = (await store.getRegistration('u1'))!.ref_code;
+    await rejects('public result needs opt-in', svc.publicResult(pubS, code1), 404);
+    await store.updateRegistration('u1', { result_public: true });
+    await rejects('public result needs published results', svc.publicResult(S(), code1), 404);
+    const pr = await svc.publicResult(pubS, code1.toLowerCase());
+    check('public result', [pr.name, pr.score, pr.band, pr.rank_national, 'email' in pr], ['Arjun Verma', 160, 'pioneer', 1, false]);
+    await rejects('public result unknown code', svc.publicResult(pubS, 'AIQ-NOPE'), 404);
+    const hof = await svc.hallOfFame(pubS);
+    const col = hof.tracks.find((t: any) => t.track === 'college')!;
+    check('hall of fame awards', col.awards.map((a: any) => [a.award, a.name]), [['champion', 'Arjun Verma']]);
+    check('hall of fame top 10', col.top10.map((r: any) => r.rank), [1, 2, 3]);
+    check('hall of fame state topper', col.state_toppers.map((r: any) => [r.state, r.name]), [['Uttar Pradesh', 'Arjun Verma']]);
+    check('campuses need 30 tested', hof.campuses, []);
+    check('campus board with a low bar', (await store.topCampuses(1, 5)).map((c) => [c.name, c.tested]), [['GLA University', 3]]);
+    await rejects('hall of fame before results', svc.hallOfFame(S()), 403);
+    check('top 1% list', (await store.eliteList()).map((r: any) => r.user_id), ['u1']);
+    check('parent result targets need a test', (await store.emailTargets('results_parent', 10)).length, 0);
+  }
   const list = await store.listRegistrations({ limit: 10, offset: 0, q: 'gla' });
   check('admin search', list.total, 4);
 

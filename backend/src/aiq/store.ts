@@ -28,6 +28,8 @@ export interface Registration extends Omit<RegistrationInput, 'referred_by_code'
   email_opt_out?: boolean;
   /** Extra test minutes granted by an admin (accessibility). */
   extra_minutes?: number;
+  /** The student chose to show their result on a public page (§4.3). */
+  result_public?: boolean;
 }
 
 const regRow = (r: any): Registration | null =>
@@ -37,7 +39,7 @@ const regRow = (r: any): Registration | null =>
         institution_code: r.institution_code || null, institution_name: r.institution_name, state: r.state, city: r.city,
         ref_code: r.ref_code, referred_by: r.referred_by || null, source: r.source, consent_contact: !!r.consent_contact,
         show_name: !!r.show_name, parent_name: r.parent_name, parent_email: r.parent_email, parent_consent: !!r.parent_consent,
-        created_at: r.created_at, email_opt_out: !!r.email_opt_out, extra_minutes: Number(r.extra_minutes || 0),
+        created_at: r.created_at, email_opt_out: !!r.email_opt_out, extra_minutes: Number(r.extra_minutes || 0), result_public: !!r.result_public,
       }
     : null;
 
@@ -87,14 +89,15 @@ export async function insertRegistration(
 }
 
 /** Profile fields a student may change after registering (not track, not phone). */
-export async function updateRegistration(userId: string, patch: { show_name?: boolean; consent_contact?: boolean; city?: string }) {
+export async function updateRegistration(userId: string, patch: { show_name?: boolean; consent_contact?: boolean; city?: string; result_public?: boolean }) {
   const r = await getRegistration(userId);
   if (!r) return null;
-  await aq('UPDATE aiq_registration SET show_name = $2, consent_contact = $3, city = $4 WHERE user_id = $1', [
+  await aq('UPDATE aiq_registration SET show_name = $2, consent_contact = $3, city = $4, result_public = $5 WHERE user_id = $1', [
     userId,
     patch.show_name ?? r.show_name,
     patch.consent_contact ?? r.consent_contact,
     patch.city ?? r.city,
+    patch.result_public ?? !!r.result_public,
   ]);
   return getRegistration(userId);
 }
@@ -708,10 +711,10 @@ export interface EmailTarget { user_id: string; name: string; email: string; tra
 export async function emailTargets(kind: string, limit: number, opts: { since?: string } = {}): Promise<EmailTarget[]> {
   const where: string[] = ['NOT EXISTS (SELECT 1 FROM aiq_email_log l WHERE l.user_id = r.user_id AND l.kind = $1)'];
   const params: any[] = [kind];
-  if (kind !== 'results') where.push('NOT r.email_opt_out');
-  if (kind === 'parent') where.push("r.parent_email <> '' AND r.parent_consent");
+  if (kind !== 'results' && kind !== 'results_parent') where.push('NOT r.email_opt_out');
+  if (kind === 'parent' || kind === 'results_parent') where.push("r.parent_email <> '' AND r.parent_consent");
   if (kind === 'nonstarter') where.push('NOT EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = r.user_id)');
-  if (kind === 'results') where.push("EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = r.user_id AND a.status = 'submitted' AND NOT a.dry_run)");
+  if (kind === 'results' || kind === 'results_parent') where.push("EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = r.user_id AND a.status = 'submitted' AND NOT a.dry_run)");
   if (opts.since) {
     params.push(opts.since);
     where.push(`r.created_at >= $${params.length}`);
@@ -933,4 +936,99 @@ export async function liveCounts(nowIso: string) {
 export async function registrationByEmail(email: string): Promise<Registration | null> {
   const { rows } = await aq('SELECT * FROM aiq_registration WHERE LOWER(email) = $1 LIMIT 1', [String(email || '').trim().toLowerCase()]);
   return regRow(rows[0]);
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 (AIQ_NEXT_LEVEL_PLAN.md): track stats, public result, Hall of Fame
+// ---------------------------------------------------------------------------
+
+export async function statRows() {
+  const { rows } = await aq(
+    `SELECT a.track, r.state, a.score, a.question_ids, a.option_orders, a.answers
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+      WHERE a.status = 'submitted' AND NOT a.dry_run`
+  );
+  return rows.map((r) => ({
+    track: r.track, state: r.state, score: Number(r.score || 0),
+    question_ids: parse(r.question_ids), option_orders: parse(r.option_orders), answers: parse(r.answers),
+  }));
+}
+
+export async function writeTrackStats(track: string, stats: unknown, nowIso: string): Promise<void> {
+  await aq(
+    `INSERT INTO aiq_track_stats (track, stats, computed_at) VALUES ($1, $2::jsonb, $3)
+     ON CONFLICT (track) DO UPDATE SET stats = EXCLUDED.stats, computed_at = EXCLUDED.computed_at`,
+    [track, j(stats), nowIso]
+  );
+}
+
+export async function readTrackStats(track: string): Promise<any | null> {
+  const { rows } = await aq('SELECT stats FROM aiq_track_stats WHERE track = $1', [track]);
+  return rows[0] ? parse(rows[0].stats) : null;
+}
+
+/** A published, real result by the student's ref code, only when they made it public. */
+export async function publicResultByCode(code: string) {
+  const { rows } = await aq(
+    `SELECT r.user_id, r.name, r.track, r.show_name, r.state, COALESCE(i.name, r.institution_name) AS institution,
+            a.score, a.rank_national, a.rank_state, a.percentile, a.badge, a.award
+       FROM aiq_registration r JOIN aiq_attempt a ON a.user_id = r.user_id
+       LEFT JOIN aiq_institution i ON i.code = r.institution_code
+      WHERE r.ref_code = $1 AND r.result_public AND a.status = 'submitted' AND NOT a.dry_run AND a.rank_national IS NOT NULL`,
+    [code]
+  );
+  const r = rows[0];
+  return r ? { ...r, score: Number(r.score), rank_national: num(r.rank_national), rank_state: num(r.rank_state), percentile: num(r.percentile) } : null;
+}
+
+/** Finale awards (champion, runner-ups, finalists) of a track. */
+export async function awardRows(track: string) {
+  const { rows } = await aq(
+    `SELECT a.award, a.score, a.rank_national, r.name, r.track, r.show_name, r.state, COALESCE(i.name, r.institution_name) AS institution
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+       LEFT JOIN aiq_institution i ON i.code = r.institution_code
+      WHERE a.track = $1 AND a.award IS NOT NULL AND NOT a.dry_run ORDER BY a.rank_national`,
+    [track]
+  );
+  return rows.map((r) => ({ ...r, score: Number(r.score), rank_national: num(r.rank_national) }));
+}
+
+/** First place in each state for a track. */
+export async function stateToppers(track: string) {
+  const { rows } = await aq(
+    `SELECT r.state, r.name, r.track, r.show_name, COALESCE(i.name, r.institution_name) AS institution, a.score
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+       LEFT JOIN aiq_institution i ON i.code = r.institution_code
+      WHERE a.track = $1 AND a.rank_state = 1 AND a.status = 'submitted' AND NOT a.dry_run
+      ORDER BY r.state, r.name`,
+    [track]
+  );
+  return rows.map((r) => ({ ...r, score: Number(r.score) }));
+}
+
+/** Institutions by average AIQ, only with at least `min` real tests. */
+export async function topCampuses(min: number, limit: number) {
+  const { rows } = await aq(
+    `SELECT MAX(COALESCE(i.name, r.institution_name)) AS name, MAX(COALESCE(NULLIF(i.city, ''), r.city)) AS city,
+            COUNT(*) AS n, AVG(a.score) AS avg
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+       LEFT JOIN aiq_institution i ON i.code = r.institution_code
+      WHERE a.status = 'submitted' AND NOT a.dry_run
+      GROUP BY ${INST_KEY}
+     HAVING COUNT(*) >= $1
+      ORDER BY AVG(a.score) DESC, COUNT(*) DESC
+      LIMIT $2`,
+    [min, limit]
+  );
+  return rows.map((r) => ({ name: r.name, city: r.city, tested: Number(r.n), avg_aiq: Math.round(Number(r.avg)) }));
+}
+
+/** Top 1% (badge 'elite') of every track, for the AI.FIRST unlock list. */
+export async function eliteList() {
+  const { rows } = await aq(
+    `SELECT r.user_id, r.name, r.email, r.track, r.institution_name, a.score, a.rank_national
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+      WHERE a.badge = 'elite' AND NOT a.dry_run ORDER BY r.track, a.rank_national`
+  );
+  return rows.map((r) => ({ ...r, score: Number(r.score), rank_national: num(r.rank_national) }));
 }

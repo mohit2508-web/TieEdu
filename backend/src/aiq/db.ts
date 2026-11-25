@@ -188,6 +188,13 @@ const STATEMENTS: string[] = [
     at       TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS aiq_help_status ON aiq_help (status, at)`,
+  // Phase 4: results-day aggregates and the opt-in public result page.
+  `CREATE TABLE IF NOT EXISTS aiq_track_stats (
+    track       TEXT PRIMARY KEY,
+    stats       JSONB NOT NULL,
+    computed_at TEXT NOT NULL
+  )`,
+  `ALTER TABLE aiq_registration ADD COLUMN IF NOT EXISTS result_public BOOLEAN NOT NULL DEFAULT FALSE`,
 ];
 
 let migrated: Promise<void> | null = null;

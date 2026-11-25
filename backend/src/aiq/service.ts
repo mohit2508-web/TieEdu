@@ -6,7 +6,8 @@ import {
   addDays, bandOf, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
   scorePaper, streakOf, testStartOpen, validateRegistration,
   ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, SUBMIT_GRACE_MS, lateAnswers,
-  FlagInput, MAX_EXTRA_MINUTES, integrityFlags, lastStartMs, perQuestionSeconds, testClosesMs, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
+  FlagInput, MAX_EXTRA_MINUTES, integrityFlags, lastStartMs, perQuestionSeconds, testClosesMs,
+  beatPercent, trackStats, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
 } from './engine';
 
 /**
@@ -368,6 +369,17 @@ export async function result(s: AiqSettings, userId: string, now = Date.now()) {
     award: a.award,
     topics,
     review,
+    // §4.2: you vs your track in India, and your state.
+    national: await (async () => {
+      const st = await store.readTrackStats(reg.track);
+      if (!st) return null;
+      const topicPct: Record<string, number> = {};
+      for (const [t, v] of Object.entries(st.topics || {}) as [string, { correct: number; total: number }][]) topicPct[t] = v.total ? Math.round((v.correct / v.total) * 100) : 0;
+      return { students: st.n, avg_score: st.avg_score, topics: topicPct, state_students: st.states?.[reg.state] || 0 };
+    })(),
+    state_beat: beatPercent(a.rank_state, (await store.readTrackStats(reg.track))?.states?.[reg.state]),
+    result_public: !!reg.result_public,
+    public_path: `/aiq/r/${encodeURIComponent(reg.ref_code)}`,
   };
 }
 
@@ -386,6 +398,11 @@ export async function computeResults(now = Date.now()) {
     await store.writeRanks(ranks);
     out[track] = rows.length;
   }
+  // Results-day aggregates for every report (§4.2).
+  const statRows = await store.statRows();
+  const byIdAll = await store.questionsByIds(Array.from(new Set(statRows.flatMap((r) => r.question_ids))));
+  const stats = trackStats(statRows as any, byIdAll);
+  for (const t of TRACKS) await store.writeTrackStats(t, stats[t], iso(now));
   return { auto_submitted: expired.length, ranked: out };
 }
 
@@ -643,4 +660,52 @@ export async function setExtraTime(userId: string, minutesIn: unknown) {
   const minutes = Math.min(MAX_EXTRA_MINUTES, Math.max(0, Math.round(Number(minutesIn) || 0)));
   await store.setExtraMinutes(userId, minutes);
   return { user_id: userId, extra_minutes: minutes };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 (AIQ_NEXT_LEVEL_PLAN.md): public result page and Hall of Fame
+// ---------------------------------------------------------------------------
+
+/** A student's public result (§4.3): only after results, only when they opted in. */
+export async function publicResult(s: AiqSettings, codeIn: unknown) {
+  if (!s.results_published) throw new AiqError(404, 'This result is not public.');
+  const code = String(codeIn || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+  const r = code ? await store.publicResultByCode(code) : null;
+  if (!r) throw new AiqError(404, 'This result is not public.');
+  const cert = await store.activeCertificateFor(r.user_id);
+  return {
+    name: displayName(r.name, r.track, r.show_name),
+    track: r.track,
+    institution: r.institution,
+    state: r.state,
+    score: r.score,
+    max_score: MAX_SCORE,
+    band: bandOf(r.score).id,
+    rank_national: r.rank_national,
+    rank_state: r.rank_state,
+    top_percent: r.percentile !== null ? Math.max(0.1, Math.round((100 - r.percentile) * 10) / 10) : null,
+    badge: r.badge,
+    award: r.award,
+    verify_url: cert ? verificationUrlFor(cert.serial) : null,
+  };
+}
+
+const CAMPUS_MIN_TESTED = 30;
+
+/** Hall of Fame (§4.6): finale awards, top 10, state toppers per track, and the top campuses. */
+export async function hallOfFame(s: AiqSettings) {
+  if (!s.results_published) throw new AiqError(403, 'Results are not out yet.', 'not_published');
+  const tracks = [];
+  for (const t of TRACKS) {
+    const [awards, top, toppers] = await Promise.all([store.awardRows(t), store.resultsBoard(t, 'national', '', 10), store.stateToppers(t)]);
+    const name = (r: any) => displayName(r.name, r.track, r.show_name);
+    tracks.push({
+      track: t,
+      label: TRACK_LABEL[t],
+      awards: awards.map((r: any) => ({ award: r.award, name: name(r), institution: r.institution, state: r.state, score: r.score })),
+      top10: top.map((r) => ({ rank: r.rank, name: name(r), institution: r.institution, state: r.state, score: r.score })),
+      state_toppers: toppers.map((r: any) => ({ state: r.state, name: name(r), institution: r.institution, score: r.score })),
+    });
+  }
+  return { tracks, campuses: await store.topCampuses(CAMPUS_MIN_TESTED, 10), campus_min_tested: CAMPUS_MIN_TESTED };
 }

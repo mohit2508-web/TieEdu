@@ -621,8 +621,8 @@ export const ACTIVE_FRIEND_DAILY = 3;
  * students who registered in the last 48 hours, so switching emails on late
  * does not send a stale welcome.
  */
-export type EmailKind = 'welcome' | 'parent' | 'd7' | 'd1' | 't15' | 'nonstarter' | 'results';
-export const EMAIL_WINDOWS: Record<Exclude<EmailKind, 'results'>, { from: string; to: string }> = {
+export type EmailKind = 'welcome' | 'parent' | 'd7' | 'd1' | 't15' | 'nonstarter' | 'results' | 'results_parent';
+export const EMAIL_WINDOWS: Record<Exclude<EmailKind, 'results' | 'results_parent'>, { from: string; to: string }> = {
   welcome: { from: AIQ.registration_opens, to: AIQ.registration_closes },
   parent: { from: AIQ.registration_opens, to: AIQ.registration_closes },
   d7: { from: '2026-12-13T10:00:00+05:30', to: '2026-12-14T10:00:00+05:30' },
@@ -639,7 +639,7 @@ export function dueEmailKinds(s: AiqSettings, now = Date.now()): EmailKind[] {
   for (const [k, w] of Object.entries(EMAIL_WINDOWS) as [EmailKind, { from: string; to: string }][]) {
     if (now >= ms(w.from) && now < ms(w.to)) out.push(k);
   }
-  if (s.results_published && now < ms('2026-12-27T23:59:00+05:30')) out.push('results');
+  if (s.results_published && now < ms('2026-12-27T23:59:00+05:30')) out.push('results', 'results_parent');
   return out;
 }
 
@@ -719,4 +719,60 @@ export function integrityFlags(rows: FlagInput[]): Map<string, string[]> {
     }
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4 (AIQ_NEXT_LEVEL_PLAN.md): results-day numbers
+// ---------------------------------------------------------------------------
+
+export interface StatRow {
+  track: Track;
+  state: string;
+  score: number;
+  question_ids: string[];
+  option_orders: number[][];
+  answers: (number | null)[];
+}
+
+export interface TrackStats {
+  n: number;
+  avg_score: number;
+  /** topic -> right answers and questions, over every student of the track. */
+  topics: Record<string, { correct: number; total: number }>;
+  /** AIQ Scale band id -> students. */
+  bands: Record<string, number>;
+  /** state -> students who took the test. */
+  states: Record<string, number>;
+}
+
+/** Aggregates for the report's "you vs India" (§4.2). Computed once when results are computed. */
+export function trackStats(rows: StatRow[], byId: Map<string, Question>): Record<Track, TrackStats> {
+  const out = {} as Record<Track, TrackStats>;
+  for (const t of TRACKS) out[t] = { n: 0, avg_score: 0, topics: {}, bands: {}, states: {} };
+  const sums: Record<string, number> = {};
+  for (const r of rows) {
+    const s = out[r.track];
+    if (!s) continue;
+    s.n++;
+    sums[r.track] = (sums[r.track] || 0) + r.score;
+    const b = bandOf(r.score).id;
+    s.bands[b] = (s.bands[b] || 0) + 1;
+    s.states[r.state] = (s.states[r.state] || 0) + 1;
+    r.question_ids.forEach((id, i) => {
+      const q = byId.get(id);
+      if (!q) return;
+      const t = (s.topics[q.topic] = s.topics[q.topic] || { correct: 0, total: 0 });
+      t.total++;
+      const shown = r.answers[i];
+      if (shown !== null && shown !== undefined && r.option_orders[i]?.[shown] === q.answer) t.correct++;
+    });
+  }
+  for (const t of TRACKS) out[t].avg_score = out[t].n ? Math.round((sums[t] || 0) / out[t].n) : 0;
+  return out;
+}
+
+/** "You did better than X% of students in your state": 0–100, or null with no one to compare. */
+export function beatPercent(rank: number | null, of: number | null | undefined): number | null {
+  if (!rank || !of || of < 2) return null;
+  return Math.round(((of - rank) / (of - 1)) * 100);
 }

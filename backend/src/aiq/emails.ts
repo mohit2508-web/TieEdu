@@ -119,6 +119,17 @@ export function emailCopy(kind: EmailKind, t: Pick<store.EmailTarget, 'name' | '
         url: '/aiq/dashboard',
         cta: 'Start my test now',
       };
+    case 'results_parent':
+      return {
+        subject: `${name || 'Your child'}'s AIQ result is out`,
+        greetName: first(t.parent_name),
+        body: [
+          `The results of AIQ India 2026 are out. ${name || 'Your child'} can see their AIQ score, their title on the AIQ Scale and their rank in India, their state and their institution on their TiEEdu dashboard.`,
+          'They can also download a signed certificate. Thank you for supporting them.',
+        ].join('\n\n'),
+        url: '/aiq',
+        cta: 'About AIQ India 2026',
+      };
     case 'results':
       return {
         subject: 'Your AIQ is out',
@@ -177,7 +188,7 @@ export async function sendDueEmails(s: AiqSettings, now = Date.now()): Promise<R
       if (budget <= 0) break;
       const since = kind === 'welcome' || kind === 'parent' ? new Date(now - WELCOME_FRESH_MS).toISOString() : undefined;
       const targets = await store.emailTargets(kind, budget, { since });
-      const skipped = targets.filter((t) => !VALID.test(String(kind === 'parent' ? t.parent_email : t.email).trim()));
+      const skipped = targets.filter((t) => !VALID.test(String(kind === 'parent' || kind === 'results_parent' ? t.parent_email : t.email).trim()));
       if (skipped.length) await store.logEmails(skipped.map((t) => ({ user_id: t.user_id, kind, status: 'skipped' })), new Date(now).toISOString());
       const ok = targets.filter((t) => !skipped.includes(t));
       for (let i = 0; i < ok.length; i += BATCH) {
@@ -186,7 +197,7 @@ export async function sendDueEmails(s: AiqSettings, now = Date.now()): Promise<R
           const m = await render(kind, t);
           return {
             from: EMAIL_FROM(),
-            to: [String(kind === 'parent' ? t.parent_email : t.email).trim().toLowerCase()],
+            to: [String(kind === 'parent' || kind === 'results_parent' ? t.parent_email : t.email).trim().toLowerCase()],
             subject: m.subject,
             html: m.html,
             text: m.text,
@@ -219,7 +230,7 @@ export async function sendSample(kind: EmailKind, to: string): Promise<void> {
   if (res?.error) throw new Error(String(res.error?.message || res.error));
 }
 
-export const EMAIL_KINDS: EmailKind[] = ['welcome', 'parent', 'd7', 'd1', 't15', 'nonstarter', 'results'];
+export const EMAIL_KINDS: EmailKind[] = ['welcome', 'parent', 'd7', 'd1', 't15', 'nonstarter', 'results', 'results_parent'];
 export const emailWindows = () => EMAIL_WINDOWS;
 
 // ---------------------------------------------------------------------------

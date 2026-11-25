@@ -269,8 +269,9 @@ aiqRouter.get('/me', requireAuth, h(async (req, res) => {
 }));
 
 aiqRouter.patch('/me', requireAuth, h(async (req, res) => {
-  const patch: { show_name?: boolean; consent_contact?: boolean } = {};
+  const patch: { show_name?: boolean; consent_contact?: boolean; result_public?: boolean } = {};
   if (typeof req.body?.show_name === 'boolean') patch.show_name = req.body.show_name;
+  if (typeof req.body?.result_public === 'boolean') patch.result_public = req.body.result_public;
   if (typeof req.body?.consent_contact === 'boolean') patch.consent_contact = req.body.consent_contact;
   const reg = await store.updateRegistration(req.userId!, patch);
   if (!reg) return res.status(404).json({ error: 'Not registered.' });
@@ -654,4 +655,33 @@ aiqAdminRouter.post('/extra-time', h(async (req, res) => {
   const out = await svc.setExtraTime(reg.user_id, req.body?.minutes);
   await audit(req, 'aiq.extra_time', `${reg.user_id} ${out.extra_minutes} min`);
   res.json({ ...out, name: reg.name, email: reg.email });
+}));
+
+// ---------------------------------------------------------------------------
+// Phase 4 (AIQ_NEXT_LEVEL_PLAN.md): public result page and Hall of Fame
+// ---------------------------------------------------------------------------
+
+aiqRouter.get('/r/:code', h(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.json(await svc.publicResult(settings(), req.params.code));
+}));
+
+let hofCache: { at: number; body: any } | null = null;
+aiqRouter.get('/hall-of-fame', h(async (_req, res) => {
+  const s = settings();
+  if (!s.results_published) { hofCache = null; return res.status(403).json({ error: 'Results are not out yet.', code: 'not_published' }); }
+  if (!hofCache || Date.now() - hofCache.at > 5 * 60_000) hofCache = { at: Date.now(), body: await svc.hallOfFame(s) };
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(hofCache.body);
+}));
+
+/** Top 1% of each track, as CSV, for unlocking their free AI.FIRST access. */
+aiqAdminRouter.get('/elite.csv', h(async (req, res) => {
+  const rows = await store.eliteList();
+  const head = ['user_id', 'name', 'email', 'track', 'institution', 'score', 'rank_national'];
+  const lines = [head.join(',')].concat(rows.map((r: any) => [r.user_id, r.name, r.email, r.track, r.institution_name, r.score, r.rank_national].map(csvCell).join(',')));
+  await audit(req, 'aiq.elite.export', `${rows.length} students`);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="aiq-top-1-percent.csv"');
+  res.send('\ufeff' + lines.join('\r\n'));
 }));
