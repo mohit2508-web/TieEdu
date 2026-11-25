@@ -1324,7 +1324,8 @@ export type EmailTemplateId =
   | 'offer'
   | 'reengage'
   | 'drive-update'
-  | 'infosys-se';
+  | 'infosys-se'
+  | 'infosys-se-15';
 
 export interface EmailCampaign {
   id: string;
