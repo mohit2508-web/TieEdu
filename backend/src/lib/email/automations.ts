@@ -74,6 +74,7 @@ const A4_ALT_SUBJECT: Record<EmailTemplateId, string> = {
   reengage: 'The course link you saved',
   'drive-update': 'Your mock drive update',
   'infosys-se': 'Your Infosys SE plan, saved for you',
+  'infosys-se-15': 'Your Infosys plan, still waiting',
 };
 
 export interface AutomationPassResult {
