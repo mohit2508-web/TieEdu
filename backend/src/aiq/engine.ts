@@ -83,9 +83,11 @@ export interface AiqSettings {
   results_published: boolean;
   /** Staff who may take the test outside the window (dry run). Lower-case emails. */
   dry_run_emails: string[];
+  /** Reminder emails (AIQ_NEXT_LEVEL_PLAN.md §2.3). Off until the owner says go. */
+  emails: 'on' | 'off';
 }
 
-export const DEFAULT_SETTINGS: AiqSettings = { registration: 'auto', test: 'auto', results_published: false, dry_run_emails: [] };
+export const DEFAULT_SETTINGS: AiqSettings = { registration: 'auto', test: 'auto', results_published: false, dry_run_emails: [], emails: 'off' };
 
 const asSwitch = (v: unknown): Switch => (v === 'on' || v === 'off' ? v : 'auto');
 
@@ -98,6 +100,7 @@ export function readSettings(db: any): AiqSettings {
     dry_run_emails: Array.isArray(s.dry_run_emails)
       ? s.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter(Boolean)
       : [],
+    emails: s.emails === 'on' ? 'on' : 'off',
   };
 }
 
@@ -249,8 +252,8 @@ export function inviterFirstName(name: string, track: Track, showName: boolean):
 // Questions
 // ---------------------------------------------------------------------------
 
-export type QuestionKind = 'test' | 'practice' | 'daily';
-export const QUESTION_KINDS: QuestionKind[] = ['test', 'practice', 'daily'];
+export type QuestionKind = 'test' | 'practice' | 'daily' | 'warmup';
+export const QUESTION_KINDS: QuestionKind[] = ['test', 'practice', 'daily', 'warmup'];
 export const TOPICS = ['basics', 'daily_life', 'prompting', 'ethics', 'news'] as const;
 
 export interface Question {
@@ -273,7 +276,7 @@ export function validateQuestion(q: any): { ok: true; value: Omit<Question, 'id'
   const track = q?.track === 'all' ? 'all' : q?.track;
   if (track !== 'all' && !isTrack(track)) return { ok: false, error: 'track must be junior, senior, college or all' };
   const kind = q?.kind;
-  if (!QUESTION_KINDS.includes(kind)) return { ok: false, error: 'kind must be test, practice or daily' };
+  if (!QUESTION_KINDS.includes(kind)) return { ok: false, error: 'kind must be test, practice, daily or warmup' };
   const text = String(q?.text ?? '').trim();
   if (text.length < 5) return { ok: false, error: 'text is too short' };
   const options = Array.isArray(q?.options) ? q.options.map((o: unknown) => String(o ?? '').trim()) : [];
@@ -485,3 +488,106 @@ export function streakOf(days: string[], today: string): number {
 export const STREAK_BADGE_DAYS = 7;
 export const SQUAD_BADGE_FRIENDS = 5;
 export const EARLY_BIRD_UNTIL = '2026-12-02T23:59:59+05:30';
+
+// ---------------------------------------------------------------------------
+// Phase 2 (AIQ_NEXT_LEVEL_PLAN.md): daily streak freeze, calendar, warm-ups,
+// ambassadors and the reminder-email schedule.
+// ---------------------------------------------------------------------------
+
+/**
+ * Streak with a freeze: one missed day in any 7-day stretch is forgiven, so a
+ * single slip does not wipe out a long streak. Missed days do not add to the
+ * count. Today not answered yet is not a miss.
+ */
+export function streakWithFreeze(days: string[], today: string, from: string = AIQ.daily_from): { streak: number; frozen: string[] } {
+  const set = new Set(days);
+  let d = set.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  const frozen: string[] = [];
+  while (d >= from) {
+    if (set.has(d)) { streak++; d = addDays(d, -1); continue; }
+    const last = frozen[frozen.length - 1];
+    // A freeze needs answered days on both sides, and the last freeze a week away.
+    if (streak > 0 && set.has(addDays(d, -1)) && (!last || last >= addDays(d, 7))) {
+      frozen.push(d);
+      d = addDays(d, -1);
+      continue;
+    }
+    break;
+  }
+  return { streak, frozen };
+}
+
+export type DayState = 'right' | 'wrong' | 'missed' | 'frozen' | 'today' | 'upcoming';
+
+/** One dot per daily-question day, for the dashboard calendar. */
+export function dailyCalendar(answers: { day: string; correct: boolean }[], today: string, frozen: string[] = []): { day: string; state: DayState }[] {
+  const by = new Map(answers.map((a) => [a.day, a.correct]));
+  const fz = new Set(frozen);
+  const out: { day: string; state: DayState }[] = [];
+  for (let d: string = AIQ.daily_from; d <= AIQ.daily_to; d = addDays(d, 1)) {
+    let state: DayState;
+    if (by.has(d)) state = by.get(d) ? 'right' : 'wrong';
+    else if (d > today) state = 'upcoming';
+    else if (d === today) state = 'today';
+    else state = fz.has(d) ? 'frozen' : 'missed';
+    out.push({ day: d, state });
+  }
+  return out;
+}
+
+/** Warm-up Sundays (§2.2): a 10-question, 10-minute mini test, 7–9 pm IST. */
+export const WARMUP = { questions: 10, minutes: 10, points_each: 10 } as const;
+export const WARMUP_ROUNDS = [
+  { id: 'w1', label: 'Warm-up 1', opens: '2026-11-29T19:00:00+05:30', closes: '2026-11-29T21:00:00+05:30' },
+  { id: 'w2', label: 'Warm-up 2', opens: '2026-12-06T19:00:00+05:30', closes: '2026-12-06T21:00:00+05:30' },
+  { id: 'w3', label: 'Warm-up 3', opens: '2026-12-13T19:00:00+05:30', closes: '2026-12-13T21:00:00+05:30' },
+] as const;
+export type WarmupRound = (typeof WARMUP_ROUNDS)[number];
+export const WARMUP_TOPPER_RANK = 10;
+
+export const warmupRound = (id: unknown): WarmupRound | null => WARMUP_ROUNDS.find((r) => r.id === id) || null;
+
+export function warmupStatus(r: WarmupRound, now = Date.now()): 'upcoming' | 'live' | 'closed' {
+  if (now < ms(r.opens)) return 'upcoming';
+  return now < ms(r.closes) ? 'live' : 'closed';
+}
+
+/** The round open right now, if any. */
+export const liveWarmup = (now = Date.now()): WarmupRound | null => WARMUP_ROUNDS.find((r) => warmupStatus(r, now) === 'live') || null;
+
+/**
+ * Campus Ambassadors (§2.4): friends count only when they are active (answered
+ * 3+ daily questions, finished a warm-up or took the test), so sign-ups made
+ * just to farm the title earn nothing.
+ */
+export const AMBASSADOR_MIN_FRIENDS = 10;
+export const ACTIVE_FRIEND_DAILY = 3;
+
+/**
+ * Reminder emails (§2.3). Each kind goes to a student at most once, only while
+ * its window is open. `welcome` and `parent` follow registration and only reach
+ * students who registered in the last 48 hours, so switching emails on late
+ * does not send a stale welcome.
+ */
+export type EmailKind = 'welcome' | 'parent' | 'd7' | 'd1' | 't15' | 'nonstarter' | 'results';
+export const EMAIL_WINDOWS: Record<Exclude<EmailKind, 'results'>, { from: string; to: string }> = {
+  welcome: { from: AIQ.registration_opens, to: AIQ.registration_closes },
+  parent: { from: AIQ.registration_opens, to: AIQ.registration_closes },
+  d7: { from: '2026-12-13T10:00:00+05:30', to: '2026-12-14T10:00:00+05:30' },
+  d1: { from: '2026-12-19T18:00:00+05:30', to: '2026-12-20T09:00:00+05:30' },
+  t15: { from: '2026-12-20T10:45:00+05:30', to: '2026-12-20T11:30:00+05:30' },
+  nonstarter: { from: '2026-12-20T12:30:00+05:30', to: '2026-12-20T13:15:00+05:30' },
+};
+export const WELCOME_FRESH_MS = 48 * 60 * 60 * 1000;
+
+/** Kinds whose window is open now. `results` is open once results are published, until 27 Dec. */
+export function dueEmailKinds(s: AiqSettings, now = Date.now()): EmailKind[] {
+  if (s.emails !== 'on') return [];
+  const out: EmailKind[] = [];
+  for (const [k, w] of Object.entries(EMAIL_WINDOWS) as [EmailKind, { from: string; to: string }][]) {
+    if (now >= ms(w.from) && now < ms(w.to)) out.push(k);
+  }
+  if (s.results_published && now < ms('2026-12-27T23:59:00+05:30')) out.push('results');
+  return out;
+}

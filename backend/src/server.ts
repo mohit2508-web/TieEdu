@@ -66,6 +66,9 @@ import { seedMissing3T } from './lib/seed3T';
 import { festivalRouter, festivalAdminRouter } from './routes/festival.routes';
 import { aiqRouter, aiqAdminRouter } from './routes/aiq.routes';
 import { runAiqMigrations, useLocalPgliteIfAsked } from './aiq/db';
+import { startAiqEmailScheduler } from './aiq/emails';
+import { startAiqCoinSweep } from './aiq/coins';
+import { readSettings as readAiqSettings } from './aiq/engine';
 import { seedTieEduInternshipDrafts } from './lib/internships';
 import { startStudyReminderScheduler } from './lib/studyReminderScheduler';
 import { startStreakNudgeScheduler } from './lib/streakNudges';
@@ -568,6 +571,9 @@ export const httpServer = app.listen(PORT, async () => {
     await useLocalPgliteIfAsked();
     await runAiqMigrations();
     console.log('✅ [AIQ] tables ready.');
+    // Reminder emails (off until settings.aiq.emails = 'on') and the coin sweep (rules off by default).
+    startAiqEmailScheduler(() => readAiqSettings(loadDb()));
+    startAiqCoinSweep();
   } catch (e: any) {
     console.log('💡 [AIQ] Boot skipped: ' + (e?.message || e));
   }

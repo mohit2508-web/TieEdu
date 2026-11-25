@@ -141,6 +141,41 @@ const STATEMENTS: string[] = [
     revoked_at       TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS aiq_certificate_user ON aiq_certificate (user_id, status)`,
+  // Phase 2 (AIQ_NEXT_LEVEL_PLAN.md): warm-ups, reminder emails, ambassadors.
+  `CREATE TABLE IF NOT EXISTS aiq_warmup_attempt (
+    user_id       TEXT NOT NULL,
+    round         TEXT NOT NULL,
+    track         TEXT NOT NULL,
+    dry_run       BOOLEAN NOT NULL DEFAULT FALSE,
+    question_ids  JSONB NOT NULL,
+    option_orders JSONB NOT NULL,
+    answers       JSONB NOT NULL,
+    started_at    TEXT NOT NULL,
+    deadline_at   TEXT NOT NULL,
+    submitted_at  TEXT,
+    status        TEXT NOT NULL DEFAULT 'open',
+    correct       INTEGER,
+    score         INTEGER,
+    time_ms       BIGINT,
+    PRIMARY KEY (user_id, round)
+  )`,
+  `CREATE INDEX IF NOT EXISTS aiq_warmup_round ON aiq_warmup_attempt (round, track, status)`,
+  `CREATE TABLE IF NOT EXISTS aiq_email_log (
+    user_id TEXT NOT NULL,
+    kind    TEXT NOT NULL,
+    status  TEXT NOT NULL,
+    at      TEXT NOT NULL,
+    PRIMARY KEY (user_id, kind)
+  )`,
+  `CREATE TABLE IF NOT EXISTS aiq_ambassador (
+    user_id     TEXT PRIMARY KEY,
+    status      TEXT NOT NULL DEFAULT 'pending',
+    friends     INTEGER NOT NULL DEFAULT 0,
+    note        TEXT NOT NULL DEFAULT '',
+    applied_at  TEXT NOT NULL,
+    decided_at  TEXT
+  )`,
+  `ALTER TABLE aiq_registration ADD COLUMN IF NOT EXISTS email_opt_out BOOLEAN NOT NULL DEFAULT FALSE`,
 ];
 
 let migrated: Promise<void> | null = null;

@@ -12,6 +12,10 @@ import { setAiqDb } from '../src/aiq/db';
 import * as store from '../src/aiq/store';
 import * as svc from '../src/aiq/service';
 import { buildPartnerPosterPdf } from '../src/aiq/poster';
+import * as warmup from '../src/aiq/warmup';
+import * as aiqEmails from '../src/aiq/emails';
+import { owed } from '../src/aiq/coins';
+import { streakWithFreeze, dailyCalendar, dueEmailKinds, warmupStatus, liveWarmup, WARMUP_ROUNDS } from '../src/aiq/engine';
 
 let pass = 0;
 let fail = 0;
@@ -53,7 +57,7 @@ check('phase results', phaseOf(S({ results_published: true }), T('2026-12-20T15:
 check('IST day rolls at 18:30 UTC', istDay(T('2026-11-25T18:30:00Z')), '2026-11-26');
 check('settings defaults', readSettings({}), DEFAULT_SETTINGS);
 check('settings read', readSettings({ settings: { aiq: { registration: 'on', test: 'x', results_published: true, dry_run_emails: [' A@B.in '] } } }),
-  { registration: 'on', test: 'auto', results_published: true, dry_run_emails: ['a@b.in'] });
+  { registration: 'on', test: 'auto', results_published: true, dry_run_emails: ['a@b.in'], emails: 'off' });
 
 // --- registration rules -----------------------------------------------------
 check('phone +91', normalizePhone('+91 98765 43210'), '9876543210');
@@ -98,6 +102,52 @@ check('duplicate options', (validateQuestion({ track: 'all', kind: 'test', text:
   'options must be different');
 
 const TOPICS = ['basics', 'daily_life', 'prompting', 'ethics', 'news'];
+// --- Phase 2: streak freeze, calendar, warm-up windows, email windows, coins --
+process.env.EMAIL_DISABLED = '1';
+check('freeze: plain run', streakWithFreeze(['2026-12-01', '2026-12-02', '2026-12-03'], '2026-12-03'), { streak: 3, frozen: [] });
+check('freeze: today not answered yet', streakWithFreeze(['2026-12-01', '2026-12-02'], '2026-12-03').streak, 2);
+check('freeze: one miss forgiven', streakWithFreeze(['2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05'], '2026-12-05'), { streak: 4, frozen: ['2026-12-03'] });
+check('freeze: two misses in a row break it', streakWithFreeze(['2026-12-01', '2026-12-04', '2026-12-05'], '2026-12-05'), { streak: 2, frozen: [] });
+check('freeze: second miss in the same week breaks it',
+  streakWithFreeze(['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-06'], '2026-12-06'), { streak: 3, frozen: ['2026-12-04'] });
+check('freeze: a week apart both forgiven',
+  streakWithFreeze(['2026-11-26', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-06'], '2026-12-06'),
+  { streak: 9, frozen: ['2026-12-05', '2026-11-27'] });
+check('freeze: misses 6 days apart, only the later one forgiven',
+  streakWithFreeze(['2026-11-27', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-05'], '2026-12-05'),
+  { streak: 6, frozen: ['2026-12-04'] });
+check('freeze: nothing answered', streakWithFreeze([], '2026-12-06'), { streak: 0, frozen: [] });
+{
+  const cal = dailyCalendar([{ day: '2026-11-26', correct: true }, { day: '2026-11-28', correct: false }], '2026-11-29', ['2026-11-27']);
+  check('calendar length', cal.length, 24);
+  check('calendar states', cal.slice(0, 5).map((c) => c.state), ['right', 'frozen', 'wrong', 'today', 'upcoming']);
+}
+check('warm-up live', liveWarmup(T('2026-11-29T19:30:00+05:30'))?.id, 'w1');
+check('warm-up none at 21:00', liveWarmup(T('2026-11-29T21:00:00+05:30')), null);
+check('warm-up statuses', WARMUP_ROUNDS.map((r) => warmupStatus(r, T('2026-12-06T20:00:00+05:30'))), ['closed', 'live', 'upcoming']);
+check('emails off sends nothing', dueEmailKinds(S(), T('2026-12-19T19:00:00+05:30')), []);
+check('emails on: d-1 evening', dueEmailKinds(S({ emails: 'on' }), T('2026-12-19T19:00:00+05:30')), ['welcome', 'parent', 'd1']);
+check('emails on: 10:50 on the day', dueEmailKinds(S({ emails: 'on' }), T('2026-12-20T10:50:00+05:30')), ['welcome', 'parent', 't15']);
+check('emails on: results after publish', dueEmailKinds(S({ emails: 'on', results_published: true }), T('2026-12-20T16:00:00+05:30')), ['results']);
+check('settings read emails', [readSettings({ settings: { aiq: { emails: 'on' } } }).emails, readSettings({}).emails], ['on', 'off']);
+{
+  const o = owed({
+    days: new Map([['a', ['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02']], ['b', ['2026-11-26', '2026-11-28']]]),
+    warmups: [{ user_id: 'a', round: 'w1' }],
+    tests: [{ user_id: 'c', referred_by: 'a' }, { user_id: 'd', referred_by: null }],
+    ambassadors: [{ user_id: 'a' }],
+  });
+  check('coins owed keys', o.map((x) => x.key), ['aiq:streak7:a', 'aiq:warmup:w1:a', 'aiq:test:c', 'aiq:friend:c', 'aiq:test:d', 'aiq:ambassador:a']);
+  check('friend coins go to the referrer', o.find((x) => x.rule === 'aiq_friend')!.user_id, 'a');
+}
+{
+  const tok = aiqEmails.optOutToken('u1');
+  check('opt-out token', [aiqEmails.checkOptOutToken('u1', tok), aiqEmails.checkOptOutToken('u2', tok), aiqEmails.checkOptOutToken('u1', 'x')], [true, false, false]);
+  const copies = aiqEmails.EMAIL_KINDS.map((k) => aiqEmails.emailCopy(k, { name: '', parent_name: '' }));
+  ok('email copy has no undefined', copies.every((c) => !/undefined|null/.test(c.subject + c.body) && c.url.startsWith('/')));
+  check('parent subject names the child', aiqEmails.emailCopy('parent', { name: 'Riya Sharma', parent_name: 'Asha' }).subject, 'Riya registered for AIQ India 2026');
+}
+
 const mkQ = (i: number, track: any = 'all', kind: any = 'test'): Question => ({
   id: `q${i}`, track, kind, topic: TOPICS[i % 5], text: `Question ${i}?`, options: [`A${i}`, `B${i}`, `C${i}`, `D${i}`],
   answer: i % 4, explanation: `because ${i}`, image_url: '', day: null, active: true,
@@ -208,7 +258,15 @@ async function flow() {
   check('daily wrong answer revealed', [(d1 as any).answered.choice, (d1 as any).answered.correct, (d1 as any).answered.correct_index], [2, false, 1]);
   const d2 = await svc.answerDaily('u1', 1, now0);
   check('first daily answer sticks', (d2 as any).answered.choice, 2);
-  check('streak 1', ((await svc.me(regOn, 'u1', 'x', now0)) as any).daily, { streak: 1, answered: 1, correct: 0 });
+  { const dm = ((await svc.me(regOn, 'u1', 'x', now0)) as any).daily; check('streak 1', [dm.streak, dm.answered, dm.correct, dm.calendar.length], [1, 1, 0, 24]); }
+  check('daily stats hidden under 20 answers', (await svc.daily('u1', now0) as any).stats, null);
+  check('daily share path', (await svc.daily('u1', now0) as any).share_path, '/aiq/q/2026-12-01?t=college');
+  check('daily stats store', await store.dailyStats('2026-12-01', (d0 as any).question.id), { answered: 1, correct: 0 });
+  { const pd = await svc.publicDaily('2026-12-01', 'college', now0); check('public daily', [pd.question.text, 'answer' in pd.question, pd.stats], ['Daily one?', false, null]); }
+  check('public check', await svc.checkPublicDaily('2026-12-01', 'college', 1, now0), { correct: true, correct_index: 1, explanation: 'y it is' });
+  await rejects('public daily future day', svc.publicDaily('2026-12-02', 'college', now0), 404);
+  await rejects('public daily bad day', svc.publicDaily('../etc', 'college', now0), 404);
+  await rejects('public check bad choice', svc.checkPublicDaily('2026-12-01', 'college', 9, now0), 400);
   check('no daily before launch', (await svc.daily('u1', T('2026-11-20T10:00:00+05:30'))).available, false);
   await rejects('daily needs registration', svc.daily('nobody', now0), 403, 'not_registered');
 
@@ -289,6 +347,64 @@ async function flow() {
   check('finalists', (await store.topOfTrack('college', 2)).map((r: any) => r.user_id), ['u1', 'u2']);
   const list = await store.listRegistrations({ limit: 10, offset: 0, q: 'gla' });
   check('admin search', list.total, 4);
+
+  // --- Phase 2: warm-ups -----------------------------------------------------
+  await store.insertQuestions(Array.from({ length: 12 }, (_, i) => ({ ...mkQ(200 + i, 'all', 'warmup') })).map(({ id, active, ...q }) => q), isoNow);
+  const w19 = T('2026-11-29T19:30:00+05:30');
+  await rejects('warm-up closed on a weekday', warmup.start(S(), 'u1', T('2026-11-30T19:30:00+05:30')), 403, 'closed');
+  const ws = await warmup.start(S(), 'u1', w19);
+  check('warm-up started', [ws.round, ws.questions.length, ws.status, ws.dry_run], ['w1', 10, 'open', false]);
+  check('warm-up same on restart', (await warmup.start(S(), 'u1', w19 + 1000)).questions.map((q: any) => q.id), ws.questions.map((q: any) => q.id));
+  const wq = await store.questionsByIds(ws.questions.map((q: any) => q.id));
+  const wa = await store.getWarmup('u1', 'w1');
+  for (let i = 0; i < 10; i++) {
+    const right = wa!.option_orders[i].indexOf(wq.get(wa!.question_ids[i])!.answer);
+    await warmup.answer('u1', { round: 'w1', index: i, choice: i < 7 ? right : (right + 1) % 4 }, w19 + 5000);
+  }
+  await rejects('warm-up bad round', warmup.answer('u1', { round: 'zz', index: 0, choice: 0 }, w19), 404);
+  const wsub = await warmup.submit('u1', 'w1', w19 + 60_000);
+  check('warm-up scored', [wsub.status, wsub.result!.correct, wsub.result!.score, wsub.result!.max_score, wsub.result!.rank], ['submitted', 7, 70, 100, { rank: 1, of: 1 }]);
+  check('warm-up review hidden while live', wsub.review, null);
+  await rejects('warm-up once', warmup.start(S(), 'u1', w19 + 120_000), 409, 'submitted');
+  // u2 starts late: the attempt ends with the round, then the board closes it.
+  await warmup.start(S(), 'u2', T('2026-11-29T20:55:00+05:30'));
+  check('late start ends with the round', (await store.getWarmup('u2', 'w1'))!.deadline_at, new Date('2026-11-29T21:00:00+05:30').toISOString());
+  const wb = await warmup.board('w1', 'college', T('2026-11-29T21:10:00+05:30'));
+  check('warm-up board', wb.rows.map((r: any) => [r.rank, r.name, r.correct]), [[1, 'Arjun Verma', 7], [2, 'Meera Iyer', 0]]);
+  const wAfter = await warmup.get('u1', 'w1', T('2026-11-29T21:10:00+05:30'));
+  ok('warm-up review after close', Array.isArray(wAfter.review) && wAfter.review!.length === 10 && wAfter.review!.every((r: any) => r.correct_index >= 0));
+  const ov = await warmup.overview(S(), 'u1', T('2026-11-30T10:00:00+05:30'));
+  check('warm-up overview', ov.rounds.map((r: any) => [r.id, r.status, r.mine?.correct ?? null]), [['w1', 'closed', 7], ['w2', 'upcoming', null], ['w3', 'upcoming', null]]);
+  ok('warm-up topper badge', ((await svc.me(S(), 'u1', 'x', T('2026-11-30T10:00:00+05:30'))) as any).badges.includes('warmup_topper'));
+  const dryEmail = (await store.getRegistration('u4'))!.email;
+  const wdry = await warmup.start(S({ dry_run_emails: [dryEmail] }), 'u4', T('2026-11-30T10:00:00+05:30'));
+  check('staff dry-run warm-up', [wdry.round, wdry.dry_run], ['w2', true]);
+  check('dry-run warm-ups wiped', await store.deleteDryRunWarmups(), 1);
+  check('warm-up finishers', (await store.warmupFinishers()).map((w) => w.user_id).sort(), ['u1', 'u2']);
+
+  // --- Phase 2: ambassadors ----------------------------------------------------
+  const amb = await svc.ambassadorStatus('u1');
+  check('ambassador friends', [amb.friends, amb.needed, amb.can_apply, amb.application], [1, 10, false, null]);
+  await rejects('ambassador needs 10 friends', svc.applyAmbassador('u1', {}), 403, 'not_enough');
+  await store.applyAmbassador('u1', 12, 'I run the AI club', isoNow);
+  ok('ambassador approved', await store.decideAmbassador('u1', 'approved', isoNow));
+  check('ambassador board', (await svc.ambassadorBoard()).rows.map((r: any) => [r.rank, r.name, r.friends]), [[1, 'Arjun Verma', 1]]);
+  ok('ambassador badge', ((await svc.me(S(), 'u1', 'x', now0)) as any).badges.includes('ambassador'));
+
+  // --- Phase 2: reminder emails ------------------------------------------------
+  check('parent targets', (await store.emailTargets('parent', 10)).map((t) => t.user_id), ['u5']);
+  const wel = await store.emailTargets('welcome', 10);
+  check('welcome targets', wel.length, 5);
+  await store.logEmails([{ user_id: 'u1', kind: 'welcome', status: 'sent' }], isoNow);
+  check('logged not sent twice', (await store.emailTargets('welcome', 10)).map((t) => t.user_id).includes('u1'), false);
+  ok('opt out', await store.setEmailOptOut('u2', true));
+  check('opted out skips reminders', (await store.emailTargets('d1', 10)).map((t) => t.user_id).includes('u2'), false);
+  check('opted out still gets results', (await store.emailTargets('results', 10)).map((t) => t.user_id).includes('u2'), true);
+  check('since filter', (await store.emailTargets('welcome', 10, { since: '2099-01-01' })).length, 0);
+  check('email counts', (await store.emailCounts()).welcome, { sent: 1 });
+  check('emails off: nothing sent', await aiqEmails.sendDueEmails(S(), T('2026-12-19T19:00:00+05:30')), {});
+  const offRun = await aiqEmails.sendDueEmails(S({ emails: 'on' }), T('2026-12-19T19:00:00+05:30'));
+  check('mailer off: nothing sent, error kept', [offRun, !!aiqEmails.lastEmailRun()?.error], [{}, true]);
   await pg.close();
   setAiqDb(null);
 }

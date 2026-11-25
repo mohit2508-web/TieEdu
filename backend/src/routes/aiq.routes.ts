@@ -8,6 +8,10 @@ import * as svc from '../aiq/service';
 import * as store from '../aiq/store';
 import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '../aiq/certificate';
 import { buildPartnerPosterPdf } from '../aiq/poster';
+import * as warmup from '../aiq/warmup';
+import * as aiqEmails from '../aiq/emails';
+import { sweepAiqCoins } from '../aiq/coins';
+import type { EmailKind } from '../aiq/engine';
 import QRCode from 'qrcode';
 
 /**
@@ -26,6 +30,12 @@ import QRCode from 'qrcode';
  * Partner: GET  /api/aiq/partner                    institutions this signed-in contact runs (counts only)
  *          GET  /api/aiq/partner/:code/poster.pdf  A4 notice-board poster with the QR code
  *          GET  /api/aiq/partner/:code/qr.png      the QR code on its own
+ * Phase 2: GET  /api/aiq/daily/public/:day?t=      a shared daily question (public)
+ *          POST /api/aiq/daily/public/:day/check  check a visitor's answer (nothing stored)
+ *          GET  /api/aiq/warmup · POST /warmup/start · GET /warmup/:round · PUT /warmup/answer · POST /warmup/submit
+ *          GET  /api/aiq/warmup/:round/board?track=  (public)
+ *          GET  /api/aiq/ambassador · POST /ambassador/apply · GET /board/ambassadors (public)
+ *          POST /api/aiq/unsubscribe                 reminder-email opt-out (signed link)
  * Admin:   /api/admin/aiq/*
  *
  * No rate limit on the test routes: a whole school lab shares one IP address.
@@ -170,8 +180,85 @@ aiqRouter.get('/partner/:code/qr.png', requireAuth, h(async (req, res) => {
 }));
 
 // ---------------------------------------------------------------------------
+// Phase 2 public: shared daily question, warm-up and ambassador boards, opt-out
+// ---------------------------------------------------------------------------
+
+aiqRouter.get('/daily/public/:day', h(async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=120');
+  res.json(await svc.publicDaily(req.params.day, req.query.t));
+}));
+
+aiqRouter.post('/daily/public/:day/check', rateLimit(60), h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.checkPublicDaily(req.params.day, req.body?.t, req.body?.choice));
+}));
+
+const warmBoardCache = new Map<string, { at: number; body: any }>();
+aiqRouter.get('/warmup/:round/board', h(async (req, res) => {
+  const key = `${req.params.round}:${req.query.track}`;
+  const hit = warmBoardCache.get(key);
+  if (!hit || Date.now() - hit.at > 60_000) warmBoardCache.set(key, { at: Date.now(), body: await warmup.board(req.params.round, req.query.track) });
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.json(warmBoardCache.get(key)!.body);
+}));
+
+let ambBoardCache: { at: number; body: any } | null = null;
+aiqRouter.get('/board/ambassadors', h(async (_req, res) => {
+  if (!ambBoardCache || Date.now() - ambBoardCache.at > 5 * 60_000) ambBoardCache = { at: Date.now(), body: await svc.ambassadorBoard() };
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json(ambBoardCache.body);
+}));
+
+aiqRouter.post('/unsubscribe', rateLimit(30), h(async (req, res) => {
+  noStore(res);
+  const u = String(req.body?.u || '').slice(0, 80);
+  if (!u || !aiqEmails.checkOptOutToken(u, String(req.body?.t || ''))) return res.status(400).json({ error: 'This link is not valid.' });
+  const optOut = req.body?.resubscribe !== true;
+  await store.setEmailOptOut(u, optOut);
+  res.json({ ok: true, opted_out: optOut });
+}));
+
+// ---------------------------------------------------------------------------
 // Student
 // ---------------------------------------------------------------------------
+
+// --- Warm-ups (student) -------------------------------------------------------
+
+aiqRouter.get('/warmup', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await warmup.overview(settings(), req.userId!));
+}));
+
+aiqRouter.post('/warmup/start', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await warmup.start(settings(), req.userId!));
+}));
+
+aiqRouter.put('/warmup/answer', requireAuth, h(async (req, res) => {
+  res.json(await warmup.answer(req.userId!, req.body));
+}));
+
+aiqRouter.post('/warmup/submit', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await warmup.submit(req.userId!, req.body?.round));
+}));
+
+aiqRouter.get('/warmup/:round', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await warmup.get(req.userId!, req.params.round));
+}));
+
+// --- Campus Ambassadors (student) -------------------------------------------
+
+aiqRouter.get('/ambassador', requireAuth, h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.ambassadorStatus(req.userId!));
+}));
+
+aiqRouter.post('/ambassador/apply', requireAuth, rateLimit(10), h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.applyAmbassador(req.userId!, req.body));
+}));
 
 aiqRouter.get('/me', requireAuth, h(async (req, res) => {
   noStore(res);
@@ -294,6 +381,7 @@ aiqAdminRouter.put('/settings', h(async (req, res) => {
     dry_run_emails: Array.isArray(req.body?.dry_run_emails)
       ? req.body.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter((e: string) => e.includes('@')).slice(0, 200)
       : cur.dry_run_emails,
+    emails: req.body?.emails === 'on' || req.body?.emails === 'off' ? req.body.emails : cur.emails,
   };
   db.settings = { ...(db.settings || {}), aiq: next };
   await appendAudit(db, { actor: req.userId || 'admin', action: 'aiq.settings', detail: JSON.stringify({ ...next, dry_run_emails: next.dry_run_emails.length }) });
@@ -404,8 +492,9 @@ aiqAdminRouter.put('/awards/:userId', h(async (req, res) => {
 
 aiqAdminRouter.post('/dry-run/reset', h(async (req, res) => {
   const removed = await store.deleteDryRuns();
-  await audit(req, 'aiq.dryrun.reset', `${removed} attempts`);
-  res.json({ removed });
+  const warmups = await store.deleteDryRunWarmups();
+  await audit(req, 'aiq.dryrun.reset', `${removed} attempts, ${warmups} warm-ups`);
+  res.json({ removed, warmups });
 }));
 
 /** A watermarked sample of each certificate kind, for checking the design. Nothing is stored or signed. */
@@ -421,4 +510,61 @@ aiqAdminRouter.get('/certificate-sample.pdf', h(async (req, res) => {
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `inline; filename="aiq-sample-${kind}.pdf"`);
   res.send(pdf);
+}));
+
+// ---------------------------------------------------------------------------
+// Admin: Phase 2 (reminder emails, ambassadors, coins)
+// ---------------------------------------------------------------------------
+
+aiqAdminRouter.get('/emails', h(async (_req, res) => {
+  const s = settings();
+  res.json({
+    switch: s.emails,
+    kinds: aiqEmails.EMAIL_KINDS,
+    windows: aiqEmails.emailWindows(),
+    counts: await store.emailCounts(),
+    last_run: aiqEmails.lastEmailRun(),
+  });
+}));
+
+aiqAdminRouter.post('/emails/sample', h(async (req, res) => {
+  const kind = String(req.body?.kind) as EmailKind;
+  if (!aiqEmails.EMAIL_KINDS.includes(kind)) return res.status(400).json({ error: 'Unknown email kind.' });
+  try {
+    await aiqEmails.sendSample(kind, String(req.body?.to || '').trim().toLowerCase());
+  } catch (e: any) {
+    return res.status(400).json({ error: String(e?.message || e) });
+  }
+  await audit(req, 'aiq.email.sample', kind);
+  res.json({ ok: true });
+}));
+
+/** Send what is due right now instead of waiting for the next minute. */
+aiqAdminRouter.post('/emails/run', h(async (req, res) => {
+  const s = settings();
+  if (s.emails !== 'on') return res.status(409).json({ error: 'Reminder emails are switched off.' });
+  const sent = await aiqEmails.sendDueEmails(s);
+  await audit(req, 'aiq.email.run', JSON.stringify(sent));
+  res.json({ sent, last_run: aiqEmails.lastEmailRun() });
+}));
+
+aiqAdminRouter.get('/ambassadors', h(async (req, res) => {
+  const status = ['pending', 'approved', 'rejected'].includes(String(req.query.status)) ? String(req.query.status) : undefined;
+  res.json({ rows: await store.listAmbassadors(status) });
+}));
+
+aiqAdminRouter.post('/ambassadors/:id/decide', h(async (req, res) => {
+  const status = req.body?.status === 'approved' ? 'approved' : req.body?.status === 'rejected' ? 'rejected' : null;
+  if (!status) return res.status(400).json({ error: 'status must be approved or rejected' });
+  const ok = await store.decideAmbassador(String(req.params.id), status, new Date().toISOString());
+  if (!ok) return res.status(404).json({ error: 'No such application.' });
+  ambBoardCache = null;
+  await audit(req, 'aiq.ambassador.' + status, String(req.params.id));
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.post('/coins/sweep', h(async (req, res) => {
+  const paid = await sweepAiqCoins();
+  await audit(req, 'aiq.coins.sweep', `${paid} grants`);
+  res.json({ paid });
 }));

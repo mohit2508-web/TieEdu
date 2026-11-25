@@ -5,6 +5,7 @@ import {
   AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
   addDays, bandOf, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
   scorePaper, streakOf, testStartOpen, validateRegistration,
+  ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
 } from './engine';
 
 /**
@@ -95,8 +96,12 @@ function longestStreak(days: string[]): number {
 export async function me(s: AiqSettings, userId: string, siteUrl: string, now = Date.now()) {
   const reg = await store.getRegistration(userId);
   if (!reg) return { registered: false as const, phase: phaseOf(s, now) };
-  const [refs, daily, attempt] = await Promise.all([store.referralStats(userId), store.dailyDays(userId), store.getAttempt(userId)]);
+  const [refs, daily, attempt, answers, warmups, amb] = await Promise.all([
+    store.referralStats(userId), store.dailyDays(userId), store.getAttempt(userId), store.dailyAnswers(userId),
+    store.warmupsOf(userId), store.getAmbassador(userId),
+  ]);
   const today = istDay(now);
+  const fz = streakWithFreeze(daily.days, today);
   const showResult = !!attempt && attempt.status === 'submitted' && (s.results_published || attempt.dry_run);
   const badges: string[] = [];
   if (reg.created_at <= iso(new Date(EARLY_BIRD_UNTIL).getTime())) badges.push('early_bird');
@@ -104,12 +109,26 @@ export async function me(s: AiqSettings, userId: string, siteUrl: string, now = 
   if (refs.tested >= SQUAD_BADGE_FRIENDS) badges.push('squad_leader');
   if (showResult && attempt!.badge) badges.push(attempt!.badge);
   if (showResult && attempt!.award) badges.push(attempt!.award === 'finalist' ? 'finalist' : 'champion');
+  for (const w of warmups) {
+    const r = WARMUP_ROUNDS.find((x) => x.id === w.round);
+    if (!r || w.status !== 'submitted' || w.dry_run || warmupStatus(r, now) !== 'closed') continue;
+    const rank = await store.warmupRank(userId, w.round);
+    if (rank && rank.rank <= WARMUP_TOPPER_RANK) { badges.push('warmup_topper'); break; }
+  }
+  if (amb?.status === 'approved') badges.push('ambassador');
   return {
     registered: true as const,
     phase: phaseOf(s, now),
     registration: reg,
     referral: { code: reg.ref_code, link: `${siteUrl}/aiq?ref=${encodeURIComponent(reg.ref_code)}`, joined: refs.joined, tested: refs.tested },
-    daily: { streak: streakOf(daily.days, today), answered: daily.days.length, correct: daily.correct },
+    daily: {
+      streak: fz.streak,
+      strict_streak: streakOf(daily.days, today),
+      frozen: fz.frozen,
+      answered: daily.days.length,
+      correct: daily.correct,
+      calendar: dailyCalendar(answers, today, fz.frozen),
+    },
     attempt: attempt
       ? {
           status: attempt.status,
@@ -129,7 +148,7 @@ export async function me(s: AiqSettings, userId: string, siteUrl: string, now = 
 
 export const isDryRunner = (s: AiqSettings, email: string) => s.dry_run_emails.includes(String(email || '').toLowerCase());
 
-async function requireRegistration(userId: string) {
+export async function requireRegistration(userId: string) {
   const reg = await store.getRegistration(userId);
   if (!reg) throw new AiqError(403, 'Please register for AIQ India 2026 first.', 'not_registered');
   return reg;
@@ -146,13 +165,18 @@ export async function daily(userId: string, now = Date.now()) {
   const q = await store.dailyQuestion(day, reg.track);
   if (!q) return { available: false as const, day };
   const ans = await store.getDailyAnswer(userId, day);
+  const stats = ans ? await store.dailyStats(day, q.id) : null;
   return {
     available: true as const,
     day,
+    track: reg.track,
     question: { id: q.id, text: q.text, image_url: q.image_url || null, options: q.options },
     answered: ans
       ? { choice: ans.choice, correct: ans.correct, correct_index: q.answer, explanation: q.explanation }
       : null,
+    // Shown only once enough students answered for the number to mean something.
+    stats: stats && stats.answered >= DAILY_STATS_MIN ? { answered: stats.answered, percent_right: Math.round((stats.correct / stats.answered) * 100) } : null,
+    share_path: `/aiq/q/${day}?t=${reg.track}`,
   };
 }
 
@@ -476,4 +500,84 @@ export async function verifyAiqSerial(serialInput: string): Promise<{ status: nu
           : 'Issued by TiEEdu for AIQ India 2026, signature intact, and current.',
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Public daily question (AIQ_NEXT_LEVEL_PLAN.md §2.1): a shared link opens the
+// day's question for anyone. Today's and past days only, never a future day;
+// nothing a visitor answers is stored.
+// ---------------------------------------------------------------------------
+
+export const DAILY_STATS_MIN = 20;
+
+function publicDay(dayIn: unknown, trackIn: unknown, now: number): { day: string; track: Track } {
+  const day = String(dayIn || '');
+  const track = (isTrack(trackIn) ? trackIn : 'college') as Track;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < AIQ.daily_from || day > AIQ.daily_to || day > istDay(now)) {
+    throw new AiqError(404, 'This AI question is not out yet.');
+  }
+  return { day, track };
+}
+
+export async function publicDaily(dayIn: unknown, trackIn: unknown, now = Date.now()) {
+  const { day, track } = publicDay(dayIn, trackIn, now);
+  const q = await store.dailyQuestion(day, track);
+  if (!q) throw new AiqError(404, 'There was no AI question that day.');
+  const stats = await store.dailyStats(day, q.id);
+  return {
+    day,
+    track,
+    question: { text: q.text, image_url: q.image_url || null, options: q.options },
+    stats: stats.answered >= DAILY_STATS_MIN ? { answered: stats.answered, percent_right: Math.round((stats.correct / stats.answered) * 100) } : null,
+  };
+}
+
+export async function checkPublicDaily(dayIn: unknown, trackIn: unknown, choiceIn: unknown, now = Date.now()) {
+  const { day, track } = publicDay(dayIn, trackIn, now);
+  const q = await store.dailyQuestion(day, track);
+  if (!q) throw new AiqError(404, 'There was no AI question that day.');
+  const c = Number(choiceIn);
+  if (!Number.isInteger(c) || c < 0 || c >= q.options.length) throw new AiqError(400, 'Pick one of the options.');
+  return { correct: c === q.answer, correct_index: q.answer, explanation: q.explanation };
+}
+
+// ---------------------------------------------------------------------------
+// Campus Ambassadors (AIQ_NEXT_LEVEL_PLAN.md §2.4)
+// ---------------------------------------------------------------------------
+
+export async function ambassadorStatus(userId: string) {
+  await requireRegistration(userId);
+  const [friends, app] = await Promise.all([store.activeFriends(userId, ACTIVE_FRIEND_DAILY), store.getAmbassador(userId)]);
+  return {
+    friends,
+    needed: AMBASSADOR_MIN_FRIENDS,
+    can_apply: friends >= AMBASSADOR_MIN_FRIENDS && (!app || app.status === 'pending'),
+    application: app ? { status: app.status, applied_at: app.applied_at, decided_at: app.decided_at } : null,
+  };
+}
+
+export async function applyAmbassador(userId: string, body: any, now = Date.now()) {
+  await requireRegistration(userId);
+  const friends = await store.activeFriends(userId, ACTIVE_FRIEND_DAILY);
+  if (friends < AMBASSADOR_MIN_FRIENDS) {
+    throw new AiqError(403, `You need ${AMBASSADOR_MIN_FRIENDS} active friends to apply. You have ${friends} so far.`, 'not_enough');
+  }
+  const existing = await store.getAmbassador(userId);
+  if (existing && existing.status !== 'pending') throw new AiqError(409, 'Your application has already been decided.', 'decided');
+  const note = String(body?.note ?? '').trim().slice(0, 500);
+  await store.applyAmbassador(userId, friends, note, iso(now));
+  return ambassadorStatus(userId);
+}
+
+/** Approved ambassadors by active friends, for the public board. */
+export async function ambassadorBoard() {
+  const list = await store.listAmbassadors('approved');
+  const rows = await Promise.all(list.map(async (a: any) => ({
+    name: displayName(a.name, a.track, a.show_name),
+    institution: a.institution_name,
+    city: a.city,
+    friends: await store.activeFriends(a.user_id, ACTIVE_FRIEND_DAILY),
+  })));
+  rows.sort((x, y) => y.friends - x.friends || x.name.localeCompare(y.name));
+  return { rows: rows.slice(0, 50).map((r, i) => ({ rank: i + 1, ...r })) };
 }

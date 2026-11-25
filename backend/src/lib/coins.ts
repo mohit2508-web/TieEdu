@@ -18,7 +18,8 @@ import { unlockOpportunities } from './opportunities';
 
 export type CoinRuleId =
   | 'checkin' | 'daily_problem' | 'daily_mcq' | 'solve' | 'streak' | 'month_perfect' | 'month_25'
-  | 'level_done' | 'set_done' | 'mock_submit' | 'mock_70' | 'course_done' | 'profile' | 'referral' | 'question_report' | 'monthly_top';
+  | 'level_done' | 'set_done' | 'mock_submit' | 'mock_70' | 'course_done' | 'profile' | 'referral' | 'question_report' | 'monthly_top'
+  | 'aiq_streak' | 'aiq_warmup' | 'aiq_test' | 'aiq_friend' | 'aiq_ambassador';
 
 export interface CoinRule {
   id: CoinRuleId;
@@ -52,6 +53,12 @@ export const DEFAULT_RULES: CoinRule[] = [
   { id: 'referral', label: 'A friend you invited solves their first problem', coins: 50, on: false },
   { id: 'question_report', label: 'Report a real exam question (approved by us)', coins: 200, on: true },
   { id: 'monthly_top', label: 'Finish the month in the top 10', coins: 100, on: true },
+  // AIQ India 2026 (AIQ_NEXT_LEVEL_PLAN.md §2.5). Off until the owner confirms the amounts.
+  { id: 'aiq_streak', label: 'AIQ: answer the daily AI question 7 days in a row', coins: 20, on: false },
+  { id: 'aiq_warmup', label: 'AIQ: finish a Warm-up Sunday', coins: 10, on: false },
+  { id: 'aiq_test', label: 'AIQ: finish the AIQ India 2026 test', coins: 25, on: false },
+  { id: 'aiq_friend', label: 'AIQ: a friend you invited finishes the test', coins: 10, on: false },
+  { id: 'aiq_ambassador', label: 'AIQ: become a Campus Ambassador', coins: 100, on: false },
 ];
 
 export interface CoinEvent {

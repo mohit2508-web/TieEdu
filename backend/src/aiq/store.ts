@@ -24,6 +24,8 @@ export interface Registration extends Omit<RegistrationInput, 'referred_by_code'
   ref_code: string;
   referred_by: string | null;
   created_at: string;
+  /** Opted out of AIQ reminder emails (results still go out). */
+  email_opt_out?: boolean;
 }
 
 const regRow = (r: any): Registration | null =>
@@ -33,7 +35,7 @@ const regRow = (r: any): Registration | null =>
         institution_code: r.institution_code || null, institution_name: r.institution_name, state: r.state, city: r.city,
         ref_code: r.ref_code, referred_by: r.referred_by || null, source: r.source, consent_contact: !!r.consent_contact,
         show_name: !!r.show_name, parent_name: r.parent_name, parent_email: r.parent_email, parent_consent: !!r.parent_consent,
-        created_at: r.created_at,
+        created_at: r.created_at, email_opt_out: !!r.email_opt_out,
       }
     : null;
 
@@ -300,7 +302,7 @@ export async function deleteQuestion(id: string) {
 }
 
 /** Active questions of a kind (test/practice), all tracks — the engine filters by track. */
-export async function bank(kind: 'test' | 'practice'): Promise<Question[]> {
+export async function bank(kind: 'test' | 'practice' | 'warmup'): Promise<Question[]> {
   const { rows } = await aq('SELECT * FROM aiq_question WHERE kind = $1 AND active = TRUE', [kind]);
   return rows.map(qRow);
 }
@@ -564,4 +566,262 @@ export async function revokeCertificate(serial: string, reason: string, atIso: s
 export async function certificateCounts() {
   const { rows } = await aq(`SELECT kind, COUNT(*) AS n FROM aiq_certificate WHERE status = 'active' GROUP BY kind`);
   return Object.fromEntries(rows.map((r) => [r.kind, Number(r.n)])) as Record<string, number>;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 (AIQ_NEXT_LEVEL_PLAN.md)
+// ---------------------------------------------------------------------------
+
+/** How many answered a day's question and how many got it right (aggregate only). */
+export async function dailyStats(day: string, questionId: string): Promise<{ answered: number; correct: number }> {
+  const { rows } = await aq(
+    'SELECT COUNT(*) AS n, SUM(CASE WHEN correct THEN 1 ELSE 0 END) AS c FROM aiq_daily_answer WHERE day = $1 AND question_id = $2',
+    [day, questionId]
+  );
+  return { answered: Number(rows[0]?.n || 0), correct: Number(rows[0]?.c || 0) };
+}
+
+export async function dailyAnswers(userId: string): Promise<{ day: string; correct: boolean }[]> {
+  const { rows } = await aq('SELECT day, correct FROM aiq_daily_answer WHERE user_id = $1 ORDER BY day', [userId]);
+  return rows.map((r) => ({ day: r.day, correct: !!r.correct }));
+}
+
+// --- Warm-ups ---------------------------------------------------------------
+
+export interface WarmupAttempt {
+  user_id: string;
+  round: string;
+  track: Track;
+  dry_run: boolean;
+  question_ids: string[];
+  option_orders: number[][];
+  answers: (number | null)[];
+  started_at: string;
+  deadline_at: string;
+  submitted_at: string | null;
+  status: 'open' | 'submitted';
+  correct: number | null;
+  score: number | null;
+  time_ms: number | null;
+}
+
+const wRow = (r: any): WarmupAttempt | null =>
+  r
+    ? {
+        user_id: r.user_id, round: r.round, track: r.track, dry_run: !!r.dry_run, question_ids: parse(r.question_ids),
+        option_orders: parse(r.option_orders), answers: parse(r.answers), started_at: r.started_at, deadline_at: r.deadline_at,
+        submitted_at: r.submitted_at || null, status: r.status, correct: num(r.correct), score: num(r.score), time_ms: num(r.time_ms),
+      }
+    : null;
+
+export async function getWarmup(userId: string, round: string): Promise<WarmupAttempt | null> {
+  const { rows } = await aq('SELECT * FROM aiq_warmup_attempt WHERE user_id = $1 AND round = $2', [userId, round]);
+  return wRow(rows[0]);
+}
+
+export async function warmupsOf(userId: string): Promise<WarmupAttempt[]> {
+  const { rows } = await aq('SELECT * FROM aiq_warmup_attempt WHERE user_id = $1 ORDER BY round', [userId]);
+  return rows.map((r) => wRow(r)!);
+}
+
+/** Creates the attempt once; a second start returns the first one. */
+export async function createWarmup(a: Pick<WarmupAttempt, 'user_id' | 'round' | 'track' | 'dry_run' | 'question_ids' | 'option_orders' | 'started_at' | 'deadline_at'>) {
+  await aq(
+    `INSERT INTO aiq_warmup_attempt (user_id, round, track, dry_run, question_ids, option_orders, answers, started_at, deadline_at)
+     VALUES ($1,$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb,$8,$9) ON CONFLICT (user_id, round) DO NOTHING`,
+    [a.user_id, a.round, a.track, a.dry_run, j(a.question_ids), j(a.option_orders), j(a.question_ids.map(() => null)), a.started_at, a.deadline_at]
+  );
+  return getWarmup(a.user_id, a.round);
+}
+
+/** Saves one answer while the attempt is open and in time. */
+export async function saveWarmupAnswer(userId: string, round: string, index: number, choice: number | null, nowIso: string): Promise<boolean> {
+  const { rows } = await aq(
+    `UPDATE aiq_warmup_attempt SET answers = jsonb_set(answers, ARRAY[$3::text], $4::jsonb)
+      WHERE user_id = $1 AND round = $2 AND status = 'open' AND deadline_at > $5 RETURNING user_id`,
+    [userId, round, String(index), j(choice), nowIso]
+  );
+  return rows.length > 0;
+}
+
+export async function finishWarmup(userId: string, round: string, correct: number, score: number, timeMs: number, submittedIso: string): Promise<boolean> {
+  const { rows } = await aq(
+    `UPDATE aiq_warmup_attempt SET status = 'submitted', correct = $3, score = $4, time_ms = $5, submitted_at = $6
+      WHERE user_id = $1 AND round = $2 AND status = 'open' RETURNING user_id`,
+    [userId, round, correct, score, timeMs, submittedIso]
+  );
+  return rows.length > 0;
+}
+
+export async function openExpiredWarmups(round: string, nowIso: string): Promise<WarmupAttempt[]> {
+  const { rows } = await aq(`SELECT * FROM aiq_warmup_attempt WHERE round = $1 AND status = 'open' AND deadline_at <= $2`, [round, nowIso]);
+  return rows.map((r) => wRow(r)!);
+}
+
+export interface WarmupBoardRow { user_id: string; name: string; track: Track; show_name: boolean; institution: string; correct: number; score: number; time_ms: number }
+
+/** Submitted, non-dry-run attempts of a round and track: most right, then fastest. */
+export async function warmupBoard(round: string, track: Track, limit: number): Promise<WarmupBoardRow[]> {
+  const { rows } = await aq(
+    `SELECT w.user_id, r.name, r.track, r.show_name, r.institution_name, w.correct, w.score, w.time_ms
+       FROM aiq_warmup_attempt w JOIN aiq_registration r ON r.user_id = w.user_id
+      WHERE w.round = $1 AND w.track = $2 AND w.status = 'submitted' AND NOT w.dry_run
+      ORDER BY w.correct DESC, w.time_ms ASC, w.submitted_at ASC
+      LIMIT $3`,
+    [round, track, limit]
+  );
+  return rows.map((r) => ({
+    user_id: r.user_id, name: r.name, track: r.track, show_name: !!r.show_name, institution: r.institution_name,
+    correct: Number(r.correct), score: Number(r.score), time_ms: Number(r.time_ms),
+  }));
+}
+
+/** This student's place in a round (1-based), or null when not submitted. */
+export async function warmupRank(userId: string, round: string): Promise<{ rank: number; of: number } | null> {
+  const me = await getWarmup(userId, round);
+  if (!me || me.status !== 'submitted' || me.dry_run) return null;
+  const { rows } = await aq(
+    `SELECT
+       (SELECT COUNT(*) FROM aiq_warmup_attempt WHERE round = $1 AND track = $2 AND status = 'submitted' AND NOT dry_run
+          AND (correct > $3 OR (correct = $3 AND time_ms < $4))) AS ahead,
+       (SELECT COUNT(*) FROM aiq_warmup_attempt WHERE round = $1 AND track = $2 AND status = 'submitted' AND NOT dry_run) AS total`,
+    [round, me.track, me.correct, me.time_ms]
+  );
+  return { rank: Number(rows[0].ahead) + 1, of: Number(rows[0].total) };
+}
+
+export async function deleteDryRunWarmups(): Promise<number> {
+  const { rows } = await aq('DELETE FROM aiq_warmup_attempt WHERE dry_run = TRUE RETURNING user_id');
+  return rows.length;
+}
+
+// --- Reminder emails --------------------------------------------------------
+
+export interface EmailTarget { user_id: string; name: string; email: string; track: Track; parent_name: string; parent_email: string; created_at: string }
+
+/**
+ * Students still owed `kind`: not logged yet, not opted out (except results).
+ * `nonstarter` = no main-test attempt; `results` = a submitted, non-dry-run attempt.
+ */
+export async function emailTargets(kind: string, limit: number, opts: { since?: string } = {}): Promise<EmailTarget[]> {
+  const where: string[] = ['NOT EXISTS (SELECT 1 FROM aiq_email_log l WHERE l.user_id = r.user_id AND l.kind = $1)'];
+  const params: any[] = [kind];
+  if (kind !== 'results') where.push('NOT r.email_opt_out');
+  if (kind === 'parent') where.push("r.parent_email <> '' AND r.parent_consent");
+  if (kind === 'nonstarter') where.push('NOT EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = r.user_id)');
+  if (kind === 'results') where.push("EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = r.user_id AND a.status = 'submitted' AND NOT a.dry_run)");
+  if (opts.since) {
+    params.push(opts.since);
+    where.push(`r.created_at >= $${params.length}`);
+  }
+  params.push(limit);
+  const { rows } = await aq(
+    `SELECT r.user_id, r.name, r.email, r.track, r.parent_name, r.parent_email, r.created_at FROM aiq_registration r
+      WHERE ${where.join(' AND ')} ORDER BY r.created_at LIMIT $${params.length}`,
+    params
+  );
+  return rows as EmailTarget[];
+}
+
+export async function logEmails(rows: { user_id: string; kind: string; status: string }[], nowIso: string): Promise<void> {
+  for (const r of rows) {
+    await aq(
+      `INSERT INTO aiq_email_log (user_id, kind, status, at) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (user_id, kind) DO UPDATE SET status = EXCLUDED.status, at = EXCLUDED.at`,
+      [r.user_id, r.kind, r.status, nowIso]
+    );
+  }
+}
+
+export async function emailCounts(): Promise<Record<string, Record<string, number>>> {
+  const { rows } = await aq('SELECT kind, status, COUNT(*) AS n FROM aiq_email_log GROUP BY kind, status');
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of rows) (out[r.kind] = out[r.kind] || {})[r.status] = Number(r.n);
+  return out;
+}
+
+export async function setEmailOptOut(userId: string, optOut: boolean): Promise<boolean> {
+  const { rows } = await aq('UPDATE aiq_registration SET email_opt_out = $2 WHERE user_id = $1 RETURNING user_id', [userId, optOut]);
+  return rows.length > 0;
+}
+
+// --- Ambassadors ------------------------------------------------------------
+
+/**
+ * Friends this student brought who are active: `minDaily`+ daily answers, a
+ * finished warm-up, or a main-test attempt (dry runs excluded).
+ */
+export async function activeFriends(userId: string, minDaily: number): Promise<number> {
+  const { rows } = await aq(
+    `SELECT COUNT(*) AS n FROM aiq_registration f
+      WHERE f.referred_by = $1 AND (
+        (SELECT COUNT(*) FROM aiq_daily_answer d WHERE d.user_id = f.user_id) >= $2
+        OR EXISTS (SELECT 1 FROM aiq_warmup_attempt w WHERE w.user_id = f.user_id AND w.status = 'submitted' AND NOT w.dry_run)
+        OR EXISTS (SELECT 1 FROM aiq_attempt a WHERE a.user_id = f.user_id AND NOT a.dry_run)
+      )`,
+    [userId, minDaily]
+  );
+  return Number(rows[0]?.n || 0);
+}
+
+export interface Ambassador { user_id: string; status: 'pending' | 'approved' | 'rejected'; friends: number; note: string; applied_at: string; decided_at: string | null }
+
+export async function getAmbassador(userId: string): Promise<Ambassador | null> {
+  const { rows } = await aq('SELECT * FROM aiq_ambassador WHERE user_id = $1', [userId]);
+  return rows[0] ? { ...rows[0], friends: Number(rows[0].friends) } : null;
+}
+
+/** Applies once; a pending application can be refreshed, a decided one is kept. */
+export async function applyAmbassador(userId: string, friends: number, note: string, nowIso: string): Promise<Ambassador> {
+  await aq(
+    `INSERT INTO aiq_ambassador (user_id, status, friends, note, applied_at) VALUES ($1,'pending',$2,$3,$4)
+     ON CONFLICT (user_id) DO UPDATE SET friends = EXCLUDED.friends, note = EXCLUDED.note
+       WHERE aiq_ambassador.status = 'pending'`,
+    [userId, friends, note, nowIso]
+  );
+  return (await getAmbassador(userId))!;
+}
+
+export async function decideAmbassador(userId: string, status: 'approved' | 'rejected', nowIso: string): Promise<boolean> {
+  const { rows } = await aq('UPDATE aiq_ambassador SET status = $2, decided_at = $3 WHERE user_id = $1 RETURNING user_id', [userId, status, nowIso]);
+  return rows.length > 0;
+}
+
+export async function listAmbassadors(status?: string) {
+  const { rows } = await aq(
+    `SELECT a.*, r.name, r.email, r.track, r.show_name, r.institution_name, r.city, r.state
+       FROM aiq_ambassador a JOIN aiq_registration r ON r.user_id = a.user_id
+      ${status ? 'WHERE a.status = $1' : ''} ORDER BY a.applied_at`,
+    status ? [status] : []
+  );
+  return rows.map((r) => ({ ...r, friends: Number(r.friends) }));
+}
+
+// --- Coin sweep candidates --------------------------------------------------
+
+/** Submitted, non-dry-run warm-ups. */
+export async function warmupFinishers(): Promise<{ user_id: string; round: string }[]> {
+  const { rows } = await aq(`SELECT user_id, round FROM aiq_warmup_attempt WHERE status = 'submitted' AND NOT dry_run`);
+  return rows as { user_id: string; round: string }[];
+}
+
+/** Main-test finishers, with who referred them. */
+export async function testFinishers(): Promise<{ user_id: string; referred_by: string | null }[]> {
+  const { rows } = await aq(
+    `SELECT a.user_id, r.referred_by FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+      WHERE a.status = 'submitted' AND NOT a.dry_run`
+  );
+  return rows.map((r) => ({ user_id: r.user_id, referred_by: r.referred_by || null }));
+}
+
+/** Everyone's answered daily days (for the 7-day streak coins). */
+export async function allDailyDays(): Promise<Map<string, string[]>> {
+  const { rows } = await aq('SELECT user_id, day FROM aiq_daily_answer');
+  const m = new Map<string, string[]>();
+  for (const r of rows) {
+    const list = m.get(r.user_id);
+    if (list) list.push(r.day);
+    else m.set(r.user_id, [r.day]);
+  }
+  return m;
 }
