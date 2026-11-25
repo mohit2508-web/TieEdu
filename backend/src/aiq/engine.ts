@@ -212,6 +212,17 @@ export function displayName(name: string, track: Track, showName: boolean): stri
   return parts.join(' ');
 }
 
+/**
+ * Who a shared invite link names in its link preview: an adult's first name,
+ * and only when they show their name publicly. Minors are never named.
+ */
+export function inviterFirstName(name: string, track: Track, showName: boolean): string | null {
+  if (isMinorTrack(track) || !showName) return null;
+  const first = String(name || '').trim().split(/\s+/)[0] || '';
+  const clean = first.replace(/[^\p{L}\p{M}'.-]/gu, '').slice(0, 20);
+  return clean || null;
+}
+
 // ---------------------------------------------------------------------------
 // Questions
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -8,7 +9,63 @@ import {
   AiqShell, BadgeChip, Countdown, NeuralArt, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, rememberCampaignParams,
 } from '@/components/aiq/AiqUi';
 import { AIQ_SPEAKERS } from '@/components/aiq/speakers';
-import { AIQ_DATES, AiqInfo, aiqInfo, aiqInstitution, aiqInstitutionBoard, aiqMe } from '@/lib/aiqApi';
+import { AIQ_DATES, AiqInfo, aiqInfo, aiqInstitutionBoard, aiqMe } from '@/lib/aiqApi';
+import { AiqInvite, lookupInvite, ogQuery } from '@/lib/aiqInvite';
+import { isRootDepth } from '@/lib/navConfig';
+
+const SITE = 'https://tieedu.in';
+const DEFAULT_OG_IMAGE = `${SITE}/aiq/og-card.png`;
+
+interface Props {
+  invite: AiqInvite;
+}
+
+/**
+ * Server-rendered so an invite link's preview (WhatsApp, LinkedIn) can say who
+ * it is from and show the matching card (AIQ_NEXT_LEVEL_PLAN.md §0.1, §0.2).
+ * A plain /aiq visit makes no backend calls here.
+ */
+export const getServerSideProps: GetServerSideProps<Props> = async ({ query }) => {
+  const invite: AiqInvite = query.inst || query.ref
+    ? await lookupInvite(query)
+    : { instCode: '', refCode: '', institution: null, inviter: null };
+  return { props: { invite } };
+};
+
+/** Phones only: a Register bar once the hero button scrolls away, hidden again at the closing CTA. */
+const StickyCta: React.FC<{ href: string; label: string; heroRef: React.RefObject<HTMLElement>; endRef: React.RefObject<HTMLElement> }> = ({ href, label, heroRef, endRef }) => {
+  const router = useRouter();
+  const [heroSeen, setHeroSeen] = useState(true);
+  const [endSeen, setEndSeen] = useState(false);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    // "Seen" also counts a section already scrolled past, so the bar stays away from the footer.
+    const watch = (el: HTMLElement | null, set: (v: boolean) => void, pastCounts: boolean) => {
+      if (!el) return null;
+      const o = new IntersectionObserver(([e]) => set(e.isIntersecting || (pastCounts && e.boundingClientRect.top < 0)));
+      o.observe(el);
+      return o;
+    };
+    const a = watch(heroRef.current, setHeroSeen, false);
+    const b = watch(endRef.current, setEndSeen, true);
+    return () => { a?.disconnect(); b?.disconnect(); };
+  }, [heroRef, endRef]);
+  const show = !heroSeen && !endSeen;
+  // Sit above the site's bottom tab bar when this route shows it.
+  const bottom = isRootDepth(router.pathname) ? 'var(--tabbar-total)' : 'var(--safe-bottom, 0px)';
+  return (
+    <div
+      aria-hidden={!show}
+      className={`fixed inset-x-0 z-30 border-t border-white/10 bg-[#0B0D14]/95 px-4 py-3 backdrop-blur transition-transform duration-200 motion-reduce:transition-none md:hidden ${show ? 'translate-y-0' : 'pointer-events-none translate-y-[150%]'}`}
+      style={{ bottom }}
+    >
+      <div className="mx-auto flex max-w-md items-center gap-3">
+        <p className="flex-1 text-sm leading-tight text-[#C9CCD6]"><b className="font-display text-[#F5F3EE]">Free</b> · 20 Dec · 25 min</p>
+        <Link href={href} tabIndex={show ? 0 : -1} className={`${aiqBtn} min-h-[44px] px-5 py-2 text-sm`}>{label}</Link>
+      </div>
+    </div>
+  );
+};
 
 const TRACKS = [
   { id: 'junior', name: 'Junior', who: 'Class 8–10', line: 'Simple words, picture questions, big ideas.' },
@@ -52,13 +109,15 @@ const FAQ: [string, string][] = [
   ['Will my details be shared?', 'Only if you tick the box to hear from our partners. Your phone number and email are never shared otherwise.'],
 ];
 
-export default function AiqLanding() {
+export default function AiqLanding({ invite }: Props) {
   const router = useRouter();
   const { user } = useAuth();
   const [info, setInfo] = useState<AiqInfo | null>(null);
   const [registered, setRegistered] = useState<boolean | null>(null);
-  const [inst, setInst] = useState<string>('');
   const [board, setBoard] = useState<{ name: string; city: string; registrations: number }[]>([]);
+  const heroCtaRef = useRef<HTMLDivElement>(null);
+  const endCtaRef = useRef<HTMLElement>(null);
+  const inst = invite.institution || '';
 
   useEffect(() => {
     aiqInfo().then(setInfo).catch(() => {});
@@ -68,8 +127,6 @@ export default function AiqLanding() {
   useEffect(() => {
     if (!router.isReady) return;
     rememberCampaignParams(router.query);
-    const code = typeof router.query.inst === 'string' ? router.query.inst : '';
-    if (code) aiqInstitution(code).then((i) => setInst(i.name)).catch(() => {});
   }, [router.isReady, router.query]);
 
   useEffect(() => {
@@ -96,18 +153,41 @@ export default function AiqLanding() {
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR', url: 'https://tieedu.in/aiq/register', availability: 'https://schema.org/InStock', validFrom: AIQ_DATES.registration_opens },
     organizer: { '@type': 'Organization', name: 'TiEEdu', url: 'https://tieedu.in' },
-    image: ['https://tieedu.in/logo.svg'],
+    image: [DEFAULT_OG_IMAGE],
   };
+
+  // Link previews: an invite link names who it is from and gets its own card.
+  const cardQuery = ogQuery(invite);
+  const ogImage = cardQuery ? `${SITE}/aiq/og.png${cardQuery}` : DEFAULT_OG_IMAGE;
+  const ogTitle = invite.inviter
+    ? `${invite.inviter} invited you to AIQ India 2026. What's your AIQ?`
+    : invite.institution
+      ? `${invite.institution} invites you to AIQ India 2026. What's your AIQ?`
+      : "AIQ India 2026 — What's your AIQ?";
+  const ogDescription = "India's national AI quiz for students, Class 8 to college. Free. 25 minutes on your phone. Sunday 20 December 2026.";
+  const ogAlt = "AIQ India 2026: What's your AIQ? Free national AI quiz, Sunday 20 December, 25 minutes, Class 8 to college.";
 
   return (
     <>
       <Head>
         <title>AIQ India 2026 — What&apos;s your AIQ? National AI Quiz for Students | TiEEdu</title>
         <meta name="description" content="AIQ India 2026: a free national AI quiz for Class 8 to college students on Sunday 20 December. 25 minutes, from your phone. Get your AIQ score and national rank. Top 15 go live with APD Academy's international speakers." />
-        <link rel="canonical" href="https://tieedu.in/aiq" />
-        <meta property="og:title" content="AIQ India 2026 — What's your AIQ?" />
-        <meta property="og:description" content="India's national AI quiz for students. Free. 25 minutes. Sunday 20 December 2026." />
-        <meta property="og:url" content="https://tieedu.in/aiq" />
+        <link rel="canonical" href={`${SITE}/aiq`} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="TiEEdu" key="og:site_name" />
+        <meta property="og:title" content={ogTitle} />
+        <meta property="og:description" content={ogDescription} />
+        <meta property="og:url" content={`${SITE}/aiq`} />
+        <meta property="og:image" content={ogImage} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={ogAlt} />
+        <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
+        <meta name="twitter:title" content={ogTitle} />
+        <meta name="twitter:description" content={ogDescription} />
+        <meta name="twitter:image" content={ogImage} />
+        <meta name="twitter:image:alt" content={ogAlt} />
         <meta name="theme-color" content="#0B0D14" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventLd) }} />
       </Head>
@@ -119,7 +199,11 @@ export default function AiqLanding() {
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-12 sm:px-6 md:grid-cols-[1.15fr_1fr] md:pt-20">
             <div>
               <p className={aiqEyebrow}>India&apos;s national AI quiz · 2026</p>
-              {inst && <p className="mt-3 inline-block rounded-full border border-[#F2C14E]/60 px-3 py-1 text-sm font-semibold text-[#F2C14E]">Invited by {inst}</p>}
+              {(invite.inviter || inst) && (
+                <p className="mt-3 inline-block rounded-full border border-[#F2C14E]/60 px-3 py-1 text-sm font-semibold text-[#F2C14E]">
+                  {invite.inviter ? `${invite.inviter} invited you` : `Invited by ${inst}`}
+                </p>
+              )}
               <h1 className="mt-4 font-display font-extrabold leading-[0.95] tracking-tight">
                 <span className="block text-5xl sm:text-6xl">What&apos;s your</span>
                 <span className="block text-[6.5rem] text-[#F84109] sm:text-[9rem]">AIQ?</span>
@@ -128,7 +212,7 @@ export default function AiqLanding() {
                 A free 25-minute AI quiz for students from Class 8 to college. Get your AI Quotient, your national rank and a certificate.
                 The top 15 go live with APD Academy&apos;s international speakers.
               </p>
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div ref={heroCtaRef} className="mt-7 flex flex-wrap gap-3">
                 <Link href={cta.href} className={aiqBtn}>{cta.label}</Link>
                 <a href="#how" className={aiqBtnGhost}>How it works</a>
               </div>
@@ -278,12 +362,13 @@ export default function AiqLanding() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-20 pt-6 text-center sm:px-6">
+        <section ref={endCtaRef} className="mx-auto max-w-6xl px-4 pb-20 pt-6 text-center sm:px-6">
           <h2 className="font-display text-4xl font-extrabold sm:text-5xl">What&apos;s <span className="text-[#F84109]">your</span> AIQ?</h2>
           <p className="mt-3 text-[#C9CCD6]">Sunday 20 December 2026 · Free · 25 minutes</p>
           <Link href={cta.href} className={`${aiqBtn} mt-6`}>{cta.label}</Link>
         </section>
       </AiqShell>
+      {!registered && <StickyCta href={cta.href} label={cta.label} heroRef={heroCtaRef} endRef={endCtaRef} />}
       <Footer />
     </>
   );

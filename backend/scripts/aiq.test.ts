@@ -5,7 +5,7 @@
 // ============================================================================
 import { PGlite } from '@electric-sql/pglite';
 import {
-  AIQ, MAX_SCORE, DEFAULT_SETTINGS, AiqSettings, Question, addDays, buildPaper, displayName, istDay, normalizePhone, phaseOf,
+  AIQ, MAX_SCORE, DEFAULT_SETTINGS, AiqSettings, Question, addDays, buildPaper, displayName, inviterFirstName, istDay, normalizePhone, phaseOf,
   rankTrack, readSettings, registrationOpen, scorePaper, streakOf, testStartOpen, validateQuestion, validateRegistration,
 } from '../src/aiq/engine';
 import { setAiqDb } from '../src/aiq/db';
@@ -76,6 +76,12 @@ check('display minor', displayName('Riya Sharma', 'senior', true), 'Riya S.');
 check('display adult', displayName('Arjun Kumar Verma', 'college', true), 'Arjun Kumar Verma');
 check('display adult hidden', displayName('Arjun Verma', 'college', false), 'A. V.');
 check('display empty', displayName('  ', 'college', true), 'AIQ player');
+check('inviter adult', inviterFirstName('Arjun Kumar Verma', 'college', true), 'Arjun');
+check('inviter adult hidden', inviterFirstName('Arjun Verma', 'college', false), null);
+check('inviter minor never named', inviterFirstName('Riya Sharma', 'junior', true), null);
+check('inviter minor senior', inviterFirstName('Riya Sharma', 'senior', true), null);
+check('inviter strips markup', inviterFirstName('<b>Arjun</b> V', 'college', true), 'bArjunb');
+check('inviter empty', inviterFirstName('  ', 'college', true), null);
 
 // --- questions, paper, score ------------------------------------------------
 check('question needs answer index', (validateQuestion({ track: 'all', kind: 'test', text: 'What is AI?', options: ['a', 'b'], answer: 2 }) as any).error,

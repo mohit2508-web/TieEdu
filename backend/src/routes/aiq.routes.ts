@@ -3,7 +3,7 @@ import { loadDb, saveDb } from '../data/db';
 import { optionalAuth, rateLimit, requireAuth } from '../middleware/auth';
 import { appendAudit } from '../store/audit';
 import { AIQ_PG_ERROR, isAiqConnectionFailure } from '../aiq/db';
-import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch } from '../aiq/engine';
+import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch, inviterFirstName } from '../aiq/engine';
 import * as svc from '../aiq/service';
 import * as store from '../aiq/store';
 import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '../aiq/certificate';
@@ -13,6 +13,7 @@ import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '..
  *
  * Public:  GET  /api/aiq                         event info, phase, registration count
  *          GET  /api/aiq/institution/:code       name behind a tracking link
+ *          GET  /api/aiq/invite/:code            first name behind a referral link (adults only)
  *          GET  /api/aiq/board/institutions      institutions by registrations
  *          GET  /api/aiq/board                   results board (after results)
  * Student: GET  /api/aiq/me · PATCH /api/aiq/me · POST /api/aiq/register
@@ -76,6 +77,13 @@ aiqRouter.get('/institution/:code', h(async (req, res) => {
   if (!inst) return res.status(404).json({ error: 'Unknown institution link.' });
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.json({ code: inst.code, name: inst.name, city: inst.city, state: inst.state, kind: inst.kind });
+}));
+
+// Used by the share-image route: an adult inviter's first name, never a minor's.
+aiqRouter.get('/invite/:code', rateLimit(120), h(async (req, res) => {
+  const reg = await store.getRegistrationByRef(cleanCode(req.params.code));
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({ first_name: reg ? inviterFirstName(reg.name, reg.track, reg.show_name) : null });
 }));
 
 aiqRouter.get('/board/institutions', h(async (_req, res) => {
