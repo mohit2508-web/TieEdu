@@ -6,6 +6,9 @@
 /** YouTube video id of the 30-second teaser. Empty hides the "Watch the teaser" button. */
 export const AIQ_TEASER_YOUTUBE_ID = '';
 
+/** YouTube video id of the 20 December live stream, shown in the test-day lobby. Empty hides the player. */
+export const AIQ_LIVE_YOUTUBE_ID = '';
+
 export interface SampleQuestion {
   track: string;
   text: string;

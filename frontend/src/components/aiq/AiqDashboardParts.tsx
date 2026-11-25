@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, aiqInput, useNow } from '@/components/aiq/AiqUi';
-import { AiqApiError, AiqMe, AmbassadorStatus, WarmupOverview, aiqAmbassador, aiqAmbassadorApply, aiqWarmups } from '@/lib/aiqApi';
+import { Countdown, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, aiqInput, useNow } from '@/components/aiq/AiqUi';
+import { AIQ_LIVE_YOUTUBE_ID } from '@/components/aiq/aiqContent';
+import { AIQ_DATES, AiqApiError, AiqMe, AmbassadorStatus, WarmupOverview, aiqAmbassador, aiqAmbassadorApply, aiqPresence, aiqWarmups } from '@/lib/aiqApi';
 
 /**
  * Dashboard pieces for AIQ Phase 2 (AIQ_NEXT_LEVEL_PLAN.md §2.1, §2.2, §2.4).
@@ -136,5 +137,68 @@ export const AmbassadorCard: React.FC = () => {
         </>
       )}
     </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Test-day lobby (AIQ_NEXT_LEVEL_PLAN.md §3.2)
+// ---------------------------------------------------------------------------
+
+const LOBBY_FROM = new Date('2026-12-20T09:30:00+05:30').getTime();
+
+/** True from 9:30 am on test day until the last start. */
+export const isLobbyTime = (now: number, lastStart: string = AIQ_DATES.last_start) => now >= LOBBY_FROM && now <= new Date(lastStart).getTime();
+
+export const Lobby: React.FC<{ canStart: boolean; firstName: string }> = ({ canStart, firstName }) => {
+  const [here, setHere] = useState<number | null>(null);
+  const [watch, setWatch] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const ping = () => aiqPresence().then((r) => { if (alive) setHere(r.here); }).catch(() => {});
+    ping();
+    const t = window.setInterval(ping, 30_000);
+    return () => { alive = false; window.clearInterval(t); };
+  }, []);
+  return (
+    <section className={`${aiqCard} overflow-hidden ring-2 ring-[#F84109]`} aria-labelledby="lobby-title">
+      <div className="grid gap-0 lg:grid-cols-[1.3fr_1fr]">
+        <div className="bg-black">
+          {AIQ_LIVE_YOUTUBE_ID ? (
+            watch ? (
+              <iframe
+                className="aspect-video h-full w-full"
+                src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AIQ_LIVE_YOUTUBE_ID)}?autoplay=1&rel=0`}
+                title="AIQ India 2026 live"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <button type="button" onClick={() => setWatch(true)} className="grid aspect-video w-full place-items-center bg-[#121520] text-center">
+                <span><span className="block font-display text-2xl font-extrabold">Watch the live stream</span><span className="text-sm text-[#A3A8B8]">Opening ceremony and keynote</span></span>
+              </button>
+            )
+          ) : (
+            <div className="grid aspect-video w-full place-items-center bg-[#121520] p-6 text-center text-[#A3A8B8]">The live stream link appears here on the day.</div>
+          )}
+        </div>
+        <div className="p-6">
+          <p className={aiqEyebrow}>Test-day lobby</p>
+          <h2 id="lobby-title" className="mt-2 font-display text-3xl font-extrabold">{canStart ? `It's time, ${firstName}.` : `Get ready, ${firstName}.`}</h2>
+          {here !== null && here > 1 && (
+            <p className="mt-2 text-lg"><b className="font-display text-2xl tabular-nums text-[#F2C14E]">{here.toLocaleString('en-IN')}</b> students are here right now</p>
+          )}
+          {canStart ? (
+            <Link href="/aiq/test" className={`${aiqBtn} mt-5 w-full`}>Start the test</Link>
+          ) : (
+            <div className="mt-5"><Countdown target={AIQ_DATES.test_opens} size="md" label="The test opens in" /></div>
+          )}
+          <ul className="mt-5 space-y-1 text-sm text-[#C9CCD6]">
+            <li>Charge your phone and stay on one tab.</li>
+            <li>Your answers are kept even if your internet drops.</li>
+            <li><Link href="/aiq/help" className="underline">Problem? Get help</Link></li>
+          </ul>
+        </div>
+      </div>
+    </section>
   );
 };

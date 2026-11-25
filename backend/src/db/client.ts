@@ -61,7 +61,8 @@ const getPoolInternal = (): Pool => {
     pool = new Pool({
       connectionString,
       ssl: sslOption(),
-      max: 10,
+      // PG_POOL_MAX lets test day (AIQ load test, ops/loadtest/aiq) raise it without a code change.
+      max: Math.min(100, Math.max(2, Number(process.env.PG_POOL_MAX) || 10)),
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 5000, // Fast 5-second connection check
       keepAlive: true

@@ -3,9 +3,10 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
-import { AiqShell, BadgeChip, Countdown, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
+import { AiqShell, BadgeChip, Countdown, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, useNow } from '@/components/aiq/AiqUi';
 import { AddToCalendar, CountdownPhrase } from '@/components/aiq/AiqLandingParts';
-import { AmbassadorCard, DailyCalendar, WarmupCard } from '@/components/aiq/AiqDashboardParts';
+import { AmbassadorCard, DailyCalendar, Lobby, WarmupCard, isLobbyTime } from '@/components/aiq/AiqDashboardParts';
+import { AiqBanner } from '@/components/aiq/AiqBanner';
 import { AIQ_DATES, AiqApiError, AiqMe, BADGE_LABEL, DailyView, aiqAnswerDaily, aiqDaily, aiqMe, aiqUpdateMe } from '@/lib/aiqApi';
 
 const TRACK_NAME: Record<string, string> = { junior: 'Junior · Class 8–10', senior: 'Senior · Class 11–12', college: 'College' };
@@ -79,6 +80,7 @@ export default function AiqDashboard() {
   const [me, setMe] = useState<AiqMe | null>(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const lobbyNow = useNow(30_000);
 
   const load = useCallback(() => {
     aiqMe()
@@ -96,6 +98,7 @@ export default function AiqDashboard() {
   if (!me || !me.registration) return <AiqShell><div className="mx-auto max-w-5xl px-4 py-16"><div className={`${aiqCard} h-64 animate-pulse`} /></div></AiqShell>;
 
   const reg = me.registration;
+  const clock = lobbyNow;
   const att = me.attempt;
   const first = reg.name.split(' ')[0];
   const shareText = `I'm taking AIQ India 2026, India's national AI quiz for students. Free, 25 minutes, Sunday 20 Dec. What's your AIQ? ${me.referral!.link}`;
@@ -170,6 +173,8 @@ export default function AiqDashboard() {
           {router.query.welcome && (
             <p role="status" className="mb-6 rounded-xl border border-[#3CC8B4]/50 bg-[#3CC8B4]/10 px-4 py-3 font-semibold text-[#9EE8DD]">You&apos;re registered for AIQ India 2026. See you on 20 December!</p>
           )}
+          <AiqBanner className="mb-6" />
+          {!att && clock !== null && isLobbyTime(clock) && <div className="mb-8"><Lobby canStart={!!me.can_start} firstName={first} /></div>}
           <p className={aiqEyebrow}>AIQ India 2026 · {TRACK_NAME[reg.track]}</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">You&apos;re in, {first}.</h1>
           <p className="mt-1 text-[#A3A8B8]">{reg.institution_name} · {reg.city}</p>

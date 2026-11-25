@@ -17,7 +17,7 @@ const call = async (path: string, init?: RequestInit) => {
   return body;
 };
 
-type Sub = 'overview' | 'registrations' | 'institutions' | 'questions' | 'engage' | 'results';
+type Sub = 'overview' | 'live' | 'registrations' | 'institutions' | 'questions' | 'engage' | 'results';
 
 const input = 'mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm';
 const btn = 'rounded-lg bg-signal px-3 py-2 text-sm font-bold text-on-primary disabled:opacity-50';
@@ -52,7 +52,7 @@ export const AiqTab: React.FC = () => {
         <p className="text-sm text-muted">One-day national AI quiz · Sun 20 Dec 2026 · test 11:00–14:00 IST · <a className="underline" href="/aiq" target="_blank" rel="noreferrer">open /aiq</a></p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {(['overview', 'registrations', 'institutions', 'questions', 'engage', 'results'] as Sub[]).map((s) => (
+        {(['overview', 'live', 'registrations', 'institutions', 'questions', 'engage', 'results'] as Sub[]).map((s) => (
           <button key={s} type="button" onClick={() => { setSub(s); setError(''); setNote(''); }} className={`rounded-full px-4 py-1.5 text-sm font-semibold capitalize ${sub === s ? 'bg-signal text-on-primary' : 'border border-line text-heading'}`}>{s}</button>
         ))}
       </div>
@@ -64,6 +64,7 @@ export const AiqTab: React.FC = () => {
       {sub === 'institutions' && <Institutions onError={setError} />}
       {sub === 'questions' && <Questions onError={setError} onNote={setNote} />}
       {sub === 'engage' && <Engage onError={setError} onNote={setNote} />}
+      {sub === 'live' && <WarRoom onError={setError} onNote={setNote} />}
       {sub === 'results' && ov && <Results ov={ov} save={saveSettings} onError={setError} onNote={setNote} reload={loadOv} />}
     </div>
   );
@@ -472,6 +473,178 @@ const Engage: React.FC<{ onError: (e: string) => void; onNote: (n: string) => vo
         <h3 className="font-display text-lg font-extrabold text-heading">TiE Coins for AIQ</h3>
         <p className="text-sm text-muted">Five AIQ coin rules (7-day streak, warm-up, test, friend tested, ambassador) start switched off. Turn them on and set amounts in the Coins admin. A sweep pays what is owed every 5 minutes; this button runs it now.</p>
         <button type="button" className={btnGhost} disabled={!!busy} onClick={() => run('coins', () => call('/coins/sweep', { method: 'POST' }), (r) => `Coins sweep: ${r.paid} payment(s).`)}>Run the coin sweep now</button>
+      </section>
+    </div>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// War room (AIQ_NEXT_LEVEL_PLAN.md §3.3–§3.6): live numbers every 10 s, test-day
+// controls, help inbox, integrity flags and extra time.
+// ---------------------------------------------------------------------------
+
+const Bars: React.FC<{ title: string; rows: { minute: string; n: number }[] }> = ({ title, rows }) => {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return (
+    <div className="rounded-xl border border-line p-3">
+      <p className="text-xs font-semibold text-muted">{title} (last 30 min, per minute)</p>
+      <div className="mt-2 flex h-20 items-end gap-0.5">
+        {rows.length ? rows.map((r) => (
+          <div key={r.minute} title={`${r.minute.slice(11)} UTC: ${r.n}`} className="flex-1 rounded-t bg-signal" style={{ height: `${Math.max(4, (r.n / max) * 100)}%` }} />
+        )) : <p className="text-xs text-muted">None yet.</p>}
+      </div>
+    </div>
+  );
+};
+
+const WarRoom: React.FC<{ onError: (e: string) => void; onNote: (n: string) => void }> = ({ onError, onNote }) => {
+  const [d, setD] = useState<any>(null);
+  const [auto, setAuto] = useState(true);
+  const [banner, setBanner] = useState('');
+  const [level, setLevel] = useState<'info' | 'warn'>('info');
+  const [flags, setFlags] = useState<any[] | null>(null);
+  const [extra, setExtra] = useState<any[]>([]);
+  const [xEmail, setXEmail] = useState('');
+  const [xMin, setXMin] = useState('10');
+  const [busy, setBusy] = useState('');
+
+  const load = useCallback(() => { call('/live').then(setD).catch((e) => onError(e.message)); }, [onError]);
+  const loadSide = useCallback(() => {
+    call('/integrity').then((r) => setFlags(r.rows)).catch((e) => onError(e.message));
+    call('/extra-time').then((r) => setExtra(r.rows)).catch((e) => onError(e.message));
+  }, [onError]);
+  useEffect(() => { load(); loadSide(); }, [load, loadSide]);
+  useEffect(() => {
+    if (!auto) return;
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 10_000);
+    return () => window.clearInterval(t);
+  }, [auto, load]);
+  useEffect(() => { if (d?.controls?.banner) { setBanner(d.controls.banner.text); setLevel(d.controls.banner.level); } }, [d?.controls?.banner]);
+
+  const act = async (what: string, fn: () => Promise<any>, done: (r: any) => string, confirmText?: string) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy(what);
+    try { const r = await fn(); onNote(done(r)); load(); loadSide(); } catch (e: any) { onError(e.message); } finally { setBusy(''); }
+  };
+  const put = (patch: Record<string, unknown>) => call('/settings', { method: 'PUT', body: JSON.stringify(patch) });
+
+  if (!d) return <p className="text-sm text-muted">Loading the war room…</p>;
+  const c = d.counts;
+  const ctl = d.controls;
+  const failHigh = d.saves_5min.fail_rate >= 2;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">Updated {new Date(d.at).toLocaleTimeString('en-IN')} · counts from this API process</p>
+        <label className="flex items-center gap-2 text-sm text-heading"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Refresh every 10 s</label>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+        <Stat label="Tests running now" value={c.open_now.toLocaleString('en-IN')} />
+        <Stat label="Started" value={c.started.toLocaleString('en-IN')} />
+        <Stat label="Submitted" value={c.submitted.toLocaleString('en-IN')} />
+        <Stat label="In the lobby" value={d.lobby_now.toLocaleString('en-IN')} />
+        <Stat label="Saves failed (5 min)" value={<span className={failHigh ? 'text-red-600' : ''}>{d.saves_5min.fail} · {d.saves_5min.fail_rate}%</span>} />
+        <Stat label="DB latency" value={d.db_ms === null ? <span className="text-red-600">down</span> : `${d.db_ms} ms`} />
+        <Stat label="Registered (24 h)" value={c.registrations_24h.toLocaleString('en-IN')} />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Bars title="Starts" rows={c.starts_per_minute} />
+        <Bars title="Submits" rows={c.submits_per_minute} />
+      </div>
+
+      <section className="space-y-3 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Controls</h3>
+        <p className="text-sm text-muted">
+          Window: last start 1:35 pm, close 2:00 pm{ctl.extend_minutes ? <b className="text-heading">, extended by {ctl.extend_minutes} min</b> : null} · new starts <b className="text-heading">{ctl.starts_paused ? 'PAUSED' : 'allowed'}</b> · test switch <b className="text-heading">{ctl.test}</b>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {[0, 15, 30, 45, 60].map((m) => (
+            <button key={m} type="button" className={ctl.extend_minutes === m ? btn : btnGhost} disabled={!!busy}
+              onClick={() => act('extend', () => put({ extend_minutes: m }), () => (m ? `Window extended by ${m} minutes.` : 'Window back to normal.'), m ? `Move the last start and the close ${m} minutes later for everyone?` : 'Remove the extension?')}>
+              {m ? `+${m} min` : 'No extension'}
+            </button>
+          ))}
+          <button type="button" className={ctl.starts_paused ? btn : btnGhost} disabled={!!busy}
+            onClick={() => act('pause', () => put({ starts_paused: !ctl.starts_paused }), () => (ctl.starts_paused ? 'New starts allowed again.' : 'New starts paused.'), ctl.starts_paused ? undefined : 'Pause NEW starts? Students already in the test carry on.')}>
+            {ctl.starts_paused ? 'Resume new starts' : 'Pause new starts'}
+          </button>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex-1 text-sm font-semibold text-heading">Banner to every student (test page, dashboard, help)
+            <input className={input} value={banner} maxLength={240} onChange={(e) => setBanner(e.target.value)} placeholder="e.g. The server is busy. Your answers are safe, keep going." />
+          </label>
+          <select className={`${input} w-auto`} value={level} onChange={(e) => setLevel(e.target.value as 'info' | 'warn')}>
+            <option value="info">Info (green)</option>
+            <option value="warn">Warning (orange)</option>
+          </select>
+          <button type="button" className={btn} disabled={!!busy || !banner.trim()} onClick={() => act('banner', () => put({ banner: { text: banner, level } }), () => 'Banner is live (students see it within a minute).')}>Show</button>
+          <button type="button" className={btnGhost} disabled={!!busy || !ctl.banner} onClick={() => act('banner', () => put({ banner: null }), () => 'Banner removed.')}>Remove</button>
+        </div>
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Errors</h3>
+        {d.top_error ? <p className="text-sm text-red-600">Most common: {d.top_error.message} ({d.top_error.count}×)</p> : <p className="text-sm text-muted">No errors recorded.</p>}
+        {d.errors.length > 0 && (
+          <ul className="max-h-48 overflow-auto text-xs text-muted">
+            {d.errors.map((e: any, i: number) => <li key={i}>{new Date(e.at).toLocaleTimeString('en-IN')} · {e.path} · {e.message}</li>)}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Help requests ({d.help_open.length} open)</h3>
+        {d.help_open.length ? (
+          <table className="w-full text-sm">
+            <tbody>
+              {d.help_open.map((h: any) => (
+                <tr key={h.id} className="border-t border-line align-top">
+                  <td className="p-2 whitespace-nowrap text-muted">{new Date(h.at).toLocaleTimeString('en-IN')}</td>
+                  <td className="p-2"><b className="text-heading">{h.name || h.user_id}</b><br /><span className="text-muted">{h.email} · {h.phone} · test: {h.attempt || 'not started'}</span></td>
+                  <td className="p-2"><b>{h.category}</b><br />{h.message}</td>
+                  <td className="p-2"><button type="button" className={btnGhost} onClick={() => act('help', () => call(`/help/${encodeURIComponent(h.id)}/done`, { method: 'POST' }), () => 'Marked done.')}>Done</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="text-sm text-muted">Nothing open.</p>}
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Integrity check (run after the test, before publishing)</h3>
+        <p className="text-sm text-muted">Flags: two students of the same institution and track who started within 3 minutes with 20+ identical answers including 4+ identical wrong ones; a perfect paper in under 5 minutes; 5+ tab switches. A flag never changes a score or rank. Review each one and clear it, or act on it yourself.</p>
+        <button type="button" className={btn} disabled={!!busy} onClick={() => act('integrity', () => call('/integrity/run', { method: 'POST' }), (r) => `Checked ${r.checked} tests, flagged ${r.flagged}.`)}>Run the integrity check</button>
+        {flags && flags.length > 0 && (
+          <table className="w-full text-sm">
+            <tbody>
+              {flags.map((f) => (
+                <tr key={f.user_id} className="border-t border-line align-top">
+                  <td className="p-2"><b className="text-heading">{f.name}</b><br /><span className="text-muted">{f.institution_name} · {f.track} · {f.email}</span></td>
+                  <td className="p-2 tabular-nums">{f.score} · {Math.round(f.time_ms / 1000)} s · {f.tab_switches} tabs</td>
+                  <td className="p-2">{f.flag_reasons}</td>
+                  <td className="p-2"><button type="button" className={btnGhost} onClick={() => act('clear', () => call(`/integrity/${encodeURIComponent(f.user_id)}/clear`, { method: 'POST' }), () => 'Flag cleared.')}>Clear</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {flags && flags.length === 0 && <p className="text-sm text-muted">No flags.</p>}
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-line p-4">
+        <h3 className="font-display text-lg font-extrabold text-heading">Extra time (accessibility)</h3>
+        <p className="text-sm text-muted">Give a student up to 30 extra minutes before they start. Their per-question timer grows with it.</p>
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="text-sm font-semibold text-heading">Student email<input className={input} type="email" value={xEmail} onChange={(e) => setXEmail(e.target.value)} /></label>
+          <label className="text-sm font-semibold text-heading">Minutes<input className={`${input} w-24`} type="number" min={0} max={30} value={xMin} onChange={(e) => setXMin(e.target.value)} /></label>
+          <button type="button" className={btn} disabled={!!busy || !xEmail} onClick={() => act('extra', () => call('/extra-time', { method: 'POST', body: JSON.stringify({ email: xEmail, minutes: Number(xMin) }) }), (r) => `${r.name}: ${r.extra_minutes} extra minutes.`)}>Save</button>
+        </div>
+        {extra.length > 0 && (
+          <ul className="text-sm text-heading">
+            {extra.map((x) => <li key={x.user_id}>{x.name} · {x.email} · {x.institution_name}: <b>+{x.extra_minutes} min</b></li>)}
+          </ul>
+        )}
       </section>
     </div>
   );

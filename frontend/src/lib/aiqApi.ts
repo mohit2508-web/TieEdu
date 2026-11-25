@@ -25,6 +25,9 @@ export interface AiqInfo {
   test: { questions: number; minutes: number; max_score: number };
   tracks: { id: Track; label: string; grades: string[] }[];
   states: string[];
+  /** Test-day message from the war room, if any. */
+  banner?: { text: string; level: 'info' | 'warn' } | null;
+  starts_paused?: boolean;
 }
 
 export interface Registration {
@@ -84,6 +87,8 @@ export interface AttemptView {
   deadline_at: string;
   server_now: string;
   tab_switches: number;
+  /** Seconds per question: 60, or more with extra time. */
+  per_question_seconds?: number;
   answers: (number | null)[];
   questions: ShownQuestion[];
 }
@@ -319,3 +324,16 @@ export const aiqAmbassadorBoard = () => call<{ rows: { rank: number; name: strin
 
 export const aiqUnsubscribe = (u: string, t: string, resubscribe = false) =>
   call<{ ok: boolean; opted_out: boolean }>('/unsubscribe', send('POST', { u, t, resubscribe }));
+
+// --- Phase 3 (AIQ_NEXT_LEVEL_PLAN.md) ------------------------------------------
+
+/** Lobby ping: returns how many students are on the lobby right now. */
+export const aiqPresence = () => call<{ here: number }>('/presence', send('POST', {}));
+export const AIQ_HELP_CATEGORIES: [string, string][] = [
+  ['disconnected', 'My internet dropped during the test'],
+  ['closed_early', 'My test closed early'],
+  ['cant_start', 'I cannot start the test'],
+  ['wrong_details', 'My name or details are wrong'],
+  ['other', 'Something else'],
+];
+export const aiqHelp = (category: string, message: string) => call<{ ok: boolean }>('/help', send('POST', { category, message }));
