@@ -26,6 +26,8 @@ export interface Registration extends Omit<RegistrationInput, 'referred_by_code'
   created_at: string;
   /** Opted out of AIQ reminder emails (results still go out). */
   email_opt_out?: boolean;
+  /** Extra test minutes granted by an admin (accessibility). */
+  extra_minutes?: number;
 }
 
 const regRow = (r: any): Registration | null =>
@@ -35,7 +37,7 @@ const regRow = (r: any): Registration | null =>
         institution_code: r.institution_code || null, institution_name: r.institution_name, state: r.state, city: r.city,
         ref_code: r.ref_code, referred_by: r.referred_by || null, source: r.source, consent_contact: !!r.consent_contact,
         show_name: !!r.show_name, parent_name: r.parent_name, parent_email: r.parent_email, parent_consent: !!r.parent_consent,
-        created_at: r.created_at, email_opt_out: !!r.email_opt_out,
+        created_at: r.created_at, email_opt_out: !!r.email_opt_out, extra_minutes: Number(r.extra_minutes || 0),
       }
     : null;
 
@@ -824,4 +826,111 @@ export async function allDailyDays(): Promise<Map<string, string[]>> {
     else m.set(r.user_id, [r.day]);
   }
   return m;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 (AIQ_NEXT_LEVEL_PLAN.md): extra time, integrity, help, war room
+// ---------------------------------------------------------------------------
+
+export async function setExtraMinutes(userId: string, minutes: number): Promise<boolean> {
+  const { rows } = await aq('UPDATE aiq_registration SET extra_minutes = $2 WHERE user_id = $1 RETURNING user_id', [userId, minutes]);
+  return rows.length > 0;
+}
+
+export async function extraTimeList() {
+  const { rows } = await aq(
+    'SELECT user_id, name, email, track, institution_name, extra_minutes FROM aiq_registration WHERE extra_minutes > 0 ORDER BY name'
+  );
+  return rows.map((r) => ({ ...r, extra_minutes: Number(r.extra_minutes) }));
+}
+
+/** Submitted, non-dry-run attempts with what the integrity check needs. */
+export async function integrityRows() {
+  const { rows } = await aq(
+    `SELECT a.user_id, a.track, a.question_ids, a.option_orders, a.answers, a.started_at, a.correct, a.time_ms, a.tab_switches,
+            ${INST_KEY} AS inst
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+      WHERE a.status = 'submitted' AND NOT a.dry_run`
+  );
+  return rows.map((r) => ({
+    user_id: r.user_id as string, track: r.track as string, inst: r.inst as string,
+    question_ids: parse(r.question_ids) as string[], option_orders: parse(r.option_orders) as number[][], answers: parse(r.answers) as (number | null)[],
+    started_at: r.started_at as string, correct: Number(r.correct || 0), time_ms: Number(r.time_ms || 0), tab_switches: Number(r.tab_switches || 0),
+  }));
+}
+
+/** Replaces every flag with this set (dry runs untouched). */
+export async function writeFlags(flags: Map<string, string[]>): Promise<void> {
+  await aq(`UPDATE aiq_attempt SET flagged = FALSE, flag_reasons = '' WHERE NOT dry_run AND flagged`);
+  for (const [u, reasons] of flags) {
+    await aq('UPDATE aiq_attempt SET flagged = TRUE, flag_reasons = $2 WHERE user_id = $1', [u, reasons.join(' · ')]);
+  }
+}
+
+export async function clearFlag(userId: string): Promise<boolean> {
+  const { rows } = await aq(`UPDATE aiq_attempt SET flagged = FALSE, flag_reasons = 'cleared by admin' WHERE user_id = $1 RETURNING user_id`, [userId]);
+  return rows.length > 0;
+}
+
+export async function flaggedList() {
+  const { rows } = await aq(
+    `SELECT a.user_id, a.score, a.correct, a.time_ms, a.tab_switches, a.started_at, a.flag_reasons, r.name, r.email, r.track, r.institution_name
+       FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+      WHERE a.flagged ORDER BY r.institution_name, a.started_at`
+  );
+  return rows.map((r) => ({ ...r, score: Number(r.score), correct: Number(r.correct), time_ms: Number(r.time_ms), tab_switches: Number(r.tab_switches) }));
+}
+
+export async function insertHelp(h: { id: string; user_id: string; category: string; message: string; at: string }) {
+  await aq('INSERT INTO aiq_help (id, user_id, category, message, at) VALUES ($1,$2,$3,$4,$5)', [h.id, h.user_id, h.category, h.message, h.at]);
+}
+
+export async function recentHelpCount(userId: string, sinceIso: string): Promise<number> {
+  const { rows } = await aq('SELECT COUNT(*) AS n FROM aiq_help WHERE user_id = $1 AND at >= $2', [userId, sinceIso]);
+  return Number(rows[0]?.n || 0);
+}
+
+export async function listHelp(status: 'open' | 'all', limit = 50) {
+  const { rows } = await aq(
+    `SELECT h.*, r.name, r.email, r.phone, r.track, r.institution_name,
+            (SELECT a.status FROM aiq_attempt a WHERE a.user_id = h.user_id) AS attempt
+       FROM aiq_help h LEFT JOIN aiq_registration r ON r.user_id = h.user_id
+      ${status === 'open' ? "WHERE h.status = 'open'" : ''} ORDER BY h.at DESC LIMIT $1`,
+    [limit]
+  );
+  return rows;
+}
+
+export async function closeHelp(id: string): Promise<boolean> {
+  const { rows } = await aq(`UPDATE aiq_help SET status = 'done' WHERE id = $1 RETURNING id`, [id]);
+  return rows.length > 0;
+}
+
+/** War room numbers (§3.4): tests open now, starts and submits per minute over the last 30 minutes. */
+export async function liveCounts(nowIso: string) {
+  const since = new Date(new Date(nowIso).getTime() - 30 * 60_000).toISOString();
+  const [totals, starts, submits, regs] = await Promise.all([
+    aq(`SELECT
+          SUM(CASE WHEN status = 'open' AND deadline_at > $1 THEN 1 ELSE 0 END) AS open_now,
+          SUM(CASE WHEN status = 'submitted' THEN 1 ELSE 0 END) AS submitted,
+          COUNT(*) AS started
+        FROM aiq_attempt WHERE NOT dry_run`, [nowIso]),
+    aq(`SELECT SUBSTRING(started_at, 1, 16) AS m, COUNT(*) AS n FROM aiq_attempt WHERE NOT dry_run AND started_at >= $1 GROUP BY 1 ORDER BY 1`, [since]),
+    aq(`SELECT SUBSTRING(submitted_at, 1, 16) AS m, COUNT(*) AS n FROM aiq_attempt WHERE NOT dry_run AND submitted_at >= $1 GROUP BY 1 ORDER BY 1`, [since]),
+    aq(`SELECT COUNT(*) AS n FROM aiq_registration WHERE created_at >= $1`, [new Date(new Date(nowIso).getTime() - 24 * 60 * 60_000).toISOString()]),
+  ]);
+  const t = totals.rows[0] || {};
+  return {
+    open_now: Number(t.open_now || 0),
+    started: Number(t.started || 0),
+    submitted: Number(t.submitted || 0),
+    starts_per_minute: starts.rows.map((r) => ({ minute: r.m, n: Number(r.n) })),
+    submits_per_minute: submits.rows.map((r) => ({ minute: r.m, n: Number(r.n) })),
+    registrations_24h: Number(regs.rows[0]?.n || 0),
+  };
+}
+
+export async function registrationByEmail(email: string): Promise<Registration | null> {
+  const { rows } = await aq('SELECT * FROM aiq_registration WHERE LOWER(email) = $1 LIMIT 1', [String(email || '').trim().toLowerCase()]);
+  return regRow(rows[0]);
 }

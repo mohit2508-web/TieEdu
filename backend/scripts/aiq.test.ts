@@ -13,6 +13,8 @@ import * as store from '../src/aiq/store';
 import * as svc from '../src/aiq/service';
 import { buildPartnerPosterPdf } from '../src/aiq/poster';
 import * as warmup from '../src/aiq/warmup';
+import * as live from '../src/aiq/live';
+import { integrityFlags, readBanner, clampMinutes, perQuestionSeconds, FlagInput } from '../src/aiq/engine';
 import * as aiqEmails from '../src/aiq/emails';
 import { owed } from '../src/aiq/coins';
 import { streakWithFreeze, dailyCalendar, dueEmailKinds, warmupStatus, liveWarmup, WARMUP_ROUNDS } from '../src/aiq/engine';
@@ -57,7 +59,7 @@ check('phase results', phaseOf(S({ results_published: true }), T('2026-12-20T15:
 check('IST day rolls at 18:30 UTC', istDay(T('2026-11-25T18:30:00Z')), '2026-11-26');
 check('settings defaults', readSettings({}), DEFAULT_SETTINGS);
 check('settings read', readSettings({ settings: { aiq: { registration: 'on', test: 'x', results_published: true, dry_run_emails: [' A@B.in '] } } }),
-  { registration: 'on', test: 'auto', results_published: true, dry_run_emails: ['a@b.in'], emails: 'off' });
+  { registration: 'on', test: 'auto', results_published: true, dry_run_emails: ['a@b.in'], emails: 'off', extend_minutes: 0, starts_paused: false, banner: null });
 
 // --- registration rules -----------------------------------------------------
 check('phone +91', normalizePhone('+91 98765 43210'), '9876543210');
@@ -150,6 +152,50 @@ check('settings read emails', [readSettings({ settings: { aiq: { emails: 'on' } 
   const copies = aiqEmails.EMAIL_KINDS.map((k) => aiqEmails.emailCopy(k, { name: '', parent_name: '' }));
   ok('email copy has no undefined', copies.every((c) => !/undefined|null/.test(c.subject + c.body) && c.url.startsWith('/')));
   check('parent subject names the child', aiqEmails.emailCopy('parent', { name: 'Riya Sharma', parent_name: 'Asha' }).subject, 'Riya registered for AIQ India 2026');
+}
+
+// --- Phase 3: war-room controls, integrity flags, live numbers ---------------
+check('extend: last start moves', [testStartOpen(S(), T('2026-12-20T13:45:00+05:30')), testStartOpen(S({ extend_minutes: 15 }), T('2026-12-20T13:45:00+05:30'))], [false, true]);
+check('extend: test still live at 14:10', [phaseOf(S(), T('2026-12-20T14:10:00+05:30')), phaseOf(S({ extend_minutes: 15 }), T('2026-12-20T14:10:00+05:30'))], ['scoring', 'test_live']);
+check('extend clamps', [clampMinutes(90, 60), clampMinutes(-5, 60), clampMinutes('x', 60)], [60, 0, 0]);
+check('banner read', [readBanner({ text: '  Server busy,   answers are safe ' , level: 'warn' }), readBanner({ text: ' ' }), readBanner(null)],
+  [{ text: 'Server busy, answers are safe', level: 'warn' }, null, null]);
+check('per-question seconds', [perQuestionSeconds(25 * 60_000, 25), perQuestionSeconds(35 * 60_000, 25)], [60, 84]);
+{
+  const key: Record<string, number> = {};
+  const qs = Array.from({ length: 25 }, (_, i) => `q${i}`);
+  qs.forEach((q) => { key[q] = 0; });
+  const paper = (wrongFrom: number, wrongTo: number, pick = 1): Record<string, number | null> =>
+    Object.fromEntries(qs.map((q, i) => [q, i >= wrongFrom && i < wrongTo ? pick : 0]));
+  const row = (u: string, group: string, start: string, choices: Record<string, number | null>, extra: Partial<FlagInput> = {}): FlagInput => {
+    const correct = qs.filter((q) => choices[q] === key[q]).length;
+    return { user_id: u, group, started_at: start, correct, total: 25, time_ms: 20 * 60_000, tab_switches: 0, choices, key, ...extra };
+  };
+  const f = integrityFlags([
+    row('a', 'gla|college', '2026-12-20T05:40:00.000Z', paper(0, 5)),
+    row('b', 'gla|college', '2026-12-20T05:41:30.000Z', paper(0, 5)),
+    row('c', 'gla|college', '2026-12-20T05:50:00.000Z', paper(0, 5)),
+    row('d', 'dps|college', '2026-12-20T05:40:10.000Z', paper(0, 5)),
+    row('e', 'gla|college', '2026-12-20T05:41:00.000Z', paper(0, 0)),
+    row('f', 'x|college', '2026-12-20T06:00:00.000Z', paper(0, 0), { time_ms: 3 * 60_000 }),
+    row('g', 'y|college', '2026-12-20T06:00:00.000Z', paper(0, 3), { tab_switches: 6 }),
+  ]);
+  check('flags: close pair with the same wrong answers', [f.has('a'), f.has('b')], [true, true]);
+  check('flags: same wrong answers but started later', f.has('c'), false);
+  check('flags: other institution not compared', f.has('d'), false);
+  check('flags: matching only right answers is fine', f.has('e'), false);
+  ok('flags: fast perfect', /perfect score/.test((f.get('f') || []).join()));
+  ok('flags: tab switches', /left the test page 6 times/.test((f.get('g') || []).join()));
+}
+{
+  live.__resetLive();
+  const n0 = T('2026-12-20T10:30:00+05:30');
+  live.ping('a', n0); live.ping('b', n0 + 10_000);
+  check('lobby count', [live.presentCount(n0 + 20_000), live.presentCount(n0 + 80_000)], [2, 1]);
+  live.recordSave(true, n0); live.recordSave(true, n0); live.recordSave(false, n0);
+  check('save stats', live.saveStats(n0 + 1000), { ok: 2, fail: 1, fail_rate: 33.3 });
+  live.recordError('/x', 'boom'); live.recordError('/y', 'boom'); live.recordError('/z', 'other');
+  check('top error', live.topError(), { message: 'boom', count: 2 });
 }
 
 const mkQ = (i: number, track: any = 'all', kind: any = 'test'): Question => ({
@@ -328,15 +374,40 @@ async function flow() {
   sent2[1] = right2(1);
   await svc.submit('u2', t0 + 60_000, sent2);
   check('answer sent with submit is kept', [(await store.getAttempt('u2'))!.correct, (await store.getAttempt('u2'))!.answers.slice(0, 2)], [2, [right2(0), right2(1)]]);
-  await svc.startAttempt(S(), 'u4', t0);
-  await rejects('answer after deadline', svc.answer('u4', { index: 0, choice: 0 }, t0 + 26 * 60_000), 409, 'submitted');
-  check('auto-submitted at deadline', [(await store.getAttempt('u4'))!.status, (await store.getAttempt('u4'))!.time_ms], ['submitted', 25 * 60_000]);
+  await rejects('starts paused', svc.startAttempt(S({ starts_paused: true }), 'u4', t0), 503, 'paused');
+  check('extra time granted', (await svc.setExtraTime('u4', 10)).extra_minutes, 10);
+  check('extra time capped', (await svc.setExtraTime('u2', 99)).extra_minutes, 30);
+  check('extra time list', (await store.extraTimeList()).map((r: any) => [r.user_id, r.extra_minutes]).sort(), [['u2', 30], ['u4', 10]]);
+  const v4 = await svc.startAttempt(S(), 'u4', t0);
+  check('extra time: 35 minutes, 84 s a question', [new Date(v4.deadline_at).getTime() - t0, v4.per_question_seconds], [35 * 60_000, 84]);
+  {
+    const lc = await store.liveCounts(new Date(t0 + 60_000).toISOString());
+    check('war room counts', [lc.open_now, lc.started, lc.submitted], [1, 3, 2]);
+    ok('war room per minute', lc.starts_per_minute.reduce((n, m) => n + m.n, 0) === 3);
+  }
+  check('help request', await svc.askHelp('u4', { category: 'disconnected', message: 'My internet dropped for a minute' }, t0 + 120_000), { ok: true });
+  await rejects('help needs a message', svc.askHelp('u4', { category: 'other', message: 'hi' }, t0), 400);
+  check('help inbox', (await store.listHelp('open')).map((h: any) => [h.user_id, h.category, h.attempt]), [['u4', 'disconnected', 'open']]);
+  ok('help closed', await store.closeHelp((await store.listHelp('open'))[0].id));
+  check('public info moves with extension', svc.publicInfo(S({ extend_minutes: 15, banner: { text: 'Hi', level: 'info' } }), 5).dates.last_start,
+    new Date(T('2026-12-20T13:50:00+05:30')).toISOString());
+  await rejects('answer after deadline', svc.answer('u4', { index: 0, choice: 0 }, t0 + 36 * 60_000), 409, 'submitted');
+  check('auto-submitted at deadline', [(await store.getAttempt('u4'))!.status, (await store.getAttempt('u4'))!.time_ms], ['submitted', 35 * 60_000]);
   // u5 (junior) starts and abandons; compute closes it.
   const pool5 = await svc.startAttempt(S(), 'u5', t0).catch((e) => e);
   check('junior bank too small', pool5?.code, 'no_bank');
 
   const computed = await svc.computeResults(T('2026-12-20T14:01:00+05:30'));
   check('ranked college only real attempts', computed.ranked, { junior: 0, senior: 0, college: 3 });
+  {
+    const ir = await svc.runIntegrity();
+    check('integrity checked', ir.checked, 3);
+    check('integrity list matches', (await store.flaggedList()).length, ir.flagged);
+    await store.writeFlags(new Map([['u4', ['test reason']]]));
+    check('flag written', (await store.flaggedList()).map((r: any) => [r.user_id, r.flag_reasons]), [['u4', 'test reason']]);
+    ok('flag cleared', await store.clearFlag('u4'));
+    check('flag gone', (await store.flaggedList()).length, 0);
+  }
   const pub = S({ results_published: true });
   const res1 = await svc.result(pub, 'u1', T('2026-12-20T15:30:00+05:30'));
   check('u1 result', [res1.score, res1.rank_national, res1.rank_institution, res1.review.length], [160, 1, 1, 25]);

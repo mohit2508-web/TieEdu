@@ -5,7 +5,8 @@ import {
   AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
   addDays, bandOf, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
   scorePaper, streakOf, testStartOpen, validateRegistration,
-  ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, SUBMIT_GRACE_MS, lateAnswers, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
+  ACTIVE_FRIEND_DAILY, AMBASSADOR_MIN_FRIENDS, SUBMIT_GRACE_MS, lateAnswers,
+  FlagInput, MAX_EXTRA_MINUTES, integrityFlags, lastStartMs, perQuestionSeconds, testClosesMs, WARMUP_ROUNDS, WARMUP_TOPPER_RANK, dailyCalendar, isTrack, streakWithFreeze, warmupStatus,
 } from './engine';
 
 /**
@@ -41,9 +42,11 @@ export function publicInfo(s: AiqSettings, registrations: number | null, now = D
       registration_opens: AIQ.registration_opens,
       registration_closes: AIQ.registration_closes,
       test_opens: AIQ.test_opens,
-      last_start: AIQ.last_start,
-      test_closes: AIQ.test_closes,
+      last_start: iso(lastStartMs(s)),
+      test_closes: iso(testClosesMs(s)),
     },
+    banner: s.banner,
+    starts_paused: s.starts_paused,
     test: { questions: AIQ.questions, minutes: AIQ.minutes, max_score: MAX_SCORE },
     tracks: TRACKS.map((t) => ({ id: t, label: TRACK_LABEL[t], grades: GRADES[t] })),
     states: STATES,
@@ -235,6 +238,7 @@ async function attemptView(a: store.Attempt, now: number) {
     deadline_at: a.deadline_at,
     server_now: iso(now),
     tab_switches: a.tab_switches,
+    per_question_seconds: perQuestionSeconds(new Date(a.deadline_at).getTime() - new Date(a.started_at).getTime(), a.question_ids.length),
     answers: a.answers,
     questions: a.status === 'open' ? a.question_ids.map((id, i) => presentQuestion(byId.get(id)!, a.option_orders[i])) : [],
   };
@@ -266,6 +270,7 @@ export async function startAttempt(s: AiqSettings, userId: string, now = Date.no
   const live = testStartOpen(s, now);
   const dry = !live && isDryRunner(s, reg.email);
   if (!live && !dry) throw new AiqError(403, now < new Date(AIQ.test_opens).getTime() ? 'The test opens on 20 December at 11:00 am IST.' : 'The test window has closed.', 'closed');
+  if (s.starts_paused && !dry) throw new AiqError(503, 'New starts are paused for a few minutes. Please wait on this page and try again shortly.', 'paused');
   const pool = bankFor(await store.bank('test'), reg.track, 'test');
   if (pool.length < AIQ.questions) throw new AiqError(503, 'The test is not ready yet. Please try again in a minute.', 'no_bank');
   const paper = buildPaper(pool, `${AIQ.id}:${userId}`, AIQ.questions);
@@ -276,7 +281,7 @@ export async function startAttempt(s: AiqSettings, userId: string, now = Date.no
     question_ids: paper.question_ids,
     option_orders: paper.option_orders,
     started_at: iso(now),
-    deadline_at: iso(now + AIQ.minutes * 60 * 1000),
+    deadline_at: iso(now + (AIQ.minutes + Math.min(MAX_EXTRA_MINUTES, reg.extra_minutes || 0)) * 60 * 1000),
   });
   return attemptView(a, now);
 }
@@ -589,4 +594,53 @@ export async function ambassadorBoard() {
   })));
   rows.sort((x, y) => y.friends - x.friends || x.name.localeCompare(y.name));
   return { rows: rows.slice(0, 50).map((r, i) => ({ rank: i + 1, ...r })) };
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 (AIQ_NEXT_LEVEL_PLAN.md): integrity check and test-day help
+// ---------------------------------------------------------------------------
+
+/** Flags submitted tests for an admin to review (§3.3). Replaces earlier flags. */
+export async function runIntegrity(): Promise<{ checked: number; flagged: number }> {
+  const rows = await store.integrityRows();
+  const ids = Array.from(new Set(rows.flatMap((r) => r.question_ids)));
+  const byId = await store.questionsByIds(ids);
+  const input: FlagInput[] = rows.map((r) => {
+    const choices: Record<string, number | null> = {};
+    const key: Record<string, number> = {};
+    r.question_ids.forEach((id, i) => {
+      const shown = r.answers[i];
+      choices[id] = shown === null || shown === undefined ? null : r.option_orders[i]?.[shown] ?? null;
+      const q = byId.get(id);
+      if (q) key[id] = q.answer;
+    });
+    return {
+      user_id: r.user_id, group: `${r.inst}|${r.track}`, started_at: r.started_at, correct: r.correct, total: r.question_ids.length,
+      time_ms: r.time_ms, tab_switches: r.tab_switches, choices, key,
+    };
+  });
+  const flags = integrityFlags(input);
+  await store.writeFlags(flags);
+  return { checked: rows.length, flagged: flags.size };
+}
+
+export const HELP_CATEGORIES = ['disconnected', 'closed_early', 'cant_start', 'wrong_details', 'other'] as const;
+
+/** A test-day help request (§3.5). At most 5 per student in 30 minutes. */
+export async function askHelp(userId: string, body: any, now = Date.now()) {
+  await requireRegistration(userId);
+  const category = HELP_CATEGORIES.includes(body?.category) ? body.category : 'other';
+  const message = String(body?.message ?? '').replace(/\s+/g, ' ').trim().slice(0, 1000);
+  if (message.length < 5) throw new AiqError(400, 'Please tell us a little about the problem.');
+  if ((await store.recentHelpCount(userId, iso(now - 30 * 60_000))) >= 5) throw new AiqError(429, 'We have your messages. Our team will reply soon.');
+  await store.insertHelp({ id: `help-${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`, user_id: userId, category, message, at: iso(now) });
+  return { ok: true };
+}
+
+export async function setExtraTime(userId: string, minutesIn: unknown) {
+  const reg = await store.getRegistration(userId);
+  if (!reg) throw new AiqError(404, 'No registration for that student.');
+  const minutes = Math.min(MAX_EXTRA_MINUTES, Math.max(0, Math.round(Number(minutesIn) || 0)));
+  await store.setExtraMinutes(userId, minutes);
+  return { user_id: userId, extra_minutes: minutes };
 }

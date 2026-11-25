@@ -2,8 +2,9 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { loadDb, saveDb } from '../data/db';
 import { optionalAuth, rateLimit, requireAuth } from '../middleware/auth';
 import { appendAudit } from '../store/audit';
-import { AIQ_PG_ERROR, isAiqConnectionFailure } from '../aiq/db';
-import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch, inviterFirstName } from '../aiq/engine';
+import { AIQ_PG_ERROR, aq, isAiqConnectionFailure } from '../aiq/db';
+import * as live from '../aiq/live';
+import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch, inviterFirstName, clampMinutes, readBanner } from '../aiq/engine';
 import * as svc from '../aiq/service';
 import * as store from '../aiq/store';
 import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '../aiq/certificate';
@@ -49,6 +50,8 @@ type Handler = (req: Request, res: Response) => Promise<unknown>;
 const h = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
   fn(req, res).catch((e: any) => {
     if (e instanceof svc.AiqError) return res.status(e.status).json({ error: e.message, code: e.code });
+    // Anything else is the war room's business (§3.4).
+    live.recordError(req.originalUrl || req.path, String(e?.message || e));
     if (isAiqConnectionFailure(e)) return res.status(503).json({ error: AIQ_PG_ERROR });
     next(e);
   });
@@ -311,7 +314,27 @@ aiqRouter.get('/attempt', requireAuth, h(async (req, res) => {
 }));
 
 aiqRouter.put('/attempt/answer', requireAuth, h(async (req, res) => {
-  res.json(await svc.answer(req.userId!, req.body));
+  try {
+    const out = await svc.answer(req.userId!, req.body);
+    live.recordSave(true);
+    res.json(out);
+  } catch (e: any) {
+    // A 4xx (time up, bad option) is the student's case, not a failed save.
+    if (!(e instanceof svc.AiqError) || e.status >= 500) live.recordSave(false);
+    throw e;
+  }
+}));
+
+// Test-day lobby (§3.2): "N students are here". Kept in memory, counted per process.
+aiqRouter.post('/presence', requireAuth, (req, res) => {
+  noStore(res);
+  res.json({ here: live.ping(req.userId!) });
+});
+
+// Test-day help (§3.5).
+aiqRouter.post('/help', requireAuth, rateLimit(20), h(async (req, res) => {
+  noStore(res);
+  res.json(await svc.askHelp(req.userId!, req.body));
 }));
 
 aiqRouter.post('/attempt/tab', requireAuth, h(async (req, res) => {
@@ -382,6 +405,9 @@ aiqAdminRouter.put('/settings', h(async (req, res) => {
       ? req.body.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter((e: string) => e.includes('@')).slice(0, 200)
       : cur.dry_run_emails,
     emails: req.body?.emails === 'on' || req.body?.emails === 'off' ? req.body.emails : cur.emails,
+    extend_minutes: req.body?.extend_minutes !== undefined ? clampMinutes(req.body.extend_minutes, 60) : cur.extend_minutes,
+    starts_paused: typeof req.body?.starts_paused === 'boolean' ? req.body.starts_paused : cur.starts_paused,
+    banner: req.body?.banner !== undefined ? readBanner(req.body.banner) : cur.banner,
   };
   db.settings = { ...(db.settings || {}), aiq: next };
   await appendAudit(db, { actor: req.userId || 'admin', action: 'aiq.settings', detail: JSON.stringify({ ...next, dry_run_emails: next.dry_run_emails.length }) });
@@ -567,4 +593,65 @@ aiqAdminRouter.post('/coins/sweep', h(async (req, res) => {
   const paid = await sweepAiqCoins();
   await audit(req, 'aiq.coins.sweep', `${paid} grants`);
   res.json({ paid });
+}));
+
+// ---------------------------------------------------------------------------
+// Admin: Phase 3 war room (AIQ_NEXT_LEVEL_PLAN.md §3.3–§3.6)
+// ---------------------------------------------------------------------------
+
+aiqAdminRouter.get('/live', h(async (_req, res) => {
+  const now = Date.now();
+  const t0 = Date.now();
+  let dbMs: number | null = null;
+  try { await aq('SELECT 1'); dbMs = Date.now() - t0; } catch { dbMs = null; }
+  const s = settings();
+  res.json({
+    at: new Date(now).toISOString(),
+    db_ms: dbMs,
+    counts: await store.liveCounts(new Date(now).toISOString()),
+    lobby_now: live.presentCount(now),
+    saves_5min: live.saveStats(now, 5),
+    top_error: live.topError(),
+    errors: live.recentErrors(),
+    controls: { extend_minutes: s.extend_minutes, starts_paused: s.starts_paused, banner: s.banner, test: s.test },
+    help_open: await store.listHelp('open', 25),
+  });
+}));
+
+aiqAdminRouter.post('/help/:id/done', h(async (req, res) => {
+  if (!(await store.closeHelp(String(req.params.id)))) return res.status(404).json({ error: 'Not found.' });
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.get('/help', h(async (_req, res) => {
+  res.json({ rows: await store.listHelp('all', 200) });
+}));
+
+aiqAdminRouter.post('/integrity/run', h(async (req, res) => {
+  const out = await svc.runIntegrity();
+  await audit(req, 'aiq.integrity.run', JSON.stringify(out));
+  res.json(out);
+}));
+
+aiqAdminRouter.get('/integrity', h(async (_req, res) => {
+  res.json({ rows: await store.flaggedList() });
+}));
+
+aiqAdminRouter.post('/integrity/:id/clear', h(async (req, res) => {
+  if (!(await store.clearFlag(String(req.params.id)))) return res.status(404).json({ error: 'No attempt for that student.' });
+  await audit(req, 'aiq.integrity.clear', String(req.params.id));
+  res.json({ ok: true });
+}));
+
+aiqAdminRouter.get('/extra-time', h(async (_req, res) => {
+  res.json({ rows: await store.extraTimeList() });
+}));
+
+/** Grant extra test minutes to one student, by email or user id (accessibility, §3.6). */
+aiqAdminRouter.post('/extra-time', h(async (req, res) => {
+  const reg = req.body?.email ? await store.registrationByEmail(String(req.body.email)) : await store.getRegistration(String(req.body?.user_id || ''));
+  if (!reg) return res.status(404).json({ error: 'No AIQ registration with that email.' });
+  const out = await svc.setExtraTime(reg.user_id, req.body?.minutes);
+  await audit(req, 'aiq.extra_time', `${reg.user_id} ${out.extra_minutes} min`);
+  res.json({ ...out, name: reg.name, email: reg.email });
 }));

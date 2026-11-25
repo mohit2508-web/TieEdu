@@ -109,9 +109,18 @@ export interface AiqSettings {
   dry_run_emails: string[];
   /** Reminder emails (AIQ_NEXT_LEVEL_PLAN.md §2.3). Off until the owner says go. */
   emails: 'on' | 'off';
+  /** Test day war room (§3.4): minutes added to the last start and the close. 0–60. */
+  extend_minutes: number;
+  /** Test day war room: no new starts for now; running tests carry on. */
+  starts_paused: boolean;
+  /** One line shown to every student on the AIQ pages; null for none. */
+  banner: { text: string; level: 'info' | 'warn' } | null;
 }
 
-export const DEFAULT_SETTINGS: AiqSettings = { registration: 'auto', test: 'auto', results_published: false, dry_run_emails: [], emails: 'off' };
+export const DEFAULT_SETTINGS: AiqSettings = {
+  registration: 'auto', test: 'auto', results_published: false, dry_run_emails: [], emails: 'off',
+  extend_minutes: 0, starts_paused: false, banner: null,
+};
 
 const asSwitch = (v: unknown): Switch => (v === 'on' || v === 'off' ? v : 'auto');
 
@@ -125,7 +134,21 @@ export function readSettings(db: any): AiqSettings {
       ? s.dry_run_emails.map((e: unknown) => String(e).trim().toLowerCase()).filter(Boolean)
       : [],
     emails: s.emails === 'on' ? 'on' : 'off',
+    extend_minutes: clampMinutes(s.extend_minutes, 60),
+    starts_paused: s.starts_paused === true,
+    banner: readBanner(s.banner),
   };
+}
+
+export const clampMinutes = (v: unknown, max: number) => {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0;
+};
+
+export function readBanner(v: any): AiqSettings['banner'] {
+  const text = String(v?.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  if (!text) return null;
+  return { text, level: v?.level === 'warn' ? 'warn' : 'info' };
 }
 
 const ms = (iso: string) => new Date(iso).getTime();
@@ -137,18 +160,22 @@ export function registrationOpen(s: AiqSettings, now = Date.now()): boolean {
 }
 
 /** Whether a NEW attempt may start now (resuming an open one is separate). */
+/** Last start and close, moved by the war-room extension. */
+export const lastStartMs = (s: AiqSettings) => ms(AIQ.last_start) + s.extend_minutes * 60_000;
+export const testClosesMs = (s: AiqSettings) => ms(AIQ.test_closes) + s.extend_minutes * 60_000;
+
 export function testStartOpen(s: AiqSettings, now = Date.now()): boolean {
   if (s.test === 'off') return false;
   if (s.test === 'on') return true;
-  return now >= ms(AIQ.test_opens) && now <= ms(AIQ.last_start);
+  return now >= ms(AIQ.test_opens) && now <= lastStartMs(s);
 }
 
 export type Phase = 'before' | 'registration' | 'test_live' | 'scoring' | 'results';
 
 export function phaseOf(s: AiqSettings, now = Date.now()): Phase {
   if (s.results_published) return 'results';
-  if (testStartOpen(s, now) || (s.test !== 'off' && now >= ms(AIQ.test_opens) && now < ms(AIQ.test_closes))) return 'test_live';
-  if (now >= ms(AIQ.test_closes)) return 'scoring';
+  if (testStartOpen(s, now) || (s.test !== 'off' && now >= ms(AIQ.test_opens) && now < testClosesMs(s))) return 'test_live';
+  if (now >= testClosesMs(s)) return 'scoring';
   if (registrationOpen(s, now)) return 'registration';
   return 'before';
 }
@@ -613,5 +640,83 @@ export function dueEmailKinds(s: AiqSettings, now = Date.now()): EmailKind[] {
     if (now >= ms(w.from) && now < ms(w.to)) out.push(k);
   }
   if (s.results_published && now < ms('2026-12-27T23:59:00+05:30')) out.push('results');
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 (AIQ_NEXT_LEVEL_PLAN.md): extra time and integrity flags
+// ---------------------------------------------------------------------------
+
+/** Extra minutes an admin may grant one student (accessibility, §3.6). */
+export const MAX_EXTRA_MINUTES = 30;
+
+/** Seconds for one question: the student's whole time split evenly (60 s without extra time). */
+export const perQuestionSeconds = (totalMs: number, questions: number) => Math.max(30, Math.floor(totalMs / 1000 / Math.max(1, questions)));
+
+export interface FlagInput {
+  user_id: string;
+  /** Institution key + track: only students in the same group are compared. */
+  group: string;
+  started_at: string;
+  correct: number;
+  total: number;
+  time_ms: number;
+  tab_switches: number;
+  /** question id -> ORIGINAL option index chosen (shuffles undone), or null. */
+  choices: Record<string, number | null>;
+  /** question id -> right original index. */
+  key: Record<string, number>;
+}
+
+export const FLAG_RULES = {
+  /** Two students in the same group who started within this many minutes… */
+  pair_start_minutes: 3,
+  /** …and share at least this many identical answers… */
+  pair_same_answers: 20,
+  /** …of which at least this many are the same WRONG answer. Same right answers prove nothing. */
+  pair_same_wrong: 4,
+  /** A perfect paper in under this many minutes. */
+  fast_perfect_minutes: 5,
+  /** Left the test page this many times or more. */
+  tab_switches: 5,
+} as const;
+
+/**
+ * Reasons to look again at a submitted test, for an admin to review before
+ * results go out (§3.3). A flag never changes a score or rank by itself.
+ */
+export function integrityFlags(rows: FlagInput[]): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  const add = (u: string, why: string) => { const l = out.get(u) || []; if (!l.includes(why)) l.push(why); out.set(u, l); };
+  for (const r of rows) {
+    if (r.total > 0 && r.correct === r.total && r.time_ms < FLAG_RULES.fast_perfect_minutes * 60_000) {
+      add(r.user_id, `perfect score in ${Math.round(r.time_ms / 1000)} s`);
+    }
+    if (r.tab_switches >= FLAG_RULES.tab_switches) add(r.user_id, `left the test page ${r.tab_switches} times`);
+  }
+  const groups = new Map<string, FlagInput[]>();
+  for (const r of rows) (groups.get(r.group) || groups.set(r.group, []).get(r.group)!).push(r);
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.started_at.localeCompare(b.started_at));
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      const ta = new Date(a.started_at).getTime();
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (new Date(b.started_at).getTime() - ta > FLAG_RULES.pair_start_minutes * 60_000) break;
+        let same = 0;
+        let sameWrong = 0;
+        for (const [q, ca] of Object.entries(a.choices)) {
+          if (ca === null || ca === undefined || b.choices[q] !== ca) continue;
+          same++;
+          if (a.key[q] !== ca) sameWrong++;
+        }
+        if (same >= FLAG_RULES.pair_same_answers && sameWrong >= FLAG_RULES.pair_same_wrong) {
+          add(a.user_id, `answers match another student closely (${same} same, ${sameWrong} same wrong)`);
+          add(b.user_id, `answers match another student closely (${same} same, ${sameWrong} same wrong)`);
+        }
+      }
+    }
+  }
   return out;
 }

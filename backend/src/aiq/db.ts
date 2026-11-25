@@ -176,6 +176,18 @@ const STATEMENTS: string[] = [
     decided_at  TEXT
   )`,
   `ALTER TABLE aiq_registration ADD COLUMN IF NOT EXISTS email_opt_out BOOLEAN NOT NULL DEFAULT FALSE`,
+  // Phase 3: extra time, integrity flag reasons, test-day help requests.
+  `ALTER TABLE aiq_registration ADD COLUMN IF NOT EXISTS extra_minutes INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE aiq_attempt ADD COLUMN IF NOT EXISTS flag_reasons TEXT NOT NULL DEFAULT ''`,
+  `CREATE TABLE IF NOT EXISTS aiq_help (
+    id       TEXT PRIMARY KEY,
+    user_id  TEXT NOT NULL,
+    category TEXT NOT NULL,
+    message  TEXT NOT NULL,
+    status   TEXT NOT NULL DEFAULT 'open',
+    at       TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS aiq_help_status ON aiq_help (status, at)`,
 ];
 
 let migrated: Promise<void> | null = null;
