@@ -16,6 +16,8 @@ export interface RankCardData {
   stateName: string;
   badge: string;
   gold: boolean;
+  /** AIQ Scale band name, e.g. "AI Thinker". */
+  band: string;
 }
 
 export type CardFormat = 'story' | 'square';
@@ -156,7 +158,10 @@ export async function drawRankCard(canvas: HTMLCanvasElement, d: RankCardData, f
   const cx = W / 2;
   const cy = story ? 690 : 400;
   const r = story ? 280 : 200;
-  centerText(ctx, 'MY AIQ', cx, story ? 330 : 172, `700 ${story ? 28 : 24}px ${fam}`, ORANGE, 8);
+  // "I'M AN AI THINKER": every band name starts with "AI", so "an" always fits.
+  const bandLine = `I'M AN ${d.band.toUpperCase()}`;
+  const bs = fit(ctx, bandLine, 800, story ? 44 : 32, W - 2 * pad, fam);
+  centerText(ctx, bandLine, cx, story ? 336 : 174, `800 ${bs}px ${fam}`, ORANGE, 4);
   ring(ctx, cx, cy, r, d.score / d.maxScore, accent, story ? 24 : 18);
   centerText(ctx, String(d.score), cx, cy + (story ? 70 : 50), `800 ${story ? 220 : 160}px ${fam}`, TEXT, -6);
   centerText(ctx, `out of ${d.maxScore}`, cx, cy + (story ? 130 : 96), `500 ${story ? 30 : 24}px ${fam}`, MUTED);
@@ -214,4 +219,75 @@ export async function drawRankCard(canvas: HTMLCanvasElement, d: RankCardData, f
 
 export function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
+
+/**
+ * Partner kit square post (AIQ_NEXT_LEVEL_PLAN.md §1.6): 1080×1080, the
+ * institution's name, the event facts and its QR code, for Instagram and
+ * WhatsApp status.
+ */
+export async function drawPartnerPost(canvas: HTMLCanvasElement, d: { name: string; link: string; qr: CanvasImageSource | null }): Promise<void> {
+  const W = 1080;
+  const H = 1080;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  const fam = family();
+  try { await Promise.all([document.fonts.load(`800 60px ${fam}`), document.fonts.load(`600 30px ${fam}`)]); } catch { /* fall back */ }
+  const img = await logo();
+  const pad = 72;
+
+  background(ctx, W, H);
+  neural(ctx, W - 90, 250, 200);
+  if (img) ctx.drawImage(img, pad, 64, (img.width / img.height) * 70, 70);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = GOLD;
+  ctx.font = `700 24px ${fam}`;
+  if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '4px';
+  ctx.fillText("INDIA'S NATIONAL AI QUIZ · 2026", pad, 200);
+  if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '0px';
+
+  const inviter = `${d.name} invites you`;
+  ctx.fillStyle = TEXT;
+  ctx.font = `700 ${fit(ctx, inviter, 700, 40, W - 2 * pad, fam)}px ${fam}`;
+  ctx.fillText(inviter, pad, 262);
+  ctx.font = `800 84px ${fam}`;
+  ctx.fillText("What's your", pad, 370);
+  ctx.fillStyle = ORANGE;
+  ctx.font = `800 210px ${fam}`;
+  ctx.fillText('AIQ?', pad - 6, 560);
+
+  const facts = ['SUN 20 DEC', '25 MIN', 'FREE'];
+  let y = 640;
+  ctx.font = `800 34px ${fam}`;
+  for (const f of facts) {
+    const w = ctx.measureText(f).width + 48;
+    rounded(ctx, pad, y, w, 66, 18);
+    ctx.fillStyle = PANEL;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(245,243,238,0.16)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = TEXT;
+    ctx.textAlign = 'left';
+    ctx.fillText(f, pad + 24, y + 45);
+    y += 84;
+  }
+
+  // QR on a white tile, bottom right.
+  const q = 330;
+  const qx = W - pad - q;
+  const qy = 620;
+  rounded(ctx, qx - 18, qy - 18, q + 36, q + 36, 24);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  if (d.qr) ctx.drawImage(d.qr, qx, qy, q, q);
+  centerText(ctx, 'SCAN TO REGISTER', qx + q / 2, qy - 36, `700 22px ${fam}`, GOLD, 3);
+
+  const shown = d.link.replace(/^https?:\/\//, '');
+  ctx.textAlign = 'left';
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 ${fit(ctx, shown, 600, 30, qx - pad - 40, fam)}px ${fam}`;
+  ctx.fillText(shown, pad, H - 70);
 }

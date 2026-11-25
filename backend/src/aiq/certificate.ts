@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { PDFDocument, StandardFonts, rgb, degrees, PDFFont, PDFPage } from 'pdf-lib';
 import { SignedCertificateFields, signCertificate, verificationUrlFor, verifySignedFields } from '../lib/certificate';
 import { TIEEDU_LOGO_PNG_B64 } from './logoPng';
-import { AIQ, MAX_SCORE, Track } from './engine';
+import { AIQ, MAX_SCORE, Track, bandOf } from './engine';
 
 /**
  * AIQ India 2026 certificates (AIQ_INDIA_2026_PLAN.md, phase D).
@@ -120,9 +120,9 @@ export function bodyText(c: Pick<AiqCertificate, 'kind' | 'institution' | 'track
       return `${of} was a Grand Finalist in the ${track} track of ${event}, placing among the top 5 students in India.`;
     case 'merit_1':
     case 'merit_10':
-      return `${of} ranked in the top ${c.kind === 'merit_1' ? 1 : 10}% of India in the ${track} track of ${event}, with an AIQ of ${c.score} out of ${MAX_SCORE}${c.rank_national ? ` and a national rank of ${c.rank_national}` : ''}.`;
+      return `${of} ranked in the top ${c.kind === 'merit_1' ? 1 : 10}% of India in the ${track} track of ${event}, with an AIQ of ${c.score} out of ${MAX_SCORE} (${bandOf(c.score).name})${c.rank_national ? ` and a national rank of ${c.rank_national}` : ''}.`;
     default:
-      return `${of} took part in the ${track} track of ${event}, and achieved an AIQ of ${c.score} out of ${MAX_SCORE}.`;
+      return `${of} took part in the ${track} track of ${event}, and achieved an AIQ of ${c.score} out of ${MAX_SCORE} (${bandOf(c.score).name}).`;
   }
 }
 

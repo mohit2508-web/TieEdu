@@ -3,7 +3,7 @@ import { AiqCertificate, CERT_TITLE, TRACK_TEXT, aiqSignatureValid, isAiqSerial,
 import { verificationUrlFor } from '../lib/certificate';
 import {
   AIQ, MAX_SCORE, AiqSettings, EARLY_BIRD_UNTIL, GRADES, STATES, SQUAD_BADGE_FRIENDS, STREAK_BADGE_DAYS, TRACKS, TRACK_LABEL, Track,
-  addDays, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
+  addDays, bandOf, bankFor, buildPaper, displayName, institutionKey, istDay, phaseOf, presentQuestion, rankTrack, registrationOpen,
   scorePaper, streakOf, testStartOpen, validateRegistration,
 } from './engine';
 
@@ -318,6 +318,7 @@ export async function result(s: AiqSettings, userId: string, now = Date.now()) {
     state: reg.state,
     score: a.score,
     max_score: MAX_SCORE,
+    band: bandOf(a.score ?? 0).id,
     correct: a.correct,
     total: a.question_ids.length,
     time_ms: a.time_ms,

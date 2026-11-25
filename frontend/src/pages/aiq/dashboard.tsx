@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { AiqShell, BadgeChip, Countdown, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
+import { AddToCalendar, CountdownPhrase } from '@/components/aiq/AiqLandingParts';
 import { AIQ_DATES, AiqApiError, AiqMe, BADGE_LABEL, DailyView, aiqAnswerDaily, aiqDaily, aiqMe, aiqUpdateMe } from '@/lib/aiqApi';
 
 const TRACK_NAME: Record<string, string> = { junior: 'Junior · Class 8–10', senior: 'Senior · Class 11–12', college: 'College' };
@@ -131,7 +132,13 @@ export default function AiqDashboard() {
       </>
     );
   } else {
-    testCard = <Countdown target={AIQ_DATES.test_opens} label="Your test opens in" />;
+    testCard = (
+      <>
+        <CountdownPhrase className="mb-3 text-lg" />
+        <Countdown target={AIQ_DATES.test_opens} label="Your test opens in" />
+        <AddToCalendar className="mt-5" />
+      </>
+    );
   }
 
   return (

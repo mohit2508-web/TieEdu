@@ -5,12 +5,13 @@
 // ============================================================================
 import { PGlite } from '@electric-sql/pglite';
 import {
-  AIQ, MAX_SCORE, DEFAULT_SETTINGS, AiqSettings, Question, addDays, buildPaper, displayName, inviterFirstName, istDay, normalizePhone, phaseOf,
+  AIQ, AIQ_BANDS, MAX_SCORE, DEFAULT_SETTINGS, bandOf, AiqSettings, Question, addDays, buildPaper, displayName, inviterFirstName, istDay, normalizePhone, phaseOf,
   rankTrack, readSettings, registrationOpen, scorePaper, streakOf, testStartOpen, validateQuestion, validateRegistration,
 } from '../src/aiq/engine';
 import { setAiqDb } from '../src/aiq/db';
 import * as store from '../src/aiq/store';
 import * as svc from '../src/aiq/service';
+import { buildPartnerPosterPdf } from '../src/aiq/poster';
 
 let pass = 0;
 let fail = 0;
@@ -82,6 +83,11 @@ check('inviter minor never named', inviterFirstName('Riya Sharma', 'junior', tru
 check('inviter minor senior', inviterFirstName('Riya Sharma', 'senior', true), null);
 check('inviter strips markup', inviterFirstName('<b>Arjun</b> V', 'college', true), 'bArjunb');
 check('inviter empty', inviterFirstName('  ', 'college', true), null);
+check('band edges', [0, 72, 80, 112, 120, 152, 160, 184, 192, 200].map((x) => bandOf(x).id),
+  ['explorer', 'explorer', 'builder', 'builder', 'thinker', 'thinker', 'pioneer', 'pioneer', 'visionary', 'visionary']);
+check('band bad input', bandOf(NaN).id, 'explorer');
+ok('bands ascend', AIQ_BANDS.every((b, i) => i === 0 || b.min > AIQ_BANDS[i - 1].min));
+ok('band mins are reachable scores', AIQ_BANDS.every((b) => b.min % AIQ.points_each === 0));
 
 // --- questions, paper, score ------------------------------------------------
 check('question needs answer index', (validateQuestion({ track: 'all', kind: 'test', text: 'What is AI?', options: ['a', 'b'], answer: 2 }) as any).error,
@@ -169,7 +175,20 @@ async function flow() {
   check('junior parent stored', [r5.track, r5.parent_consent, r5.parent_email], ['junior', true, 'asha@x.in']);
   check('counts', await store.registrationCounts(), { total: 5, by_track: { junior: 1, senior: 0, college: 4 } });
   check('referral stats', await store.referralStats('u1'), { joined: 1, tested: 0 });
+  { const st = await store.stateCounts(); check('state counts total', st.reduce((n, r) => n + r.registrations, 0), 5); ok('state counts sorted', st.every((r, i) => i === 0 || st[i - 1].registrations >= r.registrations)); }
   check('institution board', (await store.institutionBoard(10, 2)).map((r) => [r.name, r.registrations]), [['GLA University', 4]]);
+  {
+    const st = await store.institutionStats('GLA');
+    check('partner stats total and rank', [st.total, st.rank, st.tested], [4, 1, 0]);
+    check('partner stats grades add up', st.by_grade.reduce((n, g) => n + g.registrations, 0), st.total);
+    check('partner stats unknown code', (await store.institutionStats('NOPE')).rank, null);
+    await store.upsertInstitution({ code: 'DPS', name: 'DPS Mathura', kind: 'school', city: 'Mathura', state: 'Uttar Pradesh', contact_name: 'Ms Rao', contact_email: 'tpo@dps.in' }, new Date(now0).toISOString());
+    check('partner by contact', (await store.institutionsByContact(' TPO@dps.in ')).map((i) => i.code), ['DPS']);
+    check('partner by empty contact', (await store.institutionsByContact('')).length, 0);
+    const poster = await buildPartnerPosterPdf({ code: 'DPS', name: 'Delhi Public School, Mathura Refinery Nagar – Senior Wing', link: 'https://tieedu.in/aiq?inst=DPS' });
+    ok('poster is a pdf', poster.subarray(0, 5).toString() === '%PDF-' && poster.length > 5000);
+    if (process.env.AIQ_POSTER_OUT) require('fs').writeFileSync(process.env.AIQ_POSTER_OUT, poster);
+  }
   const meU2 = await svc.me(regOn, 'u2', 'https://tieedu.in', now0);
   check('me link', (meU2 as any).referral.link.startsWith('https://tieedu.in/aiq?ref=AIQ-'), true);
   ok('early bird', (meU2 as any).badges.includes('early_bird'));

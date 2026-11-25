@@ -24,6 +24,28 @@ export const AIQ = {
 
 export const MAX_SCORE = AIQ.questions * AIQ.points_each;
 
+/**
+ * The AIQ Scale (AIQ_NEXT_LEVEL_PLAN.md §1.1): a name for every score, so a
+ * student shares "I'm an AI Thinker", not just a number. Fixed cut-offs, not
+ * percentiles, so they can be shown before the results. The frontend keeps the
+ * same table in lib/aiqScale.ts; change both together.
+ */
+export const AIQ_BANDS = [
+  { id: 'explorer', name: 'AI Explorer', min: 0, line: 'You have started the journey' },
+  { id: 'builder', name: 'AI Builder', min: 80, line: 'You know how AI works' },
+  { id: 'thinker', name: 'AI Thinker', min: 120, line: 'You use AI with judgement' },
+  { id: 'pioneer', name: 'AI Pioneer', min: 160, line: 'You are ahead of most of India' },
+  { id: 'visionary', name: 'AI Visionary', min: 192, line: 'Near perfect' },
+] as const;
+export type AiqBand = (typeof AIQ_BANDS)[number];
+
+export function bandOf(score: number): AiqBand {
+  const s = Number.isFinite(score) ? score : 0;
+  let band: AiqBand = AIQ_BANDS[0];
+  for (const b of AIQ_BANDS) if (s >= b.min) band = b;
+  return band;
+}
+
 export const TRACKS = ['junior', 'senior', 'college'] as const;
 export type Track = (typeof TRACKS)[number];
 export const TRACK_LABEL: Record<Track, string> = {

@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import { AiqShell, BadgeChip, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
 import { ShareAndCertificate } from '@/components/aiq/ShareAndCertificate';
 import { BADGE_LABEL, ResultView, TOPIC_LABEL, aiqResult } from '@/lib/aiqApi';
+import { bandById, bandOf } from '@/lib/aiqScale';
+import { AiqScale } from '@/components/aiq/AiqScale';
 
 export default function AiqResult() {
   const router = useRouter();
@@ -32,7 +34,8 @@ export default function AiqResult() {
   if (!r) return <AiqShell><div className="mx-auto max-w-4xl px-4 py-16"><div className={`${aiqCard} h-80 animate-pulse`} /></div></AiqShell>;
 
   const top = r.percentile !== null ? Math.max(0.1, Math.round((100 - r.percentile) * 10) / 10) : null;
-  const share = `My AIQ is ${r.score}/200${r.rank_national ? `, national rank #${r.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq`;
+  const band = bandById(r.band) || bandOf(r.score);
+  const share = `I'm an ${band.name}! My AIQ is ${r.score}/200${r.rank_national ? `, national rank #${r.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq`;
   const ring = 2 * Math.PI * 88;
   const badges = [r.award === 'champion' || r.award?.startsWith('runner') ? 'champion' : r.award === 'finalist' ? 'finalist' : null, r.badge].filter(Boolean) as string[];
 
@@ -59,6 +62,10 @@ export default function AiqResult() {
               <p className={aiqEyebrow}>AIQ India 2026 · your report</p>
               <h1 className="mt-2 font-display text-3xl font-extrabold">{r.name}</h1>
               <p className="text-[#A3A8B8]">{r.institution} · {r.state}</p>
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 font-display text-lg font-extrabold" style={{ borderColor: band.color, color: band.color }}>
+                You&apos;re an {band.name}
+              </p>
+              <p className="mt-1 text-sm text-[#C9CCD6]">{band.line}.</p>
               <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[['India', r.rank_national], [r.state, r.rank_state], ['Institution', r.rank_institution]].map(([l, v]) => (
                   <div key={String(l)} className="rounded-xl bg-white/5 px-2 py-3">
@@ -76,6 +83,10 @@ export default function AiqResult() {
             </div>
           </div>
 
+          <div className={`${aiqCard} mt-4 p-6`}>
+            <h2 className="font-display text-xl font-extrabold">Where you are on the AIQ Scale</h2>
+            <div className="mt-5"><AiqScale score={r.score} max={r.max_score} /></div>
+          </div>
           <ShareAndCertificate result={r} />
 
           <div className={`${aiqCard} mt-4 p-6`}>

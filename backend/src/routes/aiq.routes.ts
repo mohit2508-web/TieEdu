@@ -7,6 +7,8 @@ import { readSettings, cleanCode, validateQuestion, isTrack, TRACKS, Switch, inv
 import * as svc from '../aiq/service';
 import * as store from '../aiq/store';
 import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '../aiq/certificate';
+import { buildPartnerPosterPdf } from '../aiq/poster';
+import QRCode from 'qrcode';
 
 /**
  * AIQ India 2026 (AIQ_INDIA_2026_PLAN.md).
@@ -15,11 +17,15 @@ import { AiqCertificate, CERT_TITLE, CertKind, buildAiqCertificatePdf } from '..
  *          GET  /api/aiq/institution/:code       name behind a tracking link
  *          GET  /api/aiq/invite/:code            first name behind a referral link (adults only)
  *          GET  /api/aiq/board/institutions      institutions by registrations
+ *          GET  /api/aiq/board/states            registrations per state (India map)
  *          GET  /api/aiq/board                   results board (after results)
  * Student: GET  /api/aiq/me · PATCH /api/aiq/me · POST /api/aiq/register
  *          GET/POST /api/aiq/daily · GET/POST /api/aiq/practice
  *          POST /api/aiq/attempt/start · GET /api/aiq/attempt · PUT /api/aiq/attempt/answer
  *          POST /api/aiq/attempt/tab · POST /api/aiq/attempt/submit · GET /api/aiq/result
+ * Partner: GET  /api/aiq/partner                    institutions this signed-in contact runs (counts only)
+ *          GET  /api/aiq/partner/:code/poster.pdf  A4 notice-board poster with the QR code
+ *          GET  /api/aiq/partner/:code/qr.png      the QR code on its own
  * Admin:   /api/admin/aiq/*
  *
  * No rate limit on the test routes: a whole school lab shares one IP address.
@@ -92,9 +98,75 @@ aiqRouter.get('/board/institutions', h(async (_req, res) => {
   res.json({ rows: instBoardCache.rows });
 }));
 
+let stateCache: { at: number; rows: { state: string; registrations: number }[] } | null = null;
+aiqRouter.get('/board/states', h(async (_req, res) => {
+  if (!stateCache || Date.now() - stateCache.at > 5 * 60_000) stateCache = { at: Date.now(), rows: await store.stateCounts() };
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.json({ rows: stateCache.rows });
+}));
+
 aiqRouter.get('/board', h(async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.json(await svc.board(settings(), req.query));
+}));
+
+// ---------------------------------------------------------------------------
+// Partner kit (AIQ_NEXT_LEVEL_PLAN.md §1.6): teachers and TPOs see counts for
+// their own institution link, never student names. Access: the institution's
+// contact email, on an account whose email is verified; or a platform admin.
+// ---------------------------------------------------------------------------
+
+const instLink = (code: string) => `${SITE_URL}/aiq?inst=${encodeURIComponent(code)}`;
+
+function mayManage(req: Request, inst: store.Institution): boolean {
+  const u: any = req.user;
+  if (!u) return false;
+  if (u.role === 'admin') return true;
+  const email = String(u.email || '').trim().toLowerCase();
+  return !!u.email_verified && !!email && email === String(inst.contact_email || '').trim().toLowerCase();
+}
+
+async function partnerInstitution(req: Request): Promise<store.Institution | null> {
+  const inst = await store.getInstitution(cleanCode(req.params.code));
+  return inst && mayManage(req, inst) ? inst : null;
+}
+
+aiqRouter.get('/partner', requireAuth, h(async (req, res) => {
+  noStore(res);
+  const u: any = req.user;
+  let list: store.Institution[] = [];
+  const asked = cleanCode(req.query.code);
+  if (u?.role === 'admin' && asked) {
+    const one = await store.getInstitution(asked);
+    list = one ? [one] : [];
+  } else if (u?.email_verified) {
+    list = await store.institutionsByContact(u.email);
+  }
+  const institutions = await Promise.all(list.map(async (i) => ({
+    code: i.code, name: i.name, kind: i.kind, city: i.city, state: i.state,
+    link: instLink(i.code),
+    stats: await store.institutionStats(i.code),
+  })));
+  res.json({ institutions, email_verified: !!u?.email_verified, is_admin: u?.role === 'admin' });
+}));
+
+aiqRouter.get('/partner/:code/poster.pdf', requireAuth, h(async (req, res) => {
+  const inst = await partnerInstitution(req);
+  if (!inst) return res.status(404).json({ error: 'Institution not found.' });
+  const pdf = await buildPartnerPosterPdf({ code: inst.code, name: inst.name, link: instLink(inst.code) });
+  noStore(res);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2026-poster-${inst.code}.pdf"`);
+  res.send(pdf);
+}));
+
+aiqRouter.get('/partner/:code/qr.png', requireAuth, h(async (req, res) => {
+  const inst = await partnerInstitution(req);
+  if (!inst) return res.status(404).json({ error: 'Institution not found.' });
+  const png = await QRCode.toBuffer(instLink(inst.code), { type: 'png', margin: 2, width: 800, errorCorrectionLevel: 'M' });
+  noStore(res);
+  res.setHeader('Content-Type', 'image/png');
+  res.send(png);
 }));
 
 // ---------------------------------------------------------------------------

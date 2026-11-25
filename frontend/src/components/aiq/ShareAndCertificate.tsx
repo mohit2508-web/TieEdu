@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
 import { AiqApiError, AiqCertificateSummary, BADGE_LABEL, ResultView, aiqCertificate, aiqDownloadCertificate } from '@/lib/aiqApi';
 import { CardFormat, RankCardData, canvasBlob, drawRankCard } from '@/lib/aiqRankCard';
+import { bandById, bandOf } from '@/lib/aiqScale';
 
 const TRACK: Record<string, string> = { junior: 'Junior', senior: 'Senior', college: 'College' };
 
@@ -19,6 +20,7 @@ function cardData(r: ResultView): RankCardData {
     stateName: r.state,
     badge: award || BADGE_LABEL[r.badge || 'certified'] || 'AIQ Certified',
     gold: !!award,
+    band: (bandById(r.band) || bandOf(r.score)).name,
   };
 }
 
@@ -68,7 +70,7 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
   const share = async () => {
     setNote('');
     const f = await file('story');
-    const text = `My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
+    const text = `I'm an ${(bandById(result.band) || bandOf(result.score)).name}! My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
     try {
       if (f && navigator.canShare?.({ files: [f] })) {
         await navigator.share({ files: [f], text, title: 'My AIQ' });

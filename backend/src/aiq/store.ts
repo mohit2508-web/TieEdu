@@ -119,6 +119,12 @@ export async function referralStats(userId: string): Promise<{ joined: number; t
 
 const INST_KEY = `COALESCE('code:' || r.institution_code, 'name:' || LOWER(TRIM(r.institution_name)))`;
 
+/** Registrations per state, for the public India map (aggregates only). */
+export async function stateCounts(): Promise<{ state: string; registrations: number }[]> {
+  const { rows } = await aq('SELECT state, COUNT(*) AS n FROM aiq_registration GROUP BY state ORDER BY n DESC, state ASC');
+  return rows.map((r) => ({ state: r.state, registrations: Number(r.n) }));
+}
+
 /** Pre-event board: institutions by registrations (only those with `min`+). */
 export async function institutionBoard(limit = 20, min = 5): Promise<{ name: string; city: string; registrations: number }[]> {
   const { rows } = await aq(
@@ -170,6 +176,43 @@ export interface Institution {
   contact_name: string;
   contact_email: string;
   created_at: string;
+}
+
+/** Institutions whose contact is this email (the teacher/TPO kit, AIQ_NEXT_LEVEL_PLAN.md §1.6). */
+export async function institutionsByContact(email: string): Promise<Institution[]> {
+  const e = String(email || '').trim().toLowerCase();
+  if (!e) return [];
+  const { rows } = await aq('SELECT * FROM aiq_institution WHERE LOWER(contact_email) = $1 ORDER BY name', [e]);
+  return rows as Institution[];
+}
+
+/**
+ * Counts for one institution link: by track and grade, how many took the test,
+ * and its place among all institutions by registrations. Counts only, never names.
+ */
+export async function institutionStats(code: string) {
+  const [byTrack, byGrade, tested, rank] = await Promise.all([
+    aq('SELECT track, COUNT(*) AS n FROM aiq_registration WHERE institution_code = $1 GROUP BY track', [code]),
+    aq('SELECT track, grade, COUNT(*) AS n FROM aiq_registration WHERE institution_code = $1 GROUP BY track, grade ORDER BY track, grade', [code]),
+    aq(`SELECT COUNT(*) AS n FROM aiq_attempt a JOIN aiq_registration r ON r.user_id = a.user_id
+         WHERE r.institution_code = $1 AND a.status = 'submitted' AND NOT a.dry_run`, [code]),
+    aq(`WITH c AS (SELECT ${INST_KEY} AS k, COUNT(*) AS n FROM aiq_registration r GROUP BY ${INST_KEY})
+        SELECT (SELECT n FROM c WHERE k = 'code:' || $1) AS mine,
+               (SELECT COUNT(*) FROM c WHERE n > COALESCE((SELECT n FROM c WHERE k = 'code:' || $1), 0)) AS ahead,
+               (SELECT COUNT(*) FROM c) AS total`, [code]),
+  ]);
+  const by_track: Record<string, number> = { junior: 0, senior: 0, college: 0 };
+  let total = 0;
+  for (const r of byTrack.rows) { by_track[r.track] = Number(r.n); total += Number(r.n); }
+  const rr = rank.rows[0] || {};
+  return {
+    total,
+    by_track,
+    by_grade: byGrade.rows.map((r) => ({ track: r.track, grade: r.grade, registrations: Number(r.n) })),
+    tested: Number(tested.rows[0]?.n || 0),
+    rank: total ? Number(rr.ahead || 0) + 1 : null,
+    institutions: Number(rr.total || 0),
+  };
 }
 
 export async function getInstitution(code: string): Promise<Institution | null> {

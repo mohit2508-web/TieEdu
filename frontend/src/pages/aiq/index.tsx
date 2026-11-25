@@ -8,7 +8,8 @@ import { useAuth } from '@/context/AuthContext';
 import {
   AiqShell, BadgeChip, Countdown, NeuralArt, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, rememberCampaignParams,
 } from '@/components/aiq/AiqUi';
-import { AIQ_SPEAKERS } from '@/components/aiq/speakers';
+import { AddToCalendar, CountdownPhrase, IndiaMap, SpeakerSlots, TeaserButton, TryOneNow } from '@/components/aiq/AiqLandingParts';
+import { AiqScale } from '@/components/aiq/AiqScale';
 import { AIQ_DATES, AiqInfo, aiqInfo, aiqInstitutionBoard, aiqMe } from '@/lib/aiqApi';
 import { AiqInvite, lookupInvite, ogQuery } from '@/lib/aiqInvite';
 import { isRootDepth } from '@/lib/navConfig';
@@ -214,14 +215,16 @@ export default function AiqLanding({ invite }: Props) {
               </p>
               <div ref={heroCtaRef} className="mt-7 flex flex-wrap gap-3">
                 <Link href={cta.href} className={aiqBtn}>{cta.label}</Link>
-                <a href="#how" className={aiqBtnGhost}>How it works</a>
+                <a href="#try" className={aiqBtnGhost}>Try a question</a>
               </div>
+              <TeaserButton />
               {info?.registrations ? (
                 <p className="mt-5 text-sm text-[#A3A8B8]"><b className="text-[#F5F3EE]">{info.registrations.toLocaleString('en-IN')}</b> {info.registrations === 1 ? 'student' : 'students'} registered so far</p>
               ) : null}
             </div>
             <div className="self-end">
               <div className={`${aiqCard} p-5 sm:p-6`}>
+                <CountdownPhrase className="mb-3 text-lg" />
                 <Countdown target={AIQ_DATES.test_opens} label="Test opens in" />
                 <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
                   {[['20 DEC', 'Sunday, 2026'], ['25 MIN', '25 questions'], ['FREE', 'Class 8 to College']].map(([a, b]) => (
@@ -232,6 +235,7 @@ export default function AiqLanding({ invite }: Props) {
                   ))}
                 </dl>
                 <p className="mt-4 text-center text-sm text-[#F2C14E]">₹1 Lakh+ in prizes · Knowledge Partner: APD Academy</p>
+                <AddToCalendar className="mt-4 justify-center border-t border-white/10 pt-4" />
               </div>
             </div>
           </div>
@@ -267,6 +271,22 @@ export default function AiqLanding({ invite }: Props) {
           </div>
         </section>
 
+        {/* Try one now */}
+        <section id="try" className="mx-auto max-w-3xl scroll-mt-24 px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>Try one now</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Three sample questions. No sign-in.</h2>
+          <p className="mt-2 text-[#C9CCD6]">One from each track, so you know what the real test feels like.</p>
+          <div className="mt-6"><TryOneNow ctaHref={cta.href} ctaLabel={cta.label} /></div>
+        </section>
+
+        {/* AIQ Scale */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>The AIQ Scale</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Your score gets a name</h2>
+          <p className="mt-2 max-w-2xl text-[#C9CCD6]">Every student gets an AIQ out of 200 and one of five titles. Which one will you share?</p>
+          <div className="mt-8"><AiqScale /></div>
+        </section>
+
         {/* Tracks */}
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <p className={aiqEyebrow}>Three tracks</p>
@@ -281,6 +301,14 @@ export default function AiqLanding({ invite }: Props) {
             ))}
           </div>
           <p className="mt-5 text-[#C9CCD6]">Questions cover AI basics, AI in daily life and in India, using and prompting AI tools, AI safety and ethics, and recent AI news.</p>
+          <Link href="/aiq/syllabus" className={`${aiqBtnGhost} mt-6`}>See the syllabus and prepare</Link>
+        </section>
+
+        {/* India map */}
+        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <p className={aiqEyebrow}>India is taking AIQ</p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Which state is most AI-ready?</h2>
+          <div className="mt-8"><IndiaMap /></div>
         </section>
 
         {/* Prizes */}
@@ -307,24 +335,8 @@ export default function AiqLanding({ invite }: Props) {
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <p className={aiqEyebrow}>Knowledge Partner · APD Academy</p>
           <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">International AI speakers, live on 20 December</h2>
-          {AIQ_SPEAKERS.length ? (
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {AIQ_SPEAKERS.map((s) => (
-                <div key={s.name} className={`${aiqCard} p-5 text-center`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.photo} alt={s.name} className="mx-auto h-32 w-32 rounded-full object-cover ring-2 ring-[#F84109]" />
-                  <h3 className="mt-4 font-display text-lg font-extrabold">{s.name}</h3>
-                  <p className="text-sm text-[#A3A8B8]">{s.title}</p>
-                  <p className="mt-2 text-sm font-semibold text-[#F2C14E]">{s.slot}</p>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className={`${aiqCard} mt-8 p-8 text-center`}>
-              <p className="font-display text-2xl font-extrabold">Speakers revealed from 30 November</p>
-              <p className="mt-2 text-[#C9CCD6]">Keynote, masterclass, guest quizmaster and a careers panel, all live on the day.</p>
-            </div>
-          )}
+          <p className="mt-2 text-[#C9CCD6]">One new speaker revealed every two days from 30 November.</p>
+          <SpeakerSlots />
         </section>
 
         {/* Institutions */}
@@ -342,8 +354,9 @@ export default function AiqLanding({ invite }: Props) {
               ))}
             </ol>
           ) : (
-            <p className="mt-4 text-[#C9CCD6]">The board fills up as schools and colleges join. Teachers and TPOs: <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20institution%20link" className="font-semibold text-[#F84109] underline">ask for your institution link</a>.</p>
+            <p className="mt-4 text-[#C9CCD6]">The board fills up as schools and colleges join.</p>
           )}
+          <p className="mt-4 text-sm text-[#C9CCD6]">Teachers and TPOs: get your institution link, a QR poster and live counts in the <Link href="/aiq/partner" className="font-semibold text-[#FF6A3D] underline">partner kit</Link>. Not set up yet? <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20institution%20link" className="font-semibold text-[#FF6A3D] underline">Ask for your institution link</a>.</p>
           <Link href="/aiq/leaderboard" className={`${aiqBtnGhost} mt-6`}>Full leaderboard</Link>
         </section>
 

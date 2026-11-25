@@ -95,6 +95,8 @@ export interface ResultView {
   state: string;
   score: number;
   max_score: number;
+  /** AIQ Scale band id (lib/aiqScale.ts). Older servers may leave it out. */
+  band?: string;
   correct: number;
   total: number;
   time_ms: number;
@@ -129,6 +131,7 @@ const send = (method: string, body?: unknown): RequestInit => ({ method, body: b
 export const aiqInfo = () => call<AiqInfo>('');
 export const aiqInstitution = (code: string) => call<{ code: string; name: string; city: string; state: string; kind: string }>(`/institution/${encodeURIComponent(code)}`);
 export const aiqInstitutionBoard = () => call<{ rows: { name: string; city: string; registrations: number }[] }>('/board/institutions');
+export const aiqStateBoard = () => call<{ rows: { state: string; registrations: number }[] }>('/board/states');
 export const aiqBoard = (track: Track, scope = 'national', filter = '') =>
   call<{ rows: { rank: number; name: string; institution: string; state: string; score: number; award: string | null }[] }>(
     `/board?track=${track}&scope=${scope}&filter=${encodeURIComponent(filter)}`
@@ -196,6 +199,49 @@ export async function aiqDownloadCertificate(serial: string): Promise<void> {
   const a = document.createElement('a');
   a.href = url;
   a.download = `AIQ-India-2026-${serial}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// --- Partner kit (teachers and TPOs, AIQ_NEXT_LEVEL_PLAN.md §1.6) -------------
+
+export interface PartnerInstitution {
+  code: string;
+  name: string;
+  kind: string;
+  city: string;
+  state: string;
+  link: string;
+  stats: {
+    total: number;
+    by_track: Record<Track, number>;
+    by_grade: { track: Track; grade: string; registrations: number }[];
+    tested: number;
+    rank: number | null;
+    institutions: number;
+  };
+}
+
+export const aiqPartner = (code = '') =>
+  call<{ institutions: PartnerInstitution[]; email_verified: boolean; is_admin: boolean }>(`/partner${code ? `?code=${encodeURIComponent(code)}` : ''}`);
+
+/** A partner file (poster PDF or QR PNG) as a blob, sent with the sign-in token. */
+export async function aiqPartnerFile(code: string, file: 'poster.pdf' | 'qr.png'): Promise<Blob> {
+  const res = await apiFetch(`${API_BASE_URL}/aiq/partner/${encodeURIComponent(code)}/${file}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new AiqApiError(res.status, body?.error || `Could not download (${res.status}).`, body?.code);
+  }
+  return res.blob();
+}
+
+export function saveBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -48,8 +48,9 @@ ok('serial shape', /^AIQ26-[A-Z2-9]{8}$/.test(cert.newSerial()));
 check('serial prefix check', [cert.isAiqSerial('aiq26-abc'), cert.isAiqSerial('TIE-123')], [true, false]);
 check('ascii names', cert.ascii('Zoë  Ñúñez – “AI”'), 'Zoe Nunez - "AI"');
 check('merit body', cert.bodyText({ kind: 'merit_1', institution: 'GLA University', track: 'college', score: 192, rank_national: 3 }),
-  "of GLA University, ranked in the top 1% of India in the College track of AIQ India 2026, India's National AI Quiz for Students, held on 20 December 2026, with an AIQ of 192 out of 200 and a national rank of 3.");
+  "of GLA University, ranked in the top 1% of India in the College track of AIQ India 2026, India's National AI Quiz for Students, held on 20 December 2026, with an AIQ of 192 out of 200 (AI Visionary) and a national rank of 3.");
 ok('participation body', cert.bodyText({ kind: 'participation', institution: 'DPS', track: 'junior', score: 96, rank_national: 900 }).includes('Junior (Class 8-10) track'));
+ok('participation band', cert.bodyText({ kind: 'participation', institution: 'DPS', track: 'junior', score: 96, rank_national: 900 }).endsWith('AIQ of 96 out of 200 (AI Builder).'));
 
 async function flow() {
   const pg = new PGlite();
