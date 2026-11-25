@@ -16,6 +16,7 @@ import React from 'react';
 import { Button, Check, FAQ, H2, Headline, Layout, Note, P, PriceRow, TemplateDef, TemplateProps, V, greeting } from './base';
 import type { EmailTemplateId } from '../../../data/db';
 import { InfosysSe } from './infosysSe';
+import { InfosysSe15 } from './infosysSe15';
 
 const DEFAULTS = {
   course_title: 'Advanced Data Structures',
@@ -363,6 +364,11 @@ export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
     preheader: () => '54 questions, 100 minutes. Train · Test · Track for it on TiEEdu.',
     Component: InfosysSe,
   },
+  'infosys-se-15': {
+    subject: (p) => `${V(p, 'days_left', '15')} days to Infosys. Less than a pizza 🍕`,
+    preheader: (p) => `Your full Infosys SE plan is ${V(p, 'price', '₹169')}. Here is the ${V(p, 'days_left', '15')}-day plan.`,
+    Component: InfosysSe15,
+  },
 };
 
 export const TEMPLATE_LIST: { id: EmailTemplateId; label: string }[] = [
@@ -376,5 +382,6 @@ export const TEMPLATE_LIST: { id: EmailTemplateId; label: string }[] = [
   { id: 'reengage', label: 'Re-engage (non-openers)' },
   { id: 'drive-update', label: 'Drive update (payment / slot / link)' },
   { id: 'infosys-se', label: 'Infosys SE launch (final year)' },
+  { id: 'infosys-se-15', label: 'Infosys SE — 15 days left (price vs pizza)' },
   { id: 'fellowship-note', label: 'Fellowship note (written and sent from Fellowship HQ)' },
 ];

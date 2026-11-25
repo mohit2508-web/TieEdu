@@ -29,7 +29,12 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
   onClose: () => void; onGet: () => void; onGoal: () => void;
 }) {
   const frame = item.action === 'frame' ? ((item.id.split('-')[1] || 'bronze') as Metal) : null;
-  const [tab, setTab] = useState<'3d' | 'photos' | 'try'>(frame ? 'try' : item.model ? '3d' : 'photos');
+  // Real photos first (main, then one per colour, then extra angles); the 3D view is a tab beside them.
+  const gallery = useMemo(() => Array.from(new Set(
+    [item.image, ...item.colors.map((c) => item.color_images?.[c.hex]), ...Object.values(item.color_images || {}), ...item.gallery]
+      .filter((g): g is string => !!g).map((g) => mediaUrl(g)!),
+  )), [item]);
+  const [tab, setTab] = useState<'3d' | 'photos' | 'try'>(frame ? 'try' : gallery.length ? 'photos' : item.model ? '3d' : 'photos');
   const [cam, setCam] = useState<{ v: CameraView; n: number }>({ v: 'front', n: 0 });
   const [color, setColor] = useState(item.colors[0]?.hex);
   const [open, setOpen] = useState(false);
@@ -58,7 +63,13 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
   const typical = useMemo(() => (rules ? planFor(30, rules) : null), [rules]);
   const pace = view?.pace && view.pace > 0 ? view.pace : typical?.perDay || 0;
   const days = daysTo(need, pace);
-  const gallery = item.gallery.map((g) => mediaUrl(g)!).concat(item.image ? [mediaUrl(item.image)!] : []);
+  const pickColor = (hex: string) => {
+    setColor(hex);
+    const u = item.color_images?.[hex];
+    const k = u ? gallery.indexOf(mediaUrl(u)!) : -1;
+    if (k >= 0) setPhoto(k);
+  };
+  const colorPhotos = item.colors.some((c) => item.color_images?.[c.hex]);
 
   const share = async () => {
     const text = `I'm earning the ${item.name} on TiEEdu by practising every day.`;
@@ -78,8 +89,8 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
           <div className="relative flex min-h-[340px] flex-col overflow-hidden swag-stage sm:min-h-[440px] lg:min-h-0">
             <div className="absolute left-3 top-3 z-10 flex gap-1 rounded-full bg-card/85 p-1 shadow-sm backdrop-blur">
               {frame && <TabBtn on={tab === 'try'} onClick={() => setTab('try')} icon={<Sparkles className="h-4 w-4" />}>Try it on</TabBtn>}
-              {item.model && !failed && <TabBtn on={tab === '3d'} onClick={() => setTab('3d')} icon={<Box className="h-4 w-4" />}>3D</TabBtn>}
               {(gallery.length > 0 || !item.model || failed) && !frame && <TabBtn on={tab === 'photos'} onClick={() => setTab('photos')} icon={<ImageIcon className="h-4 w-4" />}>{gallery.length ? 'Photos' : 'Picture'}</TabBtn>}
+              {item.model && !failed && <TabBtn on={tab === '3d'} onClick={() => setTab('3d')} icon={<Box className="h-4 w-4" />}>3D view</TabBtn>}
             </div>
             <div className="relative min-h-0 flex-1">
               {tab === 'try' && frame ? <FrameTryOn initial={frame} userName={userName} />
@@ -88,7 +99,7 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
                     view={cam.v} viewNonce={cam.n} open={open} label={item.name} onFail={() => { setFailed(true); setTab('photos'); }} />
                 ) : gallery.length ? (
                   // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded product photo
-                  <img src={gallery[photo % gallery.length]} alt={`${item.name}, photo ${photo + 1} of ${gallery.length}`} className="h-full w-full object-contain p-6" />
+                  <img src={gallery[photo % gallery.length]} alt={`${item.name}, photo ${photo + 1} of ${gallery.length}`} className="h-full w-full object-contain p-4 sm:p-6" />
                 ) : (
                   <div className="relative grid h-full place-items-center p-10"><SwagArt art={item.art} image={null} label={item.name} className="swag-bob h-56 w-full max-w-sm" /><span className="swag-shine" aria-hidden /></div>
                 )}
@@ -105,7 +116,7 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
                 {item.colors.length > 1 && (
                   <div className="flex items-center gap-1.5 pl-1" role="radiogroup" aria-label="Colour">
                     {item.colors.map((c) => (
-                      <button key={c.hex} type="button" role="radio" aria-checked={color === c.hex} title={c.name} aria-label={c.name} onClick={() => setColor(c.hex)}
+                      <button key={c.hex} type="button" role="radio" aria-checked={color === c.hex} title={c.name} aria-label={c.name} onClick={() => pickColor(c.hex)}
                         className={cn('h-7 w-7 rounded-full border-2 focus-ring', color === c.hex ? 'border-signal ring-2 ring-signal/30' : 'border-line')} style={{ background: c.hex }} />
                     ))}
                   </div>
@@ -117,9 +128,17 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
                 )}
               </div>
             )}
-            {tab === 'photos' && gallery.length > 1 && (
-              <div className="flex justify-center gap-2 border-t border-line/60 bg-card/70 p-2">
-                {gallery.map((g, i) => (
+            {tab === 'photos' && (gallery.length > 1 || (colorPhotos && item.colors.length > 1)) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 border-t border-line/60 bg-card/70 p-2">
+                {colorPhotos && item.colors.length > 1 && (
+                  <div className="flex items-center gap-1.5 pr-1" role="radiogroup" aria-label="Colour">
+                    {item.colors.map((c) => (
+                      <button key={c.hex} type="button" role="radio" aria-checked={color === c.hex} title={c.name} aria-label={c.name} onClick={() => pickColor(c.hex)}
+                        className={cn('h-7 w-7 rounded-full border-2 focus-ring', color === c.hex ? 'border-signal ring-2 ring-signal/30' : 'border-line')} style={{ background: c.hex }} />
+                    ))}
+                  </div>
+                )}
+                {gallery.length > 1 && gallery.map((g, i) => (
                   <button key={g} type="button" onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`} className={cn('h-12 w-12 overflow-hidden rounded-lg border-2 focus-ring', i === photo ? 'border-signal' : 'border-line')}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded product photo */}
                     <img src={g} alt="" className="h-full w-full object-cover" />

@@ -23,7 +23,14 @@ function ItemRow({ item, onSaved, onShowcaseSaved }: { item: StoreItemAdmin; onS
   const [d, setD] = useState(item);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [uploading, setUploading] = useState(false);
   const dirty = JSON.stringify(d) !== JSON.stringify(item);
+  // Main card photo: shown on the store card, the home promo and first in the product popup.
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true); setMsg('');
+    try { const u = await uploadStoreMedia(file, { photo: true }); setD((x) => ({ ...x, image: u })); } catch (e) { setMsg((e as Error).message); } finally { setUploading(false); }
+  };
   const save = async () => {
     setBusy(true); setMsg('');
     try { const r = await saveStoreItem(item.id, { coins: d.coins, active: d.active, featured: d.featured, stock: d.stock, name: d.name, blurb: d.blurb, image: d.image || '' }); onSaved(r.item); setMsg('Saved'); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
@@ -35,7 +42,14 @@ function ItemRow({ item, onSaved, onShowcaseSaved }: { item: StoreItemAdmin; onS
       <td className="w-20 px-3 py-3"><div className="h-14 w-20 rounded-lg bg-surface-hover"><SwagArt art={item.art} image={d.image} label="" className="h-full w-full" /></div></td>
       <td className="px-3 py-3">
         <input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} className={cn(input, 'w-full font-semibold')} aria-label="Name" />
-        <input value={d.image || ''} onChange={(e) => setD({ ...d, image: e.target.value })} placeholder="Photo URL (optional)" className={cn(input, 'mt-1 w-full text-sm')} aria-label="Photo URL" />
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <label className={cn('btn btn-secondary focus-ring inline-flex min-h-[32px] cursor-pointer items-center gap-1 px-2 text-xs', uploading && 'pointer-events-none opacity-50')}>
+            <Upload className="h-3.5 w-3.5" aria-hidden /> {uploading ? 'Uploading…' : d.image ? 'Change photo' : 'Upload photo'}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ''; }} />
+          </label>
+          {d.image && <button type="button" onClick={() => setD({ ...d, image: null })} className="inline-flex items-center gap-1 text-xs font-semibold text-link"><Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove photo</button>}
+          {d.image !== item.image && <span className="text-xs font-semibold text-signal">Press Save to publish</span>}
+        </div>
         <p className="mt-1 text-sm text-muted">{item.kind === 'digital' ? `Digital · ${item.action}` : 'Swag'}{item.limit_per_user ? ` · max ${item.limit_per_user} per student` : ''}</p>
       </td>
       <td className="px-3 py-3"><label className="inline-flex items-center gap-1"><CoinIcon size={14} /><input type="number" min={1} value={d.coins} onChange={(e) => setD({ ...d, coins: Number(e.target.value) })} className={cn(input, 'w-24')} aria-label="Coins" /></label></td>
@@ -68,18 +82,20 @@ function ItemRow({ item, onSaved, onShowcaseSaved }: { item: StoreItemAdmin; onS
 }
 
 /** Upload box for one print side, with a preview and "use default". */
-function ArtPick({ label, url, onPick, onClear }: { label: string; url: string | null; onPick: (f: File | undefined) => void; onClear: () => void }) {
+function ArtPick({ label, url, onPick, onClear, swatch, empty = 'Default TiEEdu print', clearLabel = 'Use default' }: {
+  label: string; url: string | null; onPick: (f: File | undefined) => void; onClear: () => void; swatch?: string; empty?: string; clearLabel?: string;
+}) {
   return (
     <div className="rounded-xl border border-line bg-card p-3">
-      <p className="text-sm font-semibold text-heading">{label}</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-heading">{swatch && <span className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: swatch }} aria-hidden />}{label}</p>
       <div className="mt-2 grid h-24 place-items-center rounded-lg bg-surface-hover">
         {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded artwork preview */}
-        {url ? <img src={mediaUrl(url) || ''} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted">Default TiEEdu print</span>}
+        {url ? <img src={mediaUrl(url) || ''} alt="" className="max-h-full max-w-full object-contain" /> : <span className="text-xs text-muted">{empty}</span>}
       </div>
       <div className="mt-2 flex gap-2">
         <label className="btn btn-secondary focus-ring inline-flex min-h-[32px] cursor-pointer items-center gap-1 px-2 text-xs"><Upload className="h-3.5 w-3.5" aria-hidden /> Upload
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => onPick(e.target.files?.[0])} /></label>
-        {url && <button type="button" onClick={onClear} className="inline-flex items-center gap-1 text-xs font-semibold text-link"><Trash2 className="h-3.5 w-3.5" aria-hidden /> Use default</button>}
+        {url && <button type="button" onClick={onClear} className="inline-flex items-center gap-1 text-xs font-semibold text-link"><Trash2 className="h-3.5 w-3.5" aria-hidden /> {clearLabel}</button>}
       </div>
     </div>
   );
@@ -100,14 +116,16 @@ function ShowcaseEditor({ item, onSaved }: { item: StoreItemAdmin; onSaved: () =
   const [front, setFront] = useState<string | null>(shown?.print_front || null);
   const [back, setBack] = useState<string | null>(shown?.print_back || null);
   const [gallery, setGallery] = useState<string[]>(shown?.gallery || []);
+  const [colorImages, setColorImages] = useState<Record<string, string>>(shown?.color_images || {});
   const [promo, setPromo] = useState(!!shown?.promo);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
-  const upload = async (file: File | undefined, put: (url: string) => void) => {
+  const upload = async (file: File | undefined, put: (url: string) => void, photo = false) => {
     if (!file) return;
     setBusy('upload'); setMsg('');
-    try { put(await uploadStoreMedia(file)); setMsg('Uploaded. Save to publish it.'); } catch (e) { setMsg((e as Error).message); } finally { setBusy(''); }
+    try { put(await uploadStoreMedia(file, { photo })); setMsg('Uploaded. Save to publish it.'); } catch (e) { setMsg((e as Error).message); } finally { setBusy(''); }
   };
+  const parsedColors = colors.split('\n').map((l) => l.trim().match(/^(.+?)\s+(#[0-9a-fA-F]{6})$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ name: m[1], hex: m[2] }));
   const save = async () => {
     setBusy('save'); setMsg('');
     try {
@@ -115,8 +133,9 @@ function ShowcaseEditor({ item, onSaved }: { item: StoreItemAdmin; onSaved: () =
         details,
         specs: specs.split('\n').map((l) => l.split(':')).filter((p) => p.length >= 2 && p[0].trim()).map((p) => [p[0].trim(), p.slice(1).join(':').trim()] as [string, string]),
         in_box: inBox.split('\n').map((l) => l.trim()).filter(Boolean),
-        colors: colors.split('\n').map((l) => l.trim().match(/^(.+?)\s+(#[0-9a-fA-F]{6})$/)).filter((m): m is RegExpMatchArray => !!m).map((m) => ({ name: m[1], hex: m[2] })),
+        colors: parsedColors,
         print_front: front, print_back: back, gallery, promo,
+        color_images: Object.fromEntries(parsedColors.filter((c) => colorImages[c.hex]).map((c) => [c.hex, colorImages[c.hex]])),
       } as Partial<StoreItemAdmin>);
       setMsg('Saved. Students see it now.');
       onSaved();
@@ -131,6 +150,18 @@ function ShowcaseEditor({ item, onSaved }: { item: StoreItemAdmin; onSaved: () =
         <label className="text-sm font-medium text-heading">What&apos;s in the box <span className="font-normal text-muted">(one per line)</span><textarea rows={4} value={inBox} onChange={(e) => setInBox(e.target.value)} className={area} /></label>
         <label className="text-sm font-medium text-heading">Colours <span className="font-normal text-muted">(one per line, &quot;Midnight black #141414&quot;)</span><textarea rows={4} value={colors} onChange={(e) => setColors(e.target.value)} className={area} /></label>
       </div>
+      {parsedColors.length > 0 && (
+        <div>
+          <p className="text-sm font-semibold text-heading">Photo for each colour <span className="font-normal text-muted">(students see it when they pick that colour)</span></p>
+          <div className="mt-2 grid gap-3 sm:grid-cols-2 lg:max-w-xl">
+            {parsedColors.map((c) => (
+              <ArtPick key={c.hex} label={c.name} swatch={c.hex} url={colorImages[c.hex] || null} empty="No photo yet"
+                onPick={(f) => upload(f, (u) => setColorImages((m) => ({ ...m, [c.hex]: u })), true)}
+                onClear={() => setColorImages((m) => { const n = { ...m }; delete n[c.hex]; return n; })} clearLabel="Remove" />
+            ))}
+          </div>
+        </div>
+      )}
       {shown?.model && (
         <div>
           <p className="text-sm font-semibold text-heading">Print artwork on the 3D model</p>
@@ -142,7 +173,7 @@ function ShowcaseEditor({ item, onSaved }: { item: StoreItemAdmin; onSaved: () =
         </div>
       )}
       <div>
-        <p className="text-sm font-semibold text-heading">Product photos <span className="font-normal text-muted">(real photos, shown next to the 3D view)</span></p>
+        <p className="text-sm font-semibold text-heading">Product photos <span className="font-normal text-muted">(extra angles, shown in the product popup)</span></p>
         <div className="mt-2 flex flex-wrap gap-2">
           {gallery.map((g) => (
             <span key={g} className="relative h-20 w-20 overflow-hidden rounded-lg border border-line bg-card">
@@ -154,7 +185,7 @@ function ShowcaseEditor({ item, onSaved }: { item: StoreItemAdmin; onSaved: () =
           {gallery.length < 8 && (
             <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-lg border border-dashed border-line-strong text-xs text-muted hover:bg-card">
               <span className="flex flex-col items-center gap-1"><Upload className="h-4 w-4" aria-hidden /> Add</span>
-              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0], (u) => setGallery((g) => [...g, u]))} />
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => upload(e.target.files?.[0], (u) => setGallery((g) => [...g, u]), true)} />
             </label>
           )}
         </div>

@@ -28,6 +28,16 @@ check('invalid colours dropped', it.colors?.length === 1);
 check('own media URL accepted', it.print_front === '/api/store/media/st-1-abcdef12.png');
 check('script URL rejected', it.print_back === null);
 check('only https photos kept', JSON.stringify(it.gallery) === '["https://x.in/a.jpg"]');
+
+// Main photo and one photo per colour (uploaded from Admin → Store).
+const tee = updateItem(db, 'tshirt', {
+  image: '/api/store/media/st-2-abcdef12.webp',
+  color_images: { '#141414': '/api/store/media/st-3-abcdef12.webp', '#ECE6DA': 'javascript:x', red: '/api/store/media/st-4-abcdef12.webp' },
+});
+check('main photo saved', tee.image === '/api/store/media/st-2-abcdef12.webp');
+check('colour photos: only valid hex + safe URL kept', JSON.stringify(tee.color_images) === '{"#141414":"/api/store/media/st-3-abcdef12.webp"}');
+check('script main photo rejected', updateItem(db, 'mug', { image: 'javascript:alert(1)' }).image === null);
+check('empty main photo clears it', updateItem(db, 'tshirt', { image: '' }).image === null);
 check('promo off saved', it.promo === false);
 const cleared = updateItem(db, 'hoodie', { details: '', print_front: null });
 check('clearing details falls back to default', cleared.details === undefined && cleared.print_front === null);

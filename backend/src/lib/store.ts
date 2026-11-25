@@ -50,6 +50,8 @@ export interface StoreItem {
   print_back?: string | null;
   /** Real product photos, shown next to the 3D view. */
   gallery?: string[];
+  /** One photo per colour, keyed by the colour's hex ("#141414"). */
+  color_images?: Record<string, string>;
   /** Rotates in the home-page promo. */
   promo?: boolean;
 }
@@ -254,7 +256,6 @@ export function updateItem(db: any, id: string, patch: any): StoreItem {
   if (Number.isFinite(Number(patch?.coins)) && Number(patch.coins) > 0) item.coins = Math.round(Number(patch.coins));
   if (typeof patch?.active === 'boolean') item.active = patch.active;
   if (typeof patch?.featured === 'boolean') item.featured = patch.featured;
-  if (typeof patch?.image === 'string') item.image = clean(patch.image, 500) || null;
   if (Number.isFinite(Number(patch?.sort))) item.sort = Math.round(Number(patch.sort));
   // Showcase fields. An empty value clears the override, so the default content shows again.
   const url = (v: unknown) => { const u = clean(v, 500); return /^(https:\/\/|\/api\/store\/media\/)/.test(u) ? u : null; };
@@ -265,6 +266,11 @@ export function updateItem(db: any, id: string, patch: any): StoreItem {
   if (patch?.print_front !== undefined) item.print_front = patch.print_front ? url(patch.print_front) : null;
   if (patch?.print_back !== undefined) item.print_back = patch.print_back ? url(patch.print_back) : null;
   if (Array.isArray(patch?.gallery)) item.gallery = patch.gallery.map(url).filter(Boolean).slice(0, 8) as string[];
+  if (typeof patch?.image === 'string') item.image = patch.image ? url(patch.image) : null;
+  if (patch?.color_images && typeof patch.color_images === 'object') {
+    item.color_images = Object.fromEntries(Object.entries(patch.color_images)
+      .filter(([hex, u]) => /^#[0-9a-fA-F]{6}$/.test(hex) && u && url(u)).slice(0, 4).map(([hex, u]) => [hex, url(u)!]));
+  }
   if (typeof patch?.promo === 'boolean') item.promo = patch.promo;
   if (patch?.limit_per_user === null || Number.isFinite(Number(patch?.limit_per_user))) item.limit_per_user = patch.limit_per_user === null ? undefined : Math.max(0, Math.round(Number(patch.limit_per_user))) || undefined;
   if (item.kind === 'physical' && patch?.stock && typeof patch.stock === 'object') {

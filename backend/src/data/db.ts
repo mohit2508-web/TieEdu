@@ -1328,6 +1328,7 @@ export type EmailTemplateId =
   | 'reengage'
   | 'drive-update'
   | 'infosys-se'
+  | 'infosys-se-15'
   | 'fellowship-note';
 
 export interface EmailCampaign {
