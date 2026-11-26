@@ -16,6 +16,16 @@
 
 import type { Band } from './spec';
 import type { Trace } from './trace';
+import type { Table } from './sql';
+import type { UserFile } from './files';
+
+export interface PythonResult {
+  stdout: string;
+  result?: string;
+  error?: string;
+}
+/** Runs Python with the given tables loaded as pandas DataFrames (Pyodide in Studio). */
+export type PythonRunner = (code: string, tables: Table[]) => Promise<PythonResult>;
 
 export type SandboxFamily =
   | 'kids'
@@ -36,6 +46,10 @@ export interface ToolCtx {
   /** The event the agent is handling, if any. */
   event: SandboxEvent | null;
   step: number;
+  /** The learner's own files (Try it only; graded checks never pass any). */
+  files?: UserFile[];
+  /** Python, where the host has it (Studio in the browser). */
+  python?: PythonRunner;
 }
 
 export interface ToolDef<S> {

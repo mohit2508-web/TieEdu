@@ -6,14 +6,18 @@ import { CheckCircle2, ChevronLeft, CircleDashed, Copy, History, Play, RotateCcw
 import { useAuth } from '@/context/AuthContext';
 import * as projects from '@/lib/studio/projectsApi';
 import type { StudioVersion } from '@/lib/studio/projectsApi';
-import { AgentRun, costOf, evaluateLab, toPython, toTypeScript, validateSpec } from '@/lib/agentkit';
-import type { AgentSpec, Guardrail, Lab, LabResult, Trace } from '@/lib/agentkit';
+import { AgentRun, TEMPLATES, applyTemplate, costOf, evaluateLab, toPython, toTypeScript, validateSpec } from '@/lib/agentkit';
+import type { AgentSpec, Guardrail, Lab, LabResult, Trace, UserFile } from '@/lib/agentkit';
 import { browserHttp, ensureSql, fetchUsage, loadAgent, loadLevels, saveAgent, saveLevel, studioModel, type LevelState, type Usage } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
 import { TraceView } from './TraceView';
 import { Sheet } from '@/components/common/Sheet';
 import { PromptCompare } from './PromptCompare';
 import { CustomToolsEditor } from './CustomToolsEditor';
+import { FilesBar } from './FilesBar';
+import { Notebook } from './Notebook';
+import { browserPython } from '@/lib/studio/python';
+import { loadFiles, saveFiles } from '@/lib/studio/files';
 
 const FlowCanvas = dynamic(() => import('./FlowCanvas'), { ssr: false, loading: () => <div className="grid h-full place-items-center text-muted">Loading the canvas…</div> });
 
@@ -24,7 +28,7 @@ const MODELS = [
 ];
 
 type Tab = 'brief' | 'agent' | 'code';
-type Centre = 'try' | 'flow';
+type Centre = 'try' | 'flow' | 'notebook';
 type SaveState = 'device' | 'saving' | 'saved' | 'error';
 
 interface Turn {
@@ -56,10 +60,18 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
   const [note, setNote] = useState('');
   const skipSync = useRef(true);
   const [approval, setApproval] = useState<{ run: AgentRun; idx: number } | null>(null);
+  const [files, setFilesState] = useState<UserFile[]>([]);
+  const [template, setTemplate] = useState(TEMPLATES[0].id);
+  const setFiles = (f: UserFile[]) => {
+    setFilesState(f);
+    saveFiles(lab.id, f);
+  };
+  const hasPython = !!lab.sandbox.tools.run_python;
 
   useEffect(() => {
     setSpec(loadAgent(lab.id) || lab.starter);
     setLevels(loadLevels(lab.id));
+    setFilesState(loadFiles(lab.id));
     fetchUsage().then(setUsage);
     loaded.current = true;
   }, [lab]);
@@ -148,7 +160,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     try {
       if (lab.needsSql) await ensureSql();
       // No approver: a tool that needs approval pauses the run and asks here, on the page.
-      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), http: browserHttp, human: () => 'Please decide yourself.' });
+      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), http: browserHttp, files, python: hasPython ? browserPython : undefined, human: () => 'Please decide yourself.' });
       const idx = turns.length;
       setTurns((t) => [...t, { question: q, trace: [], status: 'running' }]);
       setQuestion('');
@@ -157,7 +169,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
       setError(e?.message || 'The run failed.');
       setRunning(false);
     }
-  }, [question, running, check, lab, spec, turns.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [question, running, check, lab, spec, turns.length, files]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Step a run, showing each step; stop to ask the learner when a tool needs approval. */
   async function drive(run: AgentRun, idx: number) {
@@ -225,6 +237,24 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
 
   const agentForm = (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5 rounded-xl border border-line bg-card p-3">
+        <label htmlFor="st-template" className={label}>
+          Start from a pattern
+        </label>
+        <div className="flex gap-2">
+          <select id="st-template" className={field} value={template} onChange={(e) => setTemplate(e.target.value)}>
+            {TEMPLATES.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => setSpec(applyTemplate(spec, lab, template))} className="shrink-0 rounded-xl bg-heading px-3 py-2 text-sm font-bold text-card">
+            Use
+          </button>
+        </div>
+        <p className="text-xs text-muted">{TEMPLATES.find((t) => t.id === template)?.fits} It replaces your instructions; your old ones stay in Versions.</p>
+      </div>
       <label className="flex flex-col gap-1">
         <span className={label}>Name</span>
         <input id="st-name" className={field} value={spec.name} onChange={(e) => patch({ name: e.target.value })} />
@@ -383,18 +413,23 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
         {/* centre: try it */}
         <section className="flex min-h-[420px] min-w-0 flex-col" aria-label="Try it">
           <nav className="flex gap-1 border-b border-line bg-card px-3 pt-2" aria-label="Centre view">
-            {(['try', 'flow'] as Centre[]).map((c) => (
+            {(['try', 'flow', ...(hasPython ? ['notebook'] : [])] as Centre[]).map((c) => (
               <button key={c} type="button" onClick={() => setCentre(c)} className={cn('rounded-t-lg px-3 py-1.5 text-sm font-bold', centre === c ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
-                {c === 'try' ? 'Try it' : 'Flow'}
+                {c === 'try' ? 'Try it' : c === 'flow' ? 'Flow' : 'Notebook'}
               </button>
             ))}
           </nav>
+          {centre === 'notebook' && (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <Notebook lab={lab} files={files} />
+            </div>
+          )}
           {centre === 'flow' && (
             <div className="min-h-0 flex-1">
               <FlowCanvas lab={lab} spec={spec} onChange={setSpec} activeTool={activeTool} onOpenAgent={() => setTab('agent')} />
             </div>
           )}
-          <div className={cn('min-h-0 flex-1 overflow-y-auto p-4', centre === 'flow' && 'hidden')}>
+          <div className={cn('min-h-0 flex-1 overflow-y-auto p-4', centre !== 'try' && 'hidden')}>
             {!turns.length && (
               <div className="mx-auto flex max-w-xl flex-col gap-2 pt-6 text-center">
                 <h2 className="text-xl font-extrabold text-heading">Try your agent</h2>
@@ -417,6 +452,12 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               ))}
             </div>
           </div>
+          <FilesBar
+            files={files}
+            onChange={setFiles}
+            accept={lab.needsSql ? '.csv' : '.txt,.md,.pdf'}
+            hint={lab.needsSql ? 'Add a CSV: it becomes a table named my_<file name> for Try it and the Notebook.' : 'Add .txt, .md or .pdf: your documents join the handbook search for Try it.'}
+          />
           <form
             className="flex gap-2 border-t border-line bg-card p-3"
             style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}

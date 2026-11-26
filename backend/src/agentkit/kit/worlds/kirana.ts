@@ -14,6 +14,21 @@ import { defineSandbox } from '../sandbox';
 import type { Trace } from '../trace';
 import { rng } from '../rng';
 import { MAX_ROWS, checkReadOnly, databaseFor, type Table } from '../sql';
+import { csvToTable, filesKey, type UserFile } from '../files';
+
+/** The lab's tables plus the learner's CSV files. A bad CSV is skipped, with a note. */
+function tablesWith(seed: number, files?: UserFile[]): { tables: Table[]; notes: string[] } {
+  const notes: string[] = [];
+  const mine: Table[] = [];
+  for (const f of (files || []).filter((x) => x.kind === 'csv')) {
+    try {
+      mine.push(csvToTable(f));
+    } catch (e: any) {
+      notes.push(String(e?.message || e));
+    }
+  }
+  return { tables: [...kiranaTables(seed), ...mine], notes };
+}
 
 export const CITIES = ['Mathura', 'Agra', 'Aligarh', 'Noida', 'Jaipur', 'Lucknow'];
 const MANAGERS = ['Ritu Sharma', 'Imran Khan', 'Kavya Iyer', 'Arjun Mehta', 'Pooja Jain', 'Sanjay Verma', 'Neha Gupta', 'Vikram Rao'];
@@ -126,27 +141,48 @@ export const kirana = defineSandbox<KiranaState>({
       description: 'List the tables and their columns, with three example rows each.',
       params: {},
       write: false,
-      run: (s) => ({
-        ok: true,
-        result: kiranaTables(s.seed).map((t) => ({ table: t.name, columns: t.columns.map((c) => `${c.name} ${c.type}`), example_rows: t.rows.slice(0, 3) })),
-      }),
+      run: (s, _a, ctx) => {
+        const { tables, notes } = tablesWith(s.seed, ctx.files);
+        return {
+          ok: true,
+          result: { tables: tables.map((t) => ({ table: t.name, columns: t.columns.map((c) => `${c.name} ${c.type}`), example_rows: t.rows.slice(0, 3) })), ...(notes.length ? { notes } : {}) },
+        };
+      },
     },
     run_sql: {
       label: 'run SQL',
       description: `Run one read-only SQL (SQLite) SELECT query. Returns up to ${MAX_ROWS} rows.`,
       params: { query: { type: 'string', required: true } },
       write: false,
-      run: (s, a) => {
+      run: (s, a, ctx) => {
         const q = String(a.query);
         s.queries.push(q);
         const bad = checkReadOnly(q);
         if (bad) return { ok: false, error: bad };
         try {
-          const out = databaseFor(`kirana:${s.seed}`, () => kiranaTables(s.seed)).query(q);
+          const key = `kirana:${s.seed}:${filesKey((ctx.files || []).filter((f) => f.kind === 'csv'))}`;
+          const out = databaseFor(key, () => tablesWith(s.seed, ctx.files).tables).query(q);
           return { ok: true, result: { columns: out.columns, rows: out.rows.slice(0, MAX_ROWS), row_count: out.rows.length } };
         } catch (e: any) {
           return { ok: false, error: `SQL error: ${String(e?.message || e).slice(0, 300)}` };
         }
+      },
+    },
+    run_python: {
+      label: 'run Python',
+      description: 'Run Python (pandas) on the data. stores, products, sales and customers (without phone numbers) are loaded as DataFrames, plus any CSV you added as my_<name>. Print what you need; the last expression is shown too.',
+      params: { code: { type: 'string', required: true } },
+      write: false,
+      run: async (s, a, ctx) => {
+        if (!ctx.python) return { ok: false, error: 'Python is available in Studio in the browser only.' };
+        // Python gets everything except customers' phone numbers.
+        const tables = tablesWith(s.seed, ctx.files).tables.map((t) => {
+          const drop = t.name === 'customers' ? t.columns.findIndex((c) => c.name === 'phone') : -1;
+          return drop < 0 ? t : { ...t, columns: t.columns.filter((_, i) => i !== drop), rows: t.rows.map((r) => r.filter((_, i) => i !== drop)) };
+        });
+        const out = await ctx.python(String(a.code).slice(0, 20_000), tables);
+        if (out.error) return { ok: false, error: `${out.error}`.slice(0, 1500) };
+        return { ok: true, result: { stdout: out.stdout.slice(0, 6000), ...(out.result ? { result: out.result.slice(0, 3000) } : {}) } };
       },
     },
     make_chart: {

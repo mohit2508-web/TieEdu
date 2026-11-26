@@ -20,6 +20,8 @@ export * from './sql';
 export * from './labs';
 export * from './codegen';
 export * from './custom';
+export * from './files';
+export * from './templates';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

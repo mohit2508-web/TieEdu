@@ -42,6 +42,10 @@ export interface RunOptions {
   agentLabel?: string;
   /** Network access for custom HTTP tools (Studio passes the browser's fetch). */
   http?: HttpClient;
+  /** The learner's files, for labs that read them. */
+  files?: import('./files').UserFile[];
+  /** Python for data labs (Pyodide in Studio). */
+  python?: import('./sandbox').PythonRunner;
 }
 
 interface WorkItem {
@@ -381,7 +385,7 @@ export class AgentRun {
     const bad = checkArgs(def, args);
     let res: Awaited<ReturnType<typeof def.run>>;
     try {
-      res = bad ? { ok: false, error: bad } : await def.run(this.state, args, { event: this.event, step: this.steps });
+      res = bad ? { ok: false, error: bad } : await def.run(this.state, args, { event: this.event, step: this.steps, files: this.opts.files, python: this.opts.python });
     } catch (e: any) {
       // A tool that throws is a failed call the agent can see, never a crashed run.
       res = { ok: false, error: String(e?.message || e).slice(0, 300) };

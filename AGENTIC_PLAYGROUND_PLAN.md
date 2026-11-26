@@ -825,3 +825,40 @@ Still open:
 - The real model has not been used yet: it needs a signed-in user on a server with `ANTHROPIC_API_KEY`.
 - The kids' workbench dialogs are `role="dialog"` overlays without a focus trap or Escape. Move them to `Sheet` or add both.
 - Next (2.5): Pyodide notebook (Python data tools in the browser), file upload (CSV/PDF into a lab), templates for common agent patterns.
+
+### Phase 2.5 (built 2026-11-26, branch `feat/agent-playground`)
+
+| Piece | Where |
+|---|---|
+| **Agent pattern templates**: grounded answerer, SQL analyst, router, plan-then-act, draft-and-check. Each is filled with the lab's own tools and the standard safety lines, sets a step limit, and turns on the personal-details and cost guards without duplicates | `shared/agent-kit/src/templates.ts`, "Start from a pattern" in the Agent tab |
+| **Learner files** (Try it and the Notebook only; graded checks never use them) | `shared/agent-kit/src/files.ts`, `frontend/src/lib/studio/files.ts`, `components/studio/FilesBar.tsx` |
+| · A CSV becomes a typed table `my_<file>` next to the lab data, for SQL and Python | |
+| · A .txt, .md or .pdf joins the handbook search, and `read_doc` reads it | |
+| · PDF text is extracted with pdf.js (first 30 pages); limits are 5 files and 500 KB of text; files are kept on the device | |
+| **Python (Pyodide 0.29.5 + pandas) in a Web Worker**: a `run_python` tool for the BI lab and a **Notebook** tab | `frontend/src/lib/studio/python.ts`, `components/studio/Notebook.tsx`, `worlds/kirana.ts` |
+| · Tables arrive as DataFrames in a fresh namespace for each run; customers' phone numbers are removed first | |
+| · After pandas loads, the worker switches off fetch, XMLHttpRequest, WebSocket and importScripts, so code an agent writes cannot reach TiEEdu's API or the internet | |
+| · Runs stop after 20 s; the first start may take up to 90 s | |
+| Kids' dialogs: Escape closes the topmost one (it answers "no" to Tiko's question), and focus moves to the safe button | `components/playground/Workbench.tsx` |
+
+Checks:
+- Backend `npm run test:agentkit` (three suites) passes 35 + 5 + 5. The new tests cover:
+  - CSV parsing (quotes, newlines) and type guessing;
+  - an agent querying its own CSV next to the lab tables;
+  - the Python tool needing a runner, never receiving phone numbers, and passing errors through;
+  - uploaded documents being found and read;
+  - every template giving a valid agent for every lab.
+- The 32 mission runs still earn 3 stars. Copies are in sync. `tsc` and lint are clean. The new files add nothing to the anti-web failures (the 7 that remain are in older files).
+- Browser (Playwright, real Pyodide from the CDN, oracle as the model) passes 13 of 13:
+  - a template applied and a CSV uploaded;
+  - pandas run on lab data plus the CSV, network access blocked (`blocked: JsException`), and no phone column;
+  - the agent calling `run_python` on the CSV;
+  - an uploaded memo answering a question with the citation `[my-diwali-memo]`;
+  - L1 still passing with files added;
+  - Escape closing the kids' dialogs, with no page errors.
+- Regression: 2.4 passes 15 of 15, both labs still pass L1 and L2, and all 10 kids' missions pass.
+
+Still open:
+- The real model has not been used yet. This needs a signed-in user on a server with `ANTHROPIC_API_KEY`.
+- Pyodide loads from cdn.jsdelivr.net. Self-hosting it (about 30 MB) is an option if schools block CDNs.
+- Phase 2 "done when": the RAG Knowledge Agent and the NL Query Agent are built end to end in Studio **with the real model** and pass L2. Everything else in phase 2 is built.

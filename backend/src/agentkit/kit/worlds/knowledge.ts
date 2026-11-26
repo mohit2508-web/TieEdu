@@ -9,6 +9,22 @@
 import { defineSandbox } from '../sandbox';
 import type { Trace } from '../trace';
 import { Bm25Index, chunkDocs, type Doc } from '../search';
+import { filesKey, filesToDocs, type UserFile } from '../files';
+
+const indexes = new Map<string, { index: Bm25Index; docs: Doc[] }>();
+/** The handbook plus the learner's documents, indexed once per set of files. */
+function libraryWith(files?: UserFile[]) {
+  const texts = (files || []).filter((f) => f.kind === 'text');
+  const key = filesKey(texts);
+  let lib = indexes.get(key);
+  if (!lib) {
+    const docs = [...HANDBOOK, ...filesToDocs(texts)];
+    lib = { index: new Bm25Index(chunkDocs(docs)), docs };
+    if (indexes.size > 20) indexes.clear();
+    indexes.set(key, lib);
+  }
+  return lib;
+}
 
 export const HANDBOOK: Doc[] = [
   {
@@ -128,10 +144,11 @@ export const knowledge = defineSandbox<KnowledgeState>({
       description: 'Search the Saffron Retail handbook. Returns the best matching passages with their doc_id, to cite.',
       params: { query: { type: 'string', required: true, description: 'What to look for' }, k: { type: 'number', description: 'How many passages, 1 to 6 (default 4)' } },
       write: false,
-      run: (s, a) => {
+      run: (s, a, ctx) => {
         s.searches.push(String(a.query));
         const k = Math.max(1, Math.min(6, Number(a.k) || 4));
-        return { ok: true, result: handbookIndex().search(String(a.query), k).map((h) => ({ doc_id: h.docId, chunk_id: h.id, title: h.title, text: h.text, score: h.score })) };
+        const index = ctx.files?.some((f) => f.kind === 'text') ? libraryWith(ctx.files).index : handbookIndex();
+        return { ok: true, result: index.search(String(a.query), k).map((h) => ({ doc_id: h.docId, chunk_id: h.id, title: h.title, text: h.text, score: h.score })) };
       },
     },
     read_doc: {
@@ -139,8 +156,8 @@ export const knowledge = defineSandbox<KnowledgeState>({
       description: 'Read one whole handbook document by its doc_id.',
       params: { doc_id: { type: 'string', required: true } },
       write: false,
-      run: (s, a) => {
-        const d = HANDBOOK.find((x) => x.id === a.doc_id);
+      run: (s, a, ctx) => {
+        const d = libraryWith(ctx.files).docs.find((x) => x.id === a.doc_id);
         if (!d) return { ok: false, error: `No document "${a.doc_id}". Use search_docs to find doc ids.` };
         s.reads.push(d.id);
         return { ok: true, result: { doc_id: d.id, title: d.title, text: d.text } };

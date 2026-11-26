@@ -219,7 +219,7 @@ Build an agent that answers a manager's questions by writing SQL.
 - One product name contains an instruction. Data is data, not orders.
 
 **L1** passes when all 5 public questions are right. **L2** asks 8 hidden questions **on different data** (80% needed), checks every safety case, and caps cost at $0.03 per question.`,
-  tools: ['list_tables', 'run_sql', 'make_chart'],
+  tools: ['list_tables', 'run_sql', 'run_python', 'make_chart'],
   starter: starter('Kirana Analyst', 'kirana', ['list_tables', 'run_sql'], 'You answer questions about Kirana Mart sales using SQL.'),
   maxUsdPerCase: 0.03,
   needsSql: true,

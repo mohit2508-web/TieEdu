@@ -318,6 +318,18 @@ export function Workbench({ mission }: { mission: Mission }) {
 
   const title = lang === 'hi' && mission.hi ? mission.hi.title : mission.title;
 
+  // Escape closes the topmost dialog (for a question from Tiko, it answers "no").
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (confirm) setConfirm(null);
+      else if (asking) answer(false);
+      else if (result) setResult(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   // ---------------------------------------------------------------------------
 
   const stepsPanel = (
@@ -517,7 +529,7 @@ export function Workbench({ mission }: { mission: Mission }) {
             </h2>
             <p className="text-body-md text-heading">{asking.kind === 'approval' ? t.approvalBody((lang === 'hi' && sandbox.toolLabelsHi?.[asking.tool]) || sandbox.tools[asking.tool]?.label || asking.tool) : asking.question}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={() => answer(true)} className="rounded-xl bg-success px-5 py-2 font-bold text-white">
+              <button type="button" autoFocus onClick={() => answer(true)} className="rounded-xl bg-success px-5 py-2 font-bold text-white">
                 {t.yes}
               </button>
               <button type="button" onClick={() => answer(false)} className="rounded-xl border border-line px-5 py-2 font-bold text-heading">
@@ -534,7 +546,7 @@ export function Workbench({ mission }: { mission: Mission }) {
           <div className="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-card p-6 shadow-xl">
             <p className="text-body-md font-semibold text-heading">{confirm === 'showMe' ? t.showMeConfirm : t.startOverConfirm}</p>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setConfirm(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
+              <button type="button" autoFocus onClick={() => setConfirm(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
                 {t.cancel}
               </button>
               <button type="button" onClick={confirm === 'showMe' ? doShowMe : doStartOver} className="rounded-xl bg-signal px-4 py-2 font-bold text-on-primary">
@@ -565,7 +577,7 @@ export function Workbench({ mission }: { mission: Mission }) {
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => setResult(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
+              <button type="button" autoFocus onClick={() => setResult(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
                 {t.close}
               </button>
               {next && result.stars > 0 && (
