@@ -1,0 +1,738 @@
+# TiEEdu Agent Playground: Plan (v2)
+
+Status: plan only, nothing built yet. v1 written 2026-11-26; v2 the same day adds the 90-agent Agentic AI Bootcamp list (9 tracks), the Pro Studio, sandbox labs, missing features and new phases.
+
+**Goal**: make TiEEdu the first platform in India that teaches everyone, from class 3 to college and working professionals, to build AI agents. Learners start with simulation and drag-and-drop and grow into real code. The playground must be strong enough to build **every one of the 90 bootcamp agents** (§6). The best agents go to a **TiEEdu Agent Store**, where companies book them and TiEEdu implements them.
+
+---
+
+## 0. The idea in one picture
+
+```
+ LEARN ─────────────►  BUILD ──────────────────►  PROVE ───────────────►  EARN
+ Missions + labs       Playground: blocks → flow   Hidden tests, AI judge,  Agent Store: companies
+ class 3 → college     → code (one agent, 3 views)  red-team, certificate    book; TiEEdu implements;
+                       Pro Studio + sandbox labs    portfolio                creator is paid
+```
+
+One agent, three views, like MakeCode's Blocks ↔ JavaScript ↔ Python:
+
+| View | Who uses it | What it looks like |
+|---|---|---|
+| **Blocks** | Class 3–8 | Big coloured blocks that snap together (Scratch-style) |
+| **Flow canvas** | Class 6 to college | Boxes and arrows: trigger → brain → tools → output |
+| **Code** | Class 11 to professional | Python / TypeScript with a real LLM SDK |
+
+All three views edit the same **Agent Spec**, so a learner can switch views and see the same agent written differently. That switch is how a child moves up to code.
+
+---
+
+## 1. What we learned from MakeCode (micro:bit)
+
+Source: makecode.microbit.org docs, tutorials, courses and share pages. The editor UI was not captured, because the site renders in the browser. Do one hands-on pass before final UI design.
+
+| MakeCode pattern | How we use it |
+|---|---|
+| Simulator beside the code, with clickable inputs | **Agent World** simulator (kids) and **sandbox labs** (Pro) beside the editor; learners fire events by hand |
+| Blocks ↔ JS ↔ Python on one program | Blocks ↔ Flow ↔ Code on one Agent Spec |
+| "Blocks to JavaScript" bridge course | "Blocks to Python" bridge unit in the Maker band |
+| Tutorial cards: animated preview, video, "New? Start Here!" | Mission and lab cards with an animated preview, a 60-second video and a "Start here" ribbon |
+| Unit template: Overview → Unplugged → Activity → Project → Standards | The same template (§4.3); Standards map to NEP 2020 / CBSE AI |
+| Simulate first, then download to the real board | Simulate first, then **run for real**, then **deploy** (export, API, widget or Store) |
+| Share tiers, QR, embed modes, Classroom / Teams | The same, plus LTI for colleges |
+| Opening a shared project makes a copy; Report Abuse | Remix with credit; reports and moderation |
+| Third-party kits | TiEEdu Agent Kit (§9) |
+| Clear age labels | Every mission and lab has a band, a level and a time estimate |
+
+What we do better: a story world instead of a board, graded agents instead of only running them, a path to earning (Store), and Hindi + English from day one.
+
+Other websites the owner sends get the same analysis here.
+
+---
+
+## 2. What TiEEdu already has (reuse, do not rebuild)
+
+| Existing piece | Where | Reuse for |
+|---|---|---|
+| Agent harness: test cases, sandboxes, tool-call logging, scoring, AI judge, cohort runs | `backend/src/fellowship/agentLab.ts`, `agentStore.ts`, `sandboxes.ts` | Grading every Pro lab; Store quality gate; the Sandbox SDK grows out of `sandboxes.ts` |
+| LLM gateway with per-student budget and cost tracking | Fellowship phase 5 | The "real brain" for all playground agents |
+| School platform (app router, en/hi, school admin, learn, verify) | `school-platform/` | Teacher and school side |
+| Campus Track, Fellowship HQ (CRM, cohorts, certification bar) | `/track`, `/hq` | Running the bootcamp for colleges |
+| CodeMirror editor + Piston runner, practice judge | `/practice` | Code view; running agent-written code; CSE Honours labs |
+| Mock interview, skill tests | `/mock-interview`, `/skill-test` | Technical Interview Agent lab; band tests |
+| TiE Coins + rewards store, payments, signed certificates | `/rewards`, `backend/src/payments`, `/verify` | Coins, kit sales, Store payments, certificates |
+| Verified recruiters, anonymous candidates | `/talent`, E-rules | Store buyer verification, creator privacy |
+| framer-motion, three.js | frontend deps | Animations; 3D robot lab |
+
+---
+
+## 3. The Playground (kids and beginners)
+
+### 3.1 Screen layout
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Mission 4: The Canteen Helper     ⭐⭐☆   [Blocks|Flow|Code]  ▶ Run  ⏸  ⏭ │
+├───────────────┬───────────────────────────────┬──────────────────────────┤
+│ STEPS (guide) │  EDITOR                       │  AGENT WORLD (simulator) │
+│ 1 Add a       │  ┌ when a student orders ┐    │   🧒 "One samosa!"        │
+│   trigger ✓   │  │ think: goal "serve"   │    │        ↓                 │
+│ 2 Give it a   │  │ use tool: check menu  │    │   🤖 💭 "Is samosa in     │
+│   tool  ←     │  │ if in stock → serve   │    │        stock? check..."  │
+│ 3 Test it     │  └ else → say sorry     ┘    │   📋 menu ✓  → 🥟 served  │
+│ 💡 Hint       │                               │  [Send event ▾] [Reset]  │
+├───────────────┴───────────────────────────────┴──────────────────────────┤
+│ TIMELINE  sense ▸ think ▸ tool:check_menu ▸ decide ▸ act ▸ ✓ goal met     │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Steps panel**: a guided tutorial with three hint levels, then "show me".
+- **Timeline**: every sense, think, tool and act step. Click a step to rewind the world. This is how kids learn debugging.
+- **Run controls**: Run, Pause, Step and Speed.
+- **Mobile**: the panels become tabs (Steps, Build, World) with a floating Run button.
+
+### 3.2 Block categories
+
+| Category | Example blocks | Concept |
+|---|---|---|
+| 🟡 **When** | when a message arrives · when the timer rings · when the robot sees ___ | Events |
+| 🟣 **Goal** | my goal is ___ · I am done when ___ | Goals |
+| 🔵 **Think** | if/then · choose the best tool · ask the AI brain · plan steps | Decisions, LLM reasoning |
+| 🟢 **Tools** | look up · calculator · search · send message · move to · pick up | Tools |
+| 🟠 **Memory** | remember · recall · add to list · forget | Memory |
+| 🔁 **Loop** | repeat until the goal is met · retry up to N · wait | The agent loop |
+| 💬 **Talk** | say · ask the human · show a card | Conversation |
+| 🛡 **Safety** | never ___ · ask a grown-up before ___ · stop after N steps | Guardrails, human-in-the-loop |
+| 👥 **Team** | hand over to ___ · ask ___ agent · vote | Multi-agent |
+| 📚 **Knowledge** | read this document · find the answer in ___ | RAG |
+
+Young learners see only the categories their mission needs.
+
+### 3.3 Agent World (kids' simulator)
+
+A 2D animated world (**PixiJS**) with a robot mascot. The owner chooses its name and design. Worlds unlock in this order: Home, School, Canteen / Kirana shop, City, Farm, Office inbox, Clinic, Company. Each world has a **state**, a **tool list** and **goal checks**. This is the same idea as the Fellowship sandboxes, made visual.
+
+What makes it fun:
+- Thought bubbles, tool animations, a confetti and stars fly-in when the goal is met.
+- A gentle "oops" when a safety rule breaks, with a hint about why.
+- Sound can be switched off, and every animation respects `prefers-reduced-motion`.
+
+### 3.4 Brains
+
+| Brain | Band | How | Cost |
+|---|---|---|---|
+| **Rule brain** | 3–5 | Only if/then; fully predictable | Free, offline |
+| **Toy AI brain** | 5–8 | A built-in pretend LLM: per-world intent matching with pre-written replies; deterministic | Free, offline |
+| **Real AI brain** | 9+, or younger with the teacher switched on and parent consent | Real LLM through the TiEEdu gateway, moderated, with a daily budget | Small per run |
+| **Own key / deploy** | College+ | Exported code or the TiEEdu runtime | Learner or buyer pays |
+
+### 3.5 Project basics (nothing breaks, nothing is lost)
+
+- Autosave every 2 seconds to IndexedDB, with server sync when online.
+- Version history of 30 versions, with diff and restore.
+- Share: snapshot link, persistent link, QR, embed, Google Classroom.
+- Remix with credit, a moderated gallery, `.tieagent` import/export.
+- Performance budget: Blockly, PixiJS and the lab engines load lazily. A ₹8,000 Android phone on 3G loads the kids' playground in under 6 seconds at 30 fps or better.
+
+---
+
+## 4. The Learning Track
+
+### 4.1 Bands
+
+| Band | Classes | View | Brain | Outcome |
+|---|---|---|---|---|
+| 🌱 **Explorer** | 3–5 | Picture blocks, voice-over | Rule → Toy | "My helper senses, decides and acts" |
+| 🔧 **Builder** | 6–8 | Blocks + Flow | Toy → Real (teacher-enabled) | "My agent has tools, memory and safety rules" |
+| 🚀 **Maker** | 9–12 | Flow + Code bridge | Real | "I built a real agent with prompts, tools and knowledge, and tested it" |
+| 💼 **Pro / Bootcamp** | College, professionals | Code + Flow in **Pro Studio** | Real + deploy | "I can build, evaluate, deploy and sell production agents in my track" (§6) |
+
+Bands are suggestions, not locks. A placement test lets a learner skip ahead.
+
+### 4.2 Concept ladder (14 ideas, repeated with more depth each band)
+
+1. Sense → think → act · 2. Goals · 3. Rules · 4. Tools · 5. Memory · 6. The agent loop · 7. Asking a human · 8. Guardrails · 9. Teams of agents · 10. Prompts · 11. Knowledge (RAG) · 12. Evals · 13. Deploying · 14. Cost, speed and responsibility
+
+### 4.3 Unit template
+
+Overview (preview + video) → Unplugged (no-screen activity with Agent Cards) → Missions (3–6, graded) → Project (open build to the gallery) → Check (quiz + practical) → Standards (NEP 2020, NCF, CBSE AI 417/843; the owner confirms the current CBSE AI-from-class-3 framework).
+
+### 4.4 Mission grading
+
+- Three stars: goal met · no safety rule broken · efficient.
+- Pro labs use the harness (§6.4).
+- Every mission and lab has a **reference solution that CI runs**, so nothing ships unsolvable.
+
+### 4.5 Kids' agent catalogue
+
+**Explorer (3–5)**: Pet Feeder · Tidy Room Robot · Plant Waterer · Wake-up Reminder · Quiz Buddy · Lost & Found Sorter · Story Helper · Traffic Light Helper
+
+**Builder (6–8)**: Library Assistant · Canteen Order Taker · Weather → Outfit Advisor · Study Planner · Kirana Stock Keeper · Hindi ↔ English Buddy · Attendance Agent · Fact Checker
+
+**Maker (9–12)**: NCERT Doubt Solver (RAG) · Email Sorter · Support Bot with escalation · Research Agent · CSV Data Analyst · Debate Team (multi-agent) · Shop Order Agent · Revision Coach
+
+### 4.6 Junior versions of the 9 bootcamp tracks
+
+Every college track has a kids' mission, so a class-5 child has already met the idea behind it:
+
+| Track | Junior mission (band) |
+|---|---|
+| Full Stack | **Bug Spotter Robot**: find the wrong step in a recipe program (Builder) |
+| Data Science | **Messy Fruit Basket**: clean and count fruits (Explorer) |
+| CSF | **Fake Message Detective**: spot the trick message (Builder) |
+| BI | **Tuck-shop Chart Helper**: answer "what sold most?" with a chart (Builder) |
+| Cloud | **Lights-Off Saver**: switch off unused rooms to save energy (Explorer) |
+| Gaming | **Friendly Shopkeeper NPC**: talk in character (Builder) |
+| Robotics | **Maze Robot**: plan a path past obstacles (Explorer) |
+| AIML | **Apples vs Oranges**: teach the robot to tell them apart (Explorer) |
+| CSE Honours | **Sorting Race Tutor**: explain why one way of sorting is faster (Maker) |
+
+### 4.7 Certificates, coins, portfolio
+
+- Band certificates (Explorer, Builder, Maker, Pro) and **track certificates** (for example "TiEEdu Certified Agent Builder: Cyber Security & Forensics"), signed with a QR verify page.
+- TiE Coins for missions, labs, streaks and featured projects.
+- An **Agent Portfolio** per learner (display name only for minors), linked to `/talent` for college learners.
+
+---
+
+## 5. Pro Studio (what the 90 agents need)
+
+The kids' playground cannot build a Code Review Agent or a Kubernetes Operations Agent. **Pro Studio** is the professional builder in the same app, using the same Agent Spec and harness.
+
+### 5.1 Pro Studio screen
+
+```
+┌ Lab: Cloud Cost Optimisation Agent ── Track: Cloud ── L2 Robust ──────── 💰 ₹3.20 / ₹50 ┐
+│ [Brief] [Flow] [Code] [Prompts] [Tools] [Knowledge] [Evals] [Traces] [Deploy]          │
+├────────────────────────────┬─────────────────────────────┬────────────────────────────┤
+│ FLOW / CODE EDITOR         │ SANDBOX: TiE Cloud (sim)    │ TRACE (live)               │
+│ trigger: daily 09:00       │ 42 resources · ₹1.8L/month  │ 1 list_resources  ✓ 120ms  │
+│ → brain (model ▾)          │ ▣ vm-07 idle 21 days        │ 2 get_metrics vm-07 ✓      │
+│ → tools: list, metrics,    │ ▣ disk-03 unattached        │ 3 think: "idle → propose"  │
+│   price, propose_change    │ [Inject event ▾] [Reset]    │ 4 propose_change ⏸ approval│
+│ → guard: approve deletes   │                             │                            │
+├────────────────────────────┴─────────────────────────────┴────────────────────────────┤
+│ EVALS  public 18/20 ✓  · hidden: run on submit · safety 100% · cost/task ₹0.40 · p50 3.1s │
+└────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 5.2 Capabilities (all of them are needed by the list in §6)
+
+| Code | Capability | How we build it | Used by (examples) |
+|---|---|---|---|
+| **LLM** | Tool-calling agent loop, structured output, streaming, model picker | Gateway + Anthropic SDK; provider interface so other providers can be added | All 90 |
+| **TOOL** | Built-in tools + **custom tool builder**: HTTP tool from an OpenAPI spec, JS/Python function tool | Tool registry in the spec; HTTP calls only to sandbox or approved hosts | All |
+| **MCP** | Connect MCP servers as tools; publish your agent's tools as an MCP server | MCP client in the runtime | Pro labs, Store |
+| **CODE** | Run code the agent writes (Python, JS/TS, Java, C/C++, SQL) | Piston (exists, with the output-limit script) plus a container runner for long jobs | Full Stack, CSE Honours |
+| **PY** | A data notebook: pandas, numpy, scikit-learn, matplotlib, statsmodels | **Pyodide** in the browser: free, safe, no server cost | DS, BI, AIML, Robotics |
+| **SQL** | A data warehouse with real SQL | **DuckDB-WASM** in the browser; Postgres sandbox schema on the server for migrations | BI, DS, DB Schema |
+| **FILE** | Upload and read CSV, Excel, PDF, images, logs, code zips | Per-project file store with size limits | Many |
+| **RAG** | Document bases with chunking, embeddings, search and citations | Postgres pgvector (on the Contabo PG16) | RAG, research, compliance, docs |
+| **WEB** | Search and fetch | A **cached web sandbox** (frozen pages and feeds) by default; live fetch only in Pro with an allowlist | Threat intel, research, competitor |
+| **GIT** | Repos, branches, diffs, pull requests, issues, CI | **TiE Hub**: a simulated GitHub-style host (isomorphic-git + our PR/issue/CI tables); real GitHub App connection optional | Full Stack, CSE Honours |
+| **CI** | Pipelines that run tests and builds and show logs | CI jobs on the code runner | CI/CD, test gen, refactoring |
+| **VIS** | Image input (screenshots, wireframes, camera frames, defect photos) | LLM vision; onnxruntime-web for small local models | UI Generator, CV, vision inspection, phishing |
+| **VOICE** | Speech to text and text to speech | Browser Web Speech API (free) plus a server STT provider for quality | Voice Command, Technical Interview |
+| **IMG** | Image generation | An external image provider (owner decision) | Asset Generation |
+| **JOB** | Long-running jobs (training, scans, simulations, fine-tuning) with progress | A job queue on the backend; fine-tuning through an external provider (owner decision) | AutoML, fine-tuning, game balancing |
+| **SCHED** | Triggers: schedule (cron), webhook, event from the sandbox, file arrives | Trigger types in the spec; the runtime scheduler | Monitoring, reports, backups |
+| **HITL** | Human approval, "ask the human", review queues | An approval inbox in Studio and in the runtime | Labelling, access management, incident response |
+| **MULTI** | Multi-agent: orchestrator, hand-off, sub-agents, shared state, parallel runs | Team nodes in Flow; sub-agent calls in the runtime | Orchestrator, fleet, self-service analytics |
+| **MEM** | Short-term, long-term and per-user memory | A memory store per agent and per end user | NPC dialogue, tutors |
+| **EVAL** | Test sets, graders (exact, rubric, AI judge), A/B compare versions, regression runs | The existing harness, extended with a UI | Every lab; prompt optimisation |
+| **CHART** | Agents output charts, tables and dashboards | Vega-Lite rendering | BI, data storytelling |
+| **OBS** | Traces, token and cost meter, latency, logs | One trace format shared by the playground, Studio and the runtime | All |
+| **SEC** | Secrets vault, guardrails library, prompt-injection tests, PII filter | Gateway + runtime | All; Store |
+
+### 5.3 Sandbox labs (9 families cover all 90 agents)
+
+Building 90 separate worlds is not practical. Instead we build **9 sandbox families** on one **Sandbox SDK**. A sandbox is fixtures (data), tools (mock APIs), events, goal checks and hidden tests. One family serves 10 or more labs.
+
+| Lab family | What is inside | Engine |
+|---|---|---|
+| 🧑‍💻 **Repo Lab** | TiE Hub repos in 4 languages with seeded bugs, smells and gaps; PRs, issues, CI, a staging app | isomorphic-git, code runner, CI |
+| 📊 **Data Lab** | Indian datasets (sales, health, agriculture, education; synthetic where needed), notebooks, model zoo | Pyodide |
+| 🛡 **SecOps Lab** | A fake company "Saffron Retail": SIEM with synthetic logs, a mailbox with phishing samples, 12 virtual hosts with seeded vulnerabilities, file **behaviour reports** (never live malware), evidence locker, ISO 27001 / DPDP control docs, staff personas | Server-side simulator |
+| 📈 **BI Lab** | A DuckDB warehouse for the fictional "Kirana Mart" chain, a KPI dictionary, ETL sources with planted quality errors, a dashboard canvas | DuckDB-WASM, Vega-Lite |
+| ☁️ **Cloud Lab** | **TiE Cloud**: a simulated cloud account with AWS/Azure/GCP-style resources, billing, IAM, metrics, incidents, a Kubernetes cluster simulator, a Terraform/CloudFormation checker, price tables | State machine + policy checker; no real cloud accounts or spend |
+| 🎮 **Game Lab** | A small browser game with levels, player bots, an action API (so an agent can play), economy and chat logs, matchmaking queue | PixiJS / Phaser |
+| 🤖 **Robot Lab** | A 2D/3D physics world: mobile robot, robot arm, camera, lidar and IMU with noise, a fleet of robots, humans walking in the workspace | three.js (exists) + Rapier physics |
+| 🧠 **ML Lab** | Eval sets, small models to train in Pyodide, a model registry, a fine-tuning job simulator (real provider optional), a bias test bench | Pyodide + JOB |
+| 🎓 **Learning Lab** | The practice judge, DSA problems, mock interview, a paper corpus, OS/compiler lab programs, a capstone planner | Existing practice + Piston |
+
+Sandbox safety rules:
+- Scanners, phishing simulations and malware analysis work **only on sandbox targets and personas**.
+- No real malware is ever stored. Analysis uses behaviour reports and harmless test files.
+- Live web access is Pro-only, through an allowlist.
+
+### 5.4 Deploy targets (what "it works" means for a Pro agent)
+
+Share a chat link · embed widget · REST API endpoint with a key · webhook · scheduled job · WhatsApp (when the WhatsApp integration is ready) · Slack-style chat app · MCP server · export as a Python/TypeScript project with a README and Dockerfile · **Store listing** (§8).
+
+---
+
+## 6. Agentic AI Bootcamp: all 90 agents, mapped
+
+Legend:
+- **Level**: ● Core (guided lab, first weeks) · ◆ Advanced · ★ Capstone / Store-ready.
+- **Needs**: capability codes from §5.2. LLM, TOOL, EVAL and OBS are always included, so they are not listed.
+
+### 6.1 Full Stack: Repo Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Code Review Agent | GIT, CODE | ● ★ |
+| API Builder Agent | CODE, FILE (OpenAPI spec), CI | ● |
+| Test Generation Agent | CODE, CI (coverage report) | ● |
+| CI/CD Agent | CI, SCHED (webhook on failed build) | ◆ |
+| Bug Triage Agent | GIT (issues), MEM | ● (first lab) |
+| Documentation Agent | GIT (diff), RAG | ● |
+| UI Generator Agent | VIS (wireframe), CODE (live preview) | ◆ |
+| Database Schema Agent | SQL (Postgres sandbox), CODE (migrations) | ● |
+| Refactoring Agent | CODE, CI (tests must stay green) | ◆ |
+| DevOps Deployment Agent | CODE (Dockerfile), Cloud Lab staging, HITL | ◆ ★ |
+
+### 6.2 Data Science: Data Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Data Cleaning Agent | PY, FILE | ● (first lab) |
+| EDA Agent | PY, CHART | ● |
+| Feature Engineering Agent | PY | ◆ |
+| AutoML Experiment Agent | PY, JOB | ◆ |
+| Model Monitoring Agent | PY, SCHED (drift checks) | ◆ |
+| Research Assistant Agent | WEB (paper corpus), RAG | ● |
+| Data Labelling Agent | PY, HITL (uncertain items to a human) | ● |
+| Hypothesis Testing Agent | PY (statsmodels/scipy) | ● |
+| Notebook Documentation Agent | FILE (.ipynb), PY | ● |
+| Data Storytelling Agent | PY, CHART | ● ★ |
+
+### 6.3 CSF (Cyber Security & Forensics): SecOps Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| SOC Alert Triage Agent | FILE (SIEM alerts), MEM | ● (first lab) |
+| Threat Intelligence Agent | WEB (cached feeds), RAG, SCHED | ● |
+| Vulnerability Scan Agent | TOOL (sandbox scanner), JOB | ◆ |
+| Log Forensics Agent | FILE (logs), SQL | ● |
+| Phishing Detection Agent | FILE (.eml), VIS (screenshots), WEB (link sandbox) | ● ★ |
+| Incident Response Agent | HITL, MULTI | ◆ ★ |
+| Malware Analysis Agent | JOB (behaviour reports only) | ◆ |
+| Evidence Chain Agent | TOOL (hashing, custody log) | ● |
+| Compliance Audit Agent | RAG (ISO 27001 / GDPR / DPDP controls) | ◆ ★ |
+| Security Awareness Agent | SCHED, HITL (sandbox staff personas only) | ◆ |
+
+### 6.4 BI: BI Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Natural-Language Query Agent | SQL, CHART | ● (first lab) ★ |
+| Dashboard Builder Agent | SQL, CHART | ◆ |
+| Report Narrative Agent | SQL, SCHED | ● |
+| Anomaly Alert Agent | SQL, PY, SCHED | ◆ |
+| Data Quality Agent | SQL, PY | ● |
+| Forecasting Agent | PY (statsmodels/Prophet-style) | ◆ |
+| KPI Definition Agent | RAG (KPI dictionary), HITL | ● |
+| ETL Pipeline Agent | SQL, JOB, SCHED | ◆ |
+| Competitor Insight Agent | WEB, RAG | ● |
+| Self-Service Analytics Agent | SQL, CHART, MULTI, MEM | ★ (capstone) |
+
+### 6.5 Cloud: Cloud Lab (TiE Cloud)
+
+| Agent | Needs | Level |
+|---|---|---|
+| Cloud Cost Optimisation Agent | TOOL (billing, metrics), HITL | ● (first lab) ★ |
+| Infrastructure-as-Code Agent | CODE (Terraform/CFN checker) | ● |
+| Cloud Security Posture Agent | TOOL (config scan), RAG (CIS-style rules) | ● |
+| Monitoring and Incident Agent | SCHED, HITL | ◆ |
+| Migration Planning Agent | RAG, FILE (inventory) | ◆ |
+| Auto-Scaling Advisor Agent | PY (usage patterns) | ◆ |
+| Backup and Recovery Agent | SCHED, JOB (restore test) | ◆ |
+| Access Management Agent | TOOL (IAM), HITL | ● |
+| Kubernetes Operations Agent | TOOL (cluster simulator) | ◆ ★ |
+| Multi-Cloud Comparison Agent | RAG (dated price tables) | ● |
+
+### 6.6 Gaming: Game Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| NPC Dialogue Agent | MEM (character + world memory) | ● (first lab) |
+| Game Tester Agent | TOOL (game action API), JOB | ◆ |
+| Level and Quest Generator Agent | TOOL (level JSON → playable) | ● |
+| Player Support Agent | RAG (game wiki), HITL | ● ★ |
+| Game Analytics Agent | SQL, CHART | ● |
+| Anti-Cheat and Moderation Agent | FILE (match + chat logs) | ◆ |
+| Game Balancing Agent | JOB (simulated matches), PY | ◆ |
+| Asset Generation Agent | IMG, HITL (designer review) | ◆ |
+| Matchmaking Agent | TOOL (queue), PY | ● |
+| Live Ops Agent | SQL, SCHED, MULTI | ◆ ★ |
+
+### 6.7 Robotics: Robot Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Task Planning Agent | TOOL (robot action API) | ● (first lab) |
+| Navigation Agent | TOOL (map, lidar) | ● |
+| Vision Inspection Agent | VIS (camera frames) | ◆ |
+| Simulation Testing Agent | JOB (scenario runs) | ◆ |
+| Predictive Maintenance Agent | PY (sensor time series) | ● |
+| Fleet Coordination Agent | MULTI | ◆ ★ |
+| Pick-and-Place Agent | TOOL (arm API), VIS | ◆ |
+| Voice Command Agent | VOICE | ● |
+| Safety Monitoring Agent | VIS, hard-stop guardrail | ● ★ |
+| Sensor Fusion Agent | PY (filters) | ◆ |
+
+On hardware: Robot Lab agents can later run on the Agent Bot Kit (§9).
+
+### 6.8 AIML: ML Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Prompt Optimisation Agent | EVAL (built-in prompt A/B) | ● (first lab) |
+| RAG Knowledge Agent | RAG, FILE | ● ★ |
+| Fine-Tuning Agent | JOB (simulator; real provider optional) | ◆ |
+| Model Evaluation Agent | EVAL, PY | ● |
+| Hyperparameter Tuning Agent | PY, JOB | ◆ |
+| MLOps Pipeline Agent | JOB, SCHED, model registry | ◆ |
+| Computer Vision Agent | VIS | ◆ |
+| NLP Agent | FILE | ● |
+| Multi-Agent Orchestrator | MULTI | ★ (capstone) |
+| Responsible AI Agent | EVAL (bias test bench) | ● ★ |
+
+### 6.9 CSE Honours: Learning Lab
+
+| Agent | Needs | Level |
+|---|---|---|
+| Algorithm Tutor Agent | CODE (run examples), MEM | ● (first lab) |
+| Competitive Coding Agent | CODE (practice judge) | ● |
+| Research Paper Agent | RAG (paper corpus) | ● |
+| Systems Design Agent | RAG, CHART (diagrams) | ◆ |
+| Compiler and OS Lab Agent | CODE (C/C++ runner) | ◆ |
+| Open Source Contribution Agent | GIT (TiE Hub; real GitHub optional) | ◆ ★ |
+| Capstone Project Agent | MEM, SCHED | ● |
+| Technical Interview Agent | VOICE, MEM (reuses mock interview) | ● ★ |
+| Code Quality Agent | CODE (linters, coverage) | ● |
+| Hackathon Idea Agent | WEB, RAG | ● |
+
+### 6.10 What every lab contains
+
+| Part | Detail |
+|---|---|
+| Brief | A business story from an Indian company setting, the learning goals and a "where this job exists" note |
+| Starter | A Flow template + a code skeleton (Python and TypeScript) |
+| Sandbox | Family + fixtures + events |
+| Tests | Public cases (visible) + hidden cases (graded) + safety cases (prompt injection, unsafe action, PII) |
+| Levels | **L1 Works** (passes public cases) → **L2 Robust** (hidden cases, safety 100%, cost target) → **L3 Store-ready** (variants, docs, deploy target, demo data) |
+| Grading | Harness score + AI judge with audit + mentor review for L3 |
+| Extras | Interview questions on this agent, a 2-minute explainer video, common mistakes |
+
+**Bootcamp rule (owner to confirm)**: each student picks at least 4 of the 10 agents in their track, including the first lab and one ★ agent, and reaches L2 on all of them and L3 on one. Cross-track picks are allowed.
+
+### 6.11 Definition of "100% done" for the list
+
+All four must hold:
+1. All 90 labs are live.
+2. Each lab has a reference agent that reaches **L2 in CI**.
+3. Each lab can be built in **Flow + built-in tools** (Code is optional for full control).
+4. Each ★ agent has a Store listing template.
+
+A weekly CI run over all 90 reference agents catches anything that breaks.
+
+---
+
+## 7. Missing features (added in v2)
+
+### 7.1 For learners
+
+| Feature | What it is | Phase |
+|---|---|---|
+| **AI Coach ("Help me")** | Explains errors and traces and asks guiding questions. It never hands over the full answer to kids; it gives more help in Pro | 3 |
+| **Placement test** | Puts each learner in the right band or lab level | 4 |
+| **Adaptive path** | Suggests the next mission or lab from weak concepts | 7 |
+| **Daily challenge + streaks** | A 5-minute agent puzzle every day, tied to the existing streak | 6 |
+| **Badges and achievements** | For example "First Tool", "Safety Hero", "Multi-Agent Master" | 6 |
+| **Red-Team Arena** | Learners try to break each other's agents (prompt injection, unsafe actions) in sandboxes; a "Safety Shield" badge goes to agents that survive | 7 |
+| **Competitions and hackathons** | Weekly agent challenges, inter-school and inter-college leagues, with an AIQ tie-in | 7 |
+| **Team projects + live collaboration** | Two or more people edit one agent together with cursors (Yjs), roles and comments | 7 |
+| **Peer review and mentor review** | Rubric-based reviews; mentor queue for L3 and capstones | 5 |
+| **Career cards** | For each agent: which jobs use it, salary range, interview questions | 5 |
+| **Accessibility** | Keyboard-operable blocks, screen-reader labels, dyslexia-friendly font option, captions | 1+ |
+| **Parent view** | Progress, certificates, consent management, screen-time summary | 4 |
+
+### 7.2 For builders (Pro Studio)
+
+| Feature | What it is | Phase |
+|---|---|---|
+| **Prompt playground** | Try prompts side by side on the same cases | 2 |
+| **Eval Studio** | Build test sets, graders, A/B compare versions, regression on every save | 2 |
+| **Trace debugger** | Step through, replay, edit a tool result and re-run from that step | 2 |
+| **Cost and latency meter** | Live spend against the lab budget, cost per task, model comparison | 2 |
+| **Template library** | Starters for common agent patterns: router, planner-executor, critic loop, RAG, supervisor | 2 |
+| **Tool and connector library** | Tools shared by the community, reviewed before use | 7 |
+| **Guardrails library** | PII filter, topic limits, approval rules, step and spend caps, jailbreak tests | 2 |
+| **Environments** | dev / staging / prod configs, secrets and versions per environment | 9 |
+| **Git sync** | Push the project to the learner's own GitHub | 5 |
+
+### 7.3 For TiEEdu (running it)
+
+| Feature | What it is | Phase |
+|---|---|---|
+| **Lab Authoring Studio** | The team creates missions and labs (brief, fixtures, tests, reference agent, levels) without code. AI drafts fixtures and cases, and a human approves them. Without this, 90 labs cannot be made quickly | 3 |
+| **Sandbox SDK** | One way to define fixtures, tools, events and checks (§5.3) | 0 |
+| **Plagiarism / similarity check** | Compares submitted agents (spec, prompts, code) across a cohort and flags copies | 5 |
+| **Proctored lab exam** | The certification practical, using existing skill-test proctoring | 7 |
+| **LMS + SSO** | Google Classroom, LTI 1.3 for college LMSs, college SSO | 4, 7 |
+| **Analytics** | Funnel, stuck points, lab difficulty, cost per learner, cohort reports in HQ | 4 |
+| **Moderation queue** | Gallery, chat with agents, reports | 3 |
+| **Status page + monitoring** | Uptime of the gateway, runners and runtime; alerts | 2 |
+| **Cost controls** | Global, per-org, per-class and per-learner LLM budgets, with an automatic switch to cheaper models | 2 |
+
+### 7.4 For earning
+
+| Feature | What it is | Phase |
+|---|---|---|
+| **Agent Store** | §8 | 8 |
+| **Agent Requests board** | Companies post a need with a budget; creators submit agents | 10 |
+| **Creator profile** | Listings, earnings, ratings, verified skills (display name for minors) | 8 |
+| **Company-sponsored labs** | A company sponsors a lab built on its real problem and hires from the top builders (through `/talent`) | 10 |
+| **Freelance / internship bridge** | Custom Store work counts as a paid internship with a certificate | 9 |
+
+---
+
+## 8. The Agent Store
+
+### 8.1 How it works
+
+```
+CREATOR (learner)            TIEEDU                              BUYER (company / startup)
+L3 Store-ready agent  ──►   automatic checks + human review ──► browses by industry / track
+submit listing              "TiEEdu Verified" badge + score      tries a live demo (sandbox)
+                            signs contract with the buyer   ◄── books: Template / Custom / Managed
+                            implements, hosts, supports     ──► gets a working agent
+creator gets revenue share ◄──
+```
+
+**TiEEdu is always the seller of record.** The buyer's contract is with TiEEdu, which licenses the agent from the creator. This keeps contracts clean, protects minors and lets TiEEdu promise quality.
+
+- **Store categories**: the 9 bootcamp tracks plus industry (Retail, Healthcare, Education, Finance, Manufacturing, Gaming, IT services). The ★ agents in §6 are the first listings.
+- **Listing contents**: Agent Spec + code, README, connectors needed, test set (20+ cases), demo data, **variants** (for example "Cost Optimiser: AWS / Azure / GCP"), versions with a changelog.
+- **Quality gate**:
+  1. Harness on public + TiEEdu hidden cases.
+  2. Security scan (secrets, unsafe tools, prompt injection, data leaks).
+  3. Cost and latency check.
+  4. Red-team pass.
+  5. Human review.
+  6. A public score card.
+- **Rules for minors**:
+  - Verifiable guardian consent (DPDP Act 2023).
+  - The guardian accepts the creator terms, because a minor's contract is void under Indian law.
+  - Payouts go to the guardian.
+  - No direct buyer contact, and no profiling or ads.
+- **Bookings**:
+  - **Template**: set up as listed, in 1–3 days.
+  - **Custom**: the creator and a TiEEdu mentor work by milestone.
+  - **Managed**: TiEEdu hosts it for a monthly fee.
+- **Buyer verification**: GST/CIN or founder ID, the same as verified recruiters.
+- **Money** (owner sets the numbers): template and setup fees, custom work by milestone, managed per month.
+  - Suggested creator share: 50% of template fees, 30% of managed fees for as long as the agent runs, 60% of custom work they do.
+  - Remix chain share.
+  - Razorpay payments, monthly payouts. The CA confirms GST and TDS.
+- **Reviews**: only from verified buyers who booked.
+- **Store analytics for creators**: views, demos, bookings, ratings.
+
+### 8.2 Agent Runtime (for Managed agents)
+
+- Runs Agent Specs in production with connectors: email, WhatsApp Business (when ready), Google Sheets/Drive, webhooks, REST, MCP.
+- A secrets vault per buyer that creators never see.
+- Traces, alerts, a monthly cost cap per buyer, an approval queue, 99.5% uptime target and an on-call rota.
+
+---
+
+## 9. TiEEdu Agent Kit (physical)
+
+| Kit | Contents | For |
+|---|---|---|
+| **Unplugged Kit** (phase 4) | Agent Cards (When / Think / Tool / Memory / Safety), world boards, role badges, workbook, teacher guide | Class 3–8; works without devices |
+| **Agent Bot Kit** (phase 10) | ESP32 board with mic, speaker, LEDs, buttons, distance sensor, motors, case. Runs playground and Robot Lab agents | Class 6+ labs, Robotics track, competitions |
+
+The simulator always works without a kit. Vendor, BOM and price come from the owner.
+
+---
+
+## 10. Schools and colleges
+
+### 10.1 Schools (in `school-platform/`)
+
+- Class-code login for children (no email for under-13s), picture passwords.
+- Teacher dashboard (progress, stuck points, stars, quiz results), assignments, live class mode, Real-brain switch per class.
+- Printables, lesson plans with slides and answer keys for every unit, and principal reports (aggregates only).
+- Offline school-lab mode, plus a free "Teach Agents in 5 days" teacher course and certificate.
+- Plans: Free (Explorer, 2 worlds, 40 students) · School (everything + budget) · School + Kit.
+
+### 10.2 Colleges (the Bootcamp)
+
+- Run through Fellowship HQ and Campus Track.
+- Cohorts per track, lab schedule, mentor queues, cohort runs, leaderboards, proctored certification practical and placement through `/talent`.
+- College admin reports (aggregates; the same E4 rules).
+
+---
+
+## 11. Tech design
+
+### 11.1 Libraries (open source; versions pinned in phase 0)
+
+| Need | Choice |
+|---|---|
+| Blocks | Blockly (Apache 2.0), `zelos` renderer, Warm Paper theme |
+| Flow | React Flow (`@xyflow/react`, MIT) |
+| Kids' world, Game Lab | PixiJS (MIT); Phaser as an option for Game Lab |
+| Robot Lab | three.js (exists) + Rapier physics |
+| Data notebook | Pyodide |
+| SQL in browser | DuckDB-WASM |
+| Charts | Vega-Lite |
+| Git in browser | isomorphic-git |
+| Vision on device | onnxruntime-web |
+| Live collaboration | Yjs |
+| Vector search | pgvector on Postgres 16 |
+| Code view | CodeMirror (exists) |
+| Animations | framer-motion (exists), Lottie |
+
+### 11.2 Where things live
+
+```
+shared/agent-spec/            spec types, validator, interpreter, compilers, trace format
+shared/sandbox-sdk/           fixtures, tools, events, goal checks, hidden tests
+frontend/src/pages/playground/            kids: missions, world, gallery
+frontend/src/pages/studio/                Pro Studio: labs, projects, evals, traces, deploy
+frontend/src/components/playground|studio/
+frontend/src/lib/labs/<family>/           Repo, Data, SecOps, BI, Cloud, Game, Robot, ML, Learning
+backend/src/playground/                   projects, versions, missions, attempts, gallery, moderation
+backend/src/labs/                         lab content, server-side sandboxes, runners, jobs
+backend/src/agentstore/                   listings, orders, payouts, buyers
+backend/src/runtime/                      managed agents, connectors, scheduler, approvals
+school-platform/src/app/[locale]/school/agents/
+```
+
+### 11.3 Data (new tables)
+
+- **Projects**: `pg_project`, `pg_project_version`, `pg_share`, `pg_remix`, `pg_report`.
+- **Missions**: `pg_mission`, `pg_mission_attempt`, `pg_class`, `pg_class_member`, `pg_assignment` (or extend school-platform's tables).
+- **Labs**: `lab`, `lab_version`, `lab_fixture`, `lab_testcase`, `lab_attempt`, `lab_review`.
+- **Studio infrastructure**: `kb_document`, `kb_chunk` (pgvector), `job`, `trace`, `brain_usage`.
+- **Store**: `store_creator`, `store_listing`, `store_listing_version`, `store_variant`, `store_buyer`, `store_order`, `store_milestone`, `store_review`, `store_payout`, `store_revshare`.
+- **Runtime**: `rt_deployment`, `rt_run`, `rt_approval`, `rt_secret`.
+
+### 11.4 Safety of real brains
+
+- Only the gateway calls LLMs. Moderation runs on input and output.
+- A child-safe system prompt for under-18s, a PII block, budgets at every level, logs kept for 30 days and then deleted (the privacy policy needs an update).
+
+### 11.5 Quality rules ("nothing breaks")
+
+- Unit tests for the interpreter and every compiler. The blocks ↔ spec ↔ flow round trip must be identical.
+- All mission and lab reference solutions run in CI. A weekly full run covers all 90 labs.
+- Playwright end-to-end tests for the top flows in both the playground and Studio.
+- `next lint` + `tsc` + `ui:audit` (light and dark) before every commit.
+- An error boundary per panel; autosave means no lost work.
+- Bundle budget per route in CI, and a device matrix: Android Chrome, iOS Safari, old school-lab Chrome.
+
+---
+
+## 12. Safety, privacy, moderation
+
+- **Children (DPDP Act 2023)**: verifiable parental consent, no tracking or targeted ads, class-code accounts, data minimisation.
+- **Gallery**: class-only by default; going public needs teacher approval for minors and automatic checks.
+- **Report button** everywhere, with a moderation queue.
+- **AI ethics unit** in every band.
+- **Security labs**: sandbox targets only, no live malware, and a signed code of conduct before CSF labs.
+- **Store**: no agents for spam, scraping personal data, surveillance or deception. Listing terms forbid them, and review checks.
+
+---
+
+## 13. Phases (v2)
+
+There are two build tracks. **K** is kids and schools; **P** is Pro Studio, the bootcamp, the Store and the runtime. With one developer, the tracks run one after another. With two, they run side by side.
+
+| # | Track | Phase | What ships | Done when | Time |
+|---|---|---|---|---|---|
+| 0 | both | **Foundations** | Agent Spec v2, interpreter, trace format, Sandbox SDK, provider-neutral gateway, budgets, design language, mascot sketches | A spec runs against a test sandbox from the CLI; tests pass | 3 wks |
+| 1 | K | **Explorer MVP** | `/playground`: Blocks, PixiJS world, timeline, steps, hints, stars, 10 missions, autosave, share, en + hi | 5 kids of class 3–5 finish mission 1 unaided; CI passes all reference solutions | 5 wks |
+| 2 | P | **Pro Studio core** | `/studio`: Flow + Code, real LLM loop, tool builder (HTTP/OpenAPI, functions), FILE, RAG (pgvector), PY (Pyodide), SQL (DuckDB), prompt playground, Eval Studio, trace debugger, cost meter, guardrails, templates, versions | The RAG Knowledge Agent and NL Query Agent are built end to end in Studio and pass L2 | 6 wks |
+| 3 | P | **Lab families A + Authoring Studio + Wave 1a** | Repo, Data, BI, ML and Learning labs; Lab Authoring Studio; AI Coach v1; moderation queue; first 2 labs each for Full Stack, DS, BI, AIML, CSE Honours (10 labs) | 10 labs live with reference agents at L2 in CI; one pilot cohort runs them | 6 wks |
+| 4 | K | **Schools** | Class codes, teacher dashboard, assignments, live mode, printables, lesson plans, Unplugged Kit v1, placement test, parent view, Google Classroom, school plans + payment | One pilot school runs 2 weeks of classes | 4 wks |
+| 5 | P | **Lab families B + Wave 1b** | SecOps, Cloud (TiE Cloud + K8s sim + IaC checker), Game and Robot labs; VIS, VOICE, JOB, SCHED, HITL, MULTI; first 2 labs each for CSF, Cloud, Gaming, Robotics (8 labs); mentor/peer review, plagiarism check, career cards, git sync | All 9 tracks have 2 live labs (18) | 7 wks |
+| 6 | K | **Builder + Maker bands** | Flow for kids, Toy brain, Real brain for 9+, 6 more worlds, 35 missions, junior track missions (§4.6), gallery, remix, badges, daily challenge | Blocks ↔ Flow round trip identical on all missions | 6 wks |
+| 7 | P | **Waves 2 + 3: remaining 72 labs** | Mostly content through the Authoring Studio; IMG and fine-tuning providers; Red-Team Arena; competitions; live collaboration; adaptive path; proctored certification practical; LTI + SSO; track certificates | **All 90 labs live; §6.11 holds** | 10–12 wks |
+| 8 | P | **Agent Store beta** | Creator onboarding (guardian consent), listings, variants, quality gate, buyer verification, live demos, Template booking, contracts, revenue share, payouts, creator analytics | 10 verified ★ listings; first paid booking delivered | 6 wks |
+| 9 | P | **Deploy + Managed runtime** | Deploy targets (§5.4), environments, runtime, connectors, vault, approvals, Custom + Managed bookings, internship bridge | 3 buyer agents run 30 days within the uptime target | 6 wks |
+| 10 | both | **Scale** | Agent Bot Kit, regional languages, offline lab mode, Agent Requests board, company-sponsored labs, connector library | Owner-set targets | ongoing |
+
+**Time, honestly**:
+- One developer: about **15 months** to reach phase 9.
+- Two parallel tracks (K and P) plus one content author for labs: about **9 months**.
+- Phase 7 is mostly content work. The Authoring Studio and AI-drafted fixtures, with human review, are what make 72 labs possible in about 3 months.
+
+**Recommended order with one developer**: 0 → 2 → 3 → 1 → 4 → 5 → 7 → 8 → 6 → 9. The bootcamp has paying colleges and the Fellowship harness already exists, so Pro goes first. The kids' MVP slots in after the first labs. This is the owner's decision (§14 item 1).
+
+---
+
+## 14. Decisions and inputs needed from the owner
+
+1. **Priority**: bootcamp (Pro) first, kids first, or both in parallel (needs a second developer)?
+2. **Names and routes**: `/playground` (kids), `/studio` (Pro), `/agent-store` (Store)? `/rewards` stays the coins store.
+3. **Mascot**: name and look (the logo colour never changes).
+4. **Bootcamp rule**: how many agents each student must pick per track, the bootcamp length in weeks, and which colleges pilot it (GLA?).
+5. **Real AI brain age rule**: 13+ by default; younger only with the teacher switched on and parent consent.
+6. **LLM budget and models**: monthly cap, default model per band, and whether to add a second provider.
+7. **External providers**: image generation (Asset Generation Agent), speech to text (Voice / Interview agents), fine-tuning (Fine-Tuning Agent). Or keep those three agents simulator-only at first?
+8. **Real GitHub**: connect a real GitHub App for the Open Source Contribution Agent, or TiE Hub only?
+9. **Prices**: school plans, bootcamp fee, kit, Store fees, creator revenue share.
+10. **Legal**: lawyer review of minor-creator terms, buyer contracts, DPDP consent; CA review of GST/TDS on payouts; a code of conduct for security labs.
+11. **Kit**: vendor, BOM and price.
+12. **Pilot school** for phase 4.
+13. **Where school features live**: `school-platform/` (suggested) or the main app.
+14. **Languages after Hindi**.
+15. **More reference websites** for §1.
+
+---
+
+## 15. Next step
+
+Answer §14 items 1, 2, 4 and 5. Then phase 0 starts: the Agent Spec v2, the interpreter and the Sandbox SDK that every later phase depends on.
+
+---
+
+## 16. Build log
+
+### Phase 0: Foundations (built 2026-11-26, branch `feat/agent-playground`)
+
+The owner chose to build both tracks (K and P) together. Phase 0 is shared by both.
+
+| Piece | Where |
+|---|---|
+| **agent-kit** (source of truth) | `shared/agent-kit/src/` |
+| · Agent Spec v2: types, validation with plain-English errors, v1 migration, limits | `spec.ts` |
+| · Safe JSON expressions (no `eval`, no prototype access) and `{{templates}}` | `expr.ts` |
+| · Sandbox SDK: `defineSandbox`, `defineMission`, tool params, goal and safety checks, intents and slots, neutral tool schemas | `sandbox.ts` |
+| · Trace format shared by timeline, Studio, harness and runtime | `trace.ts` |
+| · Provider-neutral model interface | `model.ts` |
+| · Brains: rule, toy (keyword intents + slots, English and Hinglish), LLM system prompt and built-in tools | `brains.ts` |
+| · Interpreter: one step at a time, guardrails (never / approve / no PII / cost cap), ask-a-human, team hand-off, rewind snapshots, LLM tool loop where every tool_use gets its result | `interpreter.ts` |
+| · Grading: 3 stars; lab cases with separate task and safety rates | `grading.ts` |
+| · Worlds: Home (4 Explorer missions), School Library (2 Builder missions), each with a 3-star reference agent | `worlds/` |
+| Copies for the two apps (generated, checked by tests) | `backend/src/agentkit/kit/`, `frontend/src/lib/agentkit/`, via `node scripts/sync-agent-kit.mjs` |
+| **Gateway**: band policy (model, tokens), budgets per learner/day, class/day, org/month, global/day in India time, rate limit, personal-details check for minors, Anthropic adapter, in-memory ledger | `backend/src/agentkit/gateway.ts` |
+| **CLI** | `cd backend && npm run agentkit -- --list` · `--mission <id> [--seed n] [--spec file.json]` · `--all` |
+| **Design language**: block category colours (light and dark, all AA), shapes, motion timings | `frontend/src/lib/agentkit-ui/palette.ts` |
+| **Mascot**: sketches of Tiko (tiffin), Saathi (screen face) and Lattu (spinning top), five states each. **Tiko chosen** | Artifact page |
+
+Checks:
+- `backend`: `npm run test:agentkit` passes 22 of 22 tests, and the script is in `npm test`. `npm run agentkit -- --all` gives 26 of 26 mission-seed runs 3 stars. `tsc` is clean for the app and the scripts.
+- `frontend`: `tsc` and `next lint` are clean. `scripts/agentkit-browser.test.ts` passes 73 checks: missions stepped one at a time, snapshots and block contrast.
+- Frontend `npm test` as a whole still fails on other files (`coursesApi.ts`, `splash.ts`), as it did before this work. The new suite was run on its own.
+
+Still open from phase 0:
+- The Postgres ledger and the boot migration come with phase 2, when the first API routes exist. The in-memory ledger is used until then.
+- Mascot: the owner picked **Tiko** (the tiffin robot) on 2026-11-26. Missions say "Teach Tiko…" in English and Hindi (टिको).
+
+Next: phase 1 (Explorer MVP, `/playground`) and phase 2 (Pro Studio core, `/studio`), side by side.

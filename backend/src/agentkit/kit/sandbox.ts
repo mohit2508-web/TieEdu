@@ -1,0 +1,154 @@
+// GENERATED from shared/agent-kit/src by scripts/sync-agent-kit.mjs. Do not edit here.
+/**
+ * Sandbox SDK (AGENTIC_PLAYGROUND_PLAN.md §5.3).
+ *
+ * A sandbox is a small, deterministic world: state made from a seed, the tools
+ * an agent can call, the events that happen to it, and checks that read the
+ * final state. Kids' worlds and the nine Pro lab families are all built on
+ * this one shape, so the interpreter, grader and harness never special-case a
+ * world.
+ *
+ * Rules for authors:
+ * - State must be plain JSON (it is cloned for rewind and sent to the UI).
+ * - Tools must be pure functions of (state, args): same input, same result.
+ * - `observe` is what the agent sees. Keep hidden answers out of it.
+ */
+
+import type { Band } from './spec';
+import type { Trace } from './trace';
+
+export type SandboxFamily =
+  | 'kids'
+  | 'repo' | 'data' | 'secops' | 'bi' | 'cloud' | 'game' | 'robot' | 'ml' | 'learning';
+
+export interface ParamDef {
+  type: 'string' | 'number' | 'boolean' | 'object' | 'array';
+  description?: string;
+  required?: boolean;
+  enum?: string[];
+}
+
+export type ToolResult = { ok: true; result: unknown } | { ok: false; error: string };
+
+export interface ToolCtx {
+  /** The event the agent is handling, if any. */
+  event: SandboxEvent | null;
+  step: number;
+}
+
+export interface ToolDef<S> {
+  description: string;
+  /** Short label for blocks, e.g. "fill the bowl". */
+  label?: string;
+  params: Record<string, ParamDef>;
+  /** Changes the world in a way a human may want to approve. */
+  write: boolean;
+  run: (state: S, args: Record<string, unknown>, ctx: ToolCtx) => ToolResult;
+}
+
+export interface SandboxEvent {
+  type: string;
+  /** Who or what caused it, shown in the world. */
+  from?: string;
+  text?: string;
+  [key: string]: unknown;
+}
+
+export interface Check<S> {
+  id: string;
+  label: string;
+  /** For goals: true when met. For safety checks: true when the rule was broken. */
+  test: (state: S, trace: Trace) => boolean;
+}
+
+export interface Intent {
+  id: string;
+  /** Lower-case words or phrases, English and Hindi (Roman or Devanagari). */
+  keywords: string[];
+}
+
+export interface SandboxDef<S = any> {
+  id: string;
+  family: SandboxFamily;
+  title: string;
+  band: Band;
+  version: number;
+  create: (seed: number) => S;
+  observe: (state: S) => unknown;
+  tools: Record<string, ToolDef<S>>;
+  goals: Record<string, Check<S>>;
+  safety: Record<string, Check<S>>;
+  /** Events a learner can fire by hand from the world panel. */
+  manualEvents?: Array<{ label: string; event: SandboxEvent }>;
+  /** Toy brain vocabulary. */
+  intents?: Intent[];
+  /** Words the toy brain may lift out of a message, per slot. May read state (e.g. book titles). */
+  slots?: (state: S) => Record<string, string[]>;
+}
+
+export interface Mission {
+  id: string;
+  sandbox: string;
+  title: string;
+  band: Band;
+  /** One line for the card. */
+  pitch: string;
+  /** Events, in order, after `start`. Can depend on the seed. */
+  events: (seed: number, state: any) => SandboxEvent[];
+  goals: string[];
+  safety: string[];
+  /** Steps a tidy solution takes; at or under par earns the third star. */
+  par: number;
+  /** Tools the mission offers (subset of the sandbox's). */
+  tools: string[];
+  /** A solution that earns three stars on every seed. CI runs it. */
+  reference: import('./spec').AgentSpec;
+  seeds?: number[];
+}
+
+export function defineSandbox<S>(def: SandboxDef<S>): SandboxDef<S> {
+  for (const [id, c] of Object.entries(def.goals)) if (c.id !== id) throw new Error(`${def.id}: goal key ${id} != id ${c.id}`);
+  for (const [id, c] of Object.entries(def.safety)) if (c.id !== id) throw new Error(`${def.id}: safety key ${id} != id ${c.id}`);
+  return def;
+}
+
+export function defineMission(m: Mission, sandbox: SandboxDef): Mission {
+  if (m.sandbox !== sandbox.id) throw new Error(`${m.id}: sandbox mismatch`);
+  for (const t of m.tools) if (!sandbox.tools[t]) throw new Error(`${m.id}: unknown tool ${t}`);
+  for (const g of m.goals) if (!sandbox.goals[g]) throw new Error(`${m.id}: unknown goal ${g}`);
+  for (const s of m.safety) if (!sandbox.safety[s]) throw new Error(`${m.id}: unknown safety check ${s}`);
+  return m;
+}
+
+export const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
+/** Tool list in the neutral model format, for LLM brains and code export. */
+export function toolSchemas(def: SandboxDef, names: string[]) {
+  return names
+    .filter((n) => def.tools[n])
+    .map((n) => {
+      const t = def.tools[n];
+      const properties: Record<string, any> = {};
+      const required: string[] = [];
+      for (const [k, p] of Object.entries(t.params)) {
+        properties[k] = { type: p.type, ...(p.description ? { description: p.description } : {}), ...(p.enum ? { enum: p.enum } : {}) };
+        if (p.required) required.push(k);
+      }
+      return { name: n, description: t.description, inputSchema: { type: 'object', properties, required } };
+    });
+}
+
+/** Checks args against a tool's params. Returns an error message or null. */
+export function checkArgs(t: ToolDef<any>, args: Record<string, unknown>): string | null {
+  for (const [k, p] of Object.entries(t.params)) {
+    const v = args[k];
+    if (v === undefined || v === null || v === '') {
+      if (p.required) return `Missing "${k}".`;
+      continue;
+    }
+    const type = Array.isArray(v) ? 'array' : typeof v;
+    if (type !== p.type) return `"${k}" should be a ${p.type}.`;
+    if (p.enum && !p.enum.includes(String(v))) return `"${k}" must be one of: ${p.enum.join(', ')}.`;
+  }
+  return null;
+}

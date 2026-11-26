@@ -1,0 +1,47 @@
+/**
+ * Agent Playground phase 0: the browser copy of agent-kit runs the missions.
+ *
+ * The backend suite (backend/scripts/agentkit.test.ts) covers the kit in
+ * depth. This one proves the copy the browser bundles compiles under the
+ * frontend's settings and gives the same results, including rewind snapshots
+ * and step-by-step running the UI will use.
+ */
+import { AgentRun, MISSIONS, formatTrace, getSandbox, grade } from '../src/lib/agentkit';
+import { BLOCK_CATEGORIES, contrast } from '../src/lib/agentkit-ui/palette';
+
+let pass = 0;
+let fail = 0;
+const check = (name: string, ok: boolean, detail = '') => {
+  if (ok) pass++;
+  else {
+    fail++;
+    console.error(`✗ ${name}${detail ? `\n${detail}` : ''}`);
+  }
+};
+
+async function main() {
+  for (const m of MISSIONS) {
+    const sb = getSandbox(m.sandbox)!;
+    for (const seed of m.seeds || [1]) {
+      const run = new AgentRun({ spec: m.reference, sandbox: sb, mission: m, seed, keepSnapshots: true });
+      let steps = 0;
+      while (!run.done && !run.pending && steps < 500) {
+        await run.step();
+        steps++;
+      }
+      const g = grade(run, m);
+      check(`${m.id} seed ${seed}: 3 stars stepping one at a time`, g.stars === 3, formatTrace(run.trace));
+      check(`${m.id} seed ${seed}: one snapshot per trace entry`, run.snapshots.length === run.trace.length && run.snapshots.every((s) => s !== undefined));
+    }
+  }
+  for (const [id, c] of Object.entries(BLOCK_CATEGORIES))
+    for (const theme of ['light', 'dark'] as const) {
+      const ratio = contrast(c[theme].fill, c[theme].text);
+      check(`block ${id} (${theme}) text contrast ${ratio.toFixed(2)} ≥ 4.5`, ratio >= 4.5);
+    }
+  check('the logo orange is not a block colour', !JSON.stringify(BLOCK_CATEGORIES).toUpperCase().includes('#F84109'));
+  console.log(`agentkit-browser: ${pass} passed, ${fail} failed`);
+  if (fail) process.exit(1);
+}
+
+main();
