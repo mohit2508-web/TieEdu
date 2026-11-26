@@ -84,6 +84,8 @@ import { hqRouter } from './routes/hq.routes';
 import { fellowshipRouter } from './routes/fellowship.routes';
 import { runHqBoot } from './fellowship/boot';
 import { studioRouter } from './routes/studio.routes';
+import { studioAuthoringRouter } from './routes/studioAuthoring.routes';
+import { runAuthoringBoot } from './agentkit/authoringStore';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
 import { runProjectBoot } from './agentkit/projectStore';
@@ -219,6 +221,7 @@ app.use('/api/hq', hqRouter);
 app.use('/api/fellowship', fellowshipRouter);
 // Agent Playground / Pro Studio (AGENTIC_PLAYGROUND_PLAN.md phase 2).
 app.use('/api/studio', studioRouter);
+app.use('/api/studio-authoring', studioAuthoringRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -572,6 +575,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runPlaygroundBoot();
     await runProjectBoot();
     await runGradeBoot();
+    await runAuthoringBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));

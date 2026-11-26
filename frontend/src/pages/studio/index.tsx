@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { CheckCircle2, CircleDashed } from 'lucide-react';
-import { LABS } from '@/lib/agentkit';
+import { LABS, type Lab } from '@/lib/agentkit';
+import { fetchPublishedLabs } from '@/lib/studio/labsApi';
 import { loadLevels, type LevelState } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
 
@@ -10,8 +11,16 @@ const TRACKS = ['Full Stack', 'Data Science', 'CSF', 'BI', 'Cloud', 'Gaming', 'R
 
 /** /studio: Pro Studio home (AGENTIC_PLAYGROUND_PLAN.md §5, phase 2). */
 export default function StudioHome() {
+  const [labs, setLabs] = useState<Lab[]>(LABS);
   const [levels, setLevels] = useState<Record<string, LevelState>>({});
-  useEffect(() => setLevels(Object.fromEntries(LABS.map((l) => [l.id, loadLevels(l.id)]))), []);
+  useEffect(() => {
+    let live = true;
+    fetchPublishedLabs().then((extra) => live && extra.length && setLabs([...LABS, ...extra]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => setLevels(Object.fromEntries(labs.map((l) => [l.id, loadLevels(l.id)]))), [labs]);
 
   return (
     <>
@@ -30,11 +39,11 @@ export default function StudioHome() {
           <h2 id="st-labs" className="text-xl font-extrabold text-heading">
             Labs
           </h2>
-          {[...new Set(LABS.map((l) => l.track))].map((track) => (
+          {[...new Set(labs.map((l) => l.track))].map((track) => (
             <div key={track} className="flex flex-col gap-3">
               <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{track}</h3>
               <ul className="grid gap-3 md:grid-cols-2">
-                {LABS.filter((l) => l.track === track).map((lab) => {
+                {labs.filter((l) => l.track === track).map((lab) => {
                   const lv = levels[lab.id] || {};
                   return (
                     <li key={lab.id}>
@@ -59,7 +68,7 @@ export default function StudioHome() {
         </section>
 
         <section className="rounded-2xl border border-dashed border-line bg-app-warm p-5" aria-label="Coming next">
-          <p className="text-sm font-extrabold text-heading">{LABS.length} of 90 labs are live. The rest of the 9 tracks are on the way</p>
+          <p className="text-sm font-extrabold text-heading">{labs.length} of 90 labs are live. The rest of the 9 tracks are on the way</p>
           <p className="mt-1 text-sm text-muted">{TRACKS.join(' · ')}</p>
         </section>
       </div>

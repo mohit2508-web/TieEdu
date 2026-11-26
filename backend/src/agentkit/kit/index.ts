@@ -24,6 +24,7 @@ export * from './codegen';
 export * from './custom';
 export * from './files';
 export * from './templates';
+export * from './authoring';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

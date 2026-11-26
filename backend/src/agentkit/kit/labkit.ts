@@ -75,6 +75,17 @@ export function registerServerLab(id: string, hidden: () => LabCase[], oracle: (
 }
 export const hiddenCases = (id: string): LabCase[] => hiddenRegistry.get(id)?.() ?? [];
 export const hasServerParts = (id: string) => hiddenRegistry.has(id);
+
+// Labs published from the authoring studio join the built-in ones at run time.
+const dynamicLabs = new Map<string, Lab>();
+export const registerDynamicLab = (lab: Lab) => dynamicLabs.set(lab.id, lab);
+export function removeDynamicLab(id: string) {
+  dynamicLabs.delete(id);
+  hiddenRegistry.delete(id);
+  oracleRegistry.delete(id);
+}
+export const dynamicLabList = () => [...dynamicLabs.values()];
+export const dynamicLab = (id: string) => dynamicLabs.get(id);
 export function oracleFor(id: string): ModelClient {
   const o = oracleRegistry.get(id);
   if (!o) throw new Error('Reference agents run on the server only.');

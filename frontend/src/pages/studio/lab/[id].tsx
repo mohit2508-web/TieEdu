@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { getLab } from '@/lib/agentkit';
+import { getLab, type Lab } from '@/lib/agentkit';
+import { findLab } from '@/lib/studio/labsApi';
 import { StudioWorkbench } from '@/components/studio/StudioWorkbench';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
@@ -10,8 +11,19 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 export default function LabPage() {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
-  const lab = id ? getLab(id) : undefined;
-  if (!router.isReady) return null;
+  const builtIn = id ? getLab(id) : undefined;
+  // Labs published from the authoring studio come from the server (public parts only).
+  const [remote, setRemote] = useState<{ id: string; lab?: Lab } | null>(null);
+  useEffect(() => {
+    if (!id || builtIn) return;
+    let live = true;
+    findLab(id).then((lab) => live && setRemote({ id, lab }));
+    return () => {
+      live = false;
+    };
+  }, [id, builtIn]);
+  const lab = builtIn || (remote?.id === id ? remote.lab : undefined);
+  if (!router.isReady || (!builtIn && remote?.id !== id)) return null;
   if (!lab)
     return (
       <div className="grid min-h-[100dvh] place-items-center bg-paper p-6 text-center">

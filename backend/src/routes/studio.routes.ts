@@ -5,6 +5,7 @@ import { REFUSAL_STATUS, StudioError, checkModelRequest, studioGateway, usageTod
 import { ProjectStore, StudioProjectError, createProject, listVersions, projectStore, restoreVersion, saveVersion, updateProject } from '../agentkit/projectStore';
 import { GradeError, defaultGradeDeps, startGrade, type GradeDeps } from '../agentkit/gradeStore';
 import { CoachError, coach } from '../agentkit/coach';
+import { authoringStore, publicLabs, type AuthoringStore } from '../agentkit/authoringStore';
 import type { ModelClient } from '../agentkit/kit';
 
 /**
@@ -21,15 +22,28 @@ import type { ModelClient } from '../agentkit/kit';
  *   POST   /api/studio/projects/:id/grades               { level: 'L1' | 'L2' } trusted check on the server (202, runs in the background)
  *   GET    /api/studio/projects/:id/grades               my checks of this project
  *   GET    /api/studio/grades/:gradeId                   one check, with progress
+ *   GET    /api/studio/labs                              published authored labs, public parts only (no sign-in)
  *   POST   /api/studio/coach                             explain a failed public question (AI Coach v1)
  *
  * Agents run in the learner's browser (tools, SQL, search); only model calls
  * come here, so TiEEdu's key never leaves the server.
  */
-export function createStudioRouter(opts: { auth?: RequestHandler; store?: () => ProjectStore; grades?: () => GradeDeps; coachModel?: (userId: string) => ModelClient } = {}) {
+export function createStudioRouter(opts: { auth?: RequestHandler; store?: () => ProjectStore; grades?: () => GradeDeps; coachModel?: (userId: string) => ModelClient; authoring?: () => AuthoringStore } = {}) {
   const router = Router();
   const store = opts.store || projectStore;
   const gradeDeps = opts.grades || defaultGradeDeps;
+  const authoring = opts.authoring || authoringStore;
+
+  // Public: the lab catalogue learners browse before signing in. Hidden cases never appear here.
+  router.get('/labs', (_req: Request, res: Response) => {
+    publicLabs(authoring())
+      .then((labs) => {
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.json({ labs });
+      })
+      .catch(() => res.status(500).json({ error: 'Could not load the labs.' }));
+  });
+
   router.use(opts.auth || requireAuth);
 
   const fail = (res: Response, e: any, what: string) => {

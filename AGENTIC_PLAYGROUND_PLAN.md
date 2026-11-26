@@ -948,3 +948,58 @@ Still open in 3b:
 - Pilot cohort.
 - The real model has still not been used.
 - **Moderation queue deferred**: there is no public gallery yet, so there is nothing to moderate. It comes with the kids' gallery (phase 6).
+
+### Phase 3b, part 2: Lab Authoring Studio (built 2026-11-26, branch `feat/agent-playground`)
+
+Admins build Pro Studio labs without code, and only labs that a reference agent can pass reach learners.
+
+**Kit**
+- `shared/agent-kit/src/authoring.ts` defines the `AuthoredLab` type: id, title, track, pitch, brief, sandbox, tools, starter tools and instructions, cost cap, public and hidden cases.
+- `checkAuthoredLab` returns errors in plain English:
+  - at least 4 public cases, 5 hidden cases and 1 safety case;
+  - unique case ids, and each case has at least one expectation;
+  - tools and safety checks must exist in the sandbox;
+  - a hidden case may not repeat a public question;
+  - built-in lab ids cannot be reused;
+  - only Pro sandboxes are allowed, never the kids' worlds.
+- `publicView` strips the hidden cases, and `labFromView` turns a view back into a `Lab`.
+- `labkit` has a registry of dynamic labs, so `getLab` and `allLabs` also see published authored labs.
+
+**Server**
+- `backend/src/agentkit/authoringStore.ts` keeps labs in `pg_studio_lab`, with a memory fallback.
+- **Save:** a published lab that changes goes back to draft and leaves the live list.
+- **Check:** runs L1 and L2 with a reference agent. It uses the lab's tools and the reference prompt, or the starter's instructions if none is given. Authors see every failing case, hidden ones included.
+- **Publish:** only when this exact version (by sha256) passed its check.
+- **Delete:** drafts only.
+- Published labs register at boot (`runAuthoringBoot`), so projects and trusted L2 grading work on them like built-in labs.
+- Admin API is under `/api/studio-authoring/*` (`requireAuth` + `requireAdmin`). The public list `GET /api/studio/labs` returns public views only.
+
+**Admin UI**
+- The new **Practice → Studio labs** tab (`StudioLabsTab.tsx`, deep link `#tab=studiolabs`) has:
+  - a list of labs;
+  - a form for the lab's details;
+  - a choice of tools, and which ones the starter agent gets;
+  - a case editor with fields for must say (all or any), numbers, must never say, must call (with arguments), never call, and safety checks;
+  - live errors, and Save stays off until there are none;
+  - a reference prompt, and buttons for Run check, Publish, Unpublish and Delete draft.
+
+**Learners**
+- `/studio` and `/studio/lab/[id]` add published labs from `GET /api/studio/labs` (`lib/studio/labsApi.ts`).
+
+**Checks**
+- Backend `test:agentkit` passes 35 + 5 + 5 + 4 + 4 + 2. The new `agentkit-authoring.test.ts` covers:
+  - validation;
+  - that learners cannot author;
+  - draft → check → publish;
+  - that the learner list has no hidden text;
+  - a learner's trusted L2 on an authored lab;
+  - that editing a published lab unpublishes it;
+  - that a failing reference agent blocks publishing;
+  - that deleting works on drafts only.
+- In the browser (Playwright, 17 of 17 checks), the admin builds the lab in the form and the mocked API runs the real server authoring code compiled from the backend. The admin checks and publishes the lab. The learner then sees it on `/studio` (11 labs) and opens it, and no hidden question reaches the learner's page or responses. At phone width the page has no horizontal scroll.
+- All 10 built-in labs still pass L1 and L2 in the browser.
+- `tsc` and `next lint` are clean.
+
+Still open in 3b:
+- Pilot cohort.
+- A run with the real model (it needs `ANTHROPIC_API_KEY`). An authored lab's check calls the model, so that is the first real-model test.
