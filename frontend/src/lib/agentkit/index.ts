@@ -20,6 +20,7 @@ export * from './search';
 export * from './sql';
 export * from './labs';
 export * from './codegen';
+export * from './custom';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

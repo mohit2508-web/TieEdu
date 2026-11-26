@@ -86,6 +86,7 @@ import { runHqBoot } from './fellowship/boot';
 import { studioRouter } from './routes/studio.routes';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
+import { runProjectBoot } from './agentkit/projectStore';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
 import { startPulseScheduler } from './lib/pulse/sync';
@@ -568,6 +569,7 @@ export const httpServer = app.listen(PORT, async () => {
   // memory otherwise) and the SQL engine for data labs. Never blocks boot.
   try {
     await runPlaygroundBoot();
+    await runProjectBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));

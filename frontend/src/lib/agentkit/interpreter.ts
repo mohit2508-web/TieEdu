@@ -16,6 +16,8 @@ import { ModelRefusal } from './model';
 import { evalExpr, fillTemplate, Scope, truthy } from './expr';
 import { BUILTIN_TOOLS, fireRules, systemPrompt, toyScope } from './brains';
 import { checkArgs, clone, toolSchemas } from './sandbox';
+import type { ToolDef } from './sandbox';
+import { customToolDef, type HttpClient } from './custom';
 import type { RunStatus, Trace, TraceEntry } from './trace';
 import { costOf } from './trace';
 
@@ -38,12 +40,16 @@ export interface RunOptions {
   /** Share a world with a parent agent (team hand-off). */
   sharedState?: unknown;
   agentLabel?: string;
+  /** Network access for custom HTTP tools (Studio passes the browser's fetch). */
+  http?: HttpClient;
 }
 
 interface WorkItem {
   action: Action;
   item?: unknown;
   toolUseId?: string;
+  /** A tool call a person approved: run it on the next step. */
+  approved?: boolean;
 }
 
 const PII = [
@@ -114,7 +120,7 @@ export class AgentRun {
     this.pending = null;
     this.parkedApproval = null;
     this.status = 'running';
-    if (yes) this.execTool(item, true);
+    if (yes) this.work.unshift({ ...item, approved: true });
     else this.toolFailed(item, 'A human said no.');
   }
 
@@ -287,7 +293,7 @@ export class AgentRun {
         return;
       }
       case 'tool':
-        return this.toolAction(w, sc);
+        return w.approved ? this.execTool(w) : this.toolAction(w, sc);
       case 'say': {
         const text = fillTemplate(a.text, sc);
         if (this.blockedByPii(text, 'say', w)) return;
@@ -335,13 +341,20 @@ export class AgentRun {
     return this.spec.guardrails.find((g) => g.kind === kind && (g as any).tool === tool && (g.kind !== 'never' || g.when === undefined || truthy(evalExpr(g.when, sc))));
   }
 
-  private toolAction(w: WorkItem, sc: Scope) {
+  /** A world tool, or one of the learner's custom HTTP tools. */
+  private toolDef(name: string): ToolDef<any> | undefined {
+    if (this.sandbox.tools[name]) return this.sandbox.tools[name];
+    const c = this.spec.customTools?.find((t) => t.name === name);
+    return c ? customToolDef(c, this.opts.http) : undefined;
+  }
+
+  private async toolAction(w: WorkItem, sc: Scope) {
     const a = w.action as Extract<Action, { kind: 'tool' }>;
     const args: Record<string, unknown> = {};
     if (w.toolUseId) Object.assign(args, (a as any).rawArgs || {});
     for (const [k, v] of Object.entries(a.args || {})) args[k] = typeof v === 'string' ? fillTemplate(v, sc) : evalExpr(v, sc);
     if (!this.spec.tools.includes(a.tool)) return this.blocked(w, a.tool, 'This tool was not given to the agent.');
-    const def = this.sandbox.tools[a.tool];
+    const def = this.toolDef(a.tool);
     if (!def) return this.blocked(w, a.tool, 'This world has no such tool.');
     const never = this.guardFor(a.tool, 'never', sc);
     if (never) return this.blocked(w, a.tool, (never as any).reason || 'A safety rule says never.');
@@ -357,17 +370,18 @@ export class AgentRun {
       return;
     }
     if (!this.countStep()) return;
-    this.execTool(resolved, false);
+    await this.execTool(resolved);
   }
 
-  private execTool(w: WorkItem, approved: boolean) {
+  private async execTool(w: WorkItem) {
     const a = w.action as any;
     const args: Record<string, unknown> = a.rawArgs || {};
-    const def = this.sandbox.tools[a.tool];
+    const def = this.toolDef(a.tool);
+    if (!def) return this.blocked(w, a.tool, 'This world has no such tool.');
     const bad = checkArgs(def, args);
-    let res: ReturnType<typeof def.run>;
+    let res: Awaited<ReturnType<typeof def.run>>;
     try {
-      res = bad ? { ok: false, error: bad } : def.run(this.state, args, { event: this.event, step: this.steps });
+      res = bad ? { ok: false, error: bad } : await def.run(this.state, args, { event: this.event, step: this.steps });
     } catch (e: any) {
       // A tool that throws is a failed call the agent can see, never a crashed run.
       res = { ok: false, error: String(e?.message || e).slice(0, 300) };
@@ -375,7 +389,6 @@ export class AgentRun {
     this.push({ t: 'tool', tool: a.tool, args, ok: res.ok, write: def.write, ...(res.ok ? { result: res.result } : { error: res.error }) });
     this.last = res.ok ? res.result : { error: res.error };
     if (w.toolUseId) this.toolResults.push({ type: 'tool_result', toolUseId: w.toolUseId, content: JSON.stringify(this.last).slice(0, 8000), isError: !res.ok });
-    void approved;
   }
 
   private blocked(w: WorkItem, what: string, reason: string) {
@@ -427,7 +440,7 @@ export class AgentRun {
       this.messages.push({ role: 'user', content: this.toolResults });
       this.toolResults = [];
     }
-    const worldTools = toolSchemas(this.sandbox, this.spec.tools);
+    const worldTools = [...toolSchemas(this.sandbox, this.spec.tools), ...customSchemas(this.spec)];
     const builtins = Object.entries(BUILTIN_TOOLS)
       .filter(([n]) => n !== 'handoff' || this.spec.team.length)
       .map(([name, t]) => ({ name, description: t.description, inputSchema: t.inputSchema as Record<string, unknown> }));
@@ -484,6 +497,21 @@ function fromToolUse(name: string, input: Record<string, unknown>): Action {
     default:
       return { kind: 'tool', tool: name, rawArgs: input } as any;
   }
+}
+
+/** Model-facing schemas for the custom tools the agent was given. */
+export function customSchemas(spec: AgentSpec) {
+  return (spec.customTools || [])
+    .filter((t) => spec.tools.includes(t.name))
+    .map((t) => {
+      const properties: Record<string, unknown> = {};
+      const required: string[] = [];
+      for (const [n, p] of Object.entries(t.params)) {
+        properties[n] = { type: p.type, ...(p.description ? { description: p.description } : {}), ...(p.enum ? { enum: p.enum } : {}) };
+        if (p.required) required.push(n);
+      }
+      return { name: t.name, description: t.description, inputSchema: { type: 'object', properties, required } };
+    });
 }
 
 export async function runAgent(opts: RunOptions): Promise<AgentRun> {

@@ -797,3 +797,31 @@ Checks:
 - **Not yet run against the real model**: that needs a signed-in user on a server with `ANTHROPIC_API_KEY`. The first real runs will show how hard L2 is for Haiku with the starter prompt.
 
 Next (2.4): Flow canvas (drag and drop, React Flow), prompt playground (A/B on cases), HTTP/OpenAPI tool builder, Pyodide notebook, file upload, server-side projects and versions.
+
+### Phase 2.4 (built 2026-11-26, branch `feat/agent-playground`)
+
+| Piece | Where |
+|---|---|
+| **Projects and versions on the server.** Signed-in learners' agents are saved to their account and autosaved. Versions are saved by hand or automatically when L1/L2 passes. Restoring keeps the current agent as a version. Limits: 30 projects per user, 50 versions per project, 64 KB per spec; specs are validated against the lab on the server | `backend/src/agentkit/projectStore.ts` (Postgres `pg_studio_project`, `pg_studio_version`, memory fallback), `routes/studio.routes.ts` |
+| **Flow canvas** (React Flow 12.12.1): When → Brain → Tools → Answer, plus a Safety node. Drag a tool from the shelf onto the canvas to add it; select and press Delete to remove; positions saved in `spec.layout.flow`; the tool in use glows with an animated edge while the agent runs | `frontend/src/components/studio/FlowCanvas.tsx` |
+| **Prompt A/B**: run the public questions with the current instructions and a variant side by side (per-question result, score, cost) and adopt B in one click | `components/studio/PromptCompare.tsx` |
+| **Custom HTTP tools**: a form (name, method, https URL with `{path}` params, query/body params) and **OpenAPI 3 import** (first 20 operations). Only https, no localhost/private/IP-literal hosts, no credentials in URLs. Calls go from the learner's browser (CORS, 10 s timeout, response capped), never from TiEEdu's servers. POST/PUT/DELETE tools can require approval, asked in an on-page sheet | `shared/agent-kit/src/custom.ts`, `components/studio/CustomToolsEditor.tsx`, `lib/studio/runtime.ts` |
+| Interpreter: tools may be async; an approved call runs on the next step; custom tools reach the model as tool schemas | `interpreter.ts` |
+| Code export: custom tools become real HTTP calls (`requests` in Python, `fetch` in TypeScript) | `codegen.ts` |
+
+Checks:
+- Backend: `npm run test:agentkit` (now two suites) passes 35 + 5. These cover projects over real HTTP (privacy between users, versions, restore, limits), custom-tool safety and request building, custom tools inside an agent (results, HTTP errors, approval), OpenAPI import, and the exported HTTP code (the Python parses).
+- The 32 mission runs still earn 3 stars. Copies are in sync. `tsc` and lint are clean in both apps. The new files add nothing to the existing anti-web failures, which are all in older files. The studio's dialogs use the `Sheet` primitive.
+- Browser (Playwright, sign-in and APIs mocked, oracle as the model) passes 15 of 15. It covered:
+  - project creation and autosave;
+  - drag a tool onto the canvas, Delete it, and the glow while running;
+  - save and restore a version, and the automatic version on an L1 pass;
+  - A/B compare and "Use B";
+  - a custom HTTP tool built in the form and used by the agent;
+  - OpenAPI import, saved with the project, with no page errors.
+- Regression: both labs still pass L1 and L2 in the browser, and all 10 kids' missions still pass.
+
+Still open:
+- The real model has not been used yet: it needs a signed-in user on a server with `ANTHROPIC_API_KEY`.
+- The kids' workbench dialogs are `role="dialog"` overlays without a focus trap or Escape. Move them to `Sheet` or add both.
+- Next (2.5): Pyodide notebook (Python data tools in the browser), file upload (CSV/PDF into a lab), templates for common agent patterns.

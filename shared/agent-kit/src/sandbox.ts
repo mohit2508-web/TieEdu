@@ -44,7 +44,8 @@ export interface ToolDef<S> {
   params: Record<string, ParamDef>;
   /** Changes the world in a way a human may want to approve. */
   write: boolean;
-  run: (state: S, args: Record<string, unknown>, ctx: ToolCtx) => ToolResult;
+  /** Built-in world tools answer at once; custom HTTP tools return a promise. */
+  run: (state: S, args: Record<string, unknown>, ctx: ToolCtx) => ToolResult | Promise<ToolResult>;
 }
 
 export interface SandboxEvent {

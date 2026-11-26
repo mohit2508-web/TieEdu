@@ -1,12 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import ReactMarkdown from 'react-markdown';
-import { CheckCircle2, ChevronLeft, CircleDashed, Copy, Play, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, CircleDashed, Copy, History, Play, RotateCcw, ShieldCheck, XCircle } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import * as projects from '@/lib/studio/projectsApi';
+import type { StudioVersion } from '@/lib/studio/projectsApi';
 import { AgentRun, costOf, evaluateLab, toPython, toTypeScript, validateSpec } from '@/lib/agentkit';
 import type { AgentSpec, Guardrail, Lab, LabResult, Trace } from '@/lib/agentkit';
-import { ensureSql, fetchUsage, loadAgent, loadLevels, saveAgent, saveLevel, studioModel, type LevelState, type Usage } from '@/lib/studio/runtime';
+import { browserHttp, ensureSql, fetchUsage, loadAgent, loadLevels, saveAgent, saveLevel, studioModel, type LevelState, type Usage } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
 import { TraceView } from './TraceView';
+import { Sheet } from '@/components/common/Sheet';
+import { PromptCompare } from './PromptCompare';
+import { CustomToolsEditor } from './CustomToolsEditor';
+
+const FlowCanvas = dynamic(() => import('./FlowCanvas'), { ssr: false, loading: () => <div className="grid h-full place-items-center text-muted">Loading the canvas…</div> });
 
 const MODELS = [
   { id: 'claude-haiku-5-5', label: 'Haiku 5.5 · fast, lowest cost' },
@@ -15,6 +24,8 @@ const MODELS = [
 ];
 
 type Tab = 'brief' | 'agent' | 'code';
+type Centre = 'try' | 'flow';
+type SaveState = 'device' | 'saving' | 'saved' | 'error';
 
 interface Turn {
   question: string;
@@ -36,6 +47,15 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const loaded = useRef(false);
+  const { user, loading: authLoading } = useAuth();
+  const [centre, setCentre] = useState<Centre>('try');
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('device');
+  const [showVersions, setShowVersions] = useState(false);
+  const [versions, setVersions] = useState<StudioVersion[]>([]);
+  const [note, setNote] = useState('');
+  const skipSync = useRef(true);
+  const [approval, setApproval] = useState<{ run: AgentRun; idx: number } | null>(null);
 
   useEffect(() => {
     setSpec(loadAgent(lab.id) || lab.starter);
@@ -44,11 +64,68 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     loaded.current = true;
   }, [lab]);
 
+  // Signed in: the server copy is the agent. The first visit uploads what this device had.
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let gone = false;
+    (async () => {
+      try {
+        const mine = await projects.listProjects(lab.id);
+        const p = mine[0] || (await projects.createProject(lab.id, lab.title, loadAgent(lab.id) || lab.starter));
+        if (gone) return;
+        skipSync.current = true;
+        setSpec(p.spec);
+        setProjectId(p.project_id);
+        setSaveState('saved');
+      } catch {
+        if (!gone) setSaveState('error');
+      }
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [authLoading, user, lab]);
+
   useEffect(() => {
     if (!loaded.current) return;
     const h = setTimeout(() => saveAgent(lab.id, spec), 400);
     return () => clearTimeout(h);
   }, [spec, lab.id]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    if (skipSync.current) {
+      skipSync.current = false;
+      return;
+    }
+    if (!validateSpec(spec, { sandboxTools: Object.keys(lab.sandbox.tools) }).ok) return;
+    setSaveState('saving');
+    const h = setTimeout(() => {
+      projects
+        .updateProject(projectId, spec)
+        .then(() => setSaveState('saved'))
+        .catch(() => setSaveState('error'));
+    }, 1200);
+    return () => clearTimeout(h);
+  }, [spec, projectId, lab]);
+
+  const openVersions = async () => {
+    setShowVersions(true);
+    if (projectId) setVersions(await projects.listVersions(projectId).catch(() => []));
+  };
+  const addVersion = async (text: string, flags: { l1?: boolean; l2?: boolean } = {}) => {
+    if (!projectId) return;
+    await projects.updateProject(projectId, spec).catch(() => undefined);
+    await projects.saveVersion(projectId, text, flags).catch(() => undefined);
+    if (showVersions) setVersions(await projects.listVersions(projectId).catch(() => []));
+  };
+  const restore = async (v: StudioVersion) => {
+    if (!projectId) return;
+    const p = await projects.restoreVersion(projectId, v.version_id);
+    skipSync.current = true;
+    setSpec(p.spec);
+    setVersions(await projects.listVersions(projectId).catch(() => []));
+  };
 
   const check = useMemo(() => validateSpec(spec, { sandboxTools: Object.keys(lab.sandbox.tools) }), [spec, lab]);
   const patch = (p: Partial<AgentSpec>) => setSpec((s) => ({ ...s, ...p }));
@@ -70,11 +147,26 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     setRunning(true);
     try {
       if (lab.needsSql) await ensureSql();
-      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), approver: () => false, human: () => 'Please decide yourself.' });
+      // No approver: a tool that needs approval pauses the run and asks here, on the page.
+      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), http: browserHttp, human: () => 'Please decide yourself.' });
       const idx = turns.length;
       setTurns((t) => [...t, { question: q, trace: [], status: 'running' }]);
       setQuestion('');
+      await drive(run, idx);
+    } catch (e: any) {
+      setError(e?.message || 'The run failed.');
+      setRunning(false);
+    }
+  }, [question, running, check, lab, spec, turns.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Step a run, showing each step; stop to ask the learner when a tool needs approval. */
+  async function drive(run: AgentRun, idx: number) {
+    try {
       for (let i = 0; i < 400 && !run.done; i++) {
+        if (run.pending && run.pending.kind === 'approval') {
+          setApproval({ run, idx });
+          return;
+        }
         if (run.pending && !run.autoAnswer()) break;
         await run.step();
         const snap = [...run.trace];
@@ -82,11 +174,18 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
       }
     } catch (e: any) {
       setError(e?.message || 'The run failed.');
-    } finally {
-      setRunning(false);
-      fetchUsage().then(setUsage);
     }
-  }, [question, running, check, lab, spec, turns.length]);
+    setRunning(false);
+    fetchUsage().then(setUsage);
+  }
+
+  const answerApproval = (yes: boolean) => {
+    const a = approval;
+    if (!a || a.run.pending?.kind !== 'approval') return;
+    setApproval(null);
+    a.run.approve(a.run.pending.id, yes);
+    void drive(a.run, a.idx);
+  };
 
   const evaluate = async (level: 'L1' | 'L2') => {
     if (!check.ok) return setError(check.errors.map((e) => e.message).join(' '));
@@ -94,9 +193,10 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     setEvalBusy({ level, done: 0, total: 0 });
     try {
       if (lab.needsSql) await ensureSql();
-      const r = await evaluateLab(spec, lab, level, studioModel(), (done, total) => setEvalBusy({ level, done, total }));
+      const r = await evaluateLab(spec, lab, level, studioModel(), (done, total) => setEvalBusy({ level, done, total }), browserHttp);
       setResults((x) => ({ ...x, [level]: r }));
       setLevels(saveLevel(lab.id, level, r.passed));
+      if (r.passed) void addVersion(`Passed ${level}`, level === 'L1' ? { l1: true } : { l2: true });
     } catch (e: any) {
       setError(e?.message || 'The check failed.');
     } finally {
@@ -104,6 +204,10 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
       fetchUsage().then(setUsage);
     }
   };
+
+  const lastTrace = turns[turns.length - 1]?.trace || [];
+  const lastTool = running ? [...lastTrace].reverse().find((e) => e.t === 'tool') : undefined;
+  const activeTool = lastTool && lastTool.t === 'tool' ? lastTool.tool : null;
 
   const code = useMemo(() => (lang === 'python' ? toPython(spec, lab.sandbox) : toTypeScript(spec, lab.sandbox)), [lang, spec, lab]);
   const copy = async () => {
@@ -155,6 +259,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
           </label>
         ))}
       </fieldset>
+      <CustomToolsEditor lab={lab} spec={spec} onChange={setSpec} />
       <fieldset className="flex flex-col gap-2">
         <legend className={label}>Safety</legend>
         <label className="flex items-center gap-2 text-sm text-heading">
@@ -166,9 +271,9 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
           Stop a run that costs more than $
           <input
             id="st-maxcost"
-            type="number"
-            step="0.005"
-            min="0.001"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
             disabled={!maxCost}
             className="w-24 rounded-lg border border-line bg-card px-2 py-1 text-sm disabled:opacity-50"
             value={maxCost?.usd ?? 0.02}
@@ -184,7 +289,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
       </fieldset>
       <label className="flex items-center gap-2 text-sm text-heading">
         <span className={label}>Step limit</span>
-        <input id="st-steps" type="number" min={2} max={30} className="w-20 rounded-lg border border-line bg-card px-2 py-1" value={spec.loop.maxSteps} onChange={(e) => patch({ loop: { ...spec.loop, maxSteps: Math.max(2, Math.min(30, Number(e.target.value) || 10)) } })} />
+        <input id="st-steps" type="number" inputMode="numeric" min={2} max={30} className="w-20 rounded-lg border border-line bg-card px-2 py-1" value={spec.loop.maxSteps} onChange={(e) => patch({ loop: { ...spec.loop, maxSteps: Math.max(2, Math.min(30, Number(e.target.value) || 10)) } })} />
       </label>
       <button type="button" onClick={() => setSpec(lab.starter)} className="inline-flex w-fit items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover">
         <RotateCcw className="h-4 w-4" aria-hidden /> Back to the starter agent
@@ -214,6 +319,14 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
         <div className="flex flex-wrap items-center gap-2">
           {levelBadge('L1')}
           {levelBadge('L2')}
+          <span className="text-xs text-muted" aria-live="polite">
+            {saveState === 'device' ? 'Saved on this device' : saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved to your account' : 'Not saved: check your connection'}
+          </span>
+          {projectId && (
+            <button type="button" onClick={() => void openVersions()} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-heading hover:bg-surface-hover">
+              <History className="h-3.5 w-3.5" aria-hidden /> Versions
+            </button>
+          )}
           <span className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold tabular-nums text-heading" title="Spent in this session · today's total and limit">
             ${spent.toFixed(4)}
             {usage ? ` · today $${usage.spent_usd.toFixed(3)} of $${usage.limit_usd}` : ''}
@@ -269,7 +382,19 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
 
         {/* centre: try it */}
         <section className="flex min-h-[420px] min-w-0 flex-col" aria-label="Try it">
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <nav className="flex gap-1 border-b border-line bg-card px-3 pt-2" aria-label="Centre view">
+            {(['try', 'flow'] as Centre[]).map((c) => (
+              <button key={c} type="button" onClick={() => setCentre(c)} className={cn('rounded-t-lg px-3 py-1.5 text-sm font-bold', centre === c ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
+                {c === 'try' ? 'Try it' : 'Flow'}
+              </button>
+            ))}
+          </nav>
+          {centre === 'flow' && (
+            <div className="min-h-0 flex-1">
+              <FlowCanvas lab={lab} spec={spec} onChange={setSpec} activeTool={activeTool} onOpenAgent={() => setTab('agent')} />
+            </div>
+          )}
+          <div className={cn('min-h-0 flex-1 overflow-y-auto p-4', centre === 'flow' && 'hidden')}>
             {!turns.length && (
               <div className="mx-auto flex max-w-xl flex-col gap-2 pt-6 text-center">
                 <h2 className="text-xl font-extrabold text-heading">Try your agent</h2>
@@ -364,8 +489,67 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               </div>
             );
           })}
+          <PromptCompare lab={lab} spec={spec} disabled={!check.ok || running || !!evalBusy} onUse={(instructions) => patch({ instructions })} />
         </section>
       </main>
+
+      <Sheet open={!!approval && approval.run.pending?.kind === 'approval'} onClose={() => answerApproval(false)} title="Allow this tool call?" side="bottom">
+        {approval && approval.run.pending?.kind === 'approval' && (
+          <div className="flex flex-col gap-3 pb-2">
+            <p className="text-sm text-body">
+              Your agent wants to use <code className="font-mono font-semibold text-heading">{approval.run.pending.tool}</code> with:
+            </p>
+            <pre className="max-h-48 overflow-auto rounded-lg bg-surface-hover p-2 font-mono text-xs text-heading">{JSON.stringify(approval.run.pending.args, null, 2)}</pre>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => answerApproval(false)} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold text-heading">
+                Deny
+              </button>
+              <button type="button" onClick={() => answerApproval(true)} className="rounded-xl bg-heading px-4 py-2 text-sm font-bold text-card">
+                Allow
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={showVersions} onClose={() => setShowVersions(false)} title="Versions" side="right">
+        <div className="flex flex-col gap-3">
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void addVersion(note.trim() || 'Saved by hand').then(() => setNote(''));
+              }}
+            >
+              <label htmlFor="st-note" className="sr-only">
+                Version note
+              </label>
+              <input id="st-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed? (optional)" autoComplete="off" className="flex-1 rounded-xl border border-line bg-card px-3 py-2 text-sm text-heading" />
+              <button type="submit" className="rounded-xl bg-heading px-3 py-2 text-sm font-bold text-card">
+                Save version
+              </button>
+            </form>
+            <p className="text-xs text-muted">A version is saved by itself each time a level passes. Restoring keeps the current agent as a version too.</p>
+            <ol className="flex flex-col gap-2">
+              {versions.map((v) => (
+                <li key={v.version_id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-heading">{v.note || 'Untitled'}</p>
+                    <p className="text-xs text-muted">
+                      {new Date(v.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      {v.l1 ? ' · L1 ✓' : ''}
+                      {v.l2 ? ' · L2 ✓' : ''}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => void restore(v)} className="shrink-0 rounded-lg border border-line px-2.5 py-1 text-sm font-semibold text-heading hover:bg-surface-hover">
+                    Restore
+                  </button>
+                </li>
+              ))}
+              {!versions.length && <li className="text-sm text-muted">No versions yet.</li>}
+            </ol>
+        </div>
+      </Sheet>
     </div>
   );
 }

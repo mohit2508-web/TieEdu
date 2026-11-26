@@ -1,13 +1,15 @@
 /**
  * Code export (plan §5.4): turn an LLM-brain Agent Spec into a runnable
- * Python or TypeScript program with the Anthropic SDK tool-use loop. Tools
- * become stub functions for the learner to connect to real data; guardrails
- * become checks in the loop.
+ * Python or TypeScript program with the Anthropic SDK tool-use loop. World
+ * tools become stub functions for the learner to connect to real data;
+ * custom HTTP tools become real HTTP calls; guardrails become checks.
  */
 
 import type { AgentSpec, Guardrail } from './spec';
 import type { SandboxDef } from './sandbox';
 import { toolSchemas } from './sandbox';
+import { customSchemas } from './interpreter';
+import type { CustomTool } from './custom';
 
 function exportPrompt(spec: AgentSpec, sandbox: SandboxDef): string {
   const rules = spec.guardrails
@@ -18,34 +20,64 @@ function exportPrompt(spec: AgentSpec, sandbox: SandboxDef): string {
   return [`You are "${spec.name}", an AI agent working with ${sandbox.title}.`, spec.goal ? `Your goal: ${spec.goal}` : '', spec.instructions || '', rules ? `Safety rules:\n${rules}` : '', 'Use your tools to find facts. Answer in plain words.'].filter(Boolean).join('\n\n');
 }
 
-const pyStr = (s: string) => `"""${s.replace(/\\/g, '\\\\').replace(/"""/g, '\\"\\"\\"')}"""`;
+const Q3 = '"'.repeat(3);
+const pyStr = (s: string) => `${Q3}${s.replace(/\\/g, '\\\\').split(Q3).join('\\"\\"\\"')}${Q3}`;
 const pyName = (s: string) => s.replace(/[^a-zA-Z0-9_]/g, '_');
+const pyDoc = (s: string) => `    ${Q3}${s.split(Q3).join('')}${Q3}`;
+
+const customsOf = (spec: AgentSpec) => (spec.customTools || []).filter((t) => spec.tools.includes(t.name));
+const allSchemas = (spec: AgentSpec, sandbox: SandboxDef) => [...toolSchemas(sandbox, spec.tools), ...customSchemas(spec)];
+
+function pyCustom(t: CustomTool): string {
+  const names = Object.keys(t.params);
+  const args = names.map((n) => (t.params[n].required ? pyName(n) : `${pyName(n)}=None`));
+  const pick = (where: string) => names.filter((n) => t.params[n].in === where);
+  const dict = (ns: string[]) => `{${ns.map((n) => `"${n}": ${pyName(n)}`).join(', ')}}`;
+  const path = pick('path');
+  const url = path.length ? `${JSON.stringify(t.url)}.format(${path.map((n) => `${n}=quote(str(${pyName(n)}), safe="")`).join(', ')})` : JSON.stringify(t.url);
+  return [
+    `def ${pyName(t.name)}(${args.join(', ')}):`,
+    pyDoc(t.description),
+    `    params = {k: v for k, v in ${dict(pick('query'))}.items() if v is not None}`,
+    `    body = {k: v for k, v in ${dict(pick('body'))}.items() if v is not None}`,
+    `    resp = requests.request(${JSON.stringify(t.method)}, ${url}, params=params, json=body or None, timeout=10)`,
+    '    resp.raise_for_status()',
+    '    try:',
+    '        return resp.json()',
+    '    except ValueError:',
+    '        return resp.text[:6000]',
+    '',
+  ].join('\n');
+}
 
 export function toPython(spec: AgentSpec, sandbox: SandboxDef): string {
-  const tools = toolSchemas(sandbox, spec.tools);
+  const custom = customsOf(spec);
+  const tools = allSchemas(spec, sandbox);
   const never = spec.guardrails.filter((g) => g.kind === 'never').map((g: any) => g.tool);
   const approve = spec.guardrails.filter((g) => g.kind === 'approve').map((g: any) => g.tool);
   const stubs = tools
     .map((t) => {
+      const c = custom.find((x) => x.name === t.name);
+      if (c) return pyCustom(c);
       const props = (t.inputSchema as any).properties || {};
       const req: string[] = (t.inputSchema as any).required || [];
       const args = Object.keys(props).map((p) => (req.includes(p) ? pyName(p) : `${pyName(p)}=None`));
-      return `def ${pyName(t.name)}(${args.join(', ')}):\n    """${t.description.replace(/"""/g, '')}"""\n    # TODO: connect this tool to your real data or API.\n    raise NotImplementedError("${t.name} is not connected yet")\n`;
+      return [`def ${pyName(t.name)}(${args.join(', ')}):`, pyDoc(t.description), '    # TODO: connect this tool to your real data or API.', `    raise NotImplementedError("${t.name} is not connected yet")`, ''].join('\n');
     })
     .join('\n\n');
-  return `"""
+  return `${Q3}
 ${spec.name}: an AI agent exported from TiEEdu Pro Studio.
 
 Run it:
-    pip install anthropic
+    pip install anthropic${custom.length ? ' requests' : ''}
     export ANTHROPIC_API_KEY=your-key
     python agent.py "your question"
-"""
+${Q3}
 import json
 import sys
-
+${custom.length ? 'from urllib.parse import quote\n' : ''}
 import anthropic
-
+${custom.length ? 'import requests\n' : ''}
 MODEL = ${JSON.stringify(spec.brain.model || 'claude-haiku-5-5')}
 MAX_STEPS = ${spec.loop.maxSteps}
 SYSTEM = ${pyStr(exportPrompt(spec, sandbox))}
@@ -95,11 +127,36 @@ if __name__ == "__main__":
 `;
 }
 
+function tsCustom(c: CustomTool): string {
+  const names = Object.keys(c.params);
+  const pick = (where: string) => names.filter((n) => c.params[n].in === where);
+  const url = c.url.replace(/\{(\w+)\}/g, (_m, n) => '${encodeURIComponent(String(' + n + '))}');
+  const body = pick('body');
+  return [
+    `  // ${c.description}`,
+    `  ${JSON.stringify(c.name)}: async (${names.length ? `{ ${names.join(', ')} }: any` : '_args: any'}) => {`,
+    '    const url = new URL(`' + url + '`);',
+    ...pick('query').map((n) => `    if (${n} !== undefined) url.searchParams.set('${n}', String(${n}));`),
+    `    const res = await fetch(url, { method: '${c.method}'${body.length ? `, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ${body.join(', ')} })` : ''} });`,
+    '    if (!res.ok) throw new Error(`HTTP ${res.status}`);',
+    '    const text = await res.text();',
+    '    try {',
+    '      return JSON.parse(text);',
+    '    } catch {',
+    '      return text.slice(0, 6000);',
+    '    }',
+    '  },',
+  ].join('\n');
+}
+
 export function toTypeScript(spec: AgentSpec, sandbox: SandboxDef): string {
-  const tools = toolSchemas(sandbox, spec.tools);
+  const custom = customsOf(spec);
+  const tools = allSchemas(spec, sandbox);
   const never = spec.guardrails.filter((g) => g.kind === 'never').map((g: any) => g.tool);
   const stubs = tools
     .map((t) => {
+      const c = custom.find((x) => x.name === t.name);
+      if (c) return tsCustom(c);
       const props = Object.keys((t.inputSchema as any).properties || {});
       return `  // ${t.description}\n  ${JSON.stringify(t.name)}: async (${props.length ? `{ ${props.join(', ')} }: any` : '_args: any'}) => {\n    // TODO: connect this tool to your real data or API.\n    throw new Error('${t.name} is not connected yet');\n  },`;
     })

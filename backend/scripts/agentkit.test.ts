@@ -595,3 +595,76 @@ test('code export gives a Python and a TypeScript program for each lab', () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2.4: projects and versions over HTTP (memory store, test sign-in)
+// ---------------------------------------------------------------------------
+
+import express from 'express';
+import type { AddressInfo } from 'node:net';
+import { createStudioRouter } from '../src/routes/studio.routes';
+import { MemoryProjectStore, LIMITS as PROJECT_LIMITS } from '../src/agentkit/projectStore';
+
+test('studio projects: create, autosave, versions, restore, privacy, limits', async () => {
+  const store = new MemoryProjectStore();
+  const app = express();
+  app.use(express.json({ limit: '200kb' }));
+  app.use(
+    '/api/studio',
+    createStudioRouter({
+      store: () => store,
+      auth: (req, res, next) => {
+        const u = req.header('x-test-user');
+        if (!u) return void res.status(401).json({ error: 'Sign in' });
+        (req as any).userId = u;
+        next();
+      },
+    }),
+  );
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/studio`;
+  const call = async (user: string | null, method: string, path: string, body?: unknown) => {
+    const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(user ? { 'x-test-user': user } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: r.status === 204 ? null : await r.json() };
+  };
+  try {
+    const lab = LABS[0];
+    assert.equal((await call(null, 'GET', '/projects')).status, 401);
+    const created = await call('u1', 'POST', '/projects', { lab_id: lab.id, name: '  My RAG  ', spec: lab.starter });
+    assert.equal(created.status, 201);
+    const id = created.body.project.project_id;
+    assert.equal(created.body.project.name, 'My RAG');
+    assert.equal((await call('u1', 'POST', '/projects', { lab_id: lab.id, spec: { ...lab.starter, tools: ['fly'] } })).status, 400);
+    assert.match((await call('u1', 'POST', '/projects', { lab_id: LABS[1].id, spec: lab.starter })).body.error, /no tool|another lab/);
+    assert.equal((await call('u1', 'POST', '/projects', { lab_id: 'nope', spec: lab.starter })).status, 400);
+
+    const edited = { ...lab.starter, instructions: 'Cite every answer like [doc-id].' };
+    const up = await call('u1', 'PUT', `/projects/${id}`, { spec: edited });
+    assert.equal(up.body.project.spec.instructions, 'Cite every answer like [doc-id].');
+    assert.equal((await call('u2', 'PUT', `/projects/${id}`, { spec: edited })).status, 404, "others cannot change my project");
+    assert.deepEqual((await call('u2', 'GET', '/projects')).body.projects, [], 'or see it');
+    assert.equal((await call('u1', 'GET', `/projects?lab=${lab.id}`)).body.projects.length, 1);
+    assert.equal((await call('u1', 'GET', `/projects?lab=${LABS[1].id}`)).body.projects.length, 0);
+
+    const v1 = await call('u1', 'POST', `/projects/${id}/versions`, { note: 'passes L1', l1: true });
+    assert.equal(v1.status, 201);
+    await call('u1', 'PUT', `/projects/${id}`, { spec: { ...edited, instructions: 'worse' } });
+    const restored = await call('u1', 'POST', `/projects/${id}/versions/${v1.body.version.version_id}/restore`, {});
+    assert.equal(restored.body.project.spec.instructions, 'Cite every answer like [doc-id].');
+    const versions = (await call('u1', 'GET', `/projects/${id}/versions`)).body.versions;
+    assert.deepEqual(versions.map((v: any) => v.note), ['Before restore', 'passes L1'], 'restore keeps the old spec as a version');
+    assert.equal(versions[0].spec.instructions, 'worse');
+    assert.equal(versions[1].l1, true);
+    assert.equal((await call('u2', 'GET', `/projects/${id}/versions`)).status, 404);
+
+    for (let i = 0; i < PROJECT_LIMITS.versionsPerProject + 5; i++) await call('u1', 'POST', `/projects/${id}/versions`, { note: `v${i}` });
+    assert.equal((await call('u1', 'GET', `/projects/${id}/versions`)).body.versions.length, PROJECT_LIMITS.versionsPerProject);
+
+    for (let i = 1; i < PROJECT_LIMITS.projectsPerUser; i++) await call('u1', 'POST', '/projects', { lab_id: lab.id, spec: lab.starter });
+    assert.equal((await call('u1', 'POST', '/projects', { lab_id: lab.id, spec: lab.starter })).status, 409);
+    assert.equal((await call('u1', 'DELETE', `/projects/${id}`)).status, 204);
+    assert.equal((await call('u1', 'DELETE', `/projects/${id}`)).status, 404);
+  } finally {
+    server.close();
+  }
+});

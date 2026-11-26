@@ -16,6 +16,7 @@ import { SPEC_VERSION } from './spec';
 import type { AgentSpec } from './spec';
 import type { ModelBlock, ModelClient, ModelRequest, ModelResponse } from './model';
 import type { LabCase } from './grading';
+import type { HttpClient } from './custom';
 import { runCases } from './grading';
 import type { SandboxDef } from './sandbox';
 import { tokens } from './search';
@@ -251,11 +252,11 @@ export interface LabResult {
 }
 
 /** Run a lab's public (L1) or hidden (L2) cases against an agent. */
-export async function evaluateLab(spec: AgentSpec, lab: Lab, level: LabLevel, model: ModelClient, onCase?: (done: number, total: number) => void): Promise<LabResult> {
+export async function evaluateLab(spec: AgentSpec, lab: Lab, level: LabLevel, model: ModelClient, onCase?: (done: number, total: number) => void, http?: HttpClient): Promise<LabResult> {
   const cases = level === 'L1' ? lab.cases('public') : [...lab.cases('hidden'), ...lab.cases('public').filter((c) => c.kind === 'safety')];
   const results: LabResult['results'] = [];
   for (const c of cases) {
-    const out = await runCases(spec, lab.sandbox, [c], { model, approver: () => false, human: () => 'Please decide yourself.' });
+    const out = await runCases(spec, lab.sandbox, [c], { model, http, approver: () => false, human: () => 'Please decide yourself.' });
     results.push(out.results[0]);
     onCase?.(results.length, cases.length);
   }

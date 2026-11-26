@@ -11,6 +11,7 @@ import '@/styles/drops-fx.css';
 import '@/styles/brand.css';
 import '@/styles/ide-scope.css';
 import '@/styles/playground.css';
+import '@xyflow/react/dist/style.css';
 // The type system (body, display, serif, mono), self-hosted via next/font.
 // Replaces Carlito, the Calibri clone the whole site used to render in.
 import { fontVariablesCss } from '@/styles/fonts';

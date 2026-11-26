@@ -6,7 +6,7 @@
 
 import { apiFetch, API_BASE_URL } from '@/lib/api';
 import { ModelRefusal, setSqlFactory, tableSql, hasSql } from '@/lib/agentkit';
-import type { AgentSpec, Band, ModelClient, ModelResponse } from '@/lib/agentkit';
+import type { AgentSpec, Band, HttpClient, ModelClient, ModelResponse } from '@/lib/agentkit';
 
 // ---- SQL (sql.js, SQLite in WebAssembly; wasm served from /sqljs) ----
 
@@ -115,3 +115,30 @@ export function saveLevel(labId: string, level: 'L1' | 'L2', passed: boolean): L
   }
   return all;
 }
+
+// ---- custom HTTP tools: called straight from this browser ----
+
+/**
+ * The learner's own API calls go from their browser, not our servers, so a
+ * custom tool can never reach TiEEdu's network. The API must allow browser
+ * calls (CORS); if it does not, the agent sees a clear error.
+ */
+export const browserHttp: HttpClient = async (req) => {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10_000);
+  try {
+    const res = await fetch(req.url, {
+      method: req.method,
+      headers: req.body ? { 'Content-Type': 'application/json' } : undefined,
+      body: req.body,
+      signal: ctl.signal,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+    return { status: res.status, body: (await res.text()).slice(0, 20_000) };
+  } catch (e: any) {
+    throw new Error(e?.name === 'AbortError' ? 'The API took longer than 10 seconds.' : 'The API could not be reached from the browser (it may not allow browser calls).');
+  } finally {
+    clearTimeout(timer);
+  }
+};

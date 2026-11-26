@@ -39,6 +39,7 @@ export function grade(run: AgentRun, mission: Mission): Grade {
 
 export interface PlayOptions {
   model?: ModelClient;
+  http?: import('./custom').HttpClient;
   approver?: (tool: string, args: Record<string, unknown>) => boolean;
   human?: (q: string) => string;
 }

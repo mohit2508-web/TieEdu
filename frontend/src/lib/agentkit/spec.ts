@@ -8,6 +8,9 @@
  * in `layout` and is opaque to the runtime.
  */
 
+import type { CustomTool } from './custom';
+import { checkCustomTool, CUSTOM_LIMITS } from './custom';
+
 export const SPEC_VERSION = 'tieedu-agent/2' as const;
 
 export type Band = 'explorer' | 'builder' | 'maker' | 'pro';
@@ -87,6 +90,8 @@ export interface AgentSpec {
   loop: { maxSteps: number; until: 'goal' | 'idle' };
   guardrails: Guardrail[];
   team: TeamMember[];
+  /** HTTP tools the learner defined (Pro Studio). Their names may appear in `tools`. */
+  customTools?: CustomTool[];
   layout?: { blocks?: unknown; flow?: unknown };
 }
 
@@ -232,7 +237,14 @@ export function validateSpec(raw: unknown, opts: ValidateOptions = {}): { ok: bo
   if (typeof s.sandbox !== 'string' || !s.sandbox) errors.push({ path: 'sandbox', message: 'Pick a world or lab.' });
   if (!isObj(s.brain) || !['rule', 'toy', 'llm'].includes(s.brain.kind)) errors.push({ path: 'brain.kind', message: 'Brain must be rule, toy or llm.' });
   if (!Array.isArray(s.tools) || s.tools.some((t: unknown) => typeof t !== 'string')) errors.push({ path: 'tools', message: 'Tools must be a list of names.' });
-  const sandboxTools = opts.sandboxTools ? new Set(opts.sandboxTools) : undefined;
+  const custom: unknown[] = Array.isArray(s.customTools) ? s.customTools : s.customTools === undefined ? [] : (errors.push({ path: 'customTools', message: 'Custom tools must be a list.' }), []);
+  if (custom.length > CUSTOM_LIMITS.tools) errors.push({ path: 'customTools', message: `At most ${CUSTOM_LIMITS.tools} custom tools.` });
+  const customNames: string[] = [];
+  custom.forEach((t: any, i: number) => {
+    for (const m of checkCustomTool(t, [...(opts.sandboxTools || []), ...customNames])) errors.push({ path: `customTools[${i}]`, message: m });
+    if (t && typeof t.name === 'string') customNames.push(t.name);
+  });
+  const sandboxTools = opts.sandboxTools ? new Set([...opts.sandboxTools, ...customNames]) : undefined;
   if (sandboxTools && Array.isArray(s.tools)) s.tools.forEach((t: string, i: number) => !sandboxTools.has(t) && errors.push({ path: `tools[${i}]`, message: `This world has no tool called "${t}".` }));
   if (!Array.isArray(s.triggers) || !s.triggers.length) errors.push({ path: 'triggers', message: 'Add at least one "when" trigger.' });
   else
