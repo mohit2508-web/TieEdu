@@ -19,6 +19,7 @@ export * from './blocks';
 export * from './search';
 export * from './sql';
 export * from './labs';
+export * from './labkit';
 export * from './codegen';
 export * from './custom';
 export * from './files';
@@ -30,10 +31,16 @@ import { home, homeMissions } from './worlds/home';
 import { school, schoolMissions } from './worlds/school';
 import { knowledge } from './worlds/knowledge';
 import { kirana } from './worlds/kirana';
+import { tracker } from './worlds/tracker';
+import { repo } from './worlds/repo';
+import { dataset } from './worlds/dataset';
+import { reviews } from './worlds/reviews';
+import { tutor } from './worlds/tutor';
+import { codebase } from './worlds/codebase';
 
 export { home, homeMissions, school, schoolMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana };
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase };
 export const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];

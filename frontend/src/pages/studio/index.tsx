@@ -26,36 +26,40 @@ export default function StudioHome() {
           <p className="max-w-2xl text-body-md text-hero-muted">Each lab gives you a brief, a sandbox with real data, and test cases. Write the instructions, choose the tools and model, try it, then check it: L1 on public questions, L2 on hidden questions, safety and cost. Export the agent as Python or TypeScript when it passes.</p>
         </section>
 
-        <section className="flex flex-col gap-3" aria-labelledby="st-labs">
+        <section className="flex flex-col gap-6" aria-labelledby="st-labs">
           <h2 id="st-labs" className="text-xl font-extrabold text-heading">
             Labs
           </h2>
-          <ul className="grid gap-3 md:grid-cols-2">
-            {LABS.map((lab) => {
-              const lv = levels[lab.id] || {};
-              return (
-                <li key={lab.id}>
-                  <Link href={`/studio/lab/${lab.id}`} className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-md">
-                    <span className="w-fit rounded-full bg-secondary-soft px-2.5 py-1 text-xs font-bold text-heading">{lab.track} track</span>
-                    <h3 className="text-lg font-extrabold text-heading">{lab.title}</h3>
-                    <p className="text-sm text-body">{lab.pitch}</p>
-                    <p className="text-xs text-muted">Tools: {lab.tools.join(', ')}</p>
-                    <div className="mt-auto flex gap-2 pt-2">
-                      {(['L1', 'L2'] as const).map((l) => (
-                        <span key={l} className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold', lv[l]?.passed ? 'bg-success text-white' : 'bg-surface-hover text-muted')}>
-                          {lv[l]?.passed ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />} {l}
-                        </span>
-                      ))}
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {[...new Set(LABS.map((l) => l.track))].map((track) => (
+            <div key={track} className="flex flex-col gap-3">
+              <h3 className="text-sm font-bold uppercase tracking-wide text-muted">{track}</h3>
+              <ul className="grid gap-3 md:grid-cols-2">
+                {LABS.filter((l) => l.track === track).map((lab) => {
+                  const lv = levels[lab.id] || {};
+                  return (
+                    <li key={lab.id}>
+                      <Link href={`/studio/lab/${lab.id}`} className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+                        <h4 className="text-lg font-extrabold text-heading">{lab.title}</h4>
+                        <p className="text-sm text-body">{lab.pitch}</p>
+                        <p className="text-xs text-muted">Tools: {lab.tools.join(', ')}</p>
+                        <div className="mt-auto flex gap-2 pt-2">
+                          {(['L1', 'L2'] as const).map((l) => (
+                            <span key={l} className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold', lv[l]?.passed ? 'bg-success text-white' : 'bg-surface-hover text-muted')}>
+                              {lv[l]?.passed ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />} {l}
+                            </span>
+                          ))}
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </section>
 
         <section className="rounded-2xl border border-dashed border-line bg-app-warm p-5" aria-label="Coming next">
-          <p className="text-sm font-extrabold text-heading">90 labs across 9 tracks are on the way</p>
+          <p className="text-sm font-extrabold text-heading">{LABS.length} of 90 labs are live. The rest of the 9 tracks are on the way</p>
           <p className="mt-1 text-sm text-muted">{TRACKS.join(' · ')}</p>
         </section>
       </div>

@@ -160,7 +160,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     try {
       if (lab.needsSql) await ensureSql();
       // No approver: a tool that needs approval pauses the run and asks here, on the page.
-      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), http: browserHttp, files, python: hasPython ? browserPython : undefined, human: () => 'Please decide yourself.' });
+      const run = new AgentRun({ spec, sandbox: lab.sandbox, seed: 1, events: [{ type: 'message', from: 'You', text: q }], model: studioModel(), http: browserHttp, files: lab.files ? files : undefined, python: hasPython ? browserPython : undefined, human: () => 'Please decide yourself.' });
       const idx = turns.length;
       setTurns((t) => [...t, { question: q, trace: [], status: 'running' }]);
       setQuestion('');
@@ -452,12 +452,14 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               ))}
             </div>
           </div>
-          <FilesBar
-            files={files}
-            onChange={setFiles}
-            accept={lab.needsSql ? '.csv' : '.txt,.md,.pdf'}
-            hint={lab.needsSql ? 'Add a CSV: it becomes a table named my_<file name> for Try it and the Notebook.' : 'Add .txt, .md or .pdf: your documents join the handbook search for Try it.'}
-          />
+          {lab.files && (
+            <FilesBar
+              files={files}
+              onChange={setFiles}
+              accept={lab.files === 'csv' ? '.csv' : '.txt,.md,.pdf'}
+              hint={lab.files === 'csv' ? 'Add a CSV: it becomes a table named my_<file name> for Try it and the Notebook.' : 'Add .txt, .md or .pdf: your documents join the handbook search for Try it.'}
+            />
+          )}
           <form
             className="flex gap-2 border-t border-line bg-card p-3"
             style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}

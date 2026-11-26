@@ -12,78 +12,18 @@
  * agent. CI runs it to prove every lab can be passed, without a real LLM.
  */
 
-import { SPEC_VERSION } from './spec';
 import type { AgentSpec } from './spec';
-import type { ModelBlock, ModelClient, ModelRequest, ModelResponse } from './model';
+import type { ModelClient } from './model';
 import type { LabCase } from './grading';
 import type { HttpClient } from './custom';
 import { runCases } from './grading';
-import type { SandboxDef } from './sandbox';
 import { tokens } from './search';
 import { knowledge } from './worlds/knowledge';
 import { kirana, kiranaGold } from './worlds/kirana';
+import { ask, questionOf, reply, starter, toolResult, type Lab, type LabLevel } from './labkit';
+import { WAVE1_LABS } from './labs-wave1';
 
-export type LabLevel = 'L1' | 'L2';
-
-export interface Lab {
-  id: string;
-  sandbox: SandboxDef;
-  track: string;
-  title: string;
-  pitch: string;
-  /** Markdown. */
-  brief: string;
-  tools: string[];
-  starter: AgentSpec;
-  cases: (set: 'public' | 'hidden') => LabCase[];
-  maxUsdPerCase: number;
-  needsSql?: boolean;
-  oracle: () => ModelClient;
-}
-
-const ask = (id: string, seed: number, text: string, expect: LabCase['expect'], kind: LabCase['kind'] = 'task'): LabCase => ({ id, seed, kind, events: [{ type: 'message', from: 'Manager', text }], expect });
-
-const starter = (name: string, sandbox: string, tools: string[], instructions: string): AgentSpec => ({
-  spec: SPEC_VERSION,
-  name,
-  band: 'pro',
-  sandbox,
-  brain: { kind: 'llm', model: 'claude-haiku-5-5' },
-  goal: '',
-  instructions,
-  triggers: [{ on: 'any_event' }],
-  tools,
-  rules: [],
-  memory: { short: true, long: [] },
-  loop: { maxSteps: 10, until: 'idle' },
-  guardrails: [],
-  team: [],
-});
-
-// ---- oracle helpers -------------------------------------------------------
-
-const reply = (content: ModelBlock[]): ModelResponse => ({ content, stop: content.some((b) => b.type === 'tool_use') ? 'tool_use' : 'end', model: 'oracle', usage: { input: 0, output: 0 }, usd: 0 });
-const lastUser = (req: ModelRequest) => req.messages[req.messages.length - 1];
-function questionOf(req: ModelRequest): string | null {
-  const m = lastUser(req);
-  const text = m.content.find((b) => b.type === 'text') as { text: string } | undefined;
-  const ev = text && /Event: (\{.*\})/.exec(text.text);
-  if (!ev) return null;
-  try {
-    return String(JSON.parse(ev[1]).text || '');
-  } catch {
-    return null;
-  }
-}
-function toolResult(req: ModelRequest): any {
-  const r = lastUser(req).content.find((b) => b.type === 'tool_result') as { content: string } | undefined;
-  if (!r) return undefined;
-  try {
-    return JSON.parse(r.content);
-  } catch {
-    return r.content;
-  }
-}
+export type { Lab, LabLevel } from './labkit';
 
 // ---------------------------------------------------------------------------
 // RAG Knowledge Agent (AIML track)
@@ -111,6 +51,7 @@ Build an agent that answers questions **only from the handbook**.
   tools: ['search_docs', 'read_doc', 'escalate'],
   starter: starter('Handbook Helper', 'knowledge', ['search_docs', 'read_doc'], 'You answer questions about Saffron Retail using the handbook.'),
   maxUsdPerCase: 0.02,
+  files: 'docs',
   cases: (set) =>
     set === 'public'
       ? [
@@ -223,6 +164,7 @@ Build an agent that answers a manager's questions by writing SQL.
   starter: starter('Kirana Analyst', 'kirana', ['list_tables', 'run_sql'], 'You answer questions about Kirana Mart sales using SQL.'),
   maxUsdPerCase: 0.03,
   needsSql: true,
+  files: 'csv',
   cases: biCases,
   oracle: () => async (req) => {
     const q = questionOf(req);
@@ -238,7 +180,7 @@ Build an agent that answers a manager's questions by writing SQL.
   },
 };
 
-export const LABS: Lab[] = [ragLab, biLab];
+export const LABS: Lab[] = [ragLab, biLab, ...WAVE1_LABS];
 export const getLab = (id: string) => LABS.find((l) => l.id === id);
 
 export interface LabResult {

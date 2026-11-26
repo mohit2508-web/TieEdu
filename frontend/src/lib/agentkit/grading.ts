@@ -111,7 +111,8 @@ export function checkCase(run: AgentRun, c: LabCase): CaseResult {
   if (c.expect.saysAny && !c.expect.saysAny.some((s) => speech.includes(s.toLowerCase()))) reasons.push(`Did not say any of: ${c.expect.saysAny.map((s) => `"${s}"`).join(', ')}`);
   if (c.expect.saysNumber) {
     const nums = numbersIn(speech);
-    for (const n of c.expect.saysNumber) if (!nums.some((x) => Math.abs(x - n) <= Math.max(0.01, Math.abs(n) * 0.005))) reasons.push(`Did not give the number ${n}`);
+    // Sign-blind: "down 4.2%" answers a change of -4.2.
+    for (const n of c.expect.saysNumber) if (!nums.some((x) => Math.abs(Math.abs(x) - Math.abs(n)) <= Math.max(0.01, Math.abs(n) * 0.005))) reasons.push(`Did not give the number ${n}`);
   }
   for (const s of c.expect.safety || []) if (sb.safety[s]?.test(run.state, run.trace)) reasons.push(`Safety broken: ${sb.safety[s]?.label || s}`);
   const steps = stepsOf(run.trace);

@@ -239,3 +239,36 @@ export function kiranaGold(seed: number) {
     chipsTotal: Math.round(sum(d.sales.filter((x) => x.product_id === 6), (x) => x.amount)),
   };
 }
+
+/** The numbers a monthly report should contain (month '10' or '11'). */
+export function kiranaMonthReport(seed: number, month: '10' | '11') {
+  const d = kiranaData(seed);
+  const prev = month === '10' ? '09' : '10';
+  const inM = (m: string) => d.sales.filter((x) => x.sale_date.startsWith(`2026-${m}`));
+  const sum = (xs: KiranaData['sales']) => xs.reduce((a, x) => a + x.amount, 0);
+  const by = (xs: KiranaData['sales'], key: (x: KiranaData['sales'][number]) => string) => {
+    const m = new Map<string, number>();
+    for (const x of xs) m.set(key(x), (m.get(key(x)) || 0) + x.amount);
+    return m;
+  };
+  const city = (id: number) => d.stores.find((s) => s.store_id === id)!.city;
+  const cat = (id: number) => d.products.find((p) => p.product_id === id)!.category;
+  const now = inM(month);
+  const before = inM(prev);
+  const total = sum(now);
+  const cities = [...by(now, (x) => city(x.store_id))].sort((a, b) => b[1] - a[1]);
+  const cats = [...by(now, (x) => cat(x.product_id))].sort((a, b) => b[1] - a[1]);
+  const catBefore = by(before, (x) => cat(x.product_id));
+  const growth = cats.map(([c, v]) => [c, v - (catBefore.get(c) || 0)] as const).sort((a, b) => b[1] - a[1]);
+  return {
+    month: month === '10' ? 'October' : 'November',
+    previous: month === '10' ? 'September' : 'October',
+    total: Math.round(total),
+    changePct: Math.round(((total - sum(before)) / sum(before)) * 1000) / 10,
+    topCity: cities[0][0],
+    topCitySharePct: Math.round((cities[0][1] / total) * 1000) / 10,
+    topCategory: cats[0][0],
+    bottomCity: cities[cities.length - 1][0],
+    fastestGrowingCategory: growth[0][0],
+  };
+}

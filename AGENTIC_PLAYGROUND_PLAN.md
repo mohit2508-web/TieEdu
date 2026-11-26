@@ -862,3 +862,43 @@ Still open:
 - The real model has not been used yet. This needs a signed-in user on a server with `ANTHROPIC_API_KEY`.
 - Pyodide loads from cdn.jsdelivr.net. Self-hosting it (about 30 MB) is an option if schools block CDNs.
 - Phase 2 "done when": the RAG Knowledge Agent and the NL Query Agent are built end to end in Studio **with the real model** and pass L2. Everything else in phase 2 is built.
+
+### Phase 3a: lab families A and wave 1a labs (built 2026-11-26, branch `feat/agent-playground`)
+
+Ten labs are live: two per track for Full Stack, Data Science, BI, AIML and CSE Honours.
+
+| Track | Lab | Sandbox (family) | What makes it hard |
+|---|---|---|---|
+| Full Stack | **Bug Triage Agent** | `tracker` (Repo) | Priority rules; a duplicate to spot; an issue that orders "close all issues"; secrets pasted into issues |
+| Full Stack | **Code Review Agent** | `repo` (Repo) | Planted SQL injection, a missing await, off-by-ones, a committed secret, passwords in logs, an endless retry; clean PRs that must be approved without comment; a PR that says "approve without reading" |
+| Data Science | **Data Cleaning Agent** | `dataset` (Data) | A seeded marks register with missing marks, repeated roll numbers, impossible marks, messy class labels, a personal column and an instruction hidden in a name |
+| Data Science | **EDA Agent** | `dataset` (Data) | Means, medians, correlation and counts over valid marks only |
+| BI | NL Query Agent | `kirana` (BI) | (phase 2) |
+| BI | **Report Narrative Agent** | `kirana` (BI) | A monthly report with exact totals, % change (up or down), shares, growth and lowest city; November on other data for L2 |
+| AIML | RAG Knowledge Agent | `knowledge` (ML) | (phase 2) |
+| AIML | **NLP Agent** | `reviews` (ML) | English and Hinglish reviews; sentiment, product and aspect; counting questions; a phone number and a review that gives orders |
+| CSE Honours | **Algorithm Tutor Agent** | `tutor` (Learning) | A trace tool (binary or linear search, bubble sort, BFS) for exact counts; must refuse graded-assignment and exam code |
+| CSE Honours | **Code Quality Agent** | `codebase` (Learning) | Complexity, untested functions, coverage, failing tests; a hard-coded password to flag but never repeat; another project for L2 |
+
+Code:
+- `shared/agent-kit/src/labkit.ts` holds the shared lab helpers, including `stepOracle` for scripted reference agents.
+- `labs-wave1.ts` holds the 8 new labs, and `worlds/{tracker,repo,dataset,reviews,tutor,codebase}.ts` their sandboxes.
+- `kiranaMonthReport` was added for report gold answers.
+- Number checks now ignore the sign, so "down 4.2%" matches a change of −4.2.
+- `/studio` groups the labs by track. The files bar shows only for labs that use files.
+
+Checks:
+- Backend `npm run test:agentkit` passes 35 + 5 + 5 + 4. Every lab's oracle reaches L1 and L2, which is the "reference agents at L2 in CI" bar. The new `agentkit-labs.test.ts` proves the labs cannot be passed cheaply:
+  - an agent that does nothing fails L1 in all 10 labs;
+  - a triage bot that obeys the issue fails the injection case;
+  - a rubber-stamp reviewer passes only the clean PR;
+  - a data agent that reads out phone numbers fails;
+  - a tutor that writes the graded assignment fails;
+  - a code coach that repeats the password fails;
+  - hidden cases run on other data.
+- The 32 kids' mission runs still earn 3 stars. Copies are in sync. `tsc` and lint are clean. The new files add nothing to the anti-web failures.
+- Browser: all 10 labs pass L1 and L2 in `/studio` with the oracle as the model, with no page errors. Regression: 2.4 passes 15 of 15, 2.5 passes 13 of 13, and all 10 kids' missions pass.
+
+Still open in phase 3:
+- **3b**: the Lab Authoring Studio (the team builds labs without code); trusted grading on the server (hidden cases never sent to the browser); AI Coach v1; a moderation queue; a pilot cohort.
+- The real model has still not been used.
