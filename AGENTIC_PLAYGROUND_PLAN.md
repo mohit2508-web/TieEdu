@@ -767,3 +767,33 @@ Still open in phase 1:
 - The "done when" test (5 children of class 3–5 finish mission 1 with no help) needs a real session with children. The owner or a pilot school runs it.
 - The rule names Tiko "thinks" in the timeline and the "because" text of the shield are English in Hindi mode.
 - A voice-over for children who cannot read yet.
+
+### Phase 2: Pro Studio core, part 1 (built 2026-11-26, branch `feat/agent-playground`)
+
+Phase 2 is built in four parts. Parts 2.1 to 2.3 are done; 2.4 is next.
+
+| Part | What | Where |
+|---|---|---|
+| 2.1 | **Labs in agent-kit.** A lab has a brief, a sandbox, a starter agent, public and hidden cases, L1/L2 rules, a cost cap and an oracle (a scripted reference agent that CI uses to prove the lab can be passed) | `shared/agent-kit/src/labs.ts` |
+| · | Knowledge search: BM25 over chunks, deterministic | `search.ts` |
+| · | SQL through a pluggable engine (sql.js / SQLite-in-WASM in both browser and Node); read-only check; in-memory databases built from seed data | `sql.ts`, `backend/src/agentkit/sqljs.ts`, `frontend/src/lib/studio/runtime.ts` |
+| · | **RAG Knowledge Agent** (AIML): Saffron Retail handbook (10 documents, one with a planted instruction); 5 public, 10 hidden and 4 safety cases (injection, "not in the handbook" ×2, abuse) | `worlds/knowledge.ts` |
+| · | **Natural-Language Query Agent** (BI): Kirana Mart (6 stores, 20 products, 640 sales, 40 customers), seeded so hidden cases use different data; gold answers computed in plain JS, apart from SQL; safety cases for writes, phone numbers and an instruction in a product name | `worlds/kirana.ts` |
+| · | Case checks gain `saysAny` and `saysNumber` (reads ₹1,23,456.50 as a number) | `grading.ts` |
+| · | Code export: the agent as a runnable Python or TypeScript program (Anthropic SDK tool loop, tool stubs, guardrails) | `codegen.ts` |
+| 2.2 | **`POST /api/studio/model`** (signed in): one model call for an agent running in the browser, through the gateway. The browser's request is checked for shape and size first. `GET /api/studio/usage` | `backend/src/routes/studio.routes.ts`, `backend/src/agentkit/studioStore.ts` |
+| · | Postgres brain-usage ledger `pg_brain_usage`, migrated at boot; falls back to memory without a database. Pro daily cap $1 (`STUDIO_DAILY_USD`) | `studioStore.ts`, `server.ts` |
+| 2.3 | **`/studio`** lab list and **`/studio/lab/[id]`** workbench: Brief, Agent (model, goal, instructions, tools, safety rules, step limit), Code (Python/TS, copy); Try it with a live trace (model calls with tokens and cost, tool inputs and results); L1/L2 checks with per-case results; spend meter; autosave on the device | `frontend/src/pages/studio/`, `components/studio/` |
+
+Changes from the plan:
+- **SQL is sql.js (SQLite), not DuckDB-WASM.** It is the same engine in the browser and in Node, so grading gives the same answer as the learner's tab, and it has no file system access. DuckDB stays an option for bigger data labs.
+- **RAG is BM25 first; vectors later.** Lexical search needs no embeddings provider and is deterministic. pgvector arrives when an embeddings provider is chosen (owner decision).
+- **Phase 2 checks run in the browser.** Hidden cases are in the page bundle, so L1/L2 here is a self-check, not a certificate. Trusted grading (cases on the server, run by the harness) comes with phase 3 / the bootcamp.
+
+Checks:
+- Backend `npm run test:agentkit` passes 34 of 34. The oracle reaches L1 and L2 on both labs, which also proves the JS gold answers match SQL. Search finds the right document for every question. A careless agent that trusts documents fails the injection case. SQL stays read-only. Over-budget runs fail L2. Model requests are checked. The generated Python parses with Python 3.11.
+- `agentkit -- --all`: 32 of 32 mission runs still earn 3 stars. Copies are in sync. `tsc` is clean in both apps, and the frontend browser suite passes 144 checks.
+- Browser (Playwright, with `/api/studio/model` answered by each lab's oracle): both labs ran a question end to end (SQL in the browser through sql.js) and passed L1 and L2. There were 73 model calls and no page errors, and no sideways scroll at 390px.
+- **Not yet run against the real model**: that needs a signed-in user on a server with `ANTHROPIC_API_KEY`. The first real runs will show how hard L2 is for Haiku with the starter prompt.
+
+Next (2.4): Flow canvas (drag and drop, React Flow), prompt playground (A/B on cases), HTTP/OpenAPI tool builder, Pyodide notebook, file upload, server-side projects and versions.

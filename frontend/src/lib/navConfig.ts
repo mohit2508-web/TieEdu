@@ -736,7 +736,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   // The Fellowship entry test is exam-hall mode too.
   || /^\/fellowship\/c\/[^/]+\/test$/.test(pathname)
   // The playground editor is a full-screen workbench, like the practice IDE.
-  || /^\/playground\/m\/[^/]+$/.test(pathname);
+  || /^\/playground\/m\/[^/]+$/.test(pathname)
+  // So is a Pro Studio lab.
+  || /^\/studio\/lab\/[^/]+$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {

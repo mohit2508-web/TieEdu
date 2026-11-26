@@ -83,6 +83,9 @@ import { runPlacementBoot } from './placement/seed';
 import { hqRouter } from './routes/hq.routes';
 import { fellowshipRouter } from './routes/fellowship.routes';
 import { runHqBoot } from './fellowship/boot';
+import { studioRouter } from './routes/studio.routes';
+import { runPlaygroundBoot } from './agentkit/studioStore';
+import { initSql } from './agentkit/sqljs';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
 import { startPulseScheduler } from './lib/pulse/sync';
@@ -212,6 +215,8 @@ app.use('/api/placement', placementRouter);
 app.use('/api/hq', hqRouter);
 // Student side of a Fellowship programme (registration, slot booking).
 app.use('/api/fellowship', fellowshipRouter);
+// Agent Playground / Pro Studio (AGENTIC_PLAYGROUND_PLAN.md phase 2).
+app.use('/api/studio', studioRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -557,6 +562,15 @@ export const httpServer = app.listen(PORT, async () => {
     await runHqBoot();
   } catch (e: any) {
     console.log('💡 [HQ] Boot skipped: ' + (e?.message || e));
+  }
+
+  // Agent Playground / Pro Studio: brain-usage ledger (Postgres when present,
+  // memory otherwise) and the SQL engine for data labs. Never blocks boot.
+  try {
+    await runPlaygroundBoot();
+    await initSql();
+  } catch (e: any) {
+    console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));
   }
 
   // Mock Drive & Assessment Bridge — PostgreSQL-only, no JSON fallback. Reports

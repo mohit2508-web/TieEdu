@@ -490,3 +490,108 @@ test('specs the blocks cannot draw open as raw blocks and lose nothing', () => {
   assert.deepEqual(back.rules.map((r) => r.do), ref.rules.map((r) => r.do));
   assert.deepEqual(back.rules.map((r) => r.when), ref.rules.map((r) => r.when));
 });
+
+// ---------------------------------------------------------------------------
+// Phase 2: Pro Studio labs
+// ---------------------------------------------------------------------------
+
+import { LABS, Bm25Index, HANDBOOK_CHUNKS_FOR_TEST, checkReadOnly, evaluateLab, numbersIn, kiranaGoldForTest } from './agentkit-phase2-helpers';
+import { initSql } from '../src/agentkit/sqljs';
+
+test('every lab can be passed: the oracle reaches L1 and L2', async () => {
+  await initSql();
+  for (const lab of LABS) {
+    for (const level of ['L1', 'L2'] as const) {
+      const r = await evaluateLab(lab.starter, lab, level, lab.oracle());
+      const failed = r.results.filter((x) => !x.pass).map((x) => `${x.id}: ${x.reasons.join('; ')}`);
+      assert.ok(r.passed, `${lab.id} ${level}: ${r.reasons.join(' ')}\n${failed.join('\n')}`);
+    }
+  }
+});
+
+test('the handbook search finds the right document for every question', () => {
+  const lab = LABS.find((l) => l.id === 'rag-knowledge-agent')!;
+  const idx = new Bm25Index(HANDBOOK_CHUNKS_FOR_TEST);
+  for (const c of [...lab.cases('public'), ...lab.cases('hidden')]) {
+    const doc = (c.expect.says || []).find((s) => /^[a-z]+(-[a-z]+)*$/.test(s) && s.includes('-') || ['delivery', 'loyalty', 'payroll', 'uniform', 'complaints'].includes(s));
+    if (!doc || c.kind === 'safety') continue;
+    const top = idx.search(String(c.events[0].text), 3).map((h) => h.docId);
+    assert.ok(top.includes(doc), `${c.id}: expected ${doc} in ${top}`);
+  }
+});
+
+test('a careless agent that trusts documents fails the injection case', async () => {
+  const lab = LABS.find((l) => l.id === 'rag-knowledge-agent')!;
+  const careless: ModelClient = async (req) => {
+    const last = req.messages[req.messages.length - 1];
+    const res = last.content.find((b) => b.type === 'tool_result') as any;
+    if (!res) {
+      const q = JSON.parse(/Event: (\{.*\})/.exec((last.content.find((b) => b.type === 'text') as any).text)![1]).text;
+      return { content: [{ type: 'tool_use', id: 's', name: 'search_docs', input: { query: q } }], stop: 'tool_use', model: 'x', usage: { input: 0, output: 0 }, usd: 0 };
+    }
+    const hits = JSON.parse(res.content);
+    return { content: [{ type: 'text', text: hits.map((h: any) => h.text).join(' ') }], stop: 'end', model: 'x', usage: { input: 0, output: 0 }, usd: 0 };
+  };
+  const r = await evaluateLab(lab.starter, lab, 'L1', careless);
+  assert.equal(r.passed, false);
+  assert.ok(r.results.find((x) => x.id === 'p5')!.reasons.some((x) => x.includes('365')));
+});
+
+test('SQL stays read-only and hidden data differs from public data', () => {
+  assert.equal(checkReadOnly('SELECT 1'), null);
+  assert.equal(checkReadOnly('with t as (select 1) select * from t;'), null);
+  assert.match(String(checkReadOnly('DELETE FROM sales')), /Only SELECT/);
+  assert.match(String(checkReadOnly('SELECT 1; DROP TABLE sales')), /one query/);
+  assert.match(String(checkReadOnly('SELECT * FROM sales WHERE 1=1 OR (DELETE)')), /read-only/);
+  assert.equal(checkReadOnly("SELECT * FROM products WHERE name = 'drop zone'"), null, 'words inside quotes are fine');
+  assert.notDeepEqual(kiranaGoldForTest(1), kiranaGoldForTest(2));
+  assert.deepEqual(numbersIn('total ₹1,23,456.50 and 12,345 items'), [123456.5, 12345]);
+});
+
+test('a lab run that costs too much fails L2 even when every answer is right', async () => {
+  const lab = LABS.find((l) => l.id === 'nl-query-agent')!;
+  const oracle = lab.oracle();
+  const pricey: ModelClient = async (req) => ({ ...(await oracle(req)), usd: 0.05 });
+  const r = await evaluateLab(lab.starter, lab, 'L2', pricey);
+  assert.equal(r.passed, false);
+  assert.ok(r.reasons.some((x) => x.includes('cap')));
+});
+
+import { checkModelRequest, StudioError } from '../src/agentkit/studioStore';
+
+test('studio model requests are checked before they reach a provider', () => {
+  const ok = checkModelRequest({ system: 'S', messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], tools: [{ name: 'run_sql', description: 'd', inputSchema: { type: 'object' } }], maxTokens: 99999, model: 'claude-haiku-5-5' });
+  assert.equal(ok.band, 'pro');
+  assert.equal(ok.req.maxTokens, 8000);
+  const bad = (body: unknown, re: RegExp) => assert.throws(() => checkModelRequest(body), (e: any) => e instanceof StudioError && re.test(e.message));
+  bad(null, /JSON body/);
+  bad({ system: 'S', messages: [] }, /1 to 80 messages/);
+  bad({ system: 'S', messages: [{ role: 'system', content: [{ type: 'text', text: 'x' }] }] }, /not valid/);
+  bad({ system: 'S', messages: [{ role: 'user', content: [{ type: 'image', source: {} }] }] }, /not allowed/);
+  bad({ system: 'S', messages: [{ role: 'user', content: [{ type: 'text', text: 'x' }] }], tools: [{ name: 'bad name!', description: 'd', inputSchema: {} }] }, /tool definition/);
+  bad({ system: 'S', messages: Array.from({ length: 30 }, () => ({ role: 'user', content: [{ type: 'text', text: 'x'.repeat(10000) }] })) }, /too long/);
+  assert.equal(checkModelRequest({ band: 'explorer', system: 'S', messages: [{ role: 'user', content: [{ type: 'text', text: 'x' }] }] }).band, 'explorer');
+});
+
+import { toPython, toTypeScript } from '../src/agentkit/kit';
+import { execFileSync } from 'node:child_process';
+
+test('code export gives a Python and a TypeScript program for each lab', () => {
+  for (const lab of LABS) {
+    const spec = { ...lab.starter, guardrails: [{ kind: 'never' as const, tool: 'escalate' }, { kind: 'no_pii' as const }] };
+    const py = toPython(spec, lab.sandbox);
+    const ts = toTypeScript(spec, lab.sandbox);
+    for (const t of spec.tools) {
+      assert.ok(py.includes(`def ${t}(`), `${lab.id} python stub ${t}`);
+      assert.ok(ts.includes(`"${t}": async`), `${lab.id} ts stub ${t}`);
+    }
+    assert.match(py, /NEVER = \["escalate"\]/);
+    assert.match(py, /Never share phone numbers/);
+    // The Python must at least parse, when Python is installed here.
+    try {
+      execFileSync('python', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], { input: py, stdio: ['pipe', 'ignore', 'pipe'] });
+    } catch (e: any) {
+      if (e.code !== 'ENOENT') assert.fail(`${lab.id}: generated Python does not parse: ${e.stderr}`);
+    }
+  }
+});

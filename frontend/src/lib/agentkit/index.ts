@@ -16,15 +16,21 @@ export * from './brains';
 export * from './interpreter';
 export * from './grading';
 export * from './blocks';
+export * from './search';
+export * from './sql';
+export * from './labs';
+export * from './codegen';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';
 import { home, homeMissions } from './worlds/home';
 import { school, schoolMissions } from './worlds/school';
+import { knowledge } from './worlds/knowledge';
+import { kirana } from './worlds/kirana';
 
 export { home, homeMissions, school, schoolMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school };
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana };
 export const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];

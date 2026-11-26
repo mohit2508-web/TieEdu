@@ -365,7 +365,13 @@ export class AgentRun {
     const args: Record<string, unknown> = a.rawArgs || {};
     const def = this.sandbox.tools[a.tool];
     const bad = checkArgs(def, args);
-    const res = bad ? ({ ok: false, error: bad } as const) : def.run(this.state, args, { event: this.event, step: this.steps });
+    let res: ReturnType<typeof def.run>;
+    try {
+      res = bad ? { ok: false, error: bad } : def.run(this.state, args, { event: this.event, step: this.steps });
+    } catch (e: any) {
+      // A tool that throws is a failed call the agent can see, never a crashed run.
+      res = { ok: false, error: String(e?.message || e).slice(0, 300) };
+    }
     this.push({ t: 'tool', tool: a.tool, args, ok: res.ok, write: def.write, ...(res.ok ? { result: res.result } : { error: res.error }) });
     this.last = res.ok ? res.result : { error: res.error };
     if (w.toolUseId) this.toolResults.push({ type: 'tool_result', toolUseId: w.toolUseId, content: JSON.stringify(this.last).slice(0, 8000), isError: !res.ok });
