@@ -2,7 +2,7 @@
  * Run an agent against a mission from the command line and print the trace.
  *
  *   npx ts-node --transpile-only scripts/agentkit-run.ts --list
- *   npx ts-node --transpile-only scripts/agentkit-run.ts --mission home-2-thirsty-plants --seed 3
+ *   npx ts-node --transpile-only scripts/agentkit-run.ts --mission home-thirsty-plants --seed 3
  *   npx ts-node --transpile-only scripts/agentkit-run.ts --mission school-1-library-helper --spec my-agent.json
  *   npx ts-node --transpile-only scripts/agentkit-run.ts --all      (every mission, every seed, reference agents)
  *

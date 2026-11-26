@@ -144,7 +144,7 @@ export class AgentRun {
   async runToEnd(maxIterations = 5000): Promise<this> {
     for (let i = 0; i < maxIterations && !this.done; i++) {
       if (this.pending) {
-        if (!this.answerAutomatically()) break;
+        if (!this.autoAnswer()) break;
         continue;
       }
       await this.step();
@@ -162,7 +162,8 @@ export class AgentRun {
 
   // -------------------------------------------------------------------------
 
-  private answerAutomatically(): boolean {
+  /** Answer a pending approval or question from the callbacks (or the mission's grown-up). False if a person must answer. */
+  autoAnswer(): boolean {
     const p = this.pending;
     if (!p) return true;
     // Interactive runs (no callbacks) stop here and wait for the UI.
@@ -171,8 +172,10 @@ export class AgentRun {
       this.approve(p.id, this.opts.approver(p.tool, p.args));
       return true;
     }
-    if (!this.opts.human) return false;
-    this.reply(this.opts.human(p.question));
+    // A mission can play the grown-up who answers (e.g. Mummy says yes).
+    const human = this.opts.human ?? this.opts.mission?.human;
+    if (!human) return false;
+    this.reply(human(p.question));
     return true;
   }
 

@@ -15,6 +15,7 @@ export * from './model';
 export * from './brains';
 export * from './interpreter';
 export * from './grading';
+export * from './blocks';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

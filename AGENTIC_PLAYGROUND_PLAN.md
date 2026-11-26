@@ -736,3 +736,34 @@ Still open from phase 0:
 - Mascot: the owner picked **Tiko** (the tiffin robot) on 2026-11-26. Missions say "Teach Tiko…" in English and Hindi (टिको).
 
 Next: phase 1 (Explorer MVP, `/playground`) and phase 2 (Pro Studio core, `/studio`), side by side.
+
+### Phase 1: Explorer MVP (built 2026-11-26, branch `feat/agent-playground`)
+
+| Piece | Where |
+|---|---|
+| `/playground`: Tiko hero, 10 mission cards (concept badge, stars), English/Hindi switch, "coming soon" for the other bands | `frontend/src/pages/playground/index.tsx` |
+| `/playground/m/[id]`: full-screen workbench, no site chrome | `frontend/src/pages/playground/m/[id].tsx`, `components/playground/Workbench.tsx` |
+| · Steps panel: story, guide steps that tick themselves off, hints, "Show me" after two hints, block notes, goals and safety | Workbench |
+| · Blocks view: Blockly 13.4.0, zelos renderer, Warm Paper theme (light and dark), blocks in English and Hindi, toolbox that unlocks blocks mission by mission | `components/playground/BlocksEditor.tsx`, `lib/playground/blocklySetup.ts`, `lib/playground/toolboxPlan.ts` |
+| · World: animated SVG home (rooms, door and visitor, Bruno, plants, toys, toy box), Tiko walking with moods and speech or thought bubbles | `components/playground/HomeWorld.tsx`, `Tiko.tsx`, `styles/playground.css` |
+| · Run, Pause, Step, Reset, Speed; a clickable timeline that rewinds the world | Workbench |
+| · Result: 3 stars, plus a check on every other "day" (seed), so an answer that only works by luck does not get 3 stars | Workbench |
+| · Ask-a-grown-up and approval dialogs; autosave on the device; share link (the agent travels in the URL hash, validated on open) | Workbench, `lib/playground/progress.ts` |
+| Blocks ↔ spec compiler (pure; round trip tested) | `shared/agent-kit/src/blocks.ts` |
+| 10 Explorer missions, one idea each: events, steps in order, timers, if/else, for each, safe choices, guardrails, ask a human, many rules, loops | `shared/agent-kit/src/worlds/home.ts` |
+
+Changes from the plan:
+- **The world is SVG + CSS, not PixiJS.** Tiko is already SVG, and the home scene is small, so a game engine was not needed. PixiJS stays an option for the bigger worlds (City, Game Lab).
+- **Autosave uses localStorage, not IndexedDB.** Each mission's blocks are a few KB. Server sync comes with school accounts (phase 4).
+- **The share link is a URL hash, not a stored link.** It needs no account and no server, and the agent is validated when the link opens. Persistent server-side links come with accounts.
+
+Checks:
+- Backend `npm run test:agentkit` passes 27 of 27. Every Explorer answer survives blocks → spec → blocks, still earns 3 stars on every seed, is stable on a second trip, and meets its own guide steps. The Safety Shield starter is unsafe until a shield is added.
+- `npm run agentkit -- --all`: 32 of 32 mission-seed runs earn 3 stars.
+- Frontend: `tsc` and `next lint` are clean. `scripts/agentkit-browser.test.ts` passes 144 checks, which include that every mission's answer can be built from its own toolbox.
+- Browser (Playwright on `next dev`): all 10 missions open, load "Show me", run, and reach 3 stars. Hindi and phone dark mode were checked by screenshot, with no sideways scroll at 390px.
+
+Still open in phase 1:
+- The "done when" test (5 children of class 3–5 finish mission 1 with no help) needs a real session with children. The owner or a pilot school runs it.
+- The rule names Tiko "thinks" in the timeline and the "because" text of the shield are English in Hindi mode.
+- A voice-over for children who cannot read yet.

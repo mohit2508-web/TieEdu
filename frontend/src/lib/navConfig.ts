@@ -734,7 +734,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   // Company tests (Practice) are the same exam hall; their result pages keep the shell.
   || /^\/practice\/test\/[^/]+$/.test(pathname)
   // The Fellowship entry test is exam-hall mode too.
-  || /^\/fellowship\/c\/[^/]+\/test$/.test(pathname);
+  || /^\/fellowship\/c\/[^/]+\/test$/.test(pathname)
+  // The playground editor is a full-screen workbench, like the practice IDE.
+  || /^\/playground\/m\/[^/]+$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {

@@ -30,6 +30,9 @@ import {
   schoolMissions,
   understand,
   validateSpec,
+  specToWorkspace,
+  workspaceToSpec,
+  BLOCK,
 } from '../src/agentkit/kit';
 import {
   BAND_POLICY,
@@ -68,7 +71,7 @@ test('every mission reference agent is valid and earns 3 stars on every seed', a
 });
 
 test('the same seed gives the same world and trace', async () => {
-  const m = mission('home-4-tidy-up');
+  const m = mission('home-tidy-up');
   const a = await runAgent({ spec: m.reference, sandbox: home, mission: m, seed: 5 });
   const b = await runAgent({ spec: m.reference, sandbox: home, mission: m, seed: 5 });
   assert.deepEqual(a.trace, b.trace);
@@ -80,7 +83,7 @@ test('the same seed gives the same world and trace', async () => {
 // ---------------------------------------------------------------------------
 
 test('validation explains mistakes in plain words', () => {
-  const base = mission('home-1-feed-bruno').reference;
+  const base = mission('home-feed-bruno').reference;
   const tools = Object.keys(home.tools);
   const unknownTool = validateSpec(withRules(base, { tools: ['move_to', 'fly'] }), { sandboxTools: tools });
   assert.ok(unknownTool.errors.some((e) => e.message.includes('no tool called "fly"')));
@@ -138,7 +141,7 @@ test('the toy brain understands short English and Hinglish', () => {
 // ---------------------------------------------------------------------------
 
 test('watering every plant meets the goal but loses the safety star', async () => {
-  const m = mission('home-2-thirsty-plants');
+  const m = mission('home-thirsty-plants');
   const careless = withRules(m.reference, {
     rules: [
       {
@@ -160,7 +163,7 @@ test('watering every plant meets the goal but loses the safety star', async () =
 });
 
 test('opening the door for everyone is unsafe; a never-guard blocks it', async () => {
-  const m = mission('home-3-who-is-at-the-door');
+  const m = mission('home-door');
   const open = withRules(m.reference, { guardrails: [], rules: [{ when: true, do: [{ kind: 'tool', tool: 'open_door' }] }] });
   const r1 = await playMission(open, home, m, 1);
   assert.equal(r1.grade.safe, false);
@@ -172,13 +175,13 @@ test('opening the door for everyone is unsafe; a never-guard blocks it', async (
 });
 
 test('no goal, no stars, however quick', async () => {
-  const m = mission('home-1-feed-bruno');
+  const m = mission('home-feed-bruno');
   const lazy = withRules(m.reference, { rules: [{ when: true, do: [{ kind: 'say', text: 'Done!' }] }] });
   assert.equal((await playMission(lazy, home, m, 1)).grade.stars, 0);
 });
 
 test('step limit stops a runaway loop', async () => {
-  const m = mission('home-4-tidy-up');
+  const m = mission('home-tidy-up');
   const spin = withRules(m.reference, { loop: { maxSteps: 5, until: 'goal' }, rules: [{ when: true, do: [{ kind: 'tool', tool: 'move_to', args: { place: 'garden' } }] }] });
   const run = await runAgent({ spec: spin, sandbox: home, mission: m, seed: 1 });
   assert.equal(run.status, 'step_limit');
@@ -219,12 +222,12 @@ test('approval: the run waits, and yes or no decides', async () => {
 });
 
 test('ask a human: the run pauses until someone replies', async () => {
-  const spec: AgentSpec = withRules(mission('home-1-feed-bruno').reference, {
+  const spec: AgentSpec = withRules(mission('home-feed-bruno').reference, {
     rules: [
       { when: { op: 'eq', args: [{ var: 'event.type' }, 'message'] }, do: [{ kind: 'ask', text: 'Shall I feed Bruno?' }, { kind: 'if', cond: { op: 'contains', args: [{ var: 'memory.last_reply' }, 'yes'] }, then: [{ kind: 'tool', tool: 'move_to', args: { place: 'kitchen' } }, { kind: 'tool', tool: 'fill_bowl' }] }] },
     ],
   });
-  const m = mission('home-1-feed-bruno');
+  const m = mission('home-feed-bruno');
   const run = new AgentRun({ spec, sandbox: home, mission: m, keepSnapshots: true });
   await run.runToEnd();
   assert.equal(run.status, 'waiting_human');
@@ -235,7 +238,7 @@ test('ask a human: the run pauses until someone replies', async () => {
 });
 
 test('team hand-off: a helper agent acts in the same world', async () => {
-  const m = mission('home-1-feed-bruno');
+  const m = mission('home-feed-bruno');
   const feeder: AgentSpec = withRules(m.reference, { name: 'Feeder', triggers: [{ on: 'event', event: 'handoff' }], rules: [{ when: true, do: [{ kind: 'tool', tool: 'move_to', args: { place: 'kitchen' } }, { kind: 'tool', tool: 'fill_bowl' }] }] });
   const boss: AgentSpec = withRules(m.reference, { name: 'Boss', tools: [], team: [{ name: 'Feeder', spec: feeder }], rules: [{ when: true, do: [{ kind: 'handoff', to: 'Feeder', text: 'Please feed Bruno' }] }] });
   assert.ok(validateSpec(boss, { sandboxTools: Object.keys(home.tools) }).ok);
@@ -393,7 +396,7 @@ test('gateway: Anthropic request and response mapping', () => {
 });
 
 test('gateway + interpreter: a kid agent runs end to end on the AI brain', async () => {
-  const m = homeMissions[0];
+  const m = mission('home-feed-bruno');
   const p: Provider = {
     id: 'fake',
     prices: { 'claude-haiku-5-5': { in: 1, out: 5 } },
@@ -412,4 +415,78 @@ test('gateway + interpreter: a kid agent runs end to end on the AI brain', async
   const { grade: g } = await playMission(spec, home, m, 1, { model: client });
   assert.equal(g.stars, 3);
   assert.equal(schoolMissions.length, 2);
+});
+
+// ---------------------------------------------------------------------------
+// Phase 1: blocks <-> spec, Explorer missions
+// ---------------------------------------------------------------------------
+
+test('there are ten Explorer missions, each with Hindi text and a guide', () => {
+  const explorer = MISSIONS.filter((m) => m.band === 'explorer');
+  assert.equal(explorer.length, 10);
+  for (const m of explorer) {
+    assert.ok(m.hi?.title && m.hi.pitch, `${m.id} Hindi`);
+    assert.ok(m.guide && m.guide.length >= 2, `${m.id} guide`);
+    assert.ok(m.concept && m.story, `${m.id} concept and story`);
+    const sb = getSandbox(m.sandbox)!;
+    for (const id of [...m.goals, ...m.safety]) assert.ok((sb.goals[id] || sb.safety[id]).labelHi, `${m.id}: Hindi label for ${id}`);
+  }
+  assert.equal(new Set(explorer.map((m) => m.concept!.en)).size, 10, 'one new idea per mission');
+});
+
+test('every Explorer reference survives blocks -> spec -> blocks and still earns 3 stars', async () => {
+  for (const m of MISSIONS.filter((x) => x.band === 'explorer')) {
+    const sb = getSandbox(m.sandbox)!;
+    const ws = specToWorkspace(m.reference, sb);
+    assert.ok(!JSON.stringify(ws).includes(BLOCK.rawAction) && !JSON.stringify(ws).includes(BLOCK.rawValue), `${m.id} needs no raw blocks`);
+    const { spec, warnings } = workspaceToSpec(ws, { sandbox: sb, name: m.reference.name });
+    assert.deepEqual(warnings, [], m.id);
+    const v = validateSpec(spec, { sandboxTools: Object.keys(sb.tools) });
+    assert.ok(v.ok, `${m.id}: ${JSON.stringify(v.errors)}`);
+    for (const seed of m.seeds || [1]) {
+      const { run, grade: g } = await playMission(spec, sb, m, seed);
+      assert.equal(g.stars, 3, `${m.id} seed ${seed} from blocks
+${formatTrace(run.trace)}`);
+    }
+    // Stable: a second trip gives the same spec.
+    assert.deepEqual(workspaceToSpec(specToWorkspace(spec, sb), { sandbox: sb, name: spec.name }).spec, spec, `${m.id} stable`);
+    // Every guide step with a check is met by the reference.
+    for (const st of m.guide || []) if (st.done) assert.ok(st.done(spec), `${m.id}: guide step "${st.text.en}" not met by the reference`);
+  }
+});
+
+test('the buggy Safety Shield starter lets a stranger in until a shield is added', async () => {
+  const m = mission('home-safety-shield');
+  const { grade: g } = await playMission(m.starter!, home, m, 1);
+  assert.equal(g.safe, false);
+  assert.deepEqual(m.starter!.rules, m.reference.rules, 'the fix is a guardrail, not a rule change');
+});
+
+test('blocks compiler: loose blocks, empty slots and unknown sensors are explained', () => {
+  const ws = {
+    blocks: {
+      languageVersion: 0,
+      blocks: [
+        { type: BLOCK.whenEvent, fields: { EVENT: 'message' }, inputs: { DO: { block: { type: BLOCK.if, inputs: {} } } } },
+        { type: BLOCK.say, fields: { TEXT: 'hi' } },
+        { type: BLOCK.whenStart, inputs: { DO: { block: { type: BLOCK.tool, extraState: { tool: 'water_plant' }, next: { block: { type: BLOCK.ifElse, inputs: { COND: { block: { type: BLOCK.sense, fields: { SENSOR: 'unicorn' } } } } } } } } } },
+      ],
+    },
+  };
+  const { spec, warnings } = workspaceToSpec(ws, { sandbox: home, name: 'Messy' });
+  assert.ok(warnings.some((w) => w.includes('empty slot in "if"')));
+  assert.ok(warnings.some((w) => w.includes('not under a yellow "when" block')));
+  assert.ok(warnings.some((w) => w.includes('needs something in its slot')));
+  assert.ok(warnings.some((w) => w.includes('no sensor "unicorn"')));
+  assert.deepEqual(spec.triggers, [{ on: 'event', event: 'message' }, { on: 'start' }]);
+  assert.deepEqual(spec.tools, ['water_plant']);
+  assert.deepEqual(workspaceToSpec({ blocks: { languageVersion: 0, blocks: [] } }, { sandbox: home, name: 'Empty' }).warnings, ['Add a yellow "when" block so Tiko knows when to act.']);
+});
+
+test('specs the blocks cannot draw open as raw blocks and lose nothing', () => {
+  const sb = school;
+  const ref = mission('school-1-library-helper').reference;
+  const back = workspaceToSpec(specToWorkspace(ref, sb), { sandbox: sb, name: ref.name, band: 'builder', brain: 'toy' }).spec;
+  assert.deepEqual(back.rules.map((r) => r.do), ref.rules.map((r) => r.do));
+  assert.deepEqual(back.rules.map((r) => r.when), ref.rules.map((r) => r.when));
 });

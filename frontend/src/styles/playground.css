@@ -1,0 +1,54 @@
+/* Agent Playground (AGENTIC_PLAYGROUND_PLAN.md §3). Tiko's moods and the world's motion. */
+
+.tiko { overflow: visible; }
+.tiko .tk-shadow { fill: rgb(42 30 20 / .18); transform-origin: center; transform-box: fill-box; }
+.tiko .tk-rig { transform-origin: 50% 100%; transform-box: fill-box; }
+.tiko .tk-eyes { transform-origin: center; transform-box: fill-box; animation: tk-blink 4.2s infinite; }
+.tiko .tk-pupils { transition: transform .25s; }
+.tiko .tk-happy, .tiko .tk-brows, .tiko .tk-worry, .tiko .tk-sweat, .tiko .tk-tool, .tiko .tk-confetti { opacity: 0; transition: opacity .18s; }
+
+.tiko[data-mood="idle"] .tk-rig { animation: tk-bob 2.8s ease-in-out infinite; }
+.tiko[data-mood="idle"] .tk-shadow { animation: tk-shadow 2.8s ease-in-out infinite; }
+.tiko[data-mood="think"] .tk-pupils { transform: translate(3px, -4px); }
+.tiko[data-mood="think"] .tk-rig { animation: tk-ponder 2.4s ease-in-out infinite; }
+.tiko[data-mood="act"] .tk-tool { opacity: 1; }
+.tiko[data-mood="act"] .tk-arm { animation: tk-work .6s ease-in-out infinite; transform-origin: 0% 100%; transform-box: fill-box; }
+.tiko[data-mood="act"] .tk-rig { animation: tk-busy .6s ease-in-out infinite; }
+.tiko[data-mood="win"] .tk-eyes { opacity: 0; animation: none; }
+.tiko[data-mood="win"] .tk-happy, .tiko[data-mood="win"] .tk-confetti { opacity: 1; }
+.tiko[data-mood="win"] .tk-rig { animation: tk-jump 1s cubic-bezier(.3,.7,.3,1) infinite; }
+.tiko[data-mood="win"] .tk-confetti > * { animation: tk-fall 1.6s ease-in infinite; transform-box: fill-box; transform-origin: center; }
+.tiko[data-mood="win"] .tk-confetti > *:nth-child(2n) { animation-delay: .4s; }
+.tiko[data-mood="oops"] .tk-brows, .tiko[data-mood="oops"] .tk-sweat, .tiko[data-mood="oops"] .tk-worry { opacity: 1; }
+.tiko[data-mood="oops"] .tk-smile { opacity: 0; }
+.tiko[data-mood="oops"] .tk-rig { animation: tk-shake .5s ease-in-out 2; }
+
+@keyframes tk-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes tk-bob { 50% { transform: translateY(-7px); } }
+@keyframes tk-shadow { 50% { transform: scaleX(.88); opacity: .75; } }
+@keyframes tk-ponder { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+@keyframes tk-work { 50% { transform: rotate(-16deg); } }
+@keyframes tk-busy { 50% { transform: translateY(-3px) scaleY(.98); } }
+@keyframes tk-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: scale(1.06, .92); } 40% { transform: translateY(-30px) scale(.96, 1.05); } 70% { transform: translateY(0) scale(1.04, .95); } }
+@keyframes tk-fall { 0% { transform: translateY(-14px) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(40px) rotate(220deg); opacity: 0; } }
+@keyframes tk-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+
+/* The world */
+.pg-world .pg-walker { transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+.pg-world .pg-door { transform-box: fill-box; transform-origin: 0% 50%; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.pg-world .pg-door[data-open="true"] { transform: scaleX(.25); }
+.pg-world .pg-pop { animation: pg-pop .35s cubic-bezier(.2,.8,.2,1); transform-box: fill-box; transform-origin: center; }
+.pg-world .pg-drop { animation: pg-drop .9s ease-in infinite; }
+.pg-world .pg-heart { animation: pg-float 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pg-pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes pg-drop { 0% { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
+@keyframes pg-float { 50% { transform: translateY(-6px); } }
+
+/* Blockly container: Blockly needs a sized box. */
+.pg-blockly { position: absolute; inset: 0; }
+.pg-blockly .blocklyToolboxCategory { border-radius: 10px; margin: 2px 6px; }
+.pg-blockly .blocklyTreeLabel, .pg-blockly .blocklyToolboxCategoryLabel { font-family: Mukta, system-ui, sans-serif; font-weight: 700; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tiko *, .pg-world * { animation: none !important; transition: none !important; }
+}

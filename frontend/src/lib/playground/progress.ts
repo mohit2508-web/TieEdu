@@ -1,0 +1,76 @@
+/**
+ * Per-device progress for the playground: each mission's blocks and best
+ * stars. Kept in localStorage so a child never loses work, even offline
+ * (plan §3.5). Server sync arrives with accounts for schools (phase 4).
+ * Every access is wrapped: storage can be missing or full.
+ */
+
+import type { AgentSpec, BWorkspace } from '@/lib/agentkit';
+
+const P = 'tieedu.pg.v1';
+
+const read = <T,>(k: string, fallback: T): T => {
+  try {
+    const raw = localStorage.getItem(k);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+};
+const write = (k: string, v: unknown) => {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const loadWork = (missionId: string) => read<BWorkspace | null>(`${P}.work.${missionId}`, null);
+export const saveWork = (missionId: string, ws: BWorkspace) => write(`${P}.work.${missionId}`, ws);
+export const clearWork = (missionId: string) => {
+  try {
+    localStorage.removeItem(`${P}.work.${missionId}`);
+  } catch {
+    /* nothing to clear */
+  }
+};
+
+export const getStars = () => read<Record<string, number>>(`${P}.stars`, {});
+export function recordStars(missionId: string, stars: number) {
+  const all = getStars();
+  if ((all[missionId] || 0) >= stars) return all;
+  all[missionId] = stars;
+  write(`${P}.stars`, all);
+  return all;
+}
+
+// Share links carry the agent in the URL hash: no account or server needed,
+// and the hash never reaches our server logs. The spec is data, validated on open.
+function toB64Url(s: string) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromB64Url(s: string) {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+export const MAX_SHARE_CHARS = 12_000;
+
+export function shareUrl(origin: string, missionId: string, spec: AgentSpec) {
+  return `${origin}/playground/m/${missionId}#agent=${toB64Url(JSON.stringify(spec))}`;
+}
+
+export function readSharedSpec(hash: string): unknown | null {
+  const m = /(?:^#|&)agent=([A-Za-z0-9_-]+)/.exec(hash);
+  if (!m || m[1].length > MAX_SHARE_CHARS) return null;
+  try {
+    return JSON.parse(fromB64Url(m[1]));
+  } catch {
+    return null;
+  }
+}

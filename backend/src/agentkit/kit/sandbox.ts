@@ -26,6 +26,8 @@ export interface ParamDef {
   description?: string;
   required?: boolean;
   enum?: string[];
+  /** Friendly names for enum values in dropdowns, e.g. living_room → "living room". */
+  labels?: Record<string, Text>;
 }
 
 export type ToolResult = { ok: true; result: unknown } | { ok: false; error: string };
@@ -57,6 +59,8 @@ export interface SandboxEvent {
 export interface Check<S> {
   id: string;
   label: string;
+  /** Hindi label for the playground. */
+  labelHi?: string;
   /** For goals: true when met. For safety checks: true when the rule was broken. */
   test: (state: S, trace: Trace) => boolean;
 }
@@ -84,15 +88,57 @@ export interface SandboxDef<S = any> {
   intents?: Intent[];
   /** Words the toy brain may lift out of a message, per slot. May read state (e.g. book titles). */
   slots?: (state: S) => Record<string, string[]>;
+  /** "Sensing" blocks: named expressions kids snap into conditions and tool inputs. */
+  sensors?: Sensor[];
+  /** Event types the "when" block offers, with labels. */
+  eventTypes?: Array<{ id: string; label: Text }>;
+  /** Hindi labels for tools, by tool name. */
+  toolLabelsHi?: Record<string, string>;
+}
+
+/** A string in English and Hindi. */
+export interface Text {
+  en: string;
+  hi: string;
+}
+
+export interface Sensor {
+  id: string;
+  label: Text;
+  kind: 'boolean' | 'text' | 'number' | 'list';
+  expr: import('./spec').Expr;
+  /** Shown only inside a "for each" over this list sensor. */
+  insideList?: string;
+}
+
+export interface GuideStep {
+  text: Text;
+  hint: Text;
+  /** True once the learner's spec has done this step. */
+  done?: (spec: import('./spec').AgentSpec) => boolean;
 }
 
 export interface Mission {
   id: string;
   sandbox: string;
+  /** English title; Hindi in `hi`. */
   title: string;
   band: Band;
   /** One line for the card. */
   pitch: string;
+  hi?: { title: string; pitch: string };
+  /** Short story shown before the mission starts. */
+  story?: Text;
+  /** Guided steps for the steps panel. */
+  guide?: GuideStep[];
+  /** The concept this mission teaches, for the card badge. */
+  concept?: Text;
+  /** Blocks to start with, as a spec (e.g. a buggy program to fix). */
+  starter?: import('./spec').AgentSpec;
+  /** Sensor ids the toolbox offers for this mission (default: all of the world's). */
+  sensors?: string[];
+  /** How the simulated grown-up answers "ask" blocks. */
+  human?: (question: string) => string;
   /** Events, in order, after `start`. Can depend on the seed. */
   events: (seed: number, state: any) => SandboxEvent[];
   goals: string[];
