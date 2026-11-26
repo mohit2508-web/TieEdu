@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { execFileSync } from 'node:child_process';
-import { LABS, buildRequest, checkCustomTool, openApiToTools, runAgent, toPython, toTypeScript, validateSpec } from '../src/agentkit/kit';
-import type { AgentSpec, CustomTool, HttpRequest, ModelClient, ModelResponse } from '../src/agentkit/kit';
+import { LABS, buildRequest, checkCustomTool, openApiToTools, runAgent, toPython, toTypeScript, validateSpec } from '../src/agentkit/serverKit';
+import type { AgentSpec, CustomTool, HttpRequest, ModelClient, ModelResponse } from '../src/agentkit/serverKit';
 
 function scripted(responses: Array<ModelResponse['content']>): ModelClient {
   let i = 0;

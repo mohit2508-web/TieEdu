@@ -11,7 +11,7 @@
  */
 
 import { readFileSync } from 'fs';
-import { MISSIONS, formatTrace, getMission, getSandbox, playMission, validateSpec } from '../src/agentkit/kit';
+import { MISSIONS, formatTrace, getMission, getSandbox, playMission, validateSpec } from '../src/agentkit/serverKit';
 import { MemoryLedger, anthropicProvider, createGateway } from '../src/agentkit/gateway';
 
 const arg = (name: string) => {

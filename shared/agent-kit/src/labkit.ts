@@ -22,7 +22,10 @@ export interface Lab {
   brief: string;
   tools: string[];
   starter: AgentSpec;
+  /** Public cases come with the lab; hidden ones only exist on the server (see registerServerLab). */
   cases: (set: 'public' | 'hidden') => LabCase[];
+  /** How many hidden cases L2 runs, for the UI (the cases themselves stay on the server). */
+  hiddenCount: number;
   maxUsdPerCase: number;
   needsSql?: boolean;
   /** Which learner files Try it accepts: CSV tables or documents. */
@@ -54,6 +57,28 @@ export const starter = (name: string, sandbox: string, tools: string[], instruct
   guardrails: [],
   team: [],
 });
+
+// ---- server-only parts ------------------------------------------------------
+//
+// Hidden cases and oracles (which know the answers) live in
+// shared/agent-kit/src/server/, which the sync script copies to the backend
+// only. They register here when the backend imports them; in the browser
+// these maps stay empty.
+
+const hiddenRegistry = new Map<string, () => LabCase[]>();
+const oracleRegistry = new Map<string, () => ModelClient>();
+
+export function registerServerLab(id: string, hidden: () => LabCase[], oracle: () => ModelClient) {
+  hiddenRegistry.set(id, hidden);
+  oracleRegistry.set(id, oracle);
+}
+export const hiddenCases = (id: string): LabCase[] => hiddenRegistry.get(id)?.() ?? [];
+export const hasServerParts = (id: string) => hiddenRegistry.has(id);
+export function oracleFor(id: string): ModelClient {
+  const o = oracleRegistry.get(id);
+  if (!o) throw new Error('Reference agents run on the server only.');
+  return o();
+}
 
 // ---- oracle helpers -------------------------------------------------------
 

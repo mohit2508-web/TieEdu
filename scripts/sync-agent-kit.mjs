@@ -17,7 +17,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'shared', 'agent-kit', 'src');
-const targets = [join(root, 'backend', 'src', 'agentkit', 'kit'), join(root, 'frontend', 'src', 'lib', 'agentkit')];
+// src/server/ holds hidden test cases, hidden answers and reference agents:
+// the backend gets it, the frontend (and so every browser) never does.
+const targets = [
+  { dir: join(root, 'backend', 'src', 'agentkit', 'kit'), skip: [] },
+  { dir: join(root, 'frontend', 'src', 'lib', 'agentkit'), skip: ['server'] },
+];
 const HEADER = '// GENERATED from shared/agent-kit/src by scripts/sync-agent-kit.mjs. Do not edit here.\n';
 const check = process.argv.includes('--check');
 
@@ -30,9 +35,11 @@ function walk(dir) {
 
 const files = walk(src).map((p) => ({ rel: relative(src, p), body: HEADER + readFileSync(p, 'utf8').replace(/\r\n/g, '\n') }));
 let bad = 0;
-for (const t of targets) {
-  const want = new Set(files.map((f) => f.rel));
-  for (const f of files) {
+for (const target of targets) {
+  const t = target.dir;
+  const mine = files.filter((f) => !target.skip.some((d) => f.rel.split(/[\\/]/)[0] === d));
+  const want = new Set(mine.map((f) => f.rel));
+  for (const f of mine) {
     const out = join(t, f.rel);
     const cur = existsSync(out) ? readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : null;
     if (cur === f.body) continue;

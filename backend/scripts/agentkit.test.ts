@@ -33,7 +33,7 @@ import {
   specToWorkspace,
   workspaceToSpec,
   BLOCK,
-} from '../src/agentkit/kit';
+} from '../src/agentkit/serverKit';
 import {
   BAND_POLICY,
   MemoryLedger,
@@ -573,7 +573,7 @@ test('studio model requests are checked before they reach a provider', () => {
   assert.equal(checkModelRequest({ band: 'explorer', system: 'S', messages: [{ role: 'user', content: [{ type: 'text', text: 'x' }] }] }).band, 'explorer');
 });
 
-import { toPython, toTypeScript } from '../src/agentkit/kit';
+import { toPython, toTypeScript } from '../src/agentkit/serverKit';
 import { execFileSync } from 'node:child_process';
 
 test('code export gives a Python and a TypeScript program for each lab', () => {

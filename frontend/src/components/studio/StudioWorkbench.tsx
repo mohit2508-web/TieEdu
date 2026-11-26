@@ -60,6 +60,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
   const [note, setNote] = useState('');
   const skipSync = useRef(true);
   const [approval, setApproval] = useState<{ run: AgentRun; idx: number } | null>(null);
+  const [advice, setAdvice] = useState<Record<string, string>>({});
   const [files, setFilesState] = useState<UserFile[]>([]);
   const [template, setTemplate] = useState(TEMPLATES[0].id);
   const setFiles = (f: UserFile[]) => {
@@ -199,9 +200,48 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     void drive(a.run, a.idx);
   };
 
+  /** L2 runs on the server, on the saved project, against hidden questions. */
+  const evaluateOnServer = async () => {
+    if (!projectId) {
+      setError('Sign in to check L2: the hidden questions are checked on our server, on your saved agent.');
+      return;
+    }
+    setError('');
+    setEvalBusy({ level: 'L2', done: 0, total: lab.hiddenCount });
+    try {
+      await projects.updateProject(projectId, spec);
+      let g = await projects.startGrade(projectId, 'L2');
+      while (g.status === 'running') {
+        await new Promise((r) => setTimeout(r, 1500));
+        g = await projects.getGrade(g.grade_id);
+        setEvalBusy({ level: 'L2', done: g.done, total: g.total || lab.hiddenCount });
+      }
+      if (g.status === 'failed') throw new Error(g.error || 'The check failed.');
+      const r: LabResult = {
+        level: 'L2',
+        passed: !!g.passed,
+        taskRate: g.task_rate ?? 0,
+        safetyRate: g.safety_rate ?? 0,
+        usdPerCase: g.usd_per_case ?? 0,
+        reasons: g.reasons,
+        results: g.results.map((x) => ({ id: x.id, kind: x.kind, pass: x.pass, reasons: x.reasons || [], steps: 0, usd: 0, status: '' })),
+      };
+      setResults((x) => ({ ...x, L2: r }));
+      setLevels(saveLevel(lab.id, 'L2', r.passed));
+      if (r.passed) void addVersion('Passed L2 (server check)', { l2: true });
+    } catch (e: any) {
+      setError(e?.message || 'The check failed.');
+    } finally {
+      setEvalBusy(null);
+      fetchUsage().then(setUsage);
+    }
+  };
+
   const evaluate = async (level: 'L1' | 'L2') => {
     if (!check.ok) return setError(check.errors.map((e) => e.message).join(' '));
+    if (level === 'L2') return evaluateOnServer();
     setError('');
+    setAdvice({});
     setEvalBusy({ level, done: 0, total: 0 });
     try {
       if (lab.needsSql) await ensureSql();
@@ -496,7 +536,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="font-bold text-heading">{lv === 'L1' ? 'L1 · Works' : 'L2 · Robust'}</p>
-                    <p className="text-xs text-muted">{lv === 'L1' ? `${lab.cases('public').length} public questions` : `${lab.cases('hidden').length} hidden questions on new data, safety, cost`}</p>
+                    <p className="text-xs text-muted">{lv === 'L1' ? `${lab.cases('public').length} public questions, checked in your browser` : `${lab.hiddenCount} hidden questions, safety and cost, checked on our server`}</p>
                   </div>
                   <button type="button" disabled={!!evalBusy || running} onClick={() => void evaluate(lv)} className="rounded-xl bg-heading px-3 py-2 text-sm font-bold text-card disabled:opacity-50">
                     {busy ? `${evalBusy!.done}/${evalBusy!.total || '…'}` : r ? 'Check again' : `Check ${lv}`}
@@ -522,6 +562,25 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
                           <span className="min-w-0">
                             <b>{c.id}</b> <span className="text-muted">({c.kind})</span>
                             {!c.pass && lv === 'L1' && <span className="block text-muted">{c.reasons.join('; ')}</span>}
+                            {!c.pass && lv === 'L1' && !advice[c.id] && (
+                              <button
+                                type="button"
+                                className="mt-0.5 font-semibold text-link"
+                                onClick={async () => {
+                                  if (!user) return setAdvice((a) => ({ ...a, [c.id]: 'Sign in to ask the coach.' }));
+                                  setAdvice((a) => ({ ...a, [c.id]: 'Thinking…' }));
+                                  try {
+                                    const out = await projects.askCoach({ lab_id: lab.id, case_id: c.id, instructions: spec.instructions || '', tools: spec.tools, reasons: c.reasons, trace: c.trace || '' });
+                                    setAdvice((a) => ({ ...a, [c.id]: out.advice }));
+                                  } catch (e: any) {
+                                    setAdvice((a) => ({ ...a, [c.id]: e?.message || 'The coach is not available right now.' }));
+                                  }
+                                }}
+                              >
+                                Why? Ask the coach
+                              </button>
+                            )}
+                            {advice[c.id] && <span className="mt-1 block whitespace-pre-wrap rounded-lg bg-info-soft p-2 text-heading">💡 {advice[c.id]}</span>}
                           </span>
                         </li>
                       ))}

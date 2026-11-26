@@ -902,3 +902,49 @@ Checks:
 Still open in phase 3:
 - **3b**: the Lab Authoring Studio (the team builds labs without code); trusted grading on the server (hidden cases never sent to the browser); AI Coach v1; a moderation queue; a pilot cohort.
 - The real model has still not been used.
+
+### Phase 3b, part 1: trusted grading and AI Coach v1 (built 2026-11-26, branch `feat/agent-playground`)
+
+**Trusted L2 grading on the server**
+
+- Hidden cases, the gold labels of hidden items and every oracle move to `shared/agent-kit/src/server/` (`gold.ts`, `labs.ts`, `index.ts`). `scripts/sync-agent-kit.mjs` copies that folder to the backend and **never to the frontend**. Labs now carry a `hiddenCount` for the UI, and `labkit.registerServerLab` fills the hidden cases and oracles on the server only.
+- In the shared world data, hidden issues (ISS-2xx), PRs (PR-2x) and reviews (RV-06 onward) no longer carry answers. The backend adds them back at load time.
+- Backend code that grades or uses oracles imports `backend/src/agentkit/serverKit.ts`.
+- `POST /api/studio/projects/:id/grades {level}` checks the learner's **saved** project (`backend/src/agentkit/gradeStore.ts`). It answers 202 and runs in the background with progress. It then returns results in which hidden case ids become "Hidden 1…n", with pass/fail only.
+  - Model calls go through the learner's gateway budget.
+  - One check runs at a time per learner, and L2 is limited to 12 runs a day.
+  - Custom HTTP tools and Python are switched off for server runs.
+  - Results are stored in `pg_studio_grade` (memory without a database).
+  - `GET /api/studio/grades/:id` returns one check, and `GET /api/studio/projects/:id/grades` lists a project's checks.
+- Studio: L1 still runs in the browser on public questions. **L2 runs on the server**. Signed-out learners are told to sign in. A passing L2 saves a version ("Passed L2 (server check)").
+
+**AI Coach v1**
+
+- On a failed public question, "Why? Ask the coach" sends the question's reasons, the run's trace and the agent's instructions and tools to `POST /api/studio/coach` (`backend/src/agentkit/coach.ts`).
+- The coach uses Haiku through the gateway. It explains in at most 120 words and never writes the answer.
+- Hidden questions are refused: their reasons never leave the server.
+- Case results now keep a short trace (`CaseResult.trace`).
+
+Checks:
+- Backend `npm run test:agentkit` passes 35 + 5 + 5 + 4 + 4. The new `agentkit-grade.test.ts` runs every lab's L2 over HTTP with its oracle and shows that:
+  - each lab passes;
+  - no hidden question text or id appears in any response;
+  - no reasons are returned for hidden cases;
+  - other users get 404;
+  - an idle agent fails;
+  - a second check at once gets 409, and the 13th L2 in a day gets 429;
+  - custom tools and `run_python` never reach the model on the server;
+  - the coach explains public failures only.
+- The frontend browser suite passes 165 checks. These include: no `server` folder in the browser copy, no hidden cases in any lab there, and every oracle throws there.
+- Browser (Playwright, with `/api` mocked to behave like the server using the real server kit):
+  - all 10 labs pass L1 in the browser and L2 "on the server", with anonymised hidden rows;
+  - signed-out L2 shows the sign-in message;
+  - the coach shows advice built from the real trace;
+  - 2.4 passes 15 of 15, 2.5 passes 13 of 13, and all 10 kids' missions pass.
+- `tsc` and lint are clean. The new files add nothing to the anti-web failures.
+
+Still open in 3b:
+- **Lab Authoring Studio**: admins create and publish labs (brief, sandbox, tools, public and hidden cases) from a form, with a check run before publishing.
+- Pilot cohort.
+- The real model has still not been used.
+- **Moderation queue deferred**: there is no public gallery yet, so there is nothing to moderate. It comes with the kids' gallery (phase 6).

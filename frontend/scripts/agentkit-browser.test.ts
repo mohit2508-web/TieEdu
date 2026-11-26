@@ -6,7 +6,9 @@
  * frontend's settings and gives the same results, including rewind snapshots
  * and step-by-step running the UI will use.
  */
-import { AgentRun, MISSIONS, formatTrace, getSandbox, grade } from '../src/lib/agentkit';
+import { AgentRun, LABS, MISSIONS, formatTrace, getSandbox, grade } from '../src/lib/agentkit';
+import * as fs from 'fs';
+import * as path from 'path';
 import { BLOCK_CATEGORIES, contrast } from '../src/lib/agentkit-ui/palette';
 import { BLOCK, specToWorkspace } from '../src/lib/agentkit';
 import type { BBlock } from '../src/lib/agentkit';
@@ -60,6 +62,19 @@ async function main() {
         if (b.type.startsWith(BLOCK.sense)) check(`${m.id}: sensor ${b.fields?.SENSOR} is in the toolbox`, !m.sensors || m.sensors.includes(String(b.fields?.SENSOR)));
       });
     }
+  }
+
+  // Trusted grading: the browser copy holds no hidden cases, answers or reference agents.
+  check('the browser copy has no server folder', !fs.existsSync(path.join(process.cwd(), 'src', 'lib', 'agentkit', 'server')));
+  for (const l of LABS) {
+    check(`${l.id}: no hidden cases in the browser`, l.cases('hidden').length === 0 && l.hiddenCount > 0);
+    let threw = false;
+    try {
+      l.oracle();
+    } catch {
+      threw = true;
+    }
+    check(`${l.id}: the reference agent is server-only`, threw);
   }
 
   for (const [id, c] of Object.entries(BLOCK_CATEGORIES))

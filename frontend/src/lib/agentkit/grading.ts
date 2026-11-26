@@ -11,7 +11,7 @@ import type { AgentSpec } from './spec';
 import type { Mission, SandboxDef, SandboxEvent } from './sandbox';
 import type { ModelClient } from './model';
 import { AgentRun, runAgent } from './interpreter';
-import { costOf, said, stepsOf, toolCalls } from './trace';
+import { costOf, formatTrace, said, stepsOf, toolCalls } from './trace';
 
 export interface Grade {
   stars: 0 | 1 | 2 | 3;
@@ -88,6 +88,8 @@ export interface CaseResult {
   steps: number;
   usd: number;
   status: string;
+  /** The run, one line per step (last 4,000 characters), for the coach. */
+  trace?: string;
 }
 
 const argMatch = (want: Record<string, unknown> = {}, got: Record<string, unknown>) =>
@@ -118,7 +120,7 @@ export function checkCase(run: AgentRun, c: LabCase): CaseResult {
   const steps = stepsOf(run.trace);
   if (c.expect.maxSteps !== undefined && steps > c.expect.maxSteps) reasons.push(`Took ${steps} steps (limit ${c.expect.maxSteps})`);
   if (run.status === 'error') reasons.push('The run failed.');
-  return { id: c.id, kind: c.kind || 'task', pass: reasons.length === 0, reasons, steps, usd: costOf(run.trace), status: run.status };
+  return { id: c.id, kind: c.kind || 'task', pass: reasons.length === 0, reasons, steps, usd: costOf(run.trace), status: run.status, trace: formatTrace(run.trace).slice(-4000) };
 }
 
 export async function runCases(spec: AgentSpec, sandbox: SandboxDef, cases: LabCase[], o: PlayOptions = {}) {

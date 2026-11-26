@@ -87,6 +87,7 @@ import { studioRouter } from './routes/studio.routes';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
 import { runProjectBoot } from './agentkit/projectStore';
+import { runGradeBoot } from './agentkit/gradeStore';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
 import { startPulseScheduler } from './lib/pulse/sync';
@@ -570,6 +571,7 @@ export const httpServer = app.listen(PORT, async () => {
   try {
     await runPlaygroundBoot();
     await runProjectBoot();
+    await runGradeBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));

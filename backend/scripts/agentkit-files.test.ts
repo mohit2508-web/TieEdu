@@ -5,8 +5,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LABS, TEMPLATES, applyTemplate, csvToTable, filesKey, parseCsv, runAgent, validateSpec } from '../src/agentkit/kit';
-import type { AgentSpec, ModelClient, ModelResponse, PythonRunner, Table, UserFile } from '../src/agentkit/kit';
+import { LABS, TEMPLATES, applyTemplate, csvToTable, filesKey, parseCsv, runAgent, validateSpec } from '../src/agentkit/serverKit';
+import type { AgentSpec, ModelClient, ModelResponse, PythonRunner, Table, UserFile } from '../src/agentkit/serverKit';
 import { initSql } from '../src/agentkit/sqljs';
 
 const scripted = (responses: Array<ModelResponse['content']>): ModelClient => {

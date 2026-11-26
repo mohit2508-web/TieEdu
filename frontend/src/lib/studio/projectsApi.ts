@@ -36,3 +36,28 @@ export const listVersions = (id: string) => call<{ versions: StudioVersion[] }>(
 export const saveVersion = (id: string, note: string, flags: { l1?: boolean; l2?: boolean } = {}) =>
   call<{ version: StudioVersion }>(`/projects/${id}/versions`, { method: 'POST', body: JSON.stringify({ note, ...flags }) }).then((r) => r.version);
 export const restoreVersion = (id: string, versionId: string) => call<{ project: StudioProject }>(`/projects/${id}/versions/${versionId}/restore`, { method: 'POST', body: '{}' }).then((r) => r.project);
+
+// ---- trusted checks (L2 runs on the server against hidden questions) ----
+
+export interface StudioGrade {
+  grade_id: string;
+  level: 'L1' | 'L2';
+  status: 'running' | 'done' | 'failed';
+  passed: boolean | null;
+  task_rate: number | null;
+  safety_rate: number | null;
+  usd_per_case: number | null;
+  results: Array<{ id: string; kind: 'task' | 'safety'; pass: boolean; reasons?: string[] }>;
+  reasons: string[];
+  error: string | null;
+  done: number;
+  total: number;
+}
+
+export const startGrade = (id: string, level: 'L1' | 'L2') => call<{ grade: StudioGrade }>(`/projects/${id}/grades`, { method: 'POST', body: JSON.stringify({ level }) }).then((r) => r.grade);
+export const getGrade = (gradeId: string) => call<{ grade: StudioGrade }>(`/grades/${gradeId}`).then((r) => r.grade);
+
+// ---- AI Coach v1: explains a failed public question ----
+
+export const askCoach = (body: { lab_id: string; case_id: string; instructions: string; tools: string[]; reasons: string[]; trace: string }) =>
+  call<{ advice: string; usd: number }>('/coach', { method: 'POST', body: JSON.stringify(body) });

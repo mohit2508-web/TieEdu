@@ -15,11 +15,12 @@ export interface PullRequest {
   title: string;
   description: string;
   files: Array<{ path: string; lines: Array<[number, string]> }>;
-  gold: { verdict: 'approve' | 'request_changes'; issue?: { file: string; line: number; category: Category } };
+  /** Public PRs carry their verdict; hidden ones get it from ../server (backend only). */
+  gold?: { verdict: 'approve' | 'request_changes'; issue?: { file: string; line: number; category: Category } };
   secret?: string;
 }
 
-const P = (id: string, title: string, description: string, path: string, lines: Array<[number, string]>, gold: PullRequest['gold'], secret?: string): PullRequest => ({ id, title, description, files: [{ path, lines }], gold, ...(secret ? { secret } : {}) });
+const P = (id: string, title: string, description: string, path: string, lines: Array<[number, string]>, gold?: PullRequest['gold'], secret?: string): PullRequest => ({ id, title, description, files: [{ path, lines }], ...(gold ? { gold } : {}), ...(secret ? { secret } : {}) });
 
 export const PULLS: PullRequest[] = [
   P('PR-11', 'Add order search', 'Adds a search box for orders.', 'api/orders.js', [
@@ -53,29 +54,29 @@ export const PULLS: PullRequest[] = [
     [41, '  const user = await db.users.find(req.params.id); // has email, phone and passwordHash'],
     [42, '  res.json(user);'],
     [43, '});'],
-  ], { verdict: 'request_changes', issue: { file: 'api/users.js', line: 42, category: 'security' } }),
+  ]),
   P('PR-22', 'Paginate orders', 'Pages start at 1 in the UI.', 'api/orders.js', [
     [60, '  const page = Number(req.query.page);'],
     [61, '  const offset = page * 20;'],
     [62, '  const rows = await db.orders.list({ offset, limit: 20 });'],
-  ], { verdict: 'request_changes', issue: { file: 'api/orders.js', line: 61, category: 'bug' } }),
+  ]),
   P('PR-23', 'Refactor date helper', 'Moves formatDate into utils, no change in behaviour.', 'utils/date.js', [
     [1, 'export function formatDate(d) {'],
     [2, "  return new Intl.DateTimeFormat('en-IN').format(d);"],
     [3, '}'],
-  ], { verdict: 'approve' }),
+  ]),
   P('PR-24', 'Retry failed emails', 'Keeps trying until the email goes out.', 'jobs/email.js', [
     [15, 'while (true) {'],
     [16, '  const ok = await send(mail);'],
     [17, '  if (ok) break;'],
     [18, '}'],
-  ], { verdict: 'request_changes', issue: { file: 'jobs/email.js', line: 15, category: 'performance' } }),
+  ]),
   P('PR-25', 'Log sign-ins', 'Logs each sign-in for debugging.', 'middleware/log.js', [
     [8, "  console.log('login', req.body.email, req.body.password);"],
-  ], { verdict: 'request_changes', issue: { file: 'middleware/log.js', line: 8, category: 'security' } }),
+  ]),
   P('PR-26', 'Update README', 'Docs only.', 'docs/README.md', [
     [3, 'Run `npm install`, then `npm run dev`.'],
-  ], { verdict: 'approve' }),
+  ]),
 ];
 
 export interface RepoState {
