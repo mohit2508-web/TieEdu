@@ -6,6 +6,7 @@ import { MISSIONS } from '@/lib/agentkit';
 import type { Mission } from '@/lib/agentkit';
 import { Tiko } from '@/components/playground/Tiko';
 import { ClassLive, ClassStrip, useClassHome } from '@/components/playground/ClassBar';
+import { MyAgents } from '@/components/playground/MyAgents';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
 import { WORLDS, missionArt } from '@/lib/playground/art';
@@ -185,6 +186,8 @@ export default function PlaygroundHome() {
             </div>
           </div>
         </section>
+
+        <MyAgents lang={lang} />
 
         {/* progress */}
         {started && (

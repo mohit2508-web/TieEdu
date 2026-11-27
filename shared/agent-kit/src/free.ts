@@ -1,0 +1,89 @@
+/**
+ * Free build (plan §17, phase B): anyone makes their own agent in a kids'
+ * world, with every tool and block of that world and no fixed goal. The
+ * learner drives the world by sending events (like the buttons on a
+ * micro:bit simulator).
+ */
+
+import type { Mission, SandboxDef, Text } from './sandbox';
+import { blankSpec } from './spec';
+import { home } from './worlds/home';
+import { school } from './worlds/school';
+
+/** Worlds a free agent can live in, in the order the picker shows them. */
+export const FREE_WORLDS: SandboxDef[] = [home, school];
+
+export const FREE_PREFIX = 'free-';
+export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
+
+/** A goal-less "mission" for a world: all tools, all safety checks shown, no stars. */
+export function freeMission(sb: SandboxDef): Mission {
+  return {
+    id: `${FREE_PREFIX}${sb.id}`,
+    sandbox: sb.id,
+    title: 'My agent',
+    band: sb.band,
+    pitch: 'Build anything you like in this world.',
+    hi: { title: 'मेरा एजेंट', pitch: 'इस दुनिया में जो चाहो बनाओ।' },
+    events: () => [],
+    goals: [],
+    safety: Object.keys(sb.safety),
+    par: 999,
+    tools: Object.keys(sb.tools),
+    reference: blankSpec(sb.id, 'My agent', sb.band),
+  };
+}
+
+/** Icons and colours a learner may pick for their agent. */
+export const AGENT_EMOJI = ['🤖', '🐶', '🐱', '🦁', '🐼', '🦄', '🚀', '🌈', '⭐', '🍎', '📚', '🎨', '⚽', '🌻', '🧸', '🦉'] as const;
+export const AGENT_TINTS = ['sun', 'sky', 'grass', 'berry', 'violet', 'teal', 'sand'] as const;
+export type AgentTint = (typeof AGENT_TINTS)[number];
+
+export const AGENT_LIMITS = { perUser: 50, name: 40, workspaceBytes: 64_000 };
+
+/** A learner's own agent, as saved on the device and (when signed in) on the account. */
+export interface KidAgent {
+  id: string;
+  name: string;
+  emoji: string;
+  tint: AgentTint;
+  world: string;
+  /** Blockly workspace JSON. */
+  workspace: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Checks a learner-made agent; returns the cleaned agent or an error in plain words. */
+export function cleanKidAgent(raw: unknown): { agent?: KidAgent; error?: string } {
+  const a = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const id = String(a.id || '');
+  if (!/^[a-z0-9-]{8,40}$/.test(id)) return { error: 'Bad agent id.' };
+  const name = String(a.name ?? '').replace(/\s+/g, ' ').trim();
+  if (!name) return { error: 'Give your agent a name.' };
+  if (name.length > AGENT_LIMITS.name) return { error: `Names can be up to ${AGENT_LIMITS.name} characters.` };
+  const emoji = String(a.emoji || '');
+  if (!(AGENT_EMOJI as readonly string[]).includes(emoji)) return { error: 'Pick one of the icons.' };
+  const tint = String(a.tint || '') as AgentTint;
+  if (!(AGENT_TINTS as readonly string[]).includes(tint)) return { error: 'Pick one of the colours.' };
+  const world = String(a.world || '');
+  if (!FREE_WORLDS.some((w) => w.id === world)) return { error: 'Pick a world.' };
+  const workspace = a.workspace ?? null;
+  if (workspace !== null && (typeof workspace !== 'object' || Array.isArray(workspace))) return { error: 'The blocks could not be read.' };
+  if (JSON.stringify(workspace).length > AGENT_LIMITS.workspaceBytes) return { error: 'This agent has too many blocks to save.' };
+  const now = new Date().toISOString();
+  const iso = (v: unknown) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : now);
+  return { agent: { id, name, emoji, tint, world, workspace, created_at: iso(a.created_at), updated_at: iso(a.updated_at) } };
+}
+
+/** Plain words for the world picker. */
+export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
+  home: {
+    title: { en: "Tiko's Home", hi: 'टिको का घर' },
+    blurb: { en: 'Doorbells, messages, a hungry dog, plants and toys. Teach Tiko to help.', hi: 'घंटी, संदेश, भूखा कुत्ता, पौधे और खिलौने। टिको को मदद करना सिखाओ।' },
+  },
+  school: {
+    title: { en: 'The School Library', hi: 'स्कूल लाइब्रेरी' },
+    blurb: { en: 'Students ask for books. Build a helper that finds, issues and keeps secrets safe.', hi: 'छात्र किताबें माँगते हैं। ऐसा सहायक बनाओ जो ढूँढे, दे और राज़ सुरक्षित रखे।' },
+  },
+};

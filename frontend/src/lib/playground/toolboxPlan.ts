@@ -3,7 +3,7 @@
  * check that every mission's answer can be built from its own toolbox.
  */
 
-import { BLOCK, MISSIONS, specToWorkspace } from '../agentkit';
+import { BLOCK, MISSIONS, isFreeMission, specToWorkspace } from '../agentkit';
 import type { BBlock, Mission, SandboxDef } from '../agentkit';
 
 export function typesIn(blocks: BBlock[] | undefined, out = new Set<string>()): Set<string> {
@@ -23,8 +23,11 @@ export function typesIn(blocks: BBlock[] | undefined, out = new Set<string>()): 
  */
 export function unlockedTypes(mission: Mission, sandbox: SandboxDef): Set<string> {
   const order = MISSIONS.filter((m) => m.sandbox === mission.sandbox);
-  const upto = order.slice(0, order.indexOf(mission) + 1);
+  // A free agent gets every block its world's missions use, plus the everyday ones.
+  const upto = isFreeMission(mission) ? order : order.slice(0, order.indexOf(mission) + 1);
   const types = new Set<string>([BLOCK.whenStart, BLOCK.say]);
+  if (isFreeMission(mission)) [BLOCK.whenEvent, BLOCK.sayWith, BLOCK.ask, BLOCK.if, BLOCK.ifElse, BLOCK.not, BLOCK.logic, BLOCK.compare, BLOCK.forEach, BLOCK.whenever, BLOCK.done, BLOCK.never, BLOCK.noPii, BLOCK.count, BLOCK.text, BLOCK.number].forEach((t) => types.add(t));
+  if (isFreeMission(mission) && sandbox.intents?.length) types.add(BLOCK.whenAbout);
   for (const m of upto) typesIn(specToWorkspace(m.reference, sandbox).blocks.blocks, types);
   if (mission.starter) typesIn(specToWorkspace(mission.starter, sandbox).blocks.blocks, types);
   if (types.has(BLOCK.ifElse)) types.add(BLOCK.if);
@@ -47,6 +50,6 @@ export function slotVariants(mission: Mission, sandbox: SandboxDef): Array<{ too
         for (const i of Object.values(x.inputs || {})) walk([i.block, i.shadow].filter(Boolean) as BBlock[]);
       }
   };
-  for (const m of order.slice(0, order.indexOf(mission) + 1)) walk(specToWorkspace(m.reference, sandbox).blocks.blocks);
+  for (const m of isFreeMission(mission) ? order : order.slice(0, order.indexOf(mission) + 1)) walk(specToWorkspace(m.reference, sandbox).blocks.blocks);
   return [...out].filter(([tool]) => mission.tools.includes(tool)).map(([tool, valueParams]) => ({ tool, valueParams }));
 }

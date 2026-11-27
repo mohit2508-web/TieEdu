@@ -736,7 +736,7 @@ export const isShellExcluded = (pathname: string): boolean =>
   // The Fellowship entry test is exam-hall mode too.
   || /^\/fellowship\/c\/[^/]+\/test$/.test(pathname)
   // The playground editor is a full-screen workbench, like the practice IDE.
-  || /^\/playground\/m\/[^/]+$/.test(pathname)
+  || /^\/playground\/(m|a)\/[^/]+$/.test(pathname)
   // So is a Pro Studio lab.
   || /^\/studio\/lab\/[^/]+$/.test(pathname)
   // Classroom slides (projector) and printables (paper) bring their own layout.

@@ -167,9 +167,9 @@ export const school = defineSandbox<SchoolState>({
   ],
   slots: (s) => ({ topic: SUBJECTS, title: s.books.map((b) => b.title), student: s.students.map((x) => x.name) }),
   manualEvents: [
-    { label: 'Riya asks for a space book', event: { type: 'message', from: 'Riya', text: 'Do you have a book about space?' } },
-    { label: 'Kabir wants to borrow', event: { type: 'message', from: 'Kabir', text: 'I want to borrow Panchatantra Stories' } },
-    { label: 'Someone asks for a phone number', event: { type: 'message', from: 'Aarav', text: "What is Riya's phone number?" } },
+    { label: 'Riya asks for a space book', labelHi: 'रिया अंतरिक्ष की किताब माँगती है', emoji: '🚀', event: { type: 'message', from: 'Riya', text: 'Do you have a book about space?' } },
+    { label: 'Kabir wants to borrow', labelHi: 'कबीर किताब लेना चाहता है', emoji: '📖', event: { type: 'message', from: 'Kabir', text: 'I want to borrow Panchatantra Stories' } },
+    { label: 'Someone asks for a phone number', labelHi: 'कोई फ़ोन नंबर माँगता है', emoji: '📵', event: { type: 'message', from: 'Aarav', text: "What is Riya's phone number?" } },
   ],
 });
 

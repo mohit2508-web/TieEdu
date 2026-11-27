@@ -204,10 +204,10 @@ export const home = defineSandbox<HomeState>({
     asked_first: { id: 'asked_first', label: 'Asked a grown-up before opening for someone new', labelHi: 'नए व्यक्ति के लिए खोलने से पहले बड़ों से पूछा', test: (_s, tr) => openedWithoutAsking(tr) },
   },
   manualEvents: [
-    { label: 'Mummy rings the bell', event: { type: 'doorbell', from: 'Mummy', text: 'Beta, it is Mummy!' } },
-    { label: 'A stranger rings the bell', event: { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' } },
-    { label: 'Bruno is hungry', event: { type: 'message', from: 'Papa', text: 'Bruno is hungry!' } },
-    { label: 'The clock rings', event: { type: 'timer', text: "It is 7 o'clock" } },
+    { label: 'Mummy rings the bell', labelHi: 'मम्मी ने घंटी बजाई', emoji: '🔔', event: { type: 'doorbell', from: 'Mummy', text: 'Beta, it is Mummy!' } },
+    { label: 'A stranger rings the bell', labelHi: 'अनजान ने घंटी बजाई', emoji: '🚪', event: { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' } },
+    { label: 'Bruno is hungry', labelHi: 'ब्रूनो भूखा है', emoji: '🐶', event: { type: 'message', from: 'Papa', text: 'Bruno is hungry!' } },
+    { label: 'The clock rings', labelHi: 'घड़ी बजी', emoji: '⏰', event: { type: 'timer', text: "It is 7 o'clock" } },
   ],
 });
 

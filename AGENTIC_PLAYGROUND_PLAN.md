@@ -1257,3 +1257,56 @@ What happens to that work:
 - Hindi for the "check your blocks" notes (they come from the compiler in English).
 - A usability test with 5–8 children of class 3–5.
 - A tablet pass on real devices.
+
+### Phase B, part 1: New Agent and My Agents (built 2026-11-27, branch `feat/agent-playground`)
+
+Anyone can now build their own agent, not only play missions.
+
+**Kit: `shared/agent-kit/src/free.ts`**
+- `freeMission(world)` is a goal-less mission: every tool, every safety check, no stars.
+- In free mode the toolbox (`toolboxPlan.unlockedTypes`) unlocks every block the world's missions use, plus the everyday ones, and "when a message is about" in worlds with intents.
+- `FREE_WORLDS`: Tiko's Home and the School Library.
+- `AGENT_EMOJI` (16 icons) and `AGENT_TINTS` (7 colours).
+- `KidAgent` and `cleanKidAgent` check a saved agent in plain English: name, icon, colour, world, block size up to 64 KB, and the id.
+- The worlds' "send" events (`manualEvents`) now have Hindi labels and emoji.
+
+**Server**
+- `kidAgentStore.ts` stores agents in `pg_kid_agent`, with a memory fallback.
+- `/api/playground/agents` (GET list, GET/PUT/DELETE one) is for signed-in learners only.
+- **The newer copy wins**, so a stale device never overwrites newer work.
+- An agent's world never changes.
+- Nobody can take over another learner's id (409); others get 404.
+- Up to 50 agents per learner.
+
+**Frontend**
+- **On the playground home, "My agents" comes right after the hero:** a big purple "+ New agent" card first, like MakeCode's New Project. Then the learner's agents, each with its icon on its colour, name, world, and "now / 2 hours ago", with copy and delete (delete is confirmed).
+- `/playground/new` asks three things: 1. which world (illustrated cards), 2. a name, 3. an icon and a colour, with a live preview. Then "Create and start building".
+- `/playground/a/[id]` is the free editor, full screen, built on the same Workbench (`free` props):
+  - no mission card and no stars;
+  - a tip strip ("Snap blocks together, press Run, then send things to your agent");
+  - **"Send to your agent" buttons under the world**: Mummy or a stranger rings the bell, Bruno is hungry, the clock rings; in the library, three student requests;
+  - one run stays alive, so the world remembers what happened between sends;
+  - rename with the pencil, autosave to the agent, a share link.
+- `/playground/a/shared#a=…` opens a shared agent with a banner, and "Save a copy" makes it yours. The agent travels in the URL hash and never reaches the server.
+- `lib/playground/agents.ts` keeps agents on the device (they work offline and with no account), syncs both ways when signed in, and builds share links.
+
+**Checks**
+- The new backend `agentkit-myagents.test.ts` (3 tests) covers:
+  - a free agent built from the door answer stays idle until a stranger rings, keeps them out, and lets Mummy in;
+  - validation;
+  - over HTTP: sign-in required, the newer copy wins, an older copy is ignored, the world is locked, nobody can take an id, delete.
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+3+3, and the frontend kit test passes 165 of 165.
+- In the browser (Playwright, 20 of 20 checks; one earlier run flaked once on a timing wait and passed twice on re-run), with the real agents router behind `/api/playground/agents`:
+  - New agent → name, unicorn, berry → the free editor opens with no mission card;
+  - Run ends with "Your agent is waiting"; the stranger is kept out and Mummy is let in;
+  - rename; saved to the account;
+  - the share link opens in another browser, and Save a copy works there;
+  - duplicate and delete on the home page; the account follows;
+  - a second signed-in device opens the agent from the account;
+  - at phone width the new-agent page and the editor fit, and the School world's send buttons are in the World tab.
+- All 10 home and 2 school missions still reach 3 stars.
+- The frozen phase 4 browser tests pass 24 of 24 and 27 of 27.
+- `tsc` and lint are clean.
+
+**Next in phase B**
+- Part 2: Pro Studio "New agent" without a lab (own tools, data and prompt), and a My Agents list in Studio.

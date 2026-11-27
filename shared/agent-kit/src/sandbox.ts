@@ -99,7 +99,7 @@ export interface SandboxDef<S = any> {
   goals: Record<string, Check<S>>;
   safety: Record<string, Check<S>>;
   /** Events a learner can fire by hand from the world panel. */
-  manualEvents?: Array<{ label: string; event: SandboxEvent }>;
+  manualEvents?: Array<{ label: string; labelHi?: string; emoji?: string; event: SandboxEvent }>;
   /** Toy brain vocabulary. */
   intents?: Intent[];
   /** Words the toy brain may lift out of a message, per slot. May read state (e.g. book titles). */

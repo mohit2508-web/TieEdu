@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Check, ChevronLeft, Eraser, Info, Lightbulb, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
 import { AgentRun, MISSIONS, getSandbox, grade, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
-import type { BWorkspace, Grade, Mission, Trace } from '@/lib/agentkit';
+import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
@@ -39,6 +39,14 @@ const W = {
     letsBuild: "Let's build",
     builder: 'Builder',
     genericHint: 'Read each message in the world. Make one "when" rule for each kind of question, and use a shield for private details.',
+    myAgent: 'My agent',
+    backFree: 'Playground',
+    sendTitle: 'Send to your agent',
+    freeTip: 'Snap blocks together, press Run, then send things to your agent and watch what it does.',
+    freeDone: 'Your agent is waiting. Send it something!',
+    rename: 'Rename',
+    sharedBy: 'You are looking at a shared agent. Save a copy to change it.',
+    saveCopy: 'Save a copy',
   },
   hi: {
     stepOf: (n: number, of: number) => `कदम ${n} / ${of}`,
@@ -51,6 +59,14 @@ const W = {
     letsBuild: 'चलो बनाएँ',
     builder: 'बिल्डर',
     genericHint: 'दुनिया में हर संदेश पढ़ो। हर तरह के सवाल के लिए एक "जब" नियम बनाओ, और निजी जानकारी के लिए ढाल लगाओ।',
+    myAgent: 'मेरा एजेंट',
+    backFree: 'प्लेग्राउंड',
+    sendTitle: 'अपने एजेंट को भेजो',
+    freeTip: 'ब्लॉक जोड़ो, Run दबाओ, फिर अपने एजेंट को चीज़ें भेजो और देखो वह क्या करता है।',
+    freeDone: 'तुम्हारा एजेंट इंतज़ार कर रहा है। उसे कुछ भेजो!',
+    rename: 'नाम बदलो',
+    sharedBy: 'यह किसी का शेयर किया एजेंट है। बदलने के लिए अपनी कॉपी सेव करो।',
+    saveCopy: 'कॉपी सेव करो',
   },
 };
 const INTRO_KEY = 'tieedu.pg.v1.intro';
@@ -134,7 +150,22 @@ function entryText(e: Trace[number], m: Mission, lang: Lang): string {
   }
 }
 
-export function Workbench({ mission }: { mission: Mission }) {
+/** Free build: the learner's own agent instead of a mission (plan §17, phase B). */
+export interface FreeAgentProps {
+  name: string;
+  emoji: string;
+  tint: string;
+  worldTitle: string;
+  initial: BWorkspace | null;
+  /** A shared agent opened from a link: read-only until saved as a copy. */
+  shared?: boolean;
+  onSave?: (ws: BWorkspace) => void;
+  onRename?: (name: string) => void;
+  onSaveCopy?: (ws: BWorkspace | null) => void;
+  shareLink?: () => string;
+}
+
+export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgentProps }) {
   const sandbox = getSandbox(mission.sandbox)!;
   const dark = useDarkTheme();
   const [lang, setLang] = useState<Lang>('en');
@@ -145,7 +176,15 @@ export function Workbench({ mission }: { mission: Mission }) {
   const seed = mission.seeds?.[0] ?? 1;
 
   // ---- blocks and spec ----
-  const initialWs = useCallback(() => loadWork(mission.id) ?? (mission.starter ? specToWorkspace(mission.starter, sandbox) : { blocks: { languageVersion: 0, blocks: [] } }), [mission, sandbox]);
+  // `free` is a fresh object each render; effects read it through a ref and depend on these flags.
+  const freeRef = useRef(free);
+  freeRef.current = free;
+  const isFree = !!free;
+  const freeShared = !!free?.shared;
+  const initialWs = useCallback(
+    () => (freeRef.current ? freeRef.current.initial ?? { blocks: { languageVersion: 0, blocks: [] } } : null) ?? loadWork(mission.id) ?? (mission.starter ? specToWorkspace(mission.starter, sandbox) : { blocks: { languageVersion: 0, blocks: [] } }),
+    [mission, sandbox],
+  );
   const [ws, setWs] = useState<BWorkspace | null>(null);
   const [load, setLoad] = useState<{ ws: BWorkspace | null; nonce: number }>({ ws: null, nonce: 0 });
   const [shared, setShared] = useState(false);
@@ -155,7 +194,7 @@ export function Workbench({ mission }: { mission: Mission }) {
 
   useEffect(() => {
     setLang(readLang());
-    const raw = readSharedSpec(window.location.hash);
+    const raw = isFree ? null : readSharedSpec(window.location.hash);
     if (raw) {
       const v = validateSpec(raw, { sandboxTools: Object.keys(sandbox.tools) });
       if (v.ok && v.spec && v.spec.sandbox === sandbox.id) {
@@ -171,7 +210,7 @@ export function Workbench({ mission }: { mission: Mission }) {
     setWs(own);
     setLoad({ ws: own, nonce: 1 });
     // In a class, blocks saved on another computer come back here.
-    if (classSession && !loadWork(mission.id)) {
+    if (!isFree && classSession && !loadWork(mission.id)) {
       classWork(mission.id)
         .then((w) => {
           if (!w) return;
@@ -180,17 +219,22 @@ export function Workbench({ mission }: { mission: Mission }) {
         })
         .catch(() => {});
     }
-  }, [mission, sandbox, initialWs, classSession]);
+  }, [mission, sandbox, initialWs, classSession, isFree]);
 
   const compiled = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band }), [ws, sandbox, mission]);
   const spec = compiled.spec;
 
   // Autosave (not for someone else's shared agent).
   useEffect(() => {
-    if (!ws || shared) return;
-    const h = setTimeout(() => setSavedAt(saveWork(mission.id, ws)), 500);
+    if (!ws || shared || freeShared) return;
+    const h = setTimeout(() => {
+      if (freeRef.current) {
+        freeRef.current.onSave?.(ws);
+        setSavedAt(true);
+      } else setSavedAt(saveWork(mission.id, ws));
+    }, 500);
     return () => clearTimeout(h);
-  }, [ws, shared, mission.id]);
+  }, [ws, shared, mission.id, freeShared]);
 
   // ---- running ----
   const runRef = useRef<AgentRun | null>(null);
@@ -209,24 +253,24 @@ export function Workbench({ mission }: { mission: Mission }) {
   hintsRef.current = hints;
   // Class: blocks also go to the server, less often than to this device.
   useEffect(() => {
-    if (!ws || shared || !classSession) return;
+    if (!ws || shared || !classSession || isFree) return;
     const h = setTimeout(() => reportWork(mission.id, ws, hintsRef.current).catch(() => {}), 4000);
     return () => clearTimeout(h);
-  }, [ws, shared, classSession, mission.id]);
+  }, [ws, shared, classSession, mission.id, isFree]);
   const [confirm, setConfirm] = useState<'showMe' | 'startOver' | null>(null);
   const [intro, setIntro] = useState(false);
   const [sound, setSound] = useState(true);
   useEffect(() => {
     setSound(soundOn());
     // The mission card opens once per mission, unless the agent came from a share link.
-    if (window.location.hash.includes('agent=')) return;
+    if (isFree || window.location.hash.includes('agent=')) return;
     try {
       const seen = JSON.parse(localStorage.getItem(INTRO_KEY) || '[]') as string[];
       if (!seen.includes(mission.id)) setIntro(true);
     } catch {
       setIntro(true);
     }
-  }, [mission.id]);
+  }, [mission.id, isFree]);
   const closeIntro = () => {
     setIntro(false);
     try {
@@ -255,6 +299,10 @@ export function Workbench({ mission }: { mission: Mission }) {
 
   const finish = useCallback(
     async (run: AgentRun) => {
+      if (isFree) {
+        setNotice(W[lang].freeDone);
+        return;
+      }
       const g = grade(run, mission);
       let worst: number = g.stars;
       let weakDays = 0;
@@ -270,16 +318,16 @@ export function Workbench({ mission }: { mission: Mission }) {
       // The class server scores the run itself; the teacher sees it.
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
     },
-    [mission, sandbox, seed, spec, shared, classSession, ws],
+    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang],
   );
 
   const ensureRun = useCallback(() => {
-    if (runRef.current && !runRef.current.done) return runRef.current;
+    if (runRef.current && (!runRef.current.done || (isFree && runRef.current.status === 'idle'))) return runRef.current;
     const r = new AgentRun({ spec, sandbox, mission, seed, keepSnapshots: true });
     runRef.current = r;
     setResult(null);
     return r;
-  }, [spec, sandbox, mission, seed]);
+  }, [spec, sandbox, mission, seed, isFree]);
 
   const advance = useCallback(async (): Promise<'more' | 'wait' | 'done'> => {
     const r = runRef.current;
@@ -340,6 +388,16 @@ export function Workbench({ mission }: { mission: Mission }) {
     void play();
   };
 
+  const sendEvent = (ev: SandboxEvent) => {
+    if (!compiled.spec.rules.length) return setNotice(t.noRun);
+    const r = ensureRun();
+    r.inject(ev);
+    setTrace([...r.trace]);
+    void play();
+  };
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState(free?.name || '');
+
   // ---- the moment shown ----
   const run = runRef.current;
   const at = view ?? Math.max(0, trace.length - 1);
@@ -371,8 +429,8 @@ export function Workbench({ mission }: { mission: Mission }) {
     setConfirm(null);
   };
   const doStartOver = () => {
-    clearWork(mission.id);
-    const fresh = mission.starter ? specToWorkspace(mission.starter, sandbox) : { blocks: { languageVersion: 0, blocks: [] } };
+    if (!free) clearWork(mission.id);
+    const fresh = !free && mission.starter ? specToWorkspace(mission.starter, sandbox) : { blocks: { languageVersion: 0, blocks: [] } };
     setShared(false);
     if (window.location.hash) history.replaceState(null, '', window.location.pathname);
     setLoad((x) => ({ ws: fresh, nonce: x.nonce + 1 }));
@@ -386,7 +444,7 @@ export function Workbench({ mission }: { mission: Mission }) {
   };
 
   const share = async () => {
-    const url = shareUrl(window.location.origin, mission.id, spec);
+    const url = free?.shareLink ? free.shareLink() : shareUrl(window.location.origin, mission.id, spec);
     try {
       await navigator.clipboard.writeText(url);
       setNotice(t.copied);
@@ -423,8 +481,17 @@ export function Workbench({ mission }: { mission: Mission }) {
   const safety = mission.safety.map((s) => (lang === 'hi' && sandbox.safety[s].labelHi) || sandbox.safety[s].label);
   const art = missionArt(mission.id);
 
+  const freeStrip = (
+    <div className="flex items-center gap-3 border-b border-line bg-card px-3 py-2.5 sm:px-4">
+      <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg', `pg2-tint-${free?.tint || 'sun'}`)} aria-hidden>
+        💡
+      </span>
+      <p className="text-body-md text-heading">{w.freeTip}</p>
+    </div>
+  );
+
   // The step strip above the blocks: one step at a time, like a tutorial.
-  const stepStrip = (
+  const stepStrip = free ? freeStrip : (
     <div className="flex flex-col gap-2 border-b border-line bg-card px-3 py-2.5 sm:px-4">
       <div className="flex items-start gap-3">
         {guide.length > 0 ? (
@@ -474,6 +541,24 @@ export function Workbench({ mission }: { mission: Mission }) {
       )}
     </div>
   );
+
+  const sendBar = free && sandbox.manualEvents?.length ? (
+    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3">
+      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
+        <Send className="h-3.5 w-3.5" aria-hidden /> {w.sendTitle}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {sandbox.manualEvents.map((m) => (
+          <button key={m.label} type="button" onClick={() => sendEvent(m.event)} className="flex items-center gap-2 rounded-xl border-2 border-line bg-paper px-2.5 py-2 text-left text-sm font-semibold text-heading transition hover:-translate-y-0.5 hover:border-signal active:translate-y-0">
+            <span className="text-xl" aria-hidden>
+              {m.emoji || '⚡'}
+            </span>
+            <span className="leading-tight">{(lang === 'hi' && m.labelHi) || m.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   const runBar = (
     <div className="flex items-center gap-2">
@@ -539,10 +624,11 @@ export function Workbench({ mission }: { mission: Mission }) {
       {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
       <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
         <Target className="h-3.5 w-3.5 text-track" aria-hidden />
-        <span className="truncate">{goals.join(' · ')}</span>
+        <span className="truncate">{free ? free.worldTitle : goals.join(' · ')}</span>
         {run && trace.length > 0 && (
           <span className="ml-auto shrink-0 font-semibold">
-            {t.steps}: {run.trace[at]?.step ?? 0} / {mission.par}
+            {t.steps}: {run.trace[at]?.step ?? 0}
+            {free ? '' : ` / ${mission.par}`}
           </span>
         )}
       </div>
@@ -554,27 +640,46 @@ export function Workbench({ mission }: { mission: Mission }) {
       <ClassLive home={classHomeState} lang={lang} current={mission.id} />
       {/* top bar */}
       <header className="flex items-center gap-2 border-b border-line bg-card px-2 py-1.5 sm:px-3" style={{ paddingTop: 'max(6px, env(safe-area-inset-top, 0px))' }}>
-        <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" aria-label={t.back}>
+        <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" aria-label={free ? w.backFree : t.back}>
           <ChevronLeft className="h-5 w-5" aria-hidden />
-          <span className="hidden sm:inline">{t.back}</span>
+          <span className="hidden sm:inline">{free ? w.backFree : t.back}</span>
         </Link>
-        <span className={cn('hidden h-10 w-10 shrink-0 place-items-center rounded-xl text-xl sm:grid', `pg2-tint-${art.tint}`)} aria-hidden>
-          {art.emoji[0]}
+        <span className={cn('hidden h-10 w-10 shrink-0 place-items-center rounded-xl text-xl sm:grid', `pg2-tint-${free?.tint || art.tint}`)} aria-hidden>
+          {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-muted">
-            {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
-          </p>
-          <h1 className="truncate text-base font-extrabold leading-tight text-heading sm:text-lg">{title}</h1>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-muted">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}</p>
+          {free && renaming ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (nameDraft.trim()) free.onRename?.(nameDraft.trim());
+                setRenaming(false);
+              }}
+            >
+              <input id="pg-rename" autoFocus value={nameDraft} maxLength={40} onChange={(e) => setNameDraft(e.target.value)} onBlur={(e) => (e.currentTarget.form?.requestSubmit(), undefined)} className="w-full max-w-[260px] rounded-lg border border-signal bg-paper px-2 py-0.5 text-base font-extrabold text-heading" aria-label={w.rename} />
+            </form>
+          ) : (
+            <h1 className="flex min-w-0 items-center gap-1 text-base font-extrabold leading-tight text-heading sm:text-lg">
+              <span className="truncate">{free ? free.name : title}</span>
+              {free && !free.shared && (
+                <button type="button" onClick={() => (setNameDraft(free.name), setRenaming(true))} className="rounded-md p-1 text-muted hover:text-heading" aria-label={w.rename} title={w.rename}>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              )}
+            </h1>
+          )}
         </div>
         {savedAt && !shared && (
           <span className="hidden items-center gap-1 text-xs font-semibold text-muted md:inline-flex">
             <Check className="h-3.5 w-3.5 text-success" aria-hidden /> {t.saved}
           </span>
         )}
-        <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={w.about} aria-label={w.about}>
-          <Info className="h-5 w-5" aria-hidden />
-        </button>
+        {!free && (
+          <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={w.about} aria-label={w.about}>
+            <Info className="h-5 w-5" aria-hidden />
+          </button>
+        )}
         <button type="button" onClick={toggleSound} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={sound ? w.mute : w.unmute} aria-label={sound ? w.mute : w.unmute} aria-pressed={sound}>
           {sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
         </button>
@@ -589,6 +694,14 @@ export function Workbench({ mission }: { mission: Mission }) {
         </button>
       </header>
 
+      {free?.shared && (
+        <div role="status" className="flex flex-wrap items-center gap-3 border-b border-line bg-info-soft px-4 py-2 text-sm text-heading">
+          <span className="min-w-0">{w.sharedBy}</span>
+          <button type="button" onClick={() => free.onSaveCopy?.(ws)} className="inline-flex items-center gap-1 rounded-lg bg-heading px-3 py-1 font-bold text-card">
+            <Copy className="h-3.5 w-3.5" aria-hidden /> {w.saveCopy}
+          </button>
+        </div>
+      )}
       {(notice || shared) && (
         <div role="status" className="flex flex-wrap items-center gap-3 border-b border-line bg-info-soft px-4 py-2 text-sm text-heading">
           <span className="min-w-0 break-all">{notice || t.loadedShared}</span>
@@ -614,6 +727,7 @@ export function Workbench({ mission }: { mission: Mission }) {
         <section className={cn('min-h-0 flex-col gap-3 overflow-y-auto border-line bg-app-warm p-3 md:flex md:border-r', pane === 'world' ? 'flex' : 'hidden')} aria-label={t.world}>
           {worldCard}
           {runBar}
+          {sendBar}
           {timeline}
           {safety.length > 0 && (
             <ul className="mt-auto flex flex-col gap-1 text-sm text-heading">
