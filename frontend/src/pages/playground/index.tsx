@@ -43,6 +43,8 @@ const H = {
     open: 'Open',
     missionsCount: (n: number) => `${n} missions`,
     gallery: 'From the gallery',
+    store: 'TiEEdu Agent Store',
+    storeSub: 'Real companies can ask for agents that learners built. Grown-ups can list theirs today.',
     seeAll: 'See all',
   },
   hi: {
@@ -67,6 +69,8 @@ const H = {
     open: 'खोलो',
     missionsCount: (n: number) => `${n} मिशन`,
     gallery: 'गैलरी से',
+    store: 'TiEEdu एजेंट स्टोर',
+    storeSub: 'असली कंपनियाँ सीखने वालों के बनाए एजेंट माँग सकती हैं। बड़े आज ही अपने एजेंट लिस्ट कर सकते हैं।',
     seeAll: 'सब देखो',
   },
 };
@@ -218,6 +222,17 @@ export default function PlaygroundHome() {
             </ul>
           </section>
         )}
+
+        <Link href="/agent-store" className="pg2-card flex flex-wrap items-center gap-4 rounded-3xl border-2 border-line bg-card p-5" data-testid="pg-store-link">
+          <span className="text-5xl" aria-hidden>
+            🏪
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-xl font-extrabold text-heading">{h.store}</span>
+            <span className="text-sm text-body">{h.storeSub}</span>
+          </span>
+          <span className="font-bold text-link">→</span>
+        </Link>
 
         {/* progress */}
         {started && (

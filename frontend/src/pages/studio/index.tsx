@@ -43,6 +43,9 @@ export default function StudioHome() {
           <p className="text-xs font-bold uppercase tracking-wide text-hero-muted">Pro Studio · College and professionals</p>
           <h1 className="text-3xl font-extrabold leading-tight text-hero-on sm:text-4xl">Build agents that work, stay safe and cost little</h1>
           <p className="max-w-2xl text-body-md text-hero-muted">Each lab gives you a brief, a sandbox with real data, and test cases. Write the instructions, choose the tools and model, try it, then check it: L1 on public questions, L2 on hidden questions, safety and cost. Export the agent as Python or TypeScript when it passes.</p>
+          <Link href="/agent-store" className="mt-1 self-start rounded-xl bg-hero-on/10 px-4 py-2 text-sm font-bold text-hero-on hover:bg-hero-on/20">
+            Passed L2? Sell it in the Agent Store →
+          </Link>
         </section>
 
         <section id="my-agents" className="flex scroll-mt-24 flex-col gap-3" aria-labelledby="st-mine">

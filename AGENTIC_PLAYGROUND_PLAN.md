@@ -1519,3 +1519,38 @@ College learners and professionals can build an agent without a lab.
 - a "Request this agent" quote form and an admin deals pipeline;
 - the listing gate: tests passed + admin approval;
 - guardian consent for under-18 makers.
+
+### Phase E, part 1: the TiEEdu Agent Store (built 2026-11-27, branch `feat/agent-playground`)
+
+Owner decisions: children may sell **with a guardian** (part 2); companies **request a quote**, there is no checkout; TiEEdu handles every deal.
+
+**What was built**
+- `shared/agent-kit/src/store.ts`: categories, quote timelines and budgets, limits, `Verification`, `checkListingText` (18+ and terms required for now), `checkQuote` (hidden `website` honeypot), deal stages new → contacted → proposal → won / lost.
+- `backend/src/agentkit/storeListings.ts` (`pg_store_listing`, `pg_store_request`, memory fallback) and `routes/agentStore.routes.ts`, mounted at **`/api/agent-store`** (`/api/store` is the TiE Coins swag store and is unchanged).
+  - **Listing gate.** A Pro agent needs a passed L2 grade on its current version. A young maker's agent needs to be published in the gallery and to earn 3 stars on at least one mission of its world. Every listing then waits for a person.
+  - The public view never includes the spec, the instructions or the maker's id. The maker sees a request count, never who asked.
+- Pages:
+  - `/agent-store`: hero, category chips, a maker toggle (professionals or young makers), search, how it works, and "Built an agent?".
+  - `/agent-store/[id]`: how TiEEdu tested it (task %, safety %, cost per question, or the missions passed) and what it does. A Pro agent shows the questions it was tested on, its tools and its safety rules; a young maker's agent shows a live demo through `AgentPlayer`. The "Request this agent" form is sticky on desktop and has a jump button on phones.
+  - `/agent-store/sell?project=…|gallery=…`: the listing form, with a session draft and the gallery fields prefilled, plus "Your listings" with status, request count and withdraw.
+- Entry points:
+  - Studio: "List it in the Agent Store" after a passed L2, plus a link in the Studio hero.
+  - PublishDialog: a link once the agent is published.
+  - The playground home has a store card.
+- Admin tab `#tab=agentstore` (`AgentStoreAdminTab`) has:
+  - listings by status, with approve, reject or pause and a note to the maker, plus the private instructions;
+  - deals with stage counts, contact details, a stage select and team notes.
+
+**Checks**
+- Backend `agentkit-store.test.ts` (2 tests, in `test:agentkit`): the gate, review, privacy, quote, honeypot, deals, re-check after an edit, own agents with no tests refused, young-maker verification, ownership, and withdraw.
+- Browser: 27 of 27 checks across both listing kinds, under 18, the draft surviving a reload, review, filters, search, request with consent, the live demo, deals, the maker seeing a count only, withdraw, and phone width.
+- Regressions:
+  - backend `test:agentkit` all green;
+  - kit 231 of 231;
+  - gallery 17 of 17, My Agents 20 of 20 (×3), Studio own agents 9 of 9;
+  - tsc and lint clean.
+
+**Not yet**
+- Part 2: under-18 listing with an emailed guardian consent link.
+- An email to the TiEEdu team when a request arrives. For now, admins check the tab.
+- Revenue share terms are owner copy. The sell page only says "as agreed when a deal is made".

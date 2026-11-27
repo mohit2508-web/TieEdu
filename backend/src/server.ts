@@ -91,6 +91,8 @@ import { playgroundAgentsRouter } from './routes/playgroundAgents.routes';
 import { runKidAgentBoot } from './agentkit/kidAgentStore';
 import { galleryRouter } from './routes/gallery.routes';
 import { runGalleryBoot } from './agentkit/galleryStore';
+import { agentStoreRouter } from './routes/agentStore.routes';
+import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
@@ -234,6 +236,9 @@ app.use('/api/classroom', classroomRouter);
 app.use('/api/playground/agents', playgroundAgentsRouter);
 // Agent Gallery: published learner agents, reviewed by a person first (plan §17 phase D).
 app.use('/api/gallery', galleryRouter);
+// TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
+// Not /api/store: that is the TiE Coins swag store.
+app.use('/api/agent-store', agentStoreRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -591,6 +596,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runClassBoot();
     await runKidAgentBoot();
     await runGalleryBoot();
+    await runStoreBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));

@@ -29,6 +29,7 @@ export * from './lessons';
 export * from './free';
 export * from './openlabs';
 export * from './gallery';
+export * from './store';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

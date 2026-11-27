@@ -25,6 +25,7 @@ const T = {
     cancel: 'Close',
     pending: 'In review: it will show in the gallery once a person has checked it.',
     published: 'Published! Others can try it now.',
+    store: 'Want companies to use it? List it in the Agent Store',
     see: 'See it in the gallery',
     rejected: (r: string) => `Not approved yet: ${r} Change it and send it again.`,
     again: 'Send the new version for a check',
@@ -43,6 +44,7 @@ const T = {
     cancel: 'बंद करो',
     pending: 'जाँच में: किसी व्यक्ति के देखने के बाद यह गैलरी में दिखेगा।',
     published: 'पब्लिश हो गया! अब दूसरे इसे आज़मा सकते हैं।',
+    store: 'क्या कंपनियाँ इसे इस्तेमाल करें? इसे एजेंट स्टोर में लिस्ट करो',
     see: 'गैलरी में देखो',
     rejected: (r: string) => `अभी मंज़ूर नहीं: ${r} बदलो और फिर से भेजो।`,
     again: 'नया रूप जाँच के लिए भेजो',
@@ -110,9 +112,14 @@ export function PublishDialog({ agent, lang, onClose }: { agent: KidAgent; lang:
             <span>
               {mine.status === 'published' ? t.published : mine.status === 'rejected' ? t.rejected(mine.reject_reason || '') : t.pending}
               {mine.status === 'published' && (
-                <Link href={`/playground/gallery/${mine.id}`} className="ml-1 text-link">
-                  {t.see} →
-                </Link>
+                <>
+                  <Link href={`/playground/gallery/${mine.id}`} className="ml-1 text-link">
+                    {t.see} →
+                  </Link>
+                  <Link href={`/agent-store/sell?gallery=${encodeURIComponent(mine.id)}`} className="mt-1 block text-link" data-testid="list-in-store">
+                    {t.store} →
+                  </Link>
+                </>
               )}
             </span>
           </p>

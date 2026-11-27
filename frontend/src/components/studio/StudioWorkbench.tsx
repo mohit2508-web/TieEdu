@@ -598,6 +598,11 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
                       ))}
                     </ul>
                     {lv === 'L2' && !r.passed && <p className="text-xs text-muted">Hidden questions stay hidden, so only pass or fail is shown for each.</p>}
+                    {lv === 'L2' && r.passed && projectId && (
+                      <Link href={`/agent-store/sell?project=${encodeURIComponent(projectId)}`} className="inline-flex items-center gap-1.5 self-start rounded-lg bg-signal px-3 py-2 text-sm font-bold text-on-primary shadow-[0_3px_0_rgb(var(--rgb-signal-hover))]" data-testid="list-in-store">
+                        List it in the Agent Store →
+                      </Link>
+                    )}
                   </>
                 )}
               </div>
