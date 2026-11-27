@@ -28,7 +28,9 @@ export type PythonRunner = (code: string, tables: Table[]) => Promise<PythonResu
 
 export type SandboxFamily =
   | 'kids'
-  | 'repo' | 'data' | 'secops' | 'bi' | 'cloud' | 'game' | 'robot' | 'ml' | 'learning';
+  | 'repo' | 'data' | 'secops' | 'bi' | 'cloud' | 'game' | 'robot' | 'ml' | 'learning'
+  /** The blank world for a professional's own agent. */
+  | 'general';
 
 export interface ParamDef {
   type: 'string' | 'number' | 'boolean' | 'object' | 'array';

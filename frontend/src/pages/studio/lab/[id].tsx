@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { getLab, type Lab } from '@/lib/agentkit';
+import { getLab, isOpenLabId, openLab, type Lab } from '@/lib/agentkit';
+import { openAgentName } from '@/lib/studio/openAgents';
 import { findLab } from '@/lib/studio/labsApi';
 import { StudioWorkbench } from '@/components/studio/StudioWorkbench';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
@@ -11,7 +12,10 @@ import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 export default function LabPage() {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
-  const builtIn = id ? getLab(id) : undefined;
+  const [ownName, setOwnName] = useState<string | undefined>(undefined);
+  useEffect(() => setOwnName(id && isOpenLabId(id) ? openAgentName(id) : undefined), [id]);
+  // An open lab id is the learner's own agent: show its name.
+  const builtIn = useMemo(() => (id ? (isOpenLabId(id) ? openLab(id, ownName || 'My agent') : getLab(id)) : undefined), [id, ownName]);
   // Labs published from the authoring studio come from the server (public parts only).
   const [remote, setRemote] = useState<{ id: string; lab?: Lab } | null>(null);
   useEffect(() => {

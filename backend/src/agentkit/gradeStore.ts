@@ -169,6 +169,7 @@ export async function startGrade(deps: GradeDeps, userId: string, projectId: str
   if (!project) throw new GradeError(404, 'Project not found.');
   const lab = getLab(project.lab_id);
   if (!lab) throw new GradeError(400, 'This project belongs to a lab that no longer exists.');
+  if (lab.hiddenCount === 0 && !lab.cases('public').length) throw new GradeError(400, 'Your own agents have no lab tests to check.');
   const v = validateSpec(project.spec, { sandboxTools: Object.keys(lab.sandbox.tools) });
   if (!v.ok || !v.spec) throw new GradeError(400, `Fix your agent first: ${v.errors.map((e) => e.message).join(' ')}`);
   if (running.has(userId)) throw new GradeError(409, 'A check is already running for you. Wait for it to finish.');

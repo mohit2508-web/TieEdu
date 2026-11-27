@@ -1310,3 +1310,47 @@ Anyone can now build their own agent, not only play missions.
 
 **Next in phase B**
 - Part 2: Pro Studio "New agent" without a lab (own tools, data and prompt), and a My Agents list in Studio.
+
+### Phase B, part 2: a Pro agent of your own (built 2026-11-27, branch `feat/agent-playground`)
+
+College learners and professionals can build an agent without a lab.
+
+**Kit**
+- `worlds/blank.ts` is a **blank world** (family `general`): no built-in tools or data.
+- `openlabs.ts`: ids of the form `open-<world>-<suffix>` resolve to a lab with no brief to follow and no tests. Each own agent has its own id, so a learner can keep many.
+  - Worlds: blank (first), handbook (RAG), Kirana sales (SQL), marks register, issue tracker, PRs, reviews, tutor desk, codebase.
+  - SQL and files settings follow the world.
+- `getLab` resolves open ids, so projects, versions, Flow, code export, custom HTTP tools and files work unchanged.
+- Kids' worlds and unknown or short ids are refused.
+
+**Server**
+- Projects save on open ids as on labs.
+- Asking to grade an own agent returns a plain 400: "Your own agents have no lab tests to check."
+
+**Frontend**
+- **The Studio home has "My agents" first:** a "New agent" card and the learner's own agents, with delete (confirmed). Delete also removes the saved project on the account.
+- `/studio/new`: pick a starting world (blank first) and a name, then "Create agent".
+- `/studio/lab/open-…` is the full Studio workbench with the agent's name as the title and "My agents" as the back link. The L1/L2 badges, checks and prompt A/B are hidden; a "Your own agent" panel explains Try it, versions and Code export instead.
+- `lib/studio/openAgents.ts` keeps the list on the device; signed in, it adds own agents saved on the account from other devices.
+
+**Checks**
+- The new backend `agentkit-openlabs.test.ts` (2 tests) covers:
+  - id parsing and which worlds are allowed;
+  - a blank agent with a custom HTTP tool saves as a project and is listed with every project;
+  - grading is refused with a plain message;
+  - unknown worlds are refused, and delete works.
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+3+3+2, and the frontend kit test passes 165 of 165.
+- In the browser (Playwright, 9 of 9 checks):
+  - New agent → the blank world is offered first → "Weather bot" opens with its name;
+  - no L1/L2 checks; the own-agent panel shows instead;
+  - a project is made under the open id;
+  - Try it talks to the agent;
+  - it is listed under My agents, and delete removes it here and on the account;
+  - the phone page fits.
+- All 10 Studio labs still pass L1 and L2, all 10 home missions still reach 3 stars, and My Agents (kids) passes 20 of 20.
+  - Its "title is the agent name" check failed in 3 of 9 runs, always that same check, then passed 3 runs in a row once a debug capture was added. The cause is not known. The capture stays in `pw/myagents.mjs`, so a future failure saves the header and a screenshot.
+- `tsc` and lint are clean.
+
+**Phase B is done.**
+- Next is phase C: more worlds and agents (shop, garden, city, quiz), the 24 kids' agents, the Real AI brain for Maker, and more Pro labs.
+- Or phase D first: publish and gallery, which the Store needs.

@@ -6,7 +6,7 @@ import { CheckCircle2, ChevronLeft, CircleDashed, Copy, History, Play, RotateCcw
 import { useAuth } from '@/context/AuthContext';
 import * as projects from '@/lib/studio/projectsApi';
 import type { StudioVersion } from '@/lib/studio/projectsApi';
-import { AgentRun, TEMPLATES, applyTemplate, costOf, evaluateLab, toPython, toTypeScript, validateSpec } from '@/lib/agentkit';
+import { AgentRun, TEMPLATES, applyTemplate, costOf, evaluateLab, isOpenLabId, toPython, toTypeScript, validateSpec } from '@/lib/agentkit';
 import type { AgentSpec, Guardrail, Lab, LabResult, Trace, UserFile } from '@/lib/agentkit';
 import { browserHttp, ensureSql, fetchUsage, loadAgent, loadLevels, saveAgent, saveLevel, studioModel, type LevelState, type Usage } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
@@ -68,6 +68,8 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
     saveFiles(lab.id, f);
   };
   const hasPython = !!lab.sandbox.tools.run_python;
+  /** The learner's own agent (no brief, no tests), phase B part 2. */
+  const isOpen = isOpenLabId(lab.id);
 
   useEffect(() => {
     setSpec(loadAgent(lab.id) || lab.starter);
@@ -379,16 +381,16 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-paper text-body lg:h-[100dvh]">
       <header className="flex flex-wrap items-center gap-3 border-b border-line bg-card px-4 py-2.5" style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 0px))' }}>
-        <Link href="/studio" className="inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
-          <ChevronLeft className="h-4 w-4" aria-hidden /> Labs
+        <Link href={isOpen ? '/studio#my-agents' : '/studio'} className="inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
+          <ChevronLeft className="h-4 w-4" aria-hidden /> {isOpen ? 'My agents' : 'Labs'}
         </Link>
         <div className="mr-auto min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-muted">Pro Studio · {lab.track}</p>
           <h1 className="truncate text-lg font-extrabold text-heading">{lab.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {levelBadge('L1')}
-          {levelBadge('L2')}
+          {!isOpen && levelBadge('L1')}
+          {!isOpen && levelBadge('L2')}
           <span className="text-xs text-muted" aria-live="polite">
             {saveState === 'device' ? 'Saved on this device' : saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved to your account' : 'Not saved: check your connection'}
           </span>
@@ -520,7 +522,17 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
 
         {/* right: evals */}
         <section className="flex flex-col gap-3 border-t border-line bg-app-warm p-4 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label="Checks">
-          <h2 className="text-base font-extrabold text-heading">Checks</h2>
+          <h2 className="text-base font-extrabold text-heading">{isOpen ? 'Your own agent' : 'Checks'}</h2>
+          {isOpen && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3 text-sm text-body">
+              <p>There are no lab tests here: you decide what good looks like.</p>
+              <ul className="list-disc pl-5">
+                <li>Ask it real questions in <b>Try it</b> and read every step.</li>
+                <li>Save a <b>version</b> when it works, so you can go back.</li>
+                <li>Export it on the <b>Code</b> tab as Python or TypeScript.</li>
+              </ul>
+            </div>
+          )}
           {!check.ok && (
             <ul className="list-disc rounded-xl bg-warning-soft p-3 pl-7 text-sm text-heading">
               {check.errors.map((e) => (
@@ -528,7 +540,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               ))}
             </ul>
           )}
-          {(['L1', 'L2'] as const).map((lv) => {
+          {(isOpen ? [] : (['L1', 'L2'] as const)).map((lv) => {
             const r = results[lv];
             const busy = evalBusy?.level === lv;
             return (
@@ -591,7 +603,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               </div>
             );
           })}
-          <PromptCompare lab={lab} spec={spec} disabled={!check.ok || running || !!evalBusy} onUse={(instructions) => patch({ instructions })} />
+          {!isOpen && <PromptCompare lab={lab} spec={spec} disabled={!check.ok || running || !!evalBusy} onUse={(instructions) => patch({ instructions })} />}
         </section>
       </main>
 

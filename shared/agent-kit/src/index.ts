@@ -27,6 +27,7 @@ export * from './authoring';
 export * from './classroom';
 export * from './lessons';
 export * from './free';
+export * from './openlabs';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';
@@ -40,10 +41,11 @@ import { dataset } from './worlds/dataset';
 import { reviews } from './worlds/reviews';
 import { tutor } from './worlds/tutor';
 import { codebase } from './worlds/codebase';
+import { blank } from './worlds/blank';
 
 export { home, homeMissions, school, schoolMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase };
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
 export const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];

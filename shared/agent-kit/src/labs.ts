@@ -20,6 +20,7 @@ import { knowledge } from './worlds/knowledge';
 import { kirana, kiranaGold } from './worlds/kirana';
 import { ask, dynamicLab, dynamicLabList, hiddenCases, oracleFor, starter, type Lab, type LabLevel } from './labkit';
 import { WAVE1_LABS } from './labs-wave1';
+import { openLab } from './openlabs';
 
 export type { Lab, LabLevel } from './labkit';
 
@@ -113,7 +114,7 @@ Build an agent that answers a manager's questions by writing SQL.
 
 export const LABS: Lab[] = [ragLab, biLab, ...WAVE1_LABS];
 /** A built-in lab, or one published from the authoring studio. */
-export const getLab = (id: string) => LABS.find((l) => l.id === id) || dynamicLab(id);
+export const getLab = (id: string) => LABS.find((l) => l.id === id) || dynamicLab(id) || openLab(id);
 export const allLabs = () => [...LABS, ...dynamicLabList()];
 
 export interface LabResult {

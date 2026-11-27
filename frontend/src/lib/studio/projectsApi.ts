@@ -31,6 +31,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const listProjects = (labId: string) => call<{ projects: StudioProject[] }>(`/projects?lab=${encodeURIComponent(labId)}`).then((r) => r.projects);
 export const createProject = (labId: string, name: string, spec: AgentSpec) => call<{ project: StudioProject }>('/projects', { method: 'POST', body: JSON.stringify({ lab_id: labId, name, spec }) }).then((r) => r.project);
+export const deleteProject = (id: string) => call<void>(`/projects/${id}`, { method: 'DELETE' });
 export const updateProject = (id: string, spec: AgentSpec) => call<{ project: StudioProject }>(`/projects/${id}`, { method: 'PUT', body: JSON.stringify({ spec }) }).then((r) => r.project);
 export const listVersions = (id: string) => call<{ versions: StudioVersion[] }>(`/projects/${id}/versions`).then((r) => r.versions);
 export const saveVersion = (id: string, note: string, flags: { l1?: boolean; l2?: boolean } = {}) =>

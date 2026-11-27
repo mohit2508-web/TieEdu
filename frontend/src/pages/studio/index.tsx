@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { CheckCircle2, CircleDashed } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Plus, Trash2 } from 'lucide-react';
 import { LABS, type Lab } from '@/lib/agentkit';
 import { fetchPublishedLabs } from '@/lib/studio/labsApi';
+import { deleteOpenAgent, listOpenAgents, syncOpenAgents, type OpenAgent } from '@/lib/studio/openAgents';
+import { useAuth } from '@/context/AuthContext';
 import { loadLevels, type LevelState } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
 
@@ -21,6 +23,14 @@ export default function StudioHome() {
     };
   }, []);
   useEffect(() => setLevels(Object.fromEntries(labs.map((l) => [l.id, loadLevels(l.id)]))), [labs]);
+  const { user, loading } = useAuth();
+  const [mine, setMine] = useState<OpenAgent[]>([]);
+  const [confirm, setConfirm] = useState<OpenAgent | null>(null);
+  useEffect(() => setMine(listOpenAgents()), []);
+  useEffect(() => {
+    if (loading || !user) return;
+    void syncOpenAgents().then(() => setMine(listOpenAgents()));
+  }, [loading, user]);
 
   return (
     <>
@@ -34,6 +44,57 @@ export default function StudioHome() {
           <h1 className="text-3xl font-extrabold leading-tight text-hero-on sm:text-4xl">Build agents that work, stay safe and cost little</h1>
           <p className="max-w-2xl text-body-md text-hero-muted">Each lab gives you a brief, a sandbox with real data, and test cases. Write the instructions, choose the tools and model, try it, then check it: L1 on public questions, L2 on hidden questions, safety and cost. Export the agent as Python or TypeScript when it passes.</p>
         </section>
+
+        <section id="my-agents" className="flex scroll-mt-24 flex-col gap-3" aria-labelledby="st-mine">
+          <h2 id="st-mine" className="text-xl font-extrabold text-heading">
+            My agents
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li>
+              <Link href="/studio/new" className="flex h-full min-h-[120px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-heading p-5 text-center text-card transition hover:-translate-y-0.5">
+                <Plus className="h-8 w-8" strokeWidth={3} aria-hidden />
+                <span className="text-lg font-extrabold">New agent</span>
+                <span className="text-xs opacity-80">Your own tools, data and prompt</span>
+              </Link>
+            </li>
+            {mine.map((a) => (
+              <li key={a.id} className="group relative">
+                <Link href={`/studio/lab/${a.id}`} className="flex h-full flex-col gap-1 rounded-2xl border border-line bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-md">
+                  <span className="truncate text-lg font-extrabold text-heading">{a.name}</span>
+                  <span className="text-xs text-muted">{a.world === 'blank' ? 'Blank agent' : a.world}</span>
+                </Link>
+                <button type="button" onClick={() => setConfirm(a)} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-hover hover:text-danger" aria-label={`Delete ${a.name}`}>
+                  <Trash2 className="h-4 w-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+        {confirm && (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-heading/40 p-4" role="dialog" aria-modal="true" aria-labelledby="st-del">
+            <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl bg-card p-6 shadow-xl">
+              <p id="st-del" className="font-semibold text-heading">
+                Delete &quot;{confirm.name}&quot;? Its saved versions go too. This cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2">
+                <button type="button" autoFocus onClick={() => setConfirm(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const c = confirm;
+                    setConfirm(null);
+                    void deleteOpenAgent(c.id, !!user).then(() => setMine(listOpenAgents()));
+                  }}
+                  className="rounded-xl bg-danger px-4 py-2 font-bold text-white"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <section className="flex flex-col gap-6" aria-labelledby="st-labs">
           <h2 id="st-labs" className="text-xl font-extrabold text-heading">
