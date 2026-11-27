@@ -124,3 +124,9 @@
 /* Toolbox: a little larger and friendlier; Blockly sizes the rows itself. */
 .pg-blockly .blocklyToolboxCategory:hover { background-color: rgb(255 164 27 / .12) !important; }
 .pg-blockly .blocklyToolboxCategoryLabel { font-size: 16px !important; }
+
+/* Tiko's Street */
+.pg-world .pg-drive { animation: pg-drive 2.4s linear infinite; }
+@keyframes pg-drive { from { transform: translateX(-30px); } to { transform: translateX(30px); } }
+.pg-world .pg-ring { animation: pg-ring .5s ease-in-out 3; transform-box: fill-box; transform-origin: 50% 0%; }
+@keyframes pg-ring { 25% { transform: rotate(18deg); } 75% { transform: rotate(-18deg); } }

@@ -15,10 +15,11 @@ import type { Mission, SandboxDef, Text } from './sandbox';
 import { home, homeMissions } from './worlds/home';
 import { school, schoolMissions } from './worlds/school';
 import { canteen, canteenMissions } from './worlds/canteen';
+import { city, cityMissions } from './worlds/city';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions, ...canteenMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen };
+const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -636,3 +637,32 @@ export function scorePlacement(answers: unknown): PlacementResult | null {
   const start = band === 'explorer' ? (scores.explorer >= 3 ? 'home-door' : 'home-hello') : 'school-1-library-helper';
   return { band, scores, start };
 }
+
+UNITS.push({
+  id: 'tiko-street',
+  title: T("Tiko's Street", 'टिको की सड़क'),
+  band: 'explorer',
+  grades: 'Classes 3 to 5',
+  sandbox: 'city',
+  overview: 'Children teach Tiko to be the crossing helper outside school: show WALK or WAIT, help children cross only when cars have stopped, sort lost things and ring the bus bell on time.',
+  objectives: ['React to an event with if/otherwise.', 'Keep people safe by checking before acting.', 'Repeat an action for every item in a list.', 'Act at the right time, not before.'],
+  standards: ['NEP 2020: computational thinking through play and activity.', 'NCF-SE 2023: road safety and problem solving in the preparatory stage.', 'CBSE AI curriculum for younger classes: to be confirmed by TiEEdu before printing.'],
+  missions: missionsOf('city'),
+  board: {
+    title: T("Tiko's street", 'टिको की सड़क'),
+    cells: [
+      { name: T('Traffic light', 'ट्रैफ़िक लाइट'), items: ['🔴 red', '🟢 green'] },
+      { name: T('Zebra crossing', 'ज़ेबरा क्रॉसिंग'), items: ['🤖 Tiko', '🚸 sign'] },
+      { name: T('Pavement', 'फ़ुटपाथ'), items: ['🧒 Riya', '👦 Dev', '🎒 lost bag'] },
+      { name: T('Bus stop', 'बस स्टॉप'), items: ['🚌 bus', '🔔 bell', '📦 boxes'] },
+    ],
+    note: 'One child is the traffic light and holds up a red or green card. Tiko must look at it before every crossing.',
+  },
+  unplugged: {
+    title: 'Red Light, Green Light',
+    minutes: 15,
+    setup: ['Chalk a zebra crossing on the floor, or use two lines of tape.', 'Give one child red and green cards: they are the traffic light.', 'Roles: Robot (Tiko), Traffic Light, Children, Safety Checker.'],
+    play: ['The Traffic Light shows a card.', 'Tiko looks and shows WALK or WAIT with their hands.', 'Children ask to cross. Tiko helps only on red for cars.', 'The Safety Checker shouts "Shield!" if anyone crosses on green.'],
+    debrief: ['What did Tiko check before every crossing?', 'What happened to the child who came on green?'],
+  },
+});

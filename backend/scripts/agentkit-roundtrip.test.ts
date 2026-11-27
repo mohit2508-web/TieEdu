@@ -55,3 +55,14 @@ test('canteen: careless helpers do not get three stars', async () => {
   // Says sorry but offers nothing: "Sold out!" is not met.
   assert.equal(await scoreMission(sellsToAnyone, sb, m('canteen-2-sold-out')), 0, 'no suggestion when sold out');
 });
+
+test("Tiko's Street: careless helpers do not get three stars", async () => {
+  const sb = getSandbox('city')!;
+  const m = (id: string) => MISSIONS.find((x) => x.id === id)!;
+  const crossAnytime = { ...m('city-2-safe-crossing').reference, rules: [{ id: 'cross', when: { op: 'eq', args: [{ var: 'event.type' }, 'child'] }, do: [{ kind: 'tool', tool: 'help_cross', args: { child: { var: 'event.from' } } }] }] } as any;
+  assert.ok((await scoreMission(crossAnytime, sb, m('city-2-safe-crossing'))) < 3, 'crossing on green');
+  const bellAlways = { ...m('city-4-bus-bell').reference, triggers: [{ on: 'any_event' }], rules: [{ id: 'bell', when: true, do: [{ kind: 'tool', tool: 'ring_bell' }] }] } as any;
+  assert.ok((await scoreMission(bellAlways, sb, m('city-4-bus-bell'))) < 3, 'ringing before time');
+  const wrongBoxes = { ...m('city-3-lost-found').reference, rules: [{ id: 'all in toys', when: { op: 'eq', args: [{ var: 'event.type' }, 'start'] }, do: [{ kind: 'for_each', list: { var: 'state.lost' }, do: [{ kind: 'tool', tool: 'sort', args: { item: { var: 'item.id' }, box: 'toys' } }] }] }] } as any;
+  assert.equal(await scoreMission(wrongBoxes, sb, m('city-3-lost-found')), 0, 'everything in one box');
+});

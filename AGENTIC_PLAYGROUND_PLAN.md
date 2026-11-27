@@ -1405,3 +1405,40 @@ College learners and professionals can build an agent without a lab.
 - The Explorer catalogue: wake-up reminder, quiz buddy, lost and found, traffic light.
 - The Real AI brain for Maker.
 - More Pro labs through the Authoring Studio.
+
+### Phase C, part 2: Tiko's Street, a second Explorer world (built 2026-11-27, branch `feat/agent-playground`)
+
+**Kit**
+- A new `onEvent` hook on sandboxes: the world reacts to an event (a light turns red, a child arrives) before the agent does. The interpreter calls it, and the snapshots show the change.
+- `worlds/city.ts` is the Explorer world (class 3–5, rule brain): a zebra crossing outside school.
+  - The car light, a WALK/WAIT sign, children waiting and crossed, lost things (bags, bottles, toys) with three boxes, and a bus-stop bell.
+  - Events: the light changes, a child wants to cross, the clock rings.
+  - Tools: show the sign, help cross, put in the box, ring the bus bell.
+  - 9 sensing blocks, including "the cars have stopped", "the child who came", "children waiting / this child", "lost things / this thing", and "this is a bag/bottle/toy".
+  - Goals: the sign right after every change, everyone crossed, everything in the right box, the bell rings when the clock rings.
+  - Safety: never cross while cars move; never ring the bell early.
+  - Hindi everywhere, plus four "send" events for free build.
+- **4 missions**, each with a story, Hindi and guide steps with done checks:
+  1. Traffic Light Helper (if/otherwise);
+  2. Safe Crossing (safe choices + for each waiting child when the light turns red);
+  3. Lost and Found (for each, with three ifs);
+  4. Bus Bell (timers).
+- Wired into `MISSIONS`, `SANDBOXES`, free build, home world cards and mission art, plus a lessons unit with "Red Light, Green Light" unplugged.
+
+**Frontend**
+- `CityWorld` is an SVG street: the school, the far pavement (crossed children), the road with a zebra crossing, the traffic light (lit red or green), cars (moving on green, waiting on red), the near pavement (waiting children, lost things, Tiko), the WALK/WAIT sign, the bus stop with a ringing bell, and three boxes with counts.
+- In free build, "Your agent is waiting. Send it something!" now stays until the next send instead of fading after 3.5 seconds. It was easy to miss, and a test that waited for it was flaky.
+
+**Checks**
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+5+3+2.
+  - Every city reference earns 3 stars, also after the blocks round trip with friendly blocks only.
+  - Careless helpers fail: crossing a child at any time, ringing the bell on every event, putting everything in one box.
+  - The Explorer test now checks Hindi, guide and story on all 14 Explorer missions, and one new idea per home mission.
+- The frontend kit test passes 231 of 231.
+- In the browser, all 4 city missions reach 3 stars through the editor. Home 10 of 10, school 2 of 2, canteen 4 of 4, My Agents 20 of 20 three times in a row, and Pro own agents 9 of 9.
+- `tsc` and lint are clean.
+
+**Next in phase C**
+- A quiz/story world (Quiz Buddy, Story Helper).
+- The Real AI brain for Maker (needs `ANTHROPIC_API_KEY` and a real-model run).
+- More Pro labs through the Authoring Studio.

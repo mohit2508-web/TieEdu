@@ -11,9 +11,10 @@ import { blankSpec } from './spec';
 import { home } from './worlds/home';
 import { school } from './worlds/school';
 import { canteen } from './worlds/canteen';
+import { city } from './worlds/city';
 
 /** Worlds a free agent can live in, in the order the picker shows them. */
-export const FREE_WORLDS: SandboxDef[] = [home, school, canteen];
+export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city];
 
 export const FREE_PREFIX = 'free-';
 export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
@@ -83,6 +84,10 @@ export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
   home: {
     title: { en: "Tiko's Home", hi: 'टिको का घर' },
     blurb: { en: 'Doorbells, messages, a hungry dog, plants and toys. Teach Tiko to help.', hi: 'घंटी, संदेश, भूखा कुत्ता, पौधे और खिलौने। टिको को मदद करना सिखाओ।' },
+  },
+  city: {
+    title: { en: "Tiko's Street", hi: 'टिको की सड़क' },
+    blurb: { en: 'A zebra crossing, a traffic light, children, lost things and the bus bell.', hi: 'ज़ेबरा क्रॉसिंग, ट्रैफ़िक लाइट, बच्चे, खोई चीज़ें और बस की घंटी।' },
   },
   canteen: {
     title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },

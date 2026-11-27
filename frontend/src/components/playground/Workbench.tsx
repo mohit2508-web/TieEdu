@@ -14,6 +14,8 @@ import { cn } from '@/lib/cn';
 import { HomeWorld } from './HomeWorld';
 import { ChatWorld } from './ChatWorld';
 import { CanteenWorld } from './CanteenWorld';
+import { CityWorld } from './CityWorld';
+import type { CityState } from '@/lib/agentkit/worlds/city';
 import type { CanteenState } from '@/lib/agentkit/worlds/canteen';
 import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
@@ -392,6 +394,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const sendEvent = (ev: SandboxEvent) => {
     if (!compiled.spec.rules.length) return setNotice(t.noRun);
+    setNotice('');
     const r = ensureRun();
     r.inject(ev);
     setTrace([...r.trace]);
@@ -456,7 +459,8 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   };
 
   useEffect(() => {
-    if (!notice || notice.startsWith(t.copyFailed)) return;
+    // "Your agent is waiting" stays until the next send or run.
+    if (!notice || notice.startsWith(t.copyFailed) || notice === W.en.freeDone || notice === W.hi.freeDone) return;
     const h = setTimeout(() => setNotice(''), 3500);
     return () => clearTimeout(h);
   }, [notice, t.copyFailed]);
@@ -623,7 +627,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const worldCard = (
     <div className="overflow-hidden rounded-3xl border-2 border-heading/80 bg-card shadow-[0_6px_0_rgb(42_30_20/.12)]">
-      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : sandbox.id === 'canteen' ? <CanteenWorld state={shownState as unknown as CanteenState} trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
+      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : sandbox.id === 'city' ? <CityWorld state={shownState as unknown as CityState} lang={lang} /> : sandbox.id === 'canteen' ? <CanteenWorld state={shownState as unknown as CanteenState} trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
       <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
         <Target className="h-3.5 w-3.5 text-track" aria-hidden />
         <span className="truncate">{free ? free.worldTitle : goals.join(' · ')}</span>

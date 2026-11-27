@@ -251,6 +251,7 @@ export class AgentRun {
 
   private handle(ev: SandboxEvent) {
     this.event = ev;
+    this.sandbox.onEvent?.(this.state, ev);
     if (ev.type !== 'start') this.push({ t: 'event', event: ev });
     if (!this.spec.memory.short) for (const k of Object.keys(this.memory)) if (!this.spec.memory.long.includes(k)) delete this.memory[k];
     if (!this.matches(ev)) {

@@ -421,9 +421,9 @@ test('gateway + interpreter: a kid agent runs end to end on the AI brain', async
 // Phase 1: blocks <-> spec, Explorer missions
 // ---------------------------------------------------------------------------
 
-test('there are ten Explorer missions, each with Hindi text and a guide', () => {
+test('Explorer missions each have Hindi text and a guide; the home world has ten', () => {
   const explorer = MISSIONS.filter((m) => m.band === 'explorer');
-  assert.equal(explorer.length, 10);
+  assert.ok(explorer.length >= 14, `${explorer.length} Explorer missions`);
   for (const m of explorer) {
     assert.ok(m.hi?.title && m.hi.pitch, `${m.id} Hindi`);
     assert.ok(m.guide && m.guide.length >= 2, `${m.id} guide`);
@@ -431,7 +431,9 @@ test('there are ten Explorer missions, each with Hindi text and a guide', () => 
     const sb = getSandbox(m.sandbox)!;
     for (const id of [...m.goals, ...m.safety]) assert.ok((sb.goals[id] || sb.safety[id]).labelHi, `${m.id}: Hindi label for ${id}`);
   }
-  assert.equal(new Set(explorer.map((m) => m.concept!.en)).size, 10, 'one new idea per mission');
+  const home = explorer.filter((m) => m.sandbox === 'home');
+  assert.equal(home.length, 10);
+  assert.equal(new Set(home.map((m) => m.concept!.en)).size, 10, 'one new idea per home mission');
 });
 
 test('every Explorer reference survives blocks -> spec -> blocks and still earns 3 stars', async () => {

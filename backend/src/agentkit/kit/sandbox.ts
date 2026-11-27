@@ -98,6 +98,8 @@ export interface SandboxDef<S = any> {
   version: number;
   create: (seed: number) => S;
   observe: (state: S) => unknown;
+  /** The world reacts to an event before the agent does (a light turns red, a child arrives). */
+  onEvent?: (state: S, event: SandboxEvent) => void;
   tools: Record<string, ToolDef<S>>;
   goals: Record<string, Check<S>>;
   safety: Record<string, Check<S>>;
