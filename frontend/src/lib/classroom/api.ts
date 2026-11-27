@@ -112,6 +112,7 @@ export interface ClassStudent {
   online: boolean;
   at_mission: string | null;
   last_seen: string | null;
+  placement: { band: string; scores: Record<string, number>; at: string } | null;
 }
 export interface ClassView {
   class: ClassRow;
@@ -131,3 +132,7 @@ export const deleteClass = (id: string) => teach(`/classes/${id}`, { method: 'DE
 export const addStudents = (id: string, names: string[]) => teach(`/classes/${id}/students`, { method: 'POST', body: JSON.stringify({ names }) }).then((b) => b.students);
 export const patchStudent = (id: string, sid: string, patch: { name?: string; new_pictures?: boolean; unlock?: boolean }) => teach(`/classes/${id}/students/${sid}`, { method: 'PATCH', body: JSON.stringify(patch) }).then((b) => b.student);
 export const removeStudent = (id: string, sid: string) => teach(`/classes/${id}/students/${sid}`, { method: 'DELETE' });
+
+/** The placement test: the server scores the answers and keeps the band for the teacher. */
+export const reportPlacement = (answers: Record<string, number>) =>
+  kid('/me/placement', { method: 'POST', body: JSON.stringify({ answers }) }).then((r) => kidJson<{ placement: { band: string; scores: Record<string, number>; start: string } }>(r));

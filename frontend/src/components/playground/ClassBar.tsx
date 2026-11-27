@@ -21,6 +21,7 @@ const T = {
     pausedSub: 'Your teacher paused all screens. Your blocks are safe.',
     join: 'Joining a class?',
     joinCta: 'Use your class code',
+    placement: 'Not sure where to start? Take the quiz',
   },
   hi: {
     hi: (n: string) => `नमस्ते ${n}!`,
@@ -33,6 +34,7 @@ const T = {
     pausedSub: 'टीचर ने सभी स्क्रीन रोक दी हैं। आपके ब्लॉक सुरक्षित हैं।',
     join: 'क्लास में जुड़ना है?',
     joinCta: 'क्लास कोड डालें',
+    placement: 'कहाँ से शुरू करें? क्विज़ दो',
   },
 };
 
@@ -124,6 +126,12 @@ export function ClassStrip({ session, home, lang }: { session: ClassSession | nu
         {t.join}{' '}
         <Link href="/playground/join" className="font-bold text-link">
           {t.joinCta} →
+        </Link>
+        <span className="mx-2" aria-hidden>
+          ·
+        </span>
+        <Link href="/playground/placement" className="font-bold text-link">
+          {t.placement} →
         </Link>
       </p>
     );

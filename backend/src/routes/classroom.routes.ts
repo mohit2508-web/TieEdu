@@ -1,6 +1,6 @@
 import { Router, Request, Response, RequestHandler, NextFunction } from 'express';
 import { requireAuth } from '../middleware/auth';
-import { ClassError, ClassStore, StudentRow, addStudents, classStore, classView, createClass, loginStudent, lookupClass, ownClass, recordRun, studentFromToken, studentHome, studentWork, updateClass, updateStudent } from '../agentkit/classStore';
+import { ClassError, ClassStore, StudentRow, addStudents, classStore, classView, createClass, loginStudent, lookupClass, ownClass, recordPlacement, recordRun, studentFromToken, studentHome, studentWork, updateClass, updateStudent } from '../agentkit/classStore';
 
 /**
  * Classrooms (AGENTIC_PLAYGROUND_PLAN.md §10.1, phase 4 part 1).
@@ -21,6 +21,7 @@ import { ClassError, ClassStore, StudentRow, addStudents, classStore, classView,
  *   GET    /api/classroom/me?at=<mission>             class settings, live mode, assignments, stars
  *   GET    /api/classroom/me/work/:mission            saved blocks
  *   POST   /api/classroom/me/runs                     { mission_id, work?, spec?, run?, hints? } → stars (scored here)
+ *   POST   /api/classroom/me/placement                { answers } → band (scored here)
  */
 
 /** A loose per-IP limit: a whole classroom often shares one IP. Picture tries are limited per child. */
@@ -80,6 +81,7 @@ export function createClassroomRouter(opts: { auth?: RequestHandler; store?: () 
   router.get('/me', student, route(async (req, res) => res.json(await studentHome(store(), req.classStudent!, req.query.at))));
   router.get('/me/work/:mission', student, route(async (req, res) => res.json({ work: await studentWork(store(), req.classStudent!, req.params.mission) })));
   router.post('/me/runs', student, route(async (req, res) => res.json(await recordRun(store(), req.classStudent!, req.body))));
+  router.post('/me/placement', student, route(async (req, res) => res.json({ placement: await recordPlacement(store(), req.classStudent!, req.body?.answers) })));
 
   // ---- teachers ----
   router.get('/classes', auth, route(async (req, res) => {

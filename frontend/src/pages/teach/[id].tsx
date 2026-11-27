@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { AlertTriangle, ArrowLeft, Lock, Maximize2, X, Pause, Play, Printer, Radio, RefreshCw, Square, Star, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BookOpen, Lock, Maximize2, X, Pause, Play, Printer, Radio, RefreshCw, Square, Star, Trash2 } from 'lucide-react';
 import { GRADES, PICTURES, getMission, isStuck, prettyCode } from '@/lib/agentkit';
 import { addStudents, deleteClass, getClassView, patchClass, patchStudent, removeStudent, type ClassStudent, type ClassView } from '@/lib/classroom/api';
 import { RequireAuth } from '@/components/auth/RequireAuth';
@@ -131,9 +131,14 @@ function ClassDashboard({ id }: { id: string }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6">
       <header className="flex flex-col gap-2">
-        <Link href="/teach" className="inline-flex items-center gap-1 text-sm font-semibold text-link">
-          <ArrowLeft className="h-4 w-4" aria-hidden /> Your classes
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/teach" className="inline-flex items-center gap-1 text-sm font-semibold text-link">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Your classes
+          </Link>
+          <Link href="/teach/lessons" className="inline-flex items-center gap-1 text-sm font-semibold text-link">
+            <BookOpen className="h-4 w-4" aria-hidden /> Lessons and printables
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-extrabold text-heading">{c.name}</h1>
           <div className="flex items-center gap-3">
@@ -218,6 +223,7 @@ function ClassDashboard({ id }: { id: string }) {
                         <th scope="row" className="sticky left-0 bg-card p-3 font-semibold text-heading">
                           <span className={cn('mr-1.5 inline-block h-2 w-2 rounded-full', s.online ? 'bg-success' : 'bg-line')} aria-label={s.online ? 'online' : 'offline'} />
                           {s.name}
+                          {s.placement && <span className="ml-1.5 rounded-full bg-secondary-soft px-1.5 py-0.5 text-[11px] font-bold capitalize text-heading">{s.placement.band}</span>}
                         </th>
                         {columns.map((mid) => {
                           const p = prog.get(`${s.student_id}|${mid}`);
@@ -277,6 +283,11 @@ function ClassDashboard({ id }: { id: string }) {
               <div className="flex flex-wrap items-center gap-2 rounded-2xl border-2 border-signal bg-card p-4">
                 <p className="mr-auto font-bold text-heading">
                   Live: {c.live.mission_id ? titleOf(c.live.mission_id) : 'no mission'}
+                  {c.live.mission_id && (
+                    <Link href={`/teach/slides/${c.live.mission_id}`} className="ml-3 text-sm font-semibold text-link">
+                      Open slides
+                    </Link>
+                  )}
                   {c.live.paused && <span className="ml-2 text-danger">· screens paused</span>}
                 </p>
                 {c.live.paused ? (
@@ -340,7 +351,10 @@ function ClassDashboard({ id }: { id: string }) {
           <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-card">
             {view.students.map((s) => (
               <li key={s.student_id} className="flex flex-wrap items-center gap-3 p-3">
-                <span className="min-w-[120px] font-bold text-heading">{s.name}</span>
+                <span className="min-w-[120px] font-bold text-heading">
+                  {s.name}
+                  {s.placement && <span className="ml-2 rounded-full bg-secondary-soft px-2 py-0.5 text-xs font-bold capitalize text-heading" title={`Placement test: ${s.placement.scores.explorer}/4 explorer, ${s.placement.scores.builder}/4 builder, ${s.placement.scores.maker}/4 maker`}>{s.placement.band}</span>}
+                </span>
                 <span className="text-2xl tracking-widest" aria-label={`Pictures: ${s.pictures.map((p) => PICTURES[p]?.label).join(', ')}`}>
                   {s.pictures.map(pic).join(' ')}
                 </span>

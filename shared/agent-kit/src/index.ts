@@ -25,6 +25,7 @@ export * from './files';
 export * from './templates';
 export * from './authoring';
 export * from './classroom';
+export * from './lessons';
 export { rng } from './rng';
 
 import type { Mission, SandboxDef } from './sandbox';

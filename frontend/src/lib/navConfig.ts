@@ -738,7 +738,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   // The playground editor is a full-screen workbench, like the practice IDE.
   || /^\/playground\/m\/[^/]+$/.test(pathname)
   // So is a Pro Studio lab.
-  || /^\/studio\/lab\/[^/]+$/.test(pathname);
+  || /^\/studio\/lab\/[^/]+$/.test(pathname)
+  // Classroom slides (projector) and printables (paper) bring their own layout.
+  || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {

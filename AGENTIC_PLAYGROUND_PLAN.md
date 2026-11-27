@@ -1087,3 +1087,73 @@ Next in phase 4:
 - Part 3: the parent view (with consent) and principal reports (aggregates only).
 - Part 4: Google Classroom, school plans and payment, and the pilot school.
 - All of these need the owner's inputs.
+
+### Phase 4, part 2: lessons, printables, Unplugged Kit v1, placement test (built 2026-11-27, branch `feat/agent-playground`)
+
+**Kit: `shared/agent-kit/src/lessons.ts`**
+- Lessons are **built from each mission's own data** (story, goals, safety checks, guide steps and reference solution), so they never drift from what children see.
+- `specInWords` writes any agent out in plain words using the sandbox's own sensor, event and tool names. This is the answer key, for example "When the doorbell rings: if the visitor is family: open the door…" and "🛡 Never open the door when the visitor is not family".
+- `CONCEPTS` holds hand-written notes for the 12 concepts. Each has:
+  - a big idea for the teacher, and an idea for children (English and Hindi);
+  - a 5-minute no-screen warm-up and a warm-up question;
+  - discussion prompts and vocabulary;
+  - a 3-option exit ticket with the answer and why.
+- `UNITS` has two units. "Tiko at Home" (Explorer, classes 3–5, 10 lessons) and "The School Library Helper" (Builder, classes 6–8, 2 lessons). Each unit has:
+  - an overview and objectives;
+  - **draft** curriculum links (NEP 2020, NCF-SE 2023; the CBSE mapping is to be confirmed by TiEEdu before printing);
+  - a 4-room world board;
+  - an unplugged activity ("Be the Robot" and "Helper at the Desk").
+- `lessonFor(mission)` gives one 40-minute period:
+  - warm-up 5 minutes, story and goal 5, build 20, share and stars 5, exit ticket 5;
+  - materials, the answer key and extensions for fast finishers.
+- Unplugged Kit v1:
+  - `agentCards(unit)` makes Agent Cards from the sandbox: WHEN, DO, IF, FOR EACH, SAY, REMEMBER and SHIELD, with block colours and English and Hindi text;
+  - `ROLE_BADGES` has 5 roles: Robot, Event Caller, Rule Reader, Safety Checker, Star Judge.
+- Placement test (`PLACEMENT`, `scorePlacement`):
+  - 12 picture questions, 4 each for Explorer, Builder and Maker, in English and Hindi;
+  - the band is the highest one where it and every band below get at least 3 of 4 right;
+  - it suggests a first mission: strong Explorers skip the basics and start at "Who Is at the Door?".
+
+**Server**
+- `POST /api/classroom/me/placement`: the server scores the answers and keeps the band on the child (`pg_class_student.placement`, added with `ALTER … IF NOT EXISTS`).
+- The teacher's class view includes each child's band and scores.
+
+**Frontend**
+- `/teach/lessons` lists both units, with Lesson plan, Slides and Workbook for every mission, the Unplugged Kit links for each unit, and the placement test.
+- `/teach/lessons/[mission]`: the lesson plan with the 40-minute plan, answer key and extensions, plus print buttons.
+- `/teach/slides/[mission]`: projector slides, without the site shell. Slides are:
+  - title, warm-up, story, goal and safety, the new idea;
+  - one slide per guide step with its hint;
+  - three stars, the exit ticket ("Show the answer", or the A key), and next time.
+  - Keyboard ←/→/Home/End, full screen, and an **English/Hindi toggle**.
+- `/teach/print/[kind]` (no site shell, A4, `@page`, colours kept in print):
+  - `lesson`, `workbook` (a bilingual "plan your agent" sheet with WHEN / DO 1–5 / SHIELD, stars and a think question) and `exit` (8 cut-out slips), each with `?m=`;
+  - `answers`, `cards` (+3 blank cards), `board`, `badges` and `guide` (teacher guide for the unplugged activity), each with `?u=`.
+- `/playground/placement`: one question at a time, big buttons, English and Hindi, no marks during the test. The result shows the band, the score and "Start here". In a class it is sent to the teacher.
+- The teacher dashboard shows a band chip on Students and Progress, a "Lessons and printables" link, and "Open slides" in live mode.
+- On the playground home, "Not sure where to start? Take the quiz" appears for children who are not in a class.
+
+**Checks**
+- The new backend `agentkit-lessons.test.ts` (4 tests) shows that:
+  - every mission sits in one unit and has a 40-minute lesson;
+  - every answer key reads as words (no `{{`, `state.`, `_` or `undefined`);
+  - every concept has Hindi for children and a valid exit answer;
+  - the cards have every kind;
+  - the placement bands are right, including "bands build on each other";
+  - over HTTP, a child's test reaches the teacher's view.
+- Backend `test:agentkit` passes 35 + 5 + 5 + 4 + 4 + 2 + 3 + 4.
+- In the browser (Playwright, 27 of 27 checks):
+  - the lessons index and a lesson plan with its answer key;
+  - slides without the shell: the exit answer reveal and the switch to Hindi;
+  - all 9 printables print, with the toolbar hidden in print mode;
+  - an unknown printable says it does not exist;
+  - the card count matches the kit;
+  - a class child takes the placement test, gets Builder, starts at the library mission, and the teacher sees the band;
+  - at 360px, none of the 4 pages scrolls sideways.
+- The phase 4 part 1 browser test still passes 24 of 24, and all 10 kids' missions still pass.
+- `tsc` has 0 errors and lint is clean.
+
+Owner to confirm before schools print it:
+- the CBSE mapping;
+- the wording of the warm-ups;
+- whether printed packs carry the TiEEdu logo and the school's name.

@@ -36,7 +36,12 @@ function TeachHome() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <header className="flex flex-col gap-2">
         <p className="text-xs font-bold uppercase tracking-wide text-muted">Agent Playground · For teachers</p>
-        <h1 className="text-3xl font-extrabold text-heading">Your classes</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-extrabold text-heading">Your classes</h1>
+          <Link href="/teach/lessons" className="rounded-xl border border-line bg-card px-4 py-2 text-sm font-bold text-heading hover:bg-surface-hover">
+            Lessons and printables →
+          </Link>
+        </div>
         <p className="max-w-2xl text-body">
           Make a class, add your students by first name, and print their login cards. Children join at <b>tieedu.in/playground/join</b> with the class code and three pictures: no email or phone needed. You see their stars, who is stuck, and can run the class live.
         </p>

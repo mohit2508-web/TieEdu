@@ -16,8 +16,8 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getPool, isDbReachable } from '../db/client';
 import { JWT_SECRET } from '../middleware/auth';
-import { CLASS_LIMITS, CODE_ALPHABET, CODE_LENGTH, GRADES, MISSIONS, PICTURES, cleanStudentName, getMission, getSandbox, isCode, isPassword, normalizeCode, scoreMission, validateSpec } from './kit';
-import type { Assignment, BWorkspace, LiveState, MissionProgress } from './kit';
+import { CLASS_LIMITS, CODE_ALPHABET, CODE_LENGTH, GRADES, MISSIONS, PICTURES, cleanStudentName, getMission, getSandbox, isCode, isPassword, normalizeCode, scoreMission, scorePlacement, validateSpec } from './kit';
+import type { Assignment, BWorkspace, LiveState, MissionProgress, PlacementResult } from './kit';
 
 export interface ClassRow {
   class_id: string;
@@ -42,6 +42,8 @@ export interface StudentRow {
   last_seen: string | null;
   /** The mission the child has open, for live mode. */
   at_mission: string | null;
+  /** The latest placement test result. */
+  placement?: (PlacementResult & { at: string }) | null;
   created_at: string;
 }
 
@@ -140,7 +142,7 @@ const iso = (v: any) => (v ? new Date(v).toISOString() : null);
 
 export class PgClassStore implements ClassStore {
   private c = (r: any): ClassRow => ({ class_id: r.class_id, code: r.code, teacher_id: r.teacher_id, name: r.name, grade: r.grade, real_brain: r.real_brain, live: r.live, assignments: r.assignments || [], created_at: iso(r.created_at)!, updated_at: iso(r.updated_at)! });
-  private s = (r: any): StudentRow => ({ student_id: r.student_id, class_id: r.class_id, name: r.name, pictures: r.pictures, fails: r.fails, locked_until: iso(r.locked_until), last_seen: iso(r.last_seen), at_mission: r.at_mission, created_at: iso(r.created_at)! });
+  private s = (r: any): StudentRow => ({ student_id: r.student_id, class_id: r.class_id, name: r.name, pictures: r.pictures, fails: r.fails, locked_until: iso(r.locked_until), last_seen: iso(r.last_seen), at_mission: r.at_mission, placement: r.placement ?? null, created_at: iso(r.created_at)! });
   private p = (r: any): ProgressRow => ({ student_id: r.student_id, class_id: r.class_id, mission_id: r.mission_id, stars: r.stars, runs: r.runs, runs_since_best: r.runs_since_best, hints: r.hints, last_run_at: iso(r.last_run_at), work: r.work ?? null });
   private q = (sql: string, args: unknown[] = []) => getPool().query(sql, args);
 
@@ -182,9 +184,9 @@ export class PgClassStore implements ClassStore {
   }
   async saveStudent(s: StudentRow) {
     await this.q(
-      `INSERT INTO pg_class_student (student_id, class_id, name, pictures, fails, locked_until, last_seen, at_mission, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (student_id) DO UPDATE SET name=EXCLUDED.name, pictures=EXCLUDED.pictures, fails=EXCLUDED.fails, locked_until=EXCLUDED.locked_until, last_seen=EXCLUDED.last_seen, at_mission=EXCLUDED.at_mission`,
-      [s.student_id, s.class_id, s.name, JSON.stringify(s.pictures), s.fails, s.locked_until, s.last_seen, s.at_mission, s.created_at],
+      `INSERT INTO pg_class_student (student_id, class_id, name, pictures, fails, locked_until, last_seen, at_mission, placement, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (student_id) DO UPDATE SET name=EXCLUDED.name, pictures=EXCLUDED.pictures, fails=EXCLUDED.fails, locked_until=EXCLUDED.locked_until, last_seen=EXCLUDED.last_seen, at_mission=EXCLUDED.at_mission, placement=EXCLUDED.placement`,
+      [s.student_id, s.class_id, s.name, JSON.stringify(s.pictures), s.fails, s.locked_until, s.last_seen, s.at_mission, s.placement ? JSON.stringify(s.placement) : null, s.created_at],
     );
   }
   async removeStudent(id: string) {
@@ -238,6 +240,7 @@ export async function runClassMigrations(): Promise<boolean> {
       created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS pg_class_student_class ON pg_class_student (class_id);
+    ALTER TABLE pg_class_student ADD COLUMN IF NOT EXISTS placement JSONB;
     CREATE TABLE IF NOT EXISTS pg_class_progress (
       student_id      TEXT NOT NULL,
       class_id        TEXT NOT NULL,
@@ -411,6 +414,7 @@ export async function classView(s: ClassStore, teacherId: string, classId: strin
       online: !!st.last_seen && t - Date.parse(st.last_seen) < 60_000,
       at_mission: st.last_seen && t - Date.parse(st.last_seen) < 60_000 ? st.at_mission : null,
       last_seen: st.last_seen,
+      placement: st.placement ? { band: st.placement.band, scores: st.placement.scores, at: st.placement.at } : null,
     })),
     progress: progress.map(({ work: _w, ...p }) => p),
     missions: MISSIONS.map((m) => ({ id: m.id, title: m.title, band: m.band, sandbox: m.sandbox })),
@@ -521,4 +525,13 @@ export async function recordRun(s: ClassStore, st: StudentRow, body: any) {
   }
   await s.saveProgress(row);
   return { stars, best: row.stars };
+}
+
+/** The placement test: the server scores the answers. */
+export async function recordPlacement(s: ClassStore, st: StudentRow, answers: unknown) {
+  const r = scorePlacement(answers);
+  if (!r) throw new ClassError(400, 'Answer every question first.');
+  st.placement = { ...r, at: now() };
+  await s.saveStudent(st);
+  return r;
 }
