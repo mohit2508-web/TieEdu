@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Check, ChevronLeft, Eraser, Lightbulb, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target } from 'lucide-react';
+import { Check, ChevronLeft, Eraser, Info, Lightbulb, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
 import { AgentRun, MISSIONS, getSandbox, grade, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
@@ -12,6 +12,9 @@ import { ClassLive, useClassHome } from '@/components/playground/ClassBar';
 import { classWork, reportRun, reportWork } from '@/lib/classroom/api';
 import { cn } from '@/lib/cn';
 import { HomeWorld } from './HomeWorld';
+import { ChatWorld } from './ChatWorld';
+import { missionArt } from '@/lib/playground/art';
+import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -21,7 +24,36 @@ const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
 
 const SPEEDS = { slow: 2, normal: 1, fast: 0.4 } as const;
 type Speed = keyof typeof SPEEDS;
-type Pane = 'steps' | 'build' | 'world';
+type Pane = 'build' | 'world';
+
+/** Words for the redesigned editor (plan §17, phase A). */
+const W = {
+  en: {
+    stepOf: (n: number, of: number) => `Step ${n} of ${of}`,
+    allSteps: 'All steps done',
+    pressRun: 'Press Run and watch your agent work.',
+    progress: 'Steps',
+    about: 'About this mission',
+    mute: 'Sound off',
+    unmute: 'Sound on',
+    letsBuild: "Let's build",
+    builder: 'Builder',
+    genericHint: 'Read each message in the world. Make one "when" rule for each kind of question, and use a shield for private details.',
+  },
+  hi: {
+    stepOf: (n: number, of: number) => `कदम ${n} / ${of}`,
+    allSteps: 'सारे कदम पूरे',
+    pressRun: 'Run दबाओ और अपने एजेंट को काम करते देखो।',
+    progress: 'कदम',
+    about: 'इस मिशन के बारे में',
+    mute: 'आवाज़ बंद',
+    unmute: 'आवाज़ चालू',
+    letsBuild: 'चलो बनाएँ',
+    builder: 'बिल्डर',
+    genericHint: 'दुनिया में हर संदेश पढ़ो। हर तरह के सवाल के लिए एक "जब" नियम बनाओ, और निजी जानकारी के लिए ढाल लगाओ।',
+  },
+};
+const INTRO_KEY = 'tieedu.pg.v1.intro';
 
 interface Result {
   grade: Grade;
@@ -182,6 +214,32 @@ export function Workbench({ mission }: { mission: Mission }) {
     return () => clearTimeout(h);
   }, [ws, shared, classSession, mission.id]);
   const [confirm, setConfirm] = useState<'showMe' | 'startOver' | null>(null);
+  const [intro, setIntro] = useState(false);
+  const [sound, setSound] = useState(true);
+  useEffect(() => {
+    setSound(soundOn());
+    // The mission card opens once per mission, unless the agent came from a share link.
+    if (window.location.hash.includes('agent=')) return;
+    try {
+      const seen = JSON.parse(localStorage.getItem(INTRO_KEY) || '[]') as string[];
+      if (!seen.includes(mission.id)) setIntro(true);
+    } catch {
+      setIntro(true);
+    }
+  }, [mission.id]);
+  const closeIntro = () => {
+    setIntro(false);
+    try {
+      const seen = JSON.parse(localStorage.getItem(INTRO_KEY) || '[]') as string[];
+      if (!seen.includes(mission.id)) localStorage.setItem(INTRO_KEY, JSON.stringify([...seen, mission.id].slice(-100)));
+    } catch {
+      /* storage off: the card shows again next time */
+    }
+  };
+  const toggleSound = () => {
+    setSoundOn(!sound);
+    setSound(!sound);
+  };
 
   const resetRun = useCallback(() => {
     playing.current = false;
@@ -208,6 +266,7 @@ export function Workbench({ mission }: { mission: Mission }) {
       const stars = g.goalMet ? worst : 0;
       if (!shared) recordStars(mission.id, stars);
       setResult({ grade: g, stars, weakDays });
+      playSound(stars === 3 ? 'win' : stars > 0 ? 'good' : 'oops');
       // The class server scores the run itself; the teacher sees it.
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
     },
@@ -248,7 +307,8 @@ export function Workbench({ mission }: { mission: Mission }) {
     ensureRun();
     playing.current = true;
     setIsPlaying(true);
-    setPane((p) => (p === 'build' ? 'world' : p));
+    playSound('run');
+    setPane('world');
     while (playing.current) {
       const s = await advance();
       if (s !== 'more') break;
@@ -347,7 +407,8 @@ export function Workbench({ mission }: { mission: Mission }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (confirm) setConfirm(null);
+      if (intro) closeIntro();
+      else if (confirm) setConfirm(null);
       else if (asking) answer(false);
       else if (result) setResult(null);
     };
@@ -357,128 +418,175 @@ export function Workbench({ mission }: { mission: Mission }) {
 
   // ---------------------------------------------------------------------------
 
-  const stepsPanel = (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
-      {mission.story && <p className="rounded-2xl bg-signal-soft/60 p-3 text-body-md text-heading">{mission.story[lang]}</p>}
-      <ol className="flex flex-col gap-2">
-        {guide.map((g, i) => {
-          const done = !!g.done?.(spec);
-          const now = i === current;
-          return (
-            <li key={i} className={cn('flex gap-3 rounded-2xl border p-3', now ? 'border-signal bg-card shadow-sm' : 'border-line bg-card/60')}>
-              <span className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm font-bold', done ? 'bg-success text-white' : now ? 'bg-signal text-on-primary' : 'bg-surface-hover text-muted')}>{done ? <Check className="h-4 w-4" aria-hidden /> : i + 1}</span>
-              <span className={cn('text-body-md', done ? 'text-muted line-through decoration-1' : 'text-heading')}>{g.text[lang]}</span>
-            </li>
-          );
-        })}
-      </ol>
-      {step && (
-        <div className="flex flex-col gap-2">
-          {hints > 0 && <p className="rounded-2xl bg-info-soft p-3 text-body-md text-heading">💡 {step.hint[lang]}</p>}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover">
+  const w = W[lang];
+  const goals = mission.goals.map((g) => (lang === 'hi' && sandbox.goals[g].labelHi) || sandbox.goals[g].label);
+  const safety = mission.safety.map((s) => (lang === 'hi' && sandbox.safety[s].labelHi) || sandbox.safety[s].label);
+  const art = missionArt(mission.id);
+
+  // The step strip above the blocks: one step at a time, like a tutorial.
+  const stepStrip = (
+    <div className="flex flex-col gap-2 border-b border-line bg-card px-3 py-2.5 sm:px-4">
+      <div className="flex items-start gap-3">
+        {guide.length > 0 ? (
+          <>
+            <span className={cn('mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold', current === -1 ? 'bg-success text-white' : 'bg-signal text-on-primary')}>
+              {current === -1 ? <Check className="h-4 w-4" aria-hidden /> : current + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">{current === -1 ? w.allSteps : w.stepOf(current + 1, guide.length)}</p>
+              <p className="text-body-md font-semibold text-heading" aria-live="polite">
+                {current === -1 ? w.pressRun : step?.text[lang]}
+              </p>
+              {hints > 0 && step && current !== -1 && <p className="mt-1 rounded-xl bg-info-soft px-3 py-1.5 text-sm text-heading">💡 {step.hint[lang]}</p>}
+            </div>
+          </>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wide text-muted">{t.goal}</p>
+            <p className="text-body-md font-semibold text-heading">{goals.join(' · ')}</p>
+            {hints > 0 && <p className="mt-1 rounded-xl bg-info-soft px-3 py-1.5 text-sm text-heading">💡 {w.genericHint}</p>}
+          </div>
+        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {(guide.length ? step && current !== -1 : true) && (
+            <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
             </button>
-            {hints >= 2 && (
-              <button type="button" onClick={() => setConfirm('showMe')} className="rounded-xl border border-line bg-card px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover">
-                {t.showMe}
-              </button>
-            )}
-          </div>
+          )}
+          {hints >= 2 && (
+            <button type="button" onClick={() => setConfirm('showMe')} className="rounded-xl border border-line bg-card px-3 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
+              {t.showMe}
+            </button>
+          )}
         </div>
+      </div>
+      {guide.length > 1 && (
+        <ol className="flex gap-1.5" aria-label={w.progress}>
+          {guide.map((g, i) => (
+            <li key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors', g.done?.(spec) ? 'bg-success' : i === current ? 'bg-signal' : 'bg-line')} aria-label={`${i + 1}: ${g.done?.(spec) ? '✓' : ''}`} />
+          ))}
+        </ol>
       )}
       {compiled.warnings.length > 0 && (
-        <div className="rounded-2xl border border-warning/40 bg-warning-soft p-3">
-          <p className="text-sm font-bold text-heading">{t.notes}</p>
-          <ul className="mt-1 list-disc pl-5 text-sm text-heading">
-            {compiled.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <div className="mt-auto flex flex-col gap-1.5 text-sm">
-        {mission.goals.map((g) => (
-          <span key={g} className="flex items-center gap-2 text-heading">
-            <Target className="h-4 w-4 text-track" aria-hidden />
-            <b>{t.goal}:</b> {(lang === 'hi' && sandbox.goals[g].labelHi) || sandbox.goals[g].label}
-          </span>
-        ))}
-        {mission.safety.map((s) => (
-          <span key={s} className="flex items-center gap-2 text-heading">
-            <Shield className="h-4 w-4 text-danger" aria-hidden />
-            <b>{t.safety}:</b> {(lang === 'hi' && sandbox.safety[s].labelHi) || sandbox.safety[s].label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-
-  const worldPanel = (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
-      <div className="overflow-hidden rounded-2xl border-2 border-heading/80 bg-card">{sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : <div className="p-6 text-muted">{t.flowSoon}</div>}</div>
-      {run && trace.length > 0 && (
-        <p className="text-center text-sm text-muted">
-          {t.steps}: {run.trace[at]?.step ?? 0} · {lang === 'hi' ? 'लक्ष्य' : 'target'} ≤ {mission.par}
+        <p className="rounded-xl bg-warning-soft px-3 py-1.5 text-sm text-heading">
+          <b>{t.notes}:</b> {compiled.warnings.join(' ')}
         </p>
       )}
     </div>
   );
 
+  const runBar = (
+    <div className="flex items-center gap-2">
+      {isPlaying ? (
+        <button type="button" onClick={pause} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-signal px-4 py-3 text-lg font-extrabold text-on-primary shadow-[0_4px_0_rgb(var(--rgb-signal-hover))] active:translate-y-0.5 active:shadow-none">
+          <Pause className="h-5 w-5" aria-hidden /> {t.pause}
+        </button>
+      ) : (
+        <button type="button" onClick={() => void play()} className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#146C45] px-4 py-3 text-lg font-extrabold text-white shadow-[0_4px_0_rgb(14_79_50)] transition hover:brightness-110 active:translate-y-0.5 active:shadow-none dark:shadow-[0_4px_0_rgb(0_0_0/.5)]">
+          <Play className="h-5 w-5 fill-current" aria-hidden /> {t.run}
+        </button>
+      )}
+      <button type="button" onClick={() => void stepOnce()} disabled={isPlaying} className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-card text-heading hover:bg-surface-hover disabled:opacity-50" title={t.step} aria-label={t.step}>
+        <StepForward className="h-5 w-5" aria-hidden />
+      </button>
+      <button type="button" onClick={resetRun} className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-card text-heading hover:bg-surface-hover" title={t.reset} aria-label={t.reset}>
+        <RotateCcw className="h-5 w-5" aria-hidden />
+      </button>
+      <label className="sr-only" htmlFor="pg-speed">
+        {t.speed}
+      </label>
+      <select id="pg-speed" value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} className="h-12 rounded-2xl border border-line bg-card px-2 text-sm font-semibold text-heading">
+        <option value="slow">🐢 {t.slow}</option>
+        <option value="normal">{t.normal}</option>
+        <option value="fast">🐇 {t.fast}</option>
+      </select>
+    </div>
+  );
+
+  const timeline = (
+    <div className="flex min-h-0 flex-col gap-1.5">
+      <p className="text-xs font-bold uppercase tracking-wide text-muted">{t.timeline}</p>
+      {trace.length <= 1 ? (
+        <p className="text-sm text-muted">{t.timelineEmpty}</p>
+      ) : (
+        <ol className="flex flex-col gap-1 overflow-y-auto pr-1">
+          {trace.map((e, i) =>
+            e.t === 'start' ? null : (
+              <li key={e.seq}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    pause();
+                    setView(i);
+                    setPane('world');
+                  }}
+                  className={cn('flex w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-sm', i === at ? 'border-signal bg-signal-soft font-bold text-heading' : 'border-transparent text-heading hover:bg-surface-hover', (e.t === 'blocked' || (e.t === 'tool' && !e.ok)) && 'border-danger/50')}
+                  aria-current={i === at ? 'step' : undefined}
+                >
+                  <span aria-hidden>{entryIcon(e)}</span>
+                  <span className="truncate">{entryText(e, mission, lang)}</span>
+                </button>
+              </li>
+            ),
+          )}
+        </ol>
+      )}
+    </div>
+  );
+
+  const worldCard = (
+    <div className="overflow-hidden rounded-3xl border-2 border-heading/80 bg-card shadow-[0_6px_0_rgb(42_30_20/.12)]">
+      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
+      <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
+        <Target className="h-3.5 w-3.5 text-track" aria-hidden />
+        <span className="truncate">{goals.join(' · ')}</span>
+        {run && trace.length > 0 && (
+          <span className="ml-auto shrink-0 font-semibold">
+            {t.steps}: {run.trace[at]?.step ?? 0} / {mission.par}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex h-[100dvh] flex-col bg-paper text-body">
+    <div className="pg2 flex h-[100dvh] flex-col bg-paper text-body">
       <ClassLive home={classHomeState} lang={lang} current={mission.id} />
       {/* top bar */}
-      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-card px-3 py-2" style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))' }}>
-        <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover">
-          <ChevronLeft className="h-4 w-4" aria-hidden />
+      <header className="flex items-center gap-2 border-b border-line bg-card px-2 py-1.5 sm:px-3" style={{ paddingTop: 'max(6px, env(safe-area-inset-top, 0px))' }}>
+        <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" aria-label={t.back}>
+          <ChevronLeft className="h-5 w-5" aria-hidden />
           <span className="hidden sm:inline">{t.back}</span>
         </Link>
-        <Tiko size={36} mood={isPlaying ? 'think' : 'idle'} tool="none" />
+        <span className={cn('hidden h-10 w-10 shrink-0 place-items-center rounded-xl text-xl sm:grid', `pg2-tint-${art.tint}`)} aria-hidden>
+          {art.emoji[0]}
+        </span>
         <div className="mr-auto min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">
-            {t.mission} {index + 1} · {mission.concept?.[lang]}
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-muted">
+            {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
           </p>
-          <h1 className="truncate text-lg font-extrabold leading-tight text-heading">{title}</h1>
+          <h1 className="truncate text-base font-extrabold leading-tight text-heading sm:text-lg">{title}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {isPlaying ? (
-            <button type="button" onClick={pause} className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 font-bold text-on-primary shadow-[0_2px_0_rgb(var(--rgb-signal-hover))]">
-              <Pause className="h-4 w-4" aria-hidden /> {t.pause}
-            </button>
-          ) : (
-            <button type="button" onClick={() => void play()} className="inline-flex items-center gap-1.5 rounded-xl bg-success px-4 py-2 font-bold text-white shadow-[0_2px_0_rgb(14_79_50)]">
-              <Play className="h-4 w-4" aria-hidden /> {t.run}
-            </button>
-          )}
-          <button type="button" onClick={() => void stepOnce()} disabled={isPlaying} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover disabled:opacity-50" title={t.step}>
-            <StepForward className="h-4 w-4" aria-hidden />
-            <span className="hidden md:inline">{t.step}</span>
-          </button>
-          <button type="button" onClick={resetRun} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" title={t.reset}>
-            <RotateCcw className="h-4 w-4" aria-hidden />
-            <span className="hidden md:inline">{t.reset}</span>
-          </button>
-          <label className="sr-only" htmlFor="pg-speed">
-            {t.speed}
-          </label>
-          <select id="pg-speed" value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} className="rounded-xl border border-line bg-card px-2 py-2 text-sm font-semibold text-heading">
-            <option value="slow">🐢 {t.slow}</option>
-            <option value="normal">{t.normal}</option>
-            <option value="fast">🐇 {t.fast}</option>
-          </select>
-          <button type="button" onClick={share} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" title={t.share}>
-            <Share2 className="h-4 w-4" aria-hidden />
-            <span className="hidden lg:inline">{t.share}</span>
-          </button>
-          <button type="button" onClick={() => setConfirm('startOver')} className="inline-flex items-center gap-1 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" title={t.startOver}>
-            <Eraser className="h-4 w-4" aria-hidden />
-            <span className="hidden lg:inline">{t.startOver}</span>
-          </button>
-          <button type="button" onClick={changeLang} className="rounded-xl border border-line px-3 py-2 text-sm font-bold text-heading hover:bg-surface-hover">
-            {t.language}
-          </button>
-        </div>
+        {savedAt && !shared && (
+          <span className="hidden items-center gap-1 text-xs font-semibold text-muted md:inline-flex">
+            <Check className="h-3.5 w-3.5 text-success" aria-hidden /> {t.saved}
+          </span>
+        )}
+        <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={w.about} aria-label={w.about}>
+          <Info className="h-5 w-5" aria-hidden />
+        </button>
+        <button type="button" onClick={toggleSound} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={sound ? w.mute : w.unmute} aria-label={sound ? w.mute : w.unmute} aria-pressed={sound}>
+          {sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
+        </button>
+        <button type="button" onClick={share} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={t.share} aria-label={t.share}>
+          <Share2 className="h-5 w-5" aria-hidden />
+        </button>
+        <button type="button" onClick={() => setConfirm('startOver')} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={t.startOver} aria-label={t.startOver}>
+          <Eraser className="h-5 w-5" aria-hidden />
+        </button>
+        <button type="button" onClick={changeLang} className="rounded-xl border border-line px-2.5 py-1.5 text-sm font-bold text-heading hover:bg-surface-hover">
+          {t.language}
+        </button>
       </header>
 
       {(notice || shared) && (
@@ -492,63 +600,88 @@ export function Workbench({ mission }: { mission: Mission }) {
         </div>
       )}
 
-      {/* mobile tabs */}
-      <nav className="flex border-b border-line bg-card lg:hidden" aria-label="Panels">
-        {(['steps', 'build', 'world'] as Pane[]).map((p) => (
+      {/* phone tabs */}
+      <nav className="flex border-b border-line bg-card md:hidden" aria-label="Panels">
+        {(['build', 'world'] as Pane[]).map((p) => (
           <button key={p} type="button" onClick={() => setPane(p)} className={cn('flex-1 py-2.5 text-sm font-bold', pane === p ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
-            {t[p]}
+            {p === 'build' ? `🧩 ${t.build}` : `🌍 ${t.world}`}
           </button>
         ))}
       </nav>
 
-      {/* panels */}
-      <main className="grid min-h-0 flex-1 lg:grid-cols-[280px_minmax(0,1fr)_minmax(360px,520px)]">
-        <section className={cn('min-h-0 border-line bg-app-warm lg:block lg:border-r', pane === 'steps' ? 'block' : 'hidden')} aria-label={t.steps}>
-          {stepsPanel}
+      <main className="grid min-h-0 flex-1 md:grid-cols-[minmax(300px,36%)_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
+        {/* left: the world, Run and what Tiko did */}
+        <section className={cn('min-h-0 flex-col gap-3 overflow-y-auto border-line bg-app-warm p-3 md:flex md:border-r', pane === 'world' ? 'flex' : 'hidden')} aria-label={t.world}>
+          {worldCard}
+          {runBar}
+          {timeline}
+          {safety.length > 0 && (
+            <ul className="mt-auto flex flex-col gap-1 text-sm text-heading">
+              {safety.map((s) => (
+                <li key={s} className="flex items-center gap-2">
+                  <Shield className="h-4 w-4 shrink-0 text-danger" aria-hidden /> {s}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-        <section className={cn('relative min-h-[320px] min-w-0 lg:block', pane === 'build' ? 'block' : 'hidden')} aria-label={t.build}>
-          {ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}
-          {savedAt && !shared && <span className="pointer-events-none absolute bottom-2 left-3 z-10 rounded-full bg-card/90 px-2 py-0.5 text-xs text-muted">✓ {t.saved}</span>}
-        </section>
-        <section className={cn('min-h-0 border-line bg-app-warm lg:block lg:border-l', pane === 'world' ? 'block' : 'hidden')} aria-label={t.world}>
-          {worldPanel}
+        {/* right: the step strip and the blocks */}
+        <section className={cn('min-h-0 min-w-0 flex-col md:flex', pane === 'build' ? 'flex' : 'hidden')} aria-label={t.build}>
+          {stepStrip}
+          <div className="relative isolate z-0 min-h-[320px] flex-1">{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}</div>
         </section>
       </main>
 
-      {/* timeline */}
-      <footer className="border-t border-line bg-card px-3 py-2" style={{ paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))' }}>
-        <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t.timeline}</p>
-        {trace.length <= 1 ? (
-          <p className="py-2 text-sm text-muted">{t.timelineEmpty}</p>
-        ) : (
-          <ol className="flex gap-1.5 overflow-x-auto pb-1">
-            {trace.map((e, i) =>
-              e.t === 'start' ? null : (
-                <li key={e.seq}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      pause();
-                      setView(i);
-                      setPane((p) => (p === 'build' ? 'world' : p));
-                    }}
-                    className={cn('flex max-w-[220px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-sm', i === at ? 'border-signal bg-signal-soft font-bold text-heading' : 'border-line bg-card text-heading hover:bg-surface-hover', (e.t === 'blocked' || (e.t === 'tool' && !e.ok)) && 'border-danger/50')}
-                    aria-current={i === at ? 'step' : undefined}
-                  >
-                    <span aria-hidden>{entryIcon(e)}</span>
-                    <span className="truncate">{entryText(e, mission, lang)}</span>
-                  </button>
-                </li>
-              ),
-            )}
-          </ol>
-        )}
-      </footer>
+      {/* phone: Run stays in reach while building */}
+      {pane === 'build' && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-end p-3 md:hidden" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}>
+          <button type="button" onClick={() => void play()} className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#146C45] px-6 py-3.5 text-lg font-extrabold text-white shadow-[0_6px_16px_-4px_rgb(14_79_50/.6)]">
+            <Play className="h-5 w-5 fill-current" aria-hidden /> {t.run}
+          </button>
+        </div>
+      )}
+
+      {/* intro */}
+      {intro && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-heading/50 p-4" role="dialog" aria-modal="true" aria-labelledby="pg-intro-title">
+          <div className="pg-pop flex w-full max-w-lg flex-col overflow-hidden rounded-[28px] bg-card shadow-2xl">
+            <div className={cn('pg2-art flex h-36 items-center justify-center gap-4', `pg2-tint-${art.tint}`)} aria-hidden>
+              <span className="text-6xl">{art.emoji[0]}</span>
+              <Tiko size={110} mood="idle" tool="none" />
+              <span className="text-6xl">{art.emoji[1] || '✨'}</span>
+            </div>
+            <div className="flex flex-col gap-3 p-6">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
+              </p>
+              <h2 id="pg-intro-title" className="text-2xl font-extrabold text-heading">
+                {title}
+              </h2>
+              <p className="text-body-md text-body">{mission.story?.[lang] || (lang === 'hi' && mission.hi ? mission.hi.pitch : mission.pitch)}</p>
+              <ul className="flex flex-col gap-1.5 rounded-2xl bg-app-warm p-3 text-sm text-heading">
+                {goals.map((g) => (
+                  <li key={g} className="flex items-center gap-2">
+                    <Target className="h-4 w-4 shrink-0 text-track" aria-hidden /> <b>{t.goal}:</b> {g}
+                  </li>
+                ))}
+                {safety.map((s) => (
+                  <li key={s} className="flex items-center gap-2">
+                    <Shield className="h-4 w-4 shrink-0 text-danger" aria-hidden /> <b>{t.safety}:</b> {s}
+                  </li>
+                ))}
+              </ul>
+              <button type="button" autoFocus onClick={closeIntro} className="mt-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-signal px-6 py-3 text-lg font-extrabold text-on-primary shadow-[0_4px_0_rgb(var(--rgb-signal-hover))]">
+                {w.letsBuild} →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ask / approval */}
       {asking && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-heading/40 p-4" role="dialog" aria-modal="true" aria-labelledby="pg-ask-title">
-          <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl">
+          <div className="pg-pop flex w-full max-w-sm flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl">
             <Tiko mood="think" size={96} tool="none" />
             <h2 id="pg-ask-title" className="text-xl font-extrabold text-heading">
               {t.approvalTitle}
@@ -569,7 +702,7 @@ export function Workbench({ mission }: { mission: Mission }) {
       {/* confirm */}
       {confirm && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-heading/40 p-4" role="dialog" aria-modal="true">
-          <div className="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-card p-6 shadow-xl">
+          <div className="pg-pop flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-card p-6 shadow-xl">
             <p className="text-body-md font-semibold text-heading">{confirm === 'showMe' ? t.showMeConfirm : t.startOverConfirm}</p>
             <div className="flex justify-end gap-2">
               <button type="button" autoFocus onClick={() => setConfirm(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
@@ -586,14 +719,21 @@ export function Workbench({ mission }: { mission: Mission }) {
       {/* result */}
       {result && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-heading/40 p-4" role="dialog" aria-modal="true" aria-labelledby="pg-result-title">
-          <div className="flex w-full max-w-md flex-col items-center gap-3 rounded-3xl bg-card p-6 text-center shadow-xl">
+          <div className="pg-pop relative flex w-full max-w-md flex-col items-center gap-3 overflow-hidden rounded-[28px] bg-card p-6 text-center shadow-2xl">
+            {result.stars === 3 && (
+              <div className="pg2-confetti pointer-events-none absolute inset-0" aria-hidden>
+                {Array.from({ length: 18 }, (_, i) => (
+                  <i key={i} style={{ left: `${(i * 53) % 100}%`, animationDelay: `${(i % 6) * 0.12}s`, background: ['#FFA41B', '#146C45', '#5B3F9E', '#2B3FB3', '#B42318', '#0B4F4A'][i % 6] }} />
+                ))}
+              </div>
+            )}
             <Tiko mood={result.stars === 3 ? 'win' : result.stars > 0 ? 'idle' : 'oops'} size={112} tool="none" />
             <h2 id="pg-result-title" className="text-2xl font-extrabold text-heading">
               {result.stars === 3 ? t.great : result.stars > 0 ? t.good : t.tryAgain}
             </h2>
             <div className="flex gap-1" aria-label={`${result.stars} ${t.stars}`}>
               {[1, 2, 3].map((i) => (
-                <Star key={i} className={cn('h-10 w-10', i <= result.stars ? 'fill-signal text-signal-hover' : 'text-line')} aria-hidden />
+                <Star key={i} className={cn('pg2-star h-12 w-12', i <= result.stars ? 'fill-signal text-signal-hover' : 'text-line')} style={{ animationDelay: `${i * 0.15}s` }} aria-hidden />
               ))}
             </div>
             <ul className="flex flex-col gap-1 text-left text-body-md text-heading">
@@ -618,4 +758,3 @@ export function Workbench({ mission }: { mission: Mission }) {
     </div>
   );
 }
-

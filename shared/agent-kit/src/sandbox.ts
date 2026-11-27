@@ -81,6 +81,8 @@ export interface Check<S> {
 
 export interface Intent {
   id: string;
+  /** What the "when a message is about …" block shows. */
+  label?: Text;
   /** Lower-case words or phrases, English and Hindi (Roman or Devanagari). */
   keywords: string[];
 }

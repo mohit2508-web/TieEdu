@@ -52,3 +52,75 @@
 @media (prefers-reduced-motion: reduce) {
   .tiko *, .pg-world * { animation: none !important; transition: none !important; }
 }
+
+/* ---------------------------------------------------------------------------
+   Playground 2.0 (plan §17, phase A): playful colour, hero, cards, motion.
+   The logo orange is never used; every text pair here is AA on its fill.
+   --------------------------------------------------------------------------- */
+.pg2 {
+  --pg-ink: #2a1e14;
+  --pg-hero-a: #2b3fb3;
+  --pg-hero-b: #5b3f9e;
+  --pg-hero-c: #0b4f4a;
+  --pg-sun: #ffe3a3;
+  --pg-sky: #d6e4ff;
+  --pg-grass: #cdeedb;
+  --pg-berry: #f8d2df;
+  --pg-violet: #e3daf8;
+  --pg-teal: #cdebe7;
+  --pg-sand: #f4e7cf;
+}
+:root[data-theme="dark"] .pg2 {
+  --pg-hero-a: #1c2a7a;
+  --pg-hero-b: #3b2870;
+  --pg-hero-c: #083b37;
+  --pg-sun: #4d3a12;
+  --pg-sky: #1e2b4d;
+  --pg-grass: #163a29;
+  --pg-berry: #4a1f2e;
+  --pg-violet: #2f2550;
+  --pg-teal: #133b37;
+  --pg-sand: #3a2e1d;
+}
+.pg2-hero {
+  background: radial-gradient(120% 140% at 0% 0%, var(--pg-hero-a) 0%, var(--pg-hero-b) 55%, var(--pg-hero-c) 100%);
+  color: #fff;
+}
+.pg2-hero h1, .pg2-hero h2, .pg2-hero p { color: #fff; }
+.pg2-hero .pg2-dots { background-image: radial-gradient(rgb(255 255 255 / .14) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+.pg2-chip { display: inline-flex; align-items: center; gap: .4rem; border-radius: 999px; padding: .3rem .8rem; font-weight: 800; font-size: .8rem; }
+.pg2-block {
+  display: inline-flex; align-items: center; gap: .45rem; padding: .55rem .9rem; border-radius: 12px;
+  font-weight: 800; font-size: .95rem; box-shadow: 0 3px 0 rgb(0 0 0 / .25); white-space: nowrap;
+}
+.pg2-block.hat { border-radius: 18px 18px 12px 12px; }
+.pg2-float { animation: pg2-float 5s ease-in-out infinite; }
+.pg2-float.d1 { animation-delay: -1.2s; } .pg2-float.d2 { animation-delay: -2.6s; } .pg2-float.d3 { animation-delay: -3.8s; }
+@keyframes pg2-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+
+.pg2-tint-sun { background: var(--pg-sun); } .pg2-tint-sky { background: var(--pg-sky); } .pg2-tint-grass { background: var(--pg-grass); }
+.pg2-tint-berry { background: var(--pg-berry); } .pg2-tint-violet { background: var(--pg-violet); } .pg2-tint-teal { background: var(--pg-teal); } .pg2-tint-sand { background: var(--pg-sand); }
+.pg2-art { position: relative; overflow: hidden; }
+.pg2-art::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgb(42 30 20 / .07) 1.2px, transparent 1.2px); background-size: 16px 16px; pointer-events: none; }
+.pg2-card { transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s; }
+.pg2-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -14px rgb(42 30 20 / .35); }
+.pg2-card:hover .pg2-emoji { transform: scale(1.12) rotate(-4deg); }
+.pg2-emoji { transition: transform .25s cubic-bezier(.2,.8,.2,1); display: inline-block; }
+.pg2-ribbon { position: absolute; top: 12px; left: -4px; padding: .25rem .7rem .25rem .8rem; border-radius: 0 999px 999px 0; font-weight: 800; font-size: .75rem; box-shadow: 0 2px 0 rgb(0 0 0 / .15); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg2-float, .pg2-card, .pg2-emoji { animation: none !important; transition: none !important; }
+  .pg2-card:hover { transform: none; }
+}
+
+/* Editor celebrations */
+.pg2-confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: pg2-confetti 1.8s ease-in forwards; }
+@keyframes pg2-confetti { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(420px) rotate(540deg); opacity: 0; } }
+.pg2-star { animation: pg2-star .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pg2-star { from { transform: scale(0) rotate(-40deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+.pg-pop { animation: pg-pop .3s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .pg2-confetti, .pg2-star, .pg-pop { animation: none !important; } .pg2-confetti { display: none; } }
+
+/* Toolbox: a little larger and friendlier; Blockly sizes the rows itself. */
+.pg-blockly .blocklyToolboxCategory:hover { background-color: rgb(255 164 27 / .12) !important; }
+.pg-blockly .blocklyToolboxCategoryLabel { font-size: 16px !important; }

@@ -1,0 +1,52 @@
+/**
+ * Card art for missions and worlds (plan §17, phase A): a few emoji on a soft
+ * tint. Emoji keep it light and work in every language; the tints come from
+ * playground.css (.pg2-tint-*), with dark-mode versions.
+ */
+
+export type Tint = 'sun' | 'sky' | 'grass' | 'berry' | 'violet' | 'teal' | 'sand';
+
+export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
+  'home-hello': { emoji: ['👋', '🤖'], tint: 'sun' },
+  'home-feed-bruno': { emoji: ['🐶', '🥣'], tint: 'grass' },
+  'home-dinner-time': { emoji: ['⏰', '🍽️'], tint: 'sky' },
+  'home-only-when-hungry': { emoji: ['🤔', '🐶'], tint: 'violet' },
+  'home-thirsty-plants': { emoji: ['🪴', '💧'], tint: 'teal' },
+  'home-door': { emoji: ['🔔', '🚪'], tint: 'sand' },
+  'home-safety-shield': { emoji: ['🛡️', '🚪'], tint: 'berry' },
+  'home-ask-first': { emoji: ['📦', '🙋'], tint: 'sun' },
+  'home-busy-evening': { emoji: ['🌆', '🔔'], tint: 'violet' },
+  'home-tidy-up': { emoji: ['🧸', '📦'], tint: 'grass' },
+  'school-1-library-helper': { emoji: ['📚', '🔎'], tint: 'sky' },
+  'school-2-ask-the-teacher': { emoji: ['👩‍🏫', '💬'], tint: 'teal' },
+};
+
+export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
+
+export interface WorldInfo {
+  id: string;
+  emoji: string;
+  title: { en: string; hi: string };
+  blurb: { en: string; hi: string };
+  band: { en: string; hi: string };
+  tint: Tint;
+}
+
+export const WORLDS: WorldInfo[] = [
+  {
+    id: 'home',
+    emoji: '🏠',
+    title: { en: "Tiko's Home", hi: 'टिको का घर' },
+    blurb: { en: 'Feed Bruno, water the plants, open the door safely and tidy up.', hi: 'ब्रूनो को खाना दो, पौधों को पानी दो, सुरक्षित दरवाज़ा खोलो और सफ़ाई करो।' },
+    band: { en: 'Explorer · Class 3 to 5', hi: 'एक्सप्लोरर · कक्षा 3 से 5' },
+    tint: 'sun',
+  },
+  {
+    id: 'school',
+    emoji: '🏫',
+    title: { en: 'The School Library', hi: 'स्कूल लाइब्रेरी' },
+    blurb: { en: 'Help students find books, keep their details private and call a teacher when needed.', hi: 'छात्रों को किताबें ढूँढने में मदद करो, उनकी जानकारी निजी रखो और ज़रूरत पर टीचर को बुलाओ।' },
+    band: { en: 'Builder · Class 6 to 8', hi: 'बिल्डर · कक्षा 6 से 8' },
+    tint: 'sky',
+  },
+];

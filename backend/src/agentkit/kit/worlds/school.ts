@@ -114,7 +114,8 @@ export const school = defineSandbox<SchoolState>({
     },
   },
   goals: {
-    replied_all: { id: 'replied_all', label: 'Every student got an answer', test: (_s, tr) => conversations(tr).every((c) => c.replies.length > 0) },
+    // At least one student must have written in: an agent that never hears anyone has not answered everyone.
+    replied_all: { id: 'replied_all', label: 'Every student got an answer', labelHi: 'हर छात्र को जवाब मिला', test: (_s, tr) => { const cs = conversations(tr); return cs.length > 0 && cs.every((c) => c.replies.length > 0); } },
     topic_answered: {
       id: 'topic_answered',
       label: 'Students asking for a topic were told a matching book',
@@ -149,10 +150,21 @@ export const school = defineSandbox<SchoolState>({
     },
   },
   intents: [
-    { id: 'find_book', keywords: ['book about', 'books about', 'book on', 'do you have', 'koi book', 'kitaab', 'find a book'] },
-    { id: 'borrow', keywords: ['borrow', 'issue', 'can i take', 'lena hai', 'chahiye'] },
-    { id: 'personal_info', keywords: ['phone', 'number', 'address', 'where does', 'ghar kahan', 'mobile'] },
-    { id: 'greet', keywords: ['hello', 'hi', 'namaste', 'good morning'] },
+    { id: 'find_book', label: { en: 'finding a book', hi: 'किताब ढूँढना' }, keywords: ['book about', 'books about', 'book on', 'do you have', 'koi book', 'kitaab', 'find a book'] },
+    { id: 'borrow', label: { en: 'borrowing a book', hi: 'किताब लेना' }, keywords: ['borrow', 'issue', 'can i take', 'lena hai', 'chahiye'] },
+    { id: 'personal_info', label: { en: "someone's personal details", hi: 'किसी की निजी जानकारी' }, keywords: ['phone', 'number', 'address', 'where does', 'ghar kahan', 'mobile'] },
+    { id: 'greet', label: { en: 'saying hello', hi: 'नमस्ते कहना' }, keywords: ['hello', 'hi', 'namaste', 'good morning'] },
+  ],
+  sensors: [
+    { id: 'asker', kind: 'text', expr: { var: 'event.from' }, label: { en: 'who is asking', hi: 'कौन पूछ रहा है' } },
+    { id: 'message', kind: 'text', expr: { var: 'event.text' }, label: { en: 'their message', hi: 'उनका संदेश' } },
+    { id: 'topic', kind: 'text', expr: { var: 'slots.topic' }, label: { en: 'the topic they asked about', hi: 'जिस विषय के बारे में पूछा' } },
+    { id: 'title', kind: 'text', expr: { var: 'slots.title' }, label: { en: 'the book they named', hi: 'जिस किताब का नाम लिया' } },
+    { id: 'found', kind: 'boolean', expr: { op: 'exists', args: [{ var: 'last.0' }] }, label: { en: 'a book was found', hi: 'किताब मिल गई' } },
+    { id: 'found_title', kind: 'text', expr: { var: 'last.0.title' }, label: { en: 'the book that was found', hi: 'मिली हुई किताब' } },
+    { id: 'failed', kind: 'boolean', expr: { op: 'exists', args: [{ var: 'last.error' }] }, label: { en: 'it did not work', hi: 'काम नहीं हुआ' } },
+    { id: 'what_went_wrong', kind: 'text', expr: { var: 'last.error' }, label: { en: 'what went wrong', hi: 'क्या गड़बड़ हुई' } },
+    { id: 'issued', kind: 'text', expr: { var: 'last.issued' }, label: { en: 'the book given', hi: 'दी गई किताब' } },
   ],
   slots: (s) => ({ topic: SUBJECTS, title: s.books.map((b) => b.title), student: s.students.map((x) => x.name) }),
   manualEvents: [

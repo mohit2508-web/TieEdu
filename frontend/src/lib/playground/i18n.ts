@@ -168,6 +168,8 @@ export type UIText = (typeof UI)['en'];
 export const BLOCK_TEXT = {
   en: {
     whenStart: 'when the day starts',
+    whenAbout: 'when a message is about',
+    somethingElse: 'something else',
     when: 'when',
     whenever: 'whenever %1 until the job is done',
     do: 'do',
@@ -198,6 +200,8 @@ export const BLOCK_TEXT = {
   },
   hi: {
     whenStart: 'जब दिन शुरू हो',
+    whenAbout: 'जब संदेश हो',
+    somethingElse: 'कुछ और',
     when: 'जब',
     whenever: 'जब भी %1 तब तक जब तक काम पूरा न हो',
     do: 'करो',

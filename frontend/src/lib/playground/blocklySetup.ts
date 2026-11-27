@@ -23,6 +23,7 @@ const STYLE: Record<string, BlockCategory> = {
   [BLOCK.whenStart]: 'when',
   [BLOCK.whenEvent]: 'when',
   [BLOCK.whenever]: 'loop',
+  [BLOCK.whenAbout]: 'when',
   [BLOCK.never]: 'safety',
   [BLOCK.askBefore]: 'safety',
   [BLOCK.noPii]: 'safety',
@@ -118,6 +119,8 @@ export function defineBlocks(ctx: EditorContext) {
 
   json(BLOCK.whenStart, { message0: T.whenStart, message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }], tooltip: 'Runs once when the day starts.' });
   json(BLOCK.whenEvent, { message0: `${T.when} %1`, args0: [{ type: 'field_dropdown', name: 'EVENT', options: events }], message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }], tooltip: 'Runs every time this happens.' });
+  const intents = [...(ctx.sandbox.intents || []).map((i) => [i.label?.[ctx.lang] || i.id.replace(/_/g, ' '), i.id]), [T.somethingElse, 'none']];
+  json(BLOCK.whenAbout, { message0: `${T.whenAbout} %1`, args0: [{ type: 'field_dropdown', name: 'INTENT', options: intents }], message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }], tooltip: 'Runs when a message is about this. The robot works out what each message wants.' });
   json(BLOCK.whenever, { message0: T.whenever, args0: [{ type: 'input_value', name: 'COND', check: 'Boolean' }], message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }], tooltip: 'Checks again and again until the mission goal is met.' });
   json(BLOCK.never, { message0: T.never, args0: [{ type: 'field_dropdown', name: 'TOOL', options: guardTools }], message1: T.neverWhen, args1: [{ type: 'input_value', name: 'COND', check: 'Boolean' }], message2: T.because, args2: [{ type: 'field_input', name: 'REASON', text: '' }], inputsInline: false, tooltip: 'A safety shield: Tiko will never do this, whatever the other blocks say.' });
   json(BLOCK.askBefore, { message0: T.askBefore, args0: [{ type: 'field_dropdown', name: 'TOOL', options: guardTools }], tooltip: 'Tiko stops and asks you first.' });
@@ -196,7 +199,7 @@ export function buildToolbox(ctx: EditorContext) {
   const b = (type: string, extra: Record<string, unknown> = {}) => (open.has(type) ? [{ kind: 'block', type, ...extra }] : []);
   const visitor = sensors.find((s) => s.kind === 'text' && !s.insideList);
   const cats = [
-    { name: T.cats.when, cat: 'when', contents: [...b(BLOCK.whenStart), ...b(BLOCK.whenEvent)] },
+    { name: T.cats.when, cat: 'when', contents: [...b(BLOCK.whenStart), ...b(BLOCK.whenEvent), ...b(BLOCK.whenAbout)] },
     {
       name: T.cats.tools,
       cat: 'tools',

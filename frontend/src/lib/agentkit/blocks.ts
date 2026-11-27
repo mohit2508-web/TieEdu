@@ -38,6 +38,8 @@ export const BLOCK = {
   whenStart: 'ag_when_start',
   whenEvent: 'ag_when_event',
   whenever: 'ag_whenever',
+  /** when a message is about <intent> (worlds with a toy brain). */
+  whenAbout: 'ag_when_about',
   never: 'ag_never',
   askBefore: 'ag_ask_before',
   noPii: 'ag_no_pii',
@@ -67,7 +69,7 @@ export const BLOCK = {
   rawValue: 'ag_raw_value',
 } as const;
 
-const HATS: string[] = [BLOCK.whenStart, BLOCK.whenEvent, BLOCK.whenever];
+const HATS: string[] = [BLOCK.whenStart, BLOCK.whenEvent, BLOCK.whenever, BLOCK.whenAbout];
 const GUARDS: string[] = [BLOCK.never, BLOCK.askBefore, BLOCK.noPii];
 const COMPARE_OPS = ['eq', 'neq', 'gt', 'lt', 'gte', 'lte'];
 
@@ -234,6 +236,11 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
       const ev = String(top.fields?.EVENT || 'message');
       addTrigger({ on: 'event', event: ev });
       rules.push({ id: `when ${eventLabel(ev)}`, when: { op: 'eq', args: [{ var: 'event.type' }, ev] }, do: chain(inp('DO')) });
+    } else if (top.type === BLOCK.whenAbout) {
+      const intent = String(top.fields?.INTENT || 'none');
+      addTrigger({ on: 'event', event: 'message' });
+      const label = intent === 'none' ? 'something else' : o.sandbox.intents?.find((i) => i.id === intent)?.label?.en || intent;
+      rules.push({ id: `when a message is about ${label}`, when: { intent }, do: chain(inp('DO')) });
     } else if (top.type === BLOCK.whenever) {
       until = 'goal';
       addTrigger({ on: 'start' });
@@ -383,6 +390,7 @@ export function specToWorkspace(spec: AgentSpec, sandbox: SandboxDef): BWorkspac
     const body = link(r.do.map(actionBlock));
     const inputs: BBlock['inputs'] = body ? { DO: { block: body } } : {};
     if (isEventIs(r.when, 'start')) tops.push({ type: BLOCK.whenStart, id: id(), inputs });
+    else if (r.when && typeof r.when === 'object' && 'intent' in r.when) tops.push({ type: BLOCK.whenAbout, id: id(), fields: { INTENT: r.when.intent }, inputs });
     else {
       const ev = r.when && typeof r.when === 'object' && 'op' in r.when && r.when.op === 'eq' && same(r.when.args[0], { var: 'event.type' }) && typeof r.when.args[1] === 'string' ? r.when.args[1] : null;
       if (ev) tops.push({ type: BLOCK.whenEvent, id: id(), fields: { EVENT: ev }, inputs });

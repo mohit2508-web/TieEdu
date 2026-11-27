@@ -1157,3 +1157,103 @@ Owner to confirm before schools print it:
 - the CBSE mapping;
 - the wording of the warm-ups;
 - whether printed packs carry the TiEEdu logo and the school's name.
+
+---
+
+## 17. Re-plan (2026-11-27): back to the main aim
+
+**The owner's aim, in one line:** anyone, from a class-3 child to a professional, can build AI agents in a very advanced and very beautiful playground (drag and drop for children, more advanced tools for older learners), and good agents are showcased and sold on a beautiful **TiEEdu Agent Store**, with TiEEdu handling the deal.
+
+**What drifted:**
+- Phase 4 went into the school-admin side: classes, the teacher dashboard, live mode, lesson plans, printables, the placement test, parents and principals.
+- The owner does not want that now.
+
+What happens to that work:
+- **Part 3** (parent view, consent, principal reports) was never committed. It is parked in `git stash` ("park: phase 4 part 3 …"), so it is not lost and not merged.
+- **Parts 1–2** (25a55c8, da8cecb) stay in the code but are **frozen and unlinked**. No navigation points to `/teach`, and the playground home no longer advertises class codes.
+- The placement test and class sessions keep working for anyone who has the link. They come back when schools are sold.
+
+**What MakeCode micro:bit does well (screenshots, 2026-11-27):**
+- A big "New Project" card first, then My Projects, then illustrated tutorial cards.
+- In the editor:
+  - the simulator sits on the left and blocks in the middle;
+  - the tutorial step is a strip across the top with Next;
+  - a big Download/Run button sits at the bottom, with undo, redo and zoom in the corner;
+  - a short intro dialog shows what you will make.
+- Bright, friendly colours, and one consistent style everywhere.
+
+**Gaps against the aim, in order:**
+1. Nobody can build their own agent. Children only play fixed missions; there is no "New Agent" and no "My Agents".
+2. The playground is good but not yet "a professional platform would fall in love with it": the layout, illustration, colour, motion and onboarding all need work.
+3. There are too few worlds and agents:
+   - kids: 12 missions, while the catalogue in §4.5 has 24 agents;
+   - Pro: 10 of 90 labs.
+4. There is no publish or gallery, so there is nothing to showcase.
+5. **The Agent Store does not exist yet.**
+6. No run with the real model yet.
+
+**New order of phases**
+
+| Phase | What ships | Done when |
+|---|---|---|
+| **A. Playground 2.0** | A redesign at MakeCode level. **Home:** hero, My Agents with "+ New Agent", illustrated missions, worlds row. **Editor:** world on the left, blocks in the middle, a step strip on top, a big Run bar, a playful palette (logo colour unchanged), Tiko animations, sound (can be muted), an intro dialog, English and Hindi, tablet and phone | A child of class 3–5 finds and finishes mission 1 without help; it looks first-class on desktop, tablet and phone |
+| **B. New Agent** | Free build in any kids' world, **My Agents** (local + account): name, icon, colour, rename, duplicate, delete, share. Pro Studio "New Agent" without a lab | Anyone can make, save, reopen and share their own agent |
+| **C. More worlds and agents** | Shop, garden/farm, city/traffic and quiz/story worlds; the 24 kids' agents from §4.5; the Real AI brain for Maker; more Pro labs through the Authoring Studio | 24 kids' agents and at least 30 Pro labs |
+| **D. Publish and Gallery** | An agent card (icon, name, one line, a live "Try it" replay), likes, remix, moderation | Published agents show in a public gallery |
+| **E. TiEEdu Agent Store** | A beautiful storefront (categories, search, filters). An agent page with a live **Try it** demo, tools, safety badges, the L2 score and the creator. **Request this agent** feeds an admin deal pipeline (TiEEdu handles the deal). Quality gate: L2 passed + admin approval | First companies send requests through the Store |
+| F. Later | Real-model run, deploy/runtime, creator payouts and legal, schools (unfreeze phase 4) | — |
+
+**Open owner decisions for the Store (phase E):**
+- Who may sell: only college/pro learners, or children too (that needs guardian consent)?
+- Pricing: a fixed price per agent, or "Request / Get a quote" with TiEEdu handling the deal?
+
+### Phase A, part 1: Playground 2.0 (built 2026-11-27, branch `feat/agent-playground`)
+
+**Home (`/playground`)**
+- A big hero, "Build your own AI agent", with an indigo-to-teal gradient, a dot texture, Tiko, and four floating blocks (when / go to / say / never).
+- The main button reads "Start your first mission" or "Continue: <next mission>", and a second button opens Pro Studio.
+- After the first star, a row shows "Your stars" and "Next up".
+- **Each world has its own section** (Tiko's Home, The School Library) with its band, a progress bar and illustrated mission cards:
+  - emoji art on a soft tint;
+  - a number badge, a "Start here" or "done" ribbon, the concept chip, stars and a hover lift.
+- A "From class 3 to college" row: Explorer, Builder, Maker (soon) and Pro.
+- The class-code and quiz links are gone (frozen); the class strip shows only when a child is already signed in to a class.
+- Phone, tablet and dark mode all work.
+
+**Editor (`/playground/m/[id]`), MakeCode-style**
+- **The world is on the left, with a big green Run bar under it** (Step, Reset and speed beside it) and "What Tiko did" as a vertical list.
+- **A step strip sits above the blocks:** "Step n of m", the current step, the hint, Show me, progress bars, and the "check your blocks" notes.
+- The top bar is icons only: about, sound, share, start over, language, and a "Saved" tick.
+- **A mission card opens once per mission:** big art, Tiko, the story, the goal and the safety rule, and "Let's build". It can be reopened with ⓘ.
+- On phones there are Build and World tabs, plus a floating Run button.
+- A celebration on three stars: confetti, the stars pop in, a chime.
+- Sounds are made with WebAudio, with no files to load: run, win, good and oops. They can be muted, and the choice is remembered.
+- **The School Library has a world now:** `ChatWorld` shows a chat desk with students' messages, the agent's replies, tool chips and safety stops. Before, it showed only "coming soon".
+
+**Fixes found on the way**
+- **School goals passed on an agent that heard nothing.** "Every student got an answer" was true with zero students, so the round-tripped reference (and an idle agent) earned 3 stars. It now needs at least one conversation.
+- **School blocks showed raw JSON** (`{"intent":"find_book"}`).
+  - New block: **"when a message is about [finding a book ▾]"** (`ag_when_about`), with intent labels in English and Hindi.
+  - 9 school sensing blocks: "the topic they asked about", "a book was found", "the book that was found", "it did not work", and so on.
+  - The answer now round-trips through blocks with friendly blocks only.
+- Missions without guide steps get a general hint, and "Show me" after two hints.
+- The Blockly toolbox no longer draws over dialogs: the blocks area is its own stacking context.
+- An effect in `ChatWorld` returned a Promise (`scrollIntoView` in new Chromium), which crashed the page on unmount.
+- The Run button has a fixed dark green, so it reads in dark mode too.
+
+**Checks**
+- The new `agentkit-roundtrip.test.ts` (3 tests) covers every mission:
+  - the answer round-trips through blocks with no raw-JSON blocks and no warnings, and still earns 3 stars;
+  - an idle agent earns 0;
+  - the school answer uses "when a message is about" and sensing blocks.
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+3, and the frontend kit test passes 165 of 165.
+- In the browser, all 10 home missions and both school missions reach 3 stars through the new editor (intro → hints → Show me → Run).
+  - Phones scroll no wider than the screen.
+  - Dark mode, Hindi and the phone World tab were checked by eye.
+  - The frozen phase 4 tests still pass: 24 of 24 and 27 of 27.
+- `tsc` and lint are clean.
+
+**Still to do in phase A**
+- Hindi for the "check your blocks" notes (they come from the compiler in English).
+- A usability test with 5–8 children of class 3–5.
+- A tablet pass on real devices.
