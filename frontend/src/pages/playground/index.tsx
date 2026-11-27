@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { MISSIONS } from '@/lib/agentkit';
 import { Tiko } from '@/components/playground/Tiko';
+import { ClassLive, ClassStrip, useClassHome } from '@/components/playground/ClassBar';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
 import { cn } from '@/lib/cn';
@@ -12,14 +13,22 @@ import { cn } from '@/lib/cn';
 export default function PlaygroundHome() {
   const [lang, setLang] = useState<Lang>('en');
   const [stars, setStars] = useState<Record<string, number>>({});
+  const { session, home } = useClassHome();
   useEffect(() => {
     setLang(readLang());
     setStars(getStars());
-  }, []);
+  }, [session]);
+  // In a class, stars come from the server (scored there), merged with this device's.
+  const merged = useMemo(() => {
+    if (!home) return stars;
+    const out = { ...stars };
+    for (const [k, v] of Object.entries(home.stars)) out[k] = Math.max(out[k] || 0, v);
+    return out;
+  }, [stars, home]);
   const t = UI[lang];
   const explorer = useMemo(() => MISSIONS.filter((m) => m.band === 'explorer'), []);
-  const nextUp = explorer.find((m) => !stars[m.id]) || explorer[0];
-  const total = explorer.reduce((s, m) => s + (stars[m.id] || 0), 0);
+  const nextUp = explorer.find((m) => !merged[m.id]) || explorer[0];
+  const total = explorer.reduce((s, m) => s + (merged[m.id] || 0), 0);
 
   const toggle = () => {
     const l: Lang = lang === 'en' ? 'hi' : 'en';
@@ -40,6 +49,8 @@ export default function PlaygroundHome() {
         <meta name="description" content="Kids from class 3 learn to build AI agents with drag-and-drop blocks. Teach Tiko the robot to help at home, in English and Hindi." />
       </Head>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
+        <ClassLive home={home} lang={lang} />
+        <ClassStrip session={session} home={home} lang={lang} />
         <section className="grid items-center gap-6 rounded-3xl border border-line bg-card p-6 sm:grid-cols-[auto_1fr] sm:p-8">
           <div className="mx-auto">
             <Tiko size={176} mood="idle" tool="none" title="Tiko the tiffin robot" />
@@ -72,7 +83,7 @@ export default function PlaygroundHome() {
           </h2>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {explorer.map((m, i) => {
-              const got = stars[m.id] || 0;
+              const got = merged[m.id] || 0;
               return (
                 <li key={m.id}>
                   <Link href={`/playground/m/${m.id}`} className={cn('flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:shadow-md', m.id === nextUp.id ? 'border-signal' : 'border-line')}>

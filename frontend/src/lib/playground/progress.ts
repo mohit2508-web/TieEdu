@@ -6,8 +6,17 @@
  */
 
 import type { AgentSpec, BWorkspace } from '@/lib/agentkit';
+import { readClassSession } from '@/lib/classroom/api';
 
-const P = 'tieedu.pg.v1';
+const BASE = 'tieedu.pg.v1';
+/**
+ * A child signed in to a class keeps work under their own key: school lab
+ * computers are shared, and one child must never open another's blocks.
+ */
+const prefix = () => {
+  const s = readClassSession();
+  return s ? `${BASE}.s.${s.student_id}` : BASE;
+};
 
 const read = <T,>(k: string, fallback: T): T => {
   try {
@@ -26,22 +35,22 @@ const write = (k: string, v: unknown) => {
   }
 };
 
-export const loadWork = (missionId: string) => read<BWorkspace | null>(`${P}.work.${missionId}`, null);
-export const saveWork = (missionId: string, ws: BWorkspace) => write(`${P}.work.${missionId}`, ws);
+export const loadWork = (missionId: string) => read<BWorkspace | null>(`${prefix()}.work.${missionId}`, null);
+export const saveWork = (missionId: string, ws: BWorkspace) => write(`${prefix()}.work.${missionId}`, ws);
 export const clearWork = (missionId: string) => {
   try {
-    localStorage.removeItem(`${P}.work.${missionId}`);
+    localStorage.removeItem(`${prefix()}.work.${missionId}`);
   } catch {
     /* nothing to clear */
   }
 };
 
-export const getStars = () => read<Record<string, number>>(`${P}.stars`, {});
+export const getStars = () => read<Record<string, number>>(`${prefix()}.stars`, {});
 export function recordStars(missionId: string, stars: number) {
   const all = getStars();
   if ((all[missionId] || 0) >= stars) return all;
   all[missionId] = stars;
-  write(`${P}.stars`, all);
+  write(`${prefix()}.stars`, all);
   return all;
 }
 

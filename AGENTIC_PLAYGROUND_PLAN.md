@@ -1003,3 +1003,87 @@ Admins build Pro Studio labs without code, and only labs that a reference agent 
 Still open in 3b:
 - Pilot cohort.
 - A run with the real model (it needs `ANTHROPIC_API_KEY`). An authored lab's check calls the model, so that is the first real-model test.
+
+### Phase 4, part 1: classes and the teacher core (built 2026-11-27, branch `feat/agent-playground`)
+
+**Owner decisions (2026-11-27)**
+- School features live in the **main app**, next to `/playground` (§14 item 13), not in `school-platform/`.
+- Part 1 is the class and teacher core.
+- Google Classroom, payments, the pilot school and the teaching material come in later parts.
+
+**Kit**
+- `shared/agent-kit/src/classroom.ts` holds the classroom rules:
+  - 12 pictures, and a password is 3 of them in order;
+  - limits: 10 classes per teacher, 40 children per class, 5 wrong tries then a 5-minute lock;
+  - class codes have 6 characters and avoid look-alikes, shown as ABC-234;
+  - `cleanStudentName` accepts first names only: letters in any script, no emails or phone numbers;
+  - `isStuck`: no star after 3 tries or 3 hints.
+- `grading.ts` gets `scoreMission`: the goal must be met on the first day, and the stars are the worst over all days.
+
+**Server**
+- `backend/src/agentkit/classStore.ts` stores data in `pg_class`, `pg_class_student` and `pg_class_progress`, with a memory fallback.
+- Routes are in `classroom.routes.ts`, under `/api/classroom`.
+- **Teachers** use a signed-in TiEEdu account. They can:
+  - create, rename and delete classes;
+  - add children by first name (each child gets 3 random pictures);
+  - unlock a child, give new pictures, or remove a child;
+  - set assignments with due dates, live mode (one mission, pause or resume) and the Real-brain switch.
+- **Children** have no account:
+  - code lookup returns first names only, never the pictures;
+  - picture login gives a class token signed with a separate secret (`x-class-token`), and main-site tokens never pass;
+  - `/me` is polled and returns live mode, assignments and stars, and records which mission the child is on;
+  - blocks are saved on the server;
+  - **runs are scored on the server** from the child's agent, so stars cannot be typed in.
+- Per-IP limits are loose, because a whole classroom often shares one IP. Brute force is stopped by the lock on each child.
+
+**Frontend**
+- `/playground/join`: big buttons for code → name → pictures, in English and Hindi, phone-friendly.
+- The playground home shows "Hi Aarav!", the class name, "From your teacher" with stars and due dates, and sign out.
+- In the mission Workbench:
+  - blocks sync to the server every 4 seconds, and each finished run is reported;
+  - blocks saved on another computer load back;
+  - "Show me" counts as hints for the teacher.
+- **On a shared school computer, each child's local work and stars use their own key.**
+- Live mode:
+  - when the teacher opens a mission, children see a banner with a "Go" button;
+  - "Pause all screens" covers each child's screen with "Eyes on your teacher".
+- `/teach` lists the teacher's classes and creates new ones. `/teach/[id]` has:
+  - **Progress**: a grid of stars per child and mission, tries, a "needs help" list, and online dots; it refreshes every 5 seconds;
+  - **Live**: start, pause, resume and end, plus a tile per child showing where they are;
+  - **Students**: add names, see pictures, unlock, new pictures, remove (confirmed in a Sheet), and **print login cards** (2 per row, with the code, the steps and the pictures);
+  - **Assignments**: tick missions and set due dates;
+  - **Settings**: name, grade, the Real-brain switch (off by default; it does nothing until the Maker band) and deleting the class;
+  - a "Show on board" view with the class code full screen.
+
+**Checks**
+- Backend `test:agentkit` passes 35 + 5 + 5 + 4 + 4 + 2 + 3. The new `agentkit-classroom.test.ts` covers:
+  - names and codes;
+  - every mission's reference scores 3 on the server, and an empty agent scores 0;
+  - the full HTTP flow:
+    - other teachers get 404;
+    - duplicate names and emails are refused, and a class stops at 40 children;
+    - lookup never shows pictures;
+    - wrong pictures are refused, with a lock after 5 tries and a teacher unlock;
+    - a main-site token is not a class token;
+    - stuck detection works, and an agent from another world is refused;
+    - a stars field sent by the browser is ignored;
+    - live mode, pause and assignments reach the child, and the teacher sees who is online and where;
+    - removing a child ends their session;
+    - deleting the class works.
+- In the browser (Playwright, 24 of 24 checks), the real classroom router runs in Node behind `/api/classroom`. The run:
+  - the teacher creates a class, adds children (an email-looking name is refused), prints cards, assigns a mission and shows the code on the board;
+  - a child joins with the code, gets a wrong-pictures message, then signs in;
+  - the child sees the assignment, solves the mission, and the server scores 3 stars;
+  - the teacher's grid shows 3 / 3;
+  - in live mode the banner leads the child to the mission, the teacher sees "On the mission", and pause and resume reach the child;
+  - a child is locked out and unlocked;
+  - a removed child is signed out;
+  - at 360px, neither the join page nor the dashboard scrolls sideways.
+- All 10 kids' missions still pass in the browser.
+- `tsc` passes with 0 errors and lint is clean.
+
+Next in phase 4:
+- Part 2: printables, lesson plans with slides and answer keys, Unplugged Kit v1, the placement test.
+- Part 3: the parent view (with consent) and principal reports (aggregates only).
+- Part 4: Google Classroom, school plans and payment, and the pilot school.
+- All of these need the owner's inputs.

@@ -8,6 +8,8 @@ import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { clearWork, loadWork, readSharedSpec, recordStars, saveWork, shareUrl } from '@/lib/playground/progress';
+import { ClassLive, useClassHome } from '@/components/playground/ClassBar';
+import { classWork, reportRun, reportWork } from '@/lib/classroom/api';
 import { cn } from '@/lib/cn';
 import { HomeWorld } from './HomeWorld';
 import { Tiko } from './Tiko';
@@ -117,6 +119,7 @@ export function Workbench({ mission }: { mission: Mission }) {
   const [shared, setShared] = useState(false);
   const [notice, setNotice] = useState('');
   const [savedAt, setSavedAt] = useState(false);
+  const { session: classSession, home: classHomeState } = useClassHome(mission.id);
 
   useEffect(() => {
     setLang(readLang());
@@ -135,7 +138,17 @@ export function Workbench({ mission }: { mission: Mission }) {
     const own = initialWs();
     setWs(own);
     setLoad({ ws: own, nonce: 1 });
-  }, [mission, sandbox, initialWs]);
+    // In a class, blocks saved on another computer come back here.
+    if (classSession && !loadWork(mission.id)) {
+      classWork(mission.id)
+        .then((w) => {
+          if (!w) return;
+          setWs(w);
+          setLoad((x) => ({ ws: w, nonce: x.nonce + 1 }));
+        })
+        .catch(() => {});
+    }
+  }, [mission, sandbox, initialWs, classSession]);
 
   const compiled = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band }), [ws, sandbox, mission]);
   const spec = compiled.spec;
@@ -160,6 +173,14 @@ export function Workbench({ mission }: { mission: Mission }) {
   const [asking, setAsking] = useState<AgentRun['pending']>(null);
   const [pane, setPane] = useState<Pane>('build');
   const [hints, setHints] = useState(0);
+  const hintsRef = useRef(0);
+  hintsRef.current = hints;
+  // Class: blocks also go to the server, less often than to this device.
+  useEffect(() => {
+    if (!ws || shared || !classSession) return;
+    const h = setTimeout(() => reportWork(mission.id, ws, hintsRef.current).catch(() => {}), 4000);
+    return () => clearTimeout(h);
+  }, [ws, shared, classSession, mission.id]);
   const [confirm, setConfirm] = useState<'showMe' | 'startOver' | null>(null);
 
   const resetRun = useCallback(() => {
@@ -187,8 +208,10 @@ export function Workbench({ mission }: { mission: Mission }) {
       const stars = g.goalMet ? worst : 0;
       if (!shared) recordStars(mission.id, stars);
       setResult({ grade: g, stars, weakDays });
+      // The class server scores the run itself; the teacher sees it.
+      if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
     },
-    [mission, sandbox, seed, spec, shared],
+    [mission, sandbox, seed, spec, shared, classSession, ws],
   );
 
   const ensureRun = useCallback(() => {
@@ -283,6 +306,8 @@ export function Workbench({ mission }: { mission: Mission }) {
     const ref = specToWorkspace(mission.reference, sandbox);
     setShared(false);
     setLoad((x) => ({ ws: ref, nonce: x.nonce + 1 }));
+    // "Show me" counts as hints for the teacher's dashboard.
+    setHints((h) => Math.max(h + 1, 3));
     setConfirm(null);
   };
   const doStartOver = () => {
@@ -402,6 +427,7 @@ export function Workbench({ mission }: { mission: Mission }) {
 
   return (
     <div className="flex h-[100dvh] flex-col bg-paper text-body">
+      <ClassLive home={classHomeState} lang={lang} current={mission.id} />
       {/* top bar */}
       <header className="flex flex-wrap items-center gap-2 border-b border-line bg-card px-3 py-2" style={{ paddingTop: 'max(8px, env(safe-area-inset-top, 0px))' }}>
         <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover">

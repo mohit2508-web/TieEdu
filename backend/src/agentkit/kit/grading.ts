@@ -50,6 +50,23 @@ export async function playMission(spec: AgentSpec, sandbox: SandboxDef, mission:
   return { run, grade: grade(run, mission) };
 }
 
+/**
+ * A mission's stars the way the playground gives them: the goal must be met
+ * on the first day, and the stars are the worst over every day (seed).
+ * Questions to the child are answered "yes". Used by the server to score
+ * class runs, so a child's stars cannot be typed in.
+ */
+export async function scoreMission(spec: AgentSpec, sandbox: SandboxDef, mission: Mission): Promise<number> {
+  const seeds = mission.seeds?.length ? mission.seeds : [1];
+  let worst = 3;
+  for (const [i, s] of seeds.entries()) {
+    const g = (await playMission(spec, sandbox, mission, s, { approver: () => true })).grade;
+    if (i === 0 && !g.goalMet) return 0;
+    worst = Math.min(worst, g.stars);
+  }
+  return worst;
+}
+
 // ---------------------------------------------------------------------------
 // Lab cases: hidden tests for Maker and Pro agents
 // ---------------------------------------------------------------------------
