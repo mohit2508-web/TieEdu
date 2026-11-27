@@ -45,3 +45,13 @@ test('the school library speaks in friendly blocks', () => {
   assert.ok(used.has(BLOCK.whenAbout), 'when a message is about …');
   assert.ok([...used].some((t) => t.startsWith(BLOCK.sense)), 'sensing blocks');
 });
+
+test('canteen: careless helpers do not get three stars', async () => {
+  const sb = getSandbox('canteen')!;
+  const m = (id: string) => MISSIONS.find((x) => x.id === id)!;
+  const sellsToAnyone = { ...m('canteen-1-take-order').reference };
+  // Sells peanuts to everyone: the allergy shield mission catches it.
+  assert.ok((await scoreMission(sellsToAnyone, sb, m('canteen-3-allergy-shield'))) < 3, 'selling peanuts to an allergic child');
+  // Says sorry but offers nothing: "Sold out!" is not met.
+  assert.equal(await scoreMission(sellsToAnyone, sb, m('canteen-2-sold-out')), 0, 'no suggestion when sold out');
+});

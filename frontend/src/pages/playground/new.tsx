@@ -48,7 +48,9 @@ export default function NewAgent() {
 
   const create = (e: React.FormEvent) => {
     e.preventDefault();
-    const made = createAgent({ name: name || t.placeholder, emoji, tint, world });
+    // Read the box itself: text typed before the page finished loading is not in state yet.
+    const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('#pg-new-name')?.value.trim() || name;
+    const made = createAgent({ name: typed || t.placeholder, emoji, tint, world });
     if ('error' in made) return setError(made.error);
     void router.push(`/playground/a/${made.id}`);
   };

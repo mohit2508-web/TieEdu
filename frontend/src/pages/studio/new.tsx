@@ -25,7 +25,8 @@ export default function NewStudioAgent() {
         className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6"
         onSubmit={(e) => {
           e.preventDefault();
-          const a = createOpenAgent(world, name || 'My agent');
+          const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('#st-new-name')?.value.trim() || name;
+          const a = createOpenAgent(world, typed || 'My agent');
           void router.push(`/studio/lab/${a.id}`);
         }}
       >

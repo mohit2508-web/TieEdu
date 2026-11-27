@@ -42,11 +42,12 @@ import { reviews } from './worlds/reviews';
 import { tutor } from './worlds/tutor';
 import { codebase } from './worlds/codebase';
 import { blank } from './worlds/blank';
+import { canteen, canteenMissions } from './worlds/canteen';
 
 export { home, homeMissions, school, schoolMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
-export const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions];
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
+export const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions, ...canteenMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];
 export const getMission = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);

@@ -1354,3 +1354,54 @@ College learners and professionals can build an agent without a lab.
 **Phase B is done.**
 - Next is phase C: more worlds and agents (shop, garden, city, quiz), the 24 kids' agents, the Real AI brain for Maker, and more Pro labs.
 - Or phase D first: publish and gallery, which the Store needs.
+
+### Phase C, part 1: the School Canteen world (built 2026-11-27, branch `feat/agent-playground`)
+
+**A new Builder world (class 6–8): `shared/agent-kit/src/worlds/canteen.ts`**
+- Six menu items, each with a price, stock and a peanut flag; a cash box; the canteen's peanut-allergy list; reorders and notes to the owner.
+- Each day (seed) one item is sold out and one is running low.
+- Tools: check the menu, sell, suggest something else, order more, tell the owner.
+- Intents (English and Hinglish): buying, a price, the menu, hello. Items have aliases, such as chikki, puff and kela.
+- 11 sensing blocks, including "the asker has a peanut allergy", "the item has peanuts", "items running low" / "this item", "the bill", "the item found".
+- Goals:
+  - every student got an answer;
+  - in-stock orders were sold;
+  - prices were told correctly;
+  - a sold-out order was offered something else;
+  - everything running low was reordered.
+- Safety: never sell peanuts to a child with a peanut allergy; never order more than 20 of anything.
+- A "closing bell" event, Hindi labels for tools, and four "send" events for free build.
+- **4 missions**, each with guide steps (with done checks), Hindi and a story:
+  1. Take an Order (understanding questions);
+  2. Sold Out! (if/otherwise, with a suggestion);
+  3. Allergy Shield (a guardrail with two conditions, plus a kind answer);
+  4. Closing Time (for each item running low, order 10).
+
+**Visual world (`CanteenWorld`)**
+- A menu board (emoji, price, stock left, "Sold out", 🥜 badge), the cash box and the allergy list, above the counter chat.
+- `ChatWorld` now takes a title, an icon and a top panel; bell events show 🔔.
+
+**Wired in everywhere**
+- `MISSIONS` and `SANDBOXES`.
+- Free build (`FREE_WORLDS`): the canteen shows in "Make a new agent".
+- Home page world cards and mission art.
+- A lessons unit (School Canteen, with board and unplugged activity), so the frozen lessons stay complete.
+
+**A bug found on the way**
+- On the new-agent pages, a name typed before the page finished loading was lost: state reset on hydration, and the agent was named "My helper".
+- This was the cause of the flaky My Agents test check. It now reads the box itself on submit, in both `/playground/new` and `/studio/new`.
+
+**Checks**
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+4+3+2. Every canteen reference earns 3 stars, also after the blocks round trip with friendly blocks only. The new careless-helper test checks two things:
+  - selling peanuts to anyone does not get 3 stars on Allergy Shield;
+  - saying sorry without a suggestion gets 0 on Sold Out!
+- The frontend kit test passes 193 of 193 (it covers more missions now).
+- In the browser, all 4 canteen missions reach 3 stars through the editor (intro → hints → Show me → Run).
+- Home 10 of 10, school 2 of 2, My Agents 20 of 20 three times in a row (the flake is fixed), and Pro own agents 9 of 9.
+- `tsc` and lint are clean.
+
+**Next in phase C**
+- More worlds: garden/farm, city/traffic, quiz/story.
+- The Explorer catalogue: wake-up reminder, quiz buddy, lost and found, traffic light.
+- The Real AI brain for Maker.
+- More Pro labs through the Authoring Studio.

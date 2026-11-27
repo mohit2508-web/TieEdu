@@ -13,6 +13,8 @@ import { classWork, reportRun, reportWork } from '@/lib/classroom/api';
 import { cn } from '@/lib/cn';
 import { HomeWorld } from './HomeWorld';
 import { ChatWorld } from './ChatWorld';
+import { CanteenWorld } from './CanteenWorld';
+import type { CanteenState } from '@/lib/agentkit/worlds/canteen';
 import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
@@ -621,7 +623,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const worldCard = (
     <div className="overflow-hidden rounded-3xl border-2 border-heading/80 bg-card shadow-[0_6px_0_rgb(42_30_20/.12)]">
-      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
+      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : sandbox.id === 'canteen' ? <CanteenWorld state={shownState as unknown as CanteenState} trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
       <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
         <Target className="h-3.5 w-3.5 text-track" aria-hidden />
         <span className="truncate">{free ? free.worldTitle : goals.join(' · ')}</span>

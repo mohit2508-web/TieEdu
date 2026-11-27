@@ -19,6 +19,10 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'home-tidy-up': { emoji: ['🧸', '📦'], tint: 'grass' },
   'school-1-library-helper': { emoji: ['📚', '🔎'], tint: 'sky' },
   'school-2-ask-the-teacher': { emoji: ['👩‍🏫', '💬'], tint: 'teal' },
+  'canteen-1-take-order': { emoji: ['🥟', '🧾'], tint: 'sun' },
+  'canteen-2-sold-out': { emoji: ['🥐', '🙅'], tint: 'berry' },
+  'canteen-3-allergy-shield': { emoji: ['🥜', '🛡️'], tint: 'grass' },
+  'canteen-4-closing-time': { emoji: ['🔔', '📦'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -40,6 +44,14 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Feed Bruno, water the plants, open the door safely and tidy up.', hi: 'ब्रूनो को खाना दो, पौधों को पानी दो, सुरक्षित दरवाज़ा खोलो और सफ़ाई करो।' },
     band: { en: 'Explorer · Class 3 to 5', hi: 'एक्सप्लोरर · कक्षा 3 से 5' },
     tint: 'sun',
+  },
+  {
+    id: 'canteen',
+    emoji: '🍱',
+    title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },
+    blurb: { en: 'Take orders, help when things sell out, keep children with allergies safe, and keep stock.', hi: 'ऑर्डर लो, चीज़ें खत्म हों तो मदद करो, एलर्जी वाले बच्चों को सुरक्षित रखो और स्टॉक सँभालो।' },
+    band: { en: 'Builder · Class 6 to 8', hi: 'बिल्डर · कक्षा 6 से 8' },
+    tint: 'grass',
   },
   {
     id: 'school',

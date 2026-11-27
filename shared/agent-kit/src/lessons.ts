@@ -14,10 +14,11 @@ import type { Action, AgentSpec, Band, Expr, Guardrail, Trigger } from './spec';
 import type { Mission, SandboxDef, Text } from './sandbox';
 import { home, homeMissions } from './worlds/home';
 import { school, schoolMissions } from './worlds/school';
+import { canteen, canteenMissions } from './worlds/canteen';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school };
+const MISSIONS: Mission[] = [...homeMissions, ...schoolMissions, ...canteenMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -428,6 +429,35 @@ export const UNITS: Unit[] = [
     },
   },
 ];
+
+UNITS.push({
+  id: 'school-canteen',
+  title: T('The School Canteen', 'स्कूल कैंटीन'),
+  band: 'builder',
+  grades: 'Classes 6 to 8',
+  sandbox: 'canteen',
+  overview: 'Children build a canteen helper that takes orders, tells prices, offers something else when an item is sold out, never sells peanuts to a child with an allergy, and orders more stock at closing time.',
+  objectives: ['Turn different ways of asking into one intent.', 'Handle a tool that fails with if/otherwise.', 'Protect a child with a guardrail that checks two conditions.', 'Repeat an action for every item in a list.'],
+  standards: ['NEP 2020: coding and computational thinking in the middle stage.', 'NCF-SE 2023: health, safety and responsible use of technology.', 'CBSE AI curriculum: to be confirmed by TiEEdu before printing.'],
+  missions: missionsOf('canteen'),
+  board: {
+    title: T('The school canteen', 'स्कूल कैंटीन'),
+    cells: [
+      { name: T('Counter', 'काउंटर'), items: ['🤖 helper', '💰 cash box'] },
+      { name: T('Snacks', 'नाश्ता'), items: ['🥟 samosa', '🥐 veg puff', '🍚 idli'] },
+      { name: T('Drinks and fruit', 'पेय और फल'), items: ['🥭 mango juice', '🍌 banana'] },
+      { name: T('Careful!', 'सावधान!'), items: ['🥜 peanut chikki', '📋 allergy list'] },
+    ],
+    note: 'The allergy list is kept at the counter. The helper checks it before every sale.',
+  },
+  unplugged: {
+    title: 'Canteen Rush',
+    minutes: 15,
+    setup: ['Print the canteen board and Agent Cards per group.', 'Write order slips (some for sold-out items, some peanut orders from a child on the allergy list).', 'Roles: Helper, Student, Rule Reader, Safety Checker.'],
+    play: ['The Student reads an order slip.', 'The Rule Reader finds the matching WHEN card.', 'The Helper sells, or says sorry and suggests something else.', 'The Safety Checker checks the allergy list before every peanut sale.'],
+    debrief: ['What did the helper say when something was sold out?', 'Why is the allergy check a shield, not just an if?'],
+  },
+});
 
 export const unitOf = (missionId: string) => UNITS.find((u) => u.missions.includes(missionId));
 export const getUnit = (id: string) => UNITS.find((u) => u.id === id);
