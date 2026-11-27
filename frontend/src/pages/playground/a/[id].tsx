@@ -8,6 +8,7 @@ import { Workbench } from '@/components/playground/Workbench';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { agentShareUrl, createAgent, getAgent, readSharedAgent, syncAgents, updateAgent } from '@/lib/playground/agents';
 import { readLang, type Lang } from '@/lib/playground/i18n';
+import { PublishDialog } from '@/components/playground/PublishDialog';
 import { useAuth } from '@/context/AuthContext';
 
 /**
@@ -21,6 +22,7 @@ export default function MyAgentPage() {
   const [lang, setLang] = useState<Lang>('en');
   const [agent, setAgent] = useState<KidAgent | null | undefined>(undefined);
   const [shared, setShared] = useState<ReturnType<typeof readSharedAgent>>(null);
+  const [publishing, setPublishing] = useState<KidAgent | null>(null);
 
   useEffect(() => setLang(readLang()), []);
   useEffect(() => {
@@ -78,6 +80,7 @@ export default function MyAgentPage() {
               onSave: (ws) => updateAgent(a.id, { workspace: ws }),
               onRename: (name) => setAgent(updateAgent(a.id, { name })),
               shareLink: () => agentShareUrl(window.location.origin, getAgent(a.id) || a),
+              onPublish: (ws) => setPublishing((ws ? updateAgent(a.id, { workspace: ws }) : null) || getAgent(a.id) || a),
             }}
           />
         ) : (
@@ -99,6 +102,7 @@ export default function MyAgentPage() {
           />
         )}
       </ErrorBoundary>
+      {publishing && <PublishDialog agent={publishing} lang={lang} onClose={() => setPublishing(null)} />}
     </>
   );
 }

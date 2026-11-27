@@ -21,6 +21,7 @@ import { ClientErrorsTab } from '@/components/admin/ClientErrorsTab';
 import { StoreAdminTab } from '@/components/admin/StoreAdminTab';
 import { CoinsAdminTab } from '@/components/admin/CoinsAdminTab';
 import { StudioLabsTab } from '@/components/admin/StudioLabsTab';
+import { GalleryReviewTab } from '@/components/admin/GalleryReviewTab';
 import { FestivalTab } from '@/components/admin/FestivalTab';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
 import { SettingsTab } from '@/components/admin/SettingsTab';
@@ -44,7 +45,7 @@ import { NotificationBell } from '@/components/layout/NotificationBell';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs';
+type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery';
 type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messaging' | 'settings';
 
 /**
@@ -84,6 +85,7 @@ const NAV: { id: TabId; label: string; icon: any; section: SectionId }[] = [
   { id: 'coding', label: 'Coding practice', icon: Code2, section: 'practice' },
   { id: 'coins', label: 'TiE Coins', icon: Coins, section: 'practice' },
   { id: 'studiolabs', label: 'Studio labs', icon: Bot, section: 'practice' },
+  { id: 'gallery', label: 'Gallery review', icon: Sparkles, section: 'practice' },
   { id: 'store', label: 'Rewards & store', icon: Gift, section: 'practice' },
   { id: 'drives', label: 'Mock drives', icon: ClipboardList, section: 'practice' },
   { id: 'reports', label: 'Candidate reports', icon: FileText, section: 'practice' },
@@ -441,6 +443,7 @@ export const AdminCmsView: React.FC = () => {
             {activeTab === 'coding' && <CodingPracticeTab />}
             {activeTab === 'coins' && <CoinsAdminTab />}
             {activeTab === 'studiolabs' && <StudioLabsTab />}
+            {activeTab === 'gallery' && <GalleryReviewTab />}
             {activeTab === 'store' && <StoreAdminTab />}
             {activeTab === 'festival' && <FestivalTab />}
 

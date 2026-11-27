@@ -1442,3 +1442,80 @@ College learners and professionals can build an agent without a lab.
 - A quiz/story world (Quiz Buddy, Story Helper).
 - The Real AI brain for Maker (needs `ANTHROPIC_API_KEY` and a real-model run).
 - More Pro labs through the Authoring Studio.
+
+### Phase D: Publish and the Agent Gallery (built 2026-11-27, branch `feat/agent-playground`)
+
+**Owner decisions for the Store (phase E), 2026-11-27**
+- Children may sell too, with verified guardian consent; payouts go to the guardian.
+- Pricing is "Request a quote" only: TiEEdu handles the deal, and there is no checkout.
+
+**Kit: `gallery.ts`**
+- `checkPublish` takes the title, one line, the maker's display name, icon, colour, world and the blocks.
+- An agent with no rules is refused, and so is one from a world outside free build.
+- **Moderation flags** for the reviewer:
+  - phone numbers, emails, ID numbers and links;
+  - a short list of rude English and Hinglish words;
+  - checked across the title, the line, the name and **every text typed into the blocks**.
+- `publicGalleryItem` never includes the owner's id or review notes.
+
+**Server**
+- `galleryStore.ts`: `pg_gallery_item` and `pg_gallery_like`, with a memory fallback.
+- **Every publish and every change waits for a person** (children use the gallery).
+- Likes toggle, one per account. Remixes are counted.
+- **3 reports hide an item** until it is reviewed again. A rejection carries a reason the maker sees.
+- Up to 20 published agents per learner.
+- Routes are under `/api/gallery`:
+  - public list with world, sort (new / most liked) and search; one item;
+  - my items with their status;
+  - publish and take down;
+  - like, remix, report;
+  - for admins, the review queue and approve/reject.
+
+**Frontend**
+- **A Publish button in the free editor** opens `PublishDialog`:
+  - sign-in is needed;
+  - title, one line, and the maker name (filled with the first name only);
+  - a promise checkbox ("I made this, no personal details");
+  - the current status: in review, published (with a link), or not approved (with the reason).
+- `/playground/gallery`: a hero, world chips, newest or most liked, search, and illustrated cards (`GalleryCard`: icon on its colour, world, maker, likes, remixes).
+- `/playground/gallery/[id]`: the agent card, then **a live Try it**, then **How it works** in plain words (`specInWords`), then **Remix it**, Like (sign in) and Report (confirmed).
+  - `AgentPlayer` shows the world, Run and the send buttons, and what it did. The Store will use it too.
+- `WorldView` was pulled out of the Workbench, so the editor and the player draw the same worlds.
+- The playground home shows "From the gallery" (most liked) and a "See what others built" link.
+- **The admin panel has a "Gallery review" tab:** each waiting agent with its flags as red chips, its reports, how it works in words, Approve, and Not yet (with a reason).
+
+**Bugs found on the way**
+- **Opening a free agent re-saved it** (Blockly's first change event), which overwrote blocks and moved it to the top as just edited. It now saves only after the learner touches the blocks.
+- **A site-wide remount.** `AppShell` renders the page inside a different wrapper before `router.isReady` (and possibly again when sign-in loads), so React mounts the page again. Anything typed or chosen in the first moments is lost.
+  - The two new-agent pages now keep a draft (name, world, icon, colour) in session storage and restore it, which fixed the flaky My Agents test (5 of 5 runs after the fix).
+  - **The shell itself is not changed.** It affects every page with the shell and is outside this work; it needs the owner's go-ahead.
+
+**Checks**
+- The new backend `agentkit-gallery.test.ts` (2 tests) covers:
+  - flags for phone, link and rude words, and texts read from the blocks;
+  - refusing an empty agent, a wrong world or a missing line;
+  - over HTTP: sign-in to publish, hidden until reviewed, only admins review;
+  - search and filters, no owner id in public;
+  - likes toggle and remix counts;
+  - re-publishing keeps likes and goes back to review;
+  - 3 reports hide an item;
+  - a rejection reason reaches the maker;
+  - only the maker can take an item down.
+- Backend `test:agentkit` passes 35+5+5+4+4+2+3+4+5+3+2+2, and the frontend kit test passes 231 of 231.
+- In the browser (Playwright, 17 of 17 checks), with the real gallery router: a child publishes and it goes to review, the gallery stays empty, an admin approves, anyone tries it and sees how it works, then:
+  - Remix makes their own copy and is counted;
+  - another child likes it;
+  - the home page shows it;
+  - 3 reports hide it;
+  - an agent with a phone number is flagged and rejected, and the maker sees why;
+  - the phone layout fits.
+- All missions still reach 3 stars: home 10, school 2, canteen 4, city 4.
+- My Agents passes 20 of 20, five runs in a row, and Pro own agents 9 of 9.
+- `tsc` and lint are clean.
+
+**Next: phase E, the Agent Store** (per the decisions above), built on `AgentPlayer` and `GalleryCard`:
+- a storefront with categories, search and filters;
+- an agent page with a live demo, safety badges and test results;
+- a "Request this agent" quote form and an admin deals pipeline;
+- the listing gate: tests passed + admin approval;
+- guardian consent for under-18 makers.

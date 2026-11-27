@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -15,6 +15,27 @@ export default function NewStudioAgent() {
   const router = useRouter();
   const [world, setWorld] = useState('blank');
   const [name, setName] = useState('');
+  const nameBox = useRef<HTMLInputElement>(null);
+  // The draft survives the page being mounted again (the site shell can remount pages as sign-in loads).
+  useEffect(() => {
+    try {
+      const d = JSON.parse(sessionStorage.getItem('tieedu.studio.newagent') || 'null');
+      if (d) {
+        setWorld(d.world || 'blank');
+        setName(d.name || '');
+        if (nameBox.current && !nameBox.current.value) nameBox.current.value = d.name || '';
+      }
+    } catch {
+      /* no draft */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('tieedu.studio.newagent', JSON.stringify({ world, name }));
+    } catch {
+      /* storage off */
+    }
+  }, [world, name]);
   return (
     <>
       <Head>
@@ -27,6 +48,11 @@ export default function NewStudioAgent() {
           e.preventDefault();
           const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('#st-new-name')?.value.trim() || name;
           const a = createOpenAgent(world, typed || 'My agent');
+          try {
+            sessionStorage.removeItem('tieedu.studio.newagent');
+          } catch {
+            /* storage off */
+          }
           void router.push(`/studio/lab/${a.id}`);
         }}
       >
@@ -62,7 +88,7 @@ export default function NewStudioAgent() {
         </fieldset>
         <label className="flex max-w-xl flex-col gap-1.5">
           <span className="text-lg font-extrabold text-heading">Name</span>
-          <input id="st-new-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Support triage bot" autoComplete="off" className="rounded-xl border-2 border-line bg-card px-4 py-2.5 text-lg font-bold text-heading focus:border-signal" />
+          <input ref={nameBox} id="st-new-name" name="agent-name" defaultValue="" onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Support triage bot" autoComplete="off" className="rounded-xl border-2 border-line bg-card px-4 py-2.5 text-lg font-bold text-heading focus:border-signal" />
         </label>
         <button type="submit" className="inline-flex items-center gap-2 self-start rounded-xl bg-signal px-6 py-3 text-lg font-extrabold text-on-primary shadow-[0_3px_0_rgb(var(--rgb-signal-hover))]">
           <Sparkles className="h-5 w-5" aria-hidden /> Create agent

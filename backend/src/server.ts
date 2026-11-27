@@ -89,6 +89,8 @@ import { classroomRouter } from './routes/classroom.routes';
 import { runClassBoot } from './agentkit/classStore';
 import { playgroundAgentsRouter } from './routes/playgroundAgents.routes';
 import { runKidAgentBoot } from './agentkit/kidAgentStore';
+import { galleryRouter } from './routes/gallery.routes';
+import { runGalleryBoot } from './agentkit/galleryStore';
 import { runAuthoringBoot } from './agentkit/authoringStore';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
@@ -230,6 +232,8 @@ app.use('/api/studio-authoring', studioAuthoringRouter);
 app.use('/api/classroom', classroomRouter);
 // My Agents: learners' own playground agents, kept on the account (plan §17 phase B).
 app.use('/api/playground/agents', playgroundAgentsRouter);
+// Agent Gallery: published learner agents, reviewed by a person first (plan §17 phase D).
+app.use('/api/gallery', galleryRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -586,6 +590,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runAuthoringBoot();
     await runClassBoot();
     await runKidAgentBoot();
+    await runGalleryBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));

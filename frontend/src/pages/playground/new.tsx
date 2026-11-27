@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -35,6 +35,8 @@ const T = {
   },
 };
 
+const DRAFT = 'tieedu.pg.newagent';
+
 export default function NewAgent() {
   const router = useRouter();
   const [lang, setLang] = useState<Lang>('en');
@@ -44,7 +46,30 @@ export default function NewAgent() {
   const [emoji, setEmoji] = useState<string>('🤖');
   const [tint, setTint] = useState<AgentTint>('sky');
   const [error, setError] = useState('');
-  useEffect(() => setLang(readLang()), []);
+  const nameBox = useRef<HTMLInputElement>(null);
+  // The draft survives the page being mounted again (the site shell can remount pages as sign-in loads).
+  useEffect(() => {
+    setLang(readLang());
+    try {
+      const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+      if (d) {
+        setWorld(d.world || 'home');
+        setEmoji(d.emoji || '🤖');
+        setTint(d.tint || 'sky');
+        setName(d.name || '');
+        if (nameBox.current && !nameBox.current.value) nameBox.current.value = d.name || '';
+      }
+    } catch {
+      /* no draft */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT, JSON.stringify({ world, emoji, tint, name }));
+    } catch {
+      /* storage off */
+    }
+  }, [world, emoji, tint, name]);
 
   const create = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +77,11 @@ export default function NewAgent() {
     const typed = (e.currentTarget as HTMLFormElement).querySelector<HTMLInputElement>('#pg-new-name')?.value.trim() || name;
     const made = createAgent({ name: typed || t.placeholder, emoji, tint, world });
     if ('error' in made) return setError(made.error);
+    try {
+      sessionStorage.removeItem(DRAFT);
+    } catch {
+      /* storage off */
+    }
     void router.push(`/playground/a/${made.id}`);
   };
 
@@ -110,7 +140,7 @@ export default function NewAgent() {
 
         <label className="flex flex-col gap-2">
           <span className="text-lg font-extrabold text-heading">{t.name}</span>
-          <input id="pg-new-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t.placeholder} autoComplete="off" className="rounded-2xl border-2 border-line bg-card px-4 py-3 text-lg font-bold text-heading focus:border-signal" />
+          <input ref={nameBox} id="pg-new-name" name="agent-name" defaultValue="" onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={t.placeholder} autoComplete="off" className="rounded-2xl border-2 border-line bg-card px-4 py-3 text-lg font-bold text-heading focus:border-signal" />
         </label>
 
         <fieldset className="flex flex-col gap-3">

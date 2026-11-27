@@ -16,6 +16,7 @@ const T = {
     sub: 'Build anything you like. Your agents are saved on this device',
     subAccount: 'and on your account',
     newAgent: 'New agent',
+    gallery: 'See what others built',
     newSub: 'Start from a blank world',
     copy: 'Make a copy',
     del: 'Delete',
@@ -28,6 +29,7 @@ const T = {
     sub: 'जो चाहो बनाओ। तुम्हारे एजेंट इस डिवाइस पर सेव होते हैं',
     subAccount: 'और तुम्हारे अकाउंट में',
     newAgent: 'नया एजेंट',
+    gallery: 'देखो दूसरों ने क्या बनाया',
     newSub: 'खाली दुनिया से शुरू करो',
     copy: 'कॉपी बनाओ',
     del: 'हटाओ',
@@ -64,9 +66,14 @@ export function MyAgents({ lang }: { lang: Lang }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="pg-my-agents">
       <div>
-        <h2 id="pg-my-agents" className="text-2xl font-extrabold text-heading sm:text-3xl">
-          {t.title}
-        </h2>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="pg-my-agents" className="text-2xl font-extrabold text-heading sm:text-3xl">
+            {t.title}
+          </h2>
+          <Link href="/playground/gallery" className="font-bold text-link">
+            {t.gallery} →
+          </Link>
+        </div>
         <p className="text-sm text-body">
           {t.sub}
           {user ? ` ${t.subAccount}` : ''}.

@@ -7,6 +7,8 @@ import type { Mission } from '@/lib/agentkit';
 import { Tiko } from '@/components/playground/Tiko';
 import { ClassLive, ClassStrip, useClassHome } from '@/components/playground/ClassBar';
 import { MyAgents } from '@/components/playground/MyAgents';
+import { GalleryCard } from '@/components/playground/GalleryCard';
+import { listGallery, type GalleryItem } from '@/lib/playground/gallery';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
 import { WORLDS, missionArt } from '@/lib/playground/art';
@@ -40,6 +42,8 @@ const H = {
     soon: 'Coming soon',
     open: 'Open',
     missionsCount: (n: number) => `${n} missions`,
+    gallery: 'From the gallery',
+    seeAll: 'See all',
   },
   hi: {
     kicker: 'एजेंट प्लेग्राउंड',
@@ -62,6 +66,8 @@ const H = {
     soon: 'जल्द आ रहा है',
     open: 'खोलो',
     missionsCount: (n: number) => `${n} मिशन`,
+    gallery: 'गैलरी से',
+    seeAll: 'सब देखो',
   },
 };
 
@@ -107,6 +113,10 @@ export default function PlaygroundHome() {
   const [lang, setLang] = useState<Lang>('en');
   const [stars, setStars] = useState<Record<string, number>>({});
   const { session, home } = useClassHome();
+  const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  useEffect(() => {
+    listGallery({ sort: 'popular' }).then(setGallery, () => setGallery([]));
+  }, []);
   useEffect(() => {
     setLang(readLang());
     setStars(getStars());
@@ -188,6 +198,26 @@ export default function PlaygroundHome() {
         </section>
 
         <MyAgents lang={lang} />
+
+        {gallery.length > 0 && (
+          <section className="flex flex-col gap-4" aria-labelledby="pg-gallery">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h2 id="pg-gallery" className="text-2xl font-extrabold text-heading sm:text-3xl">
+                {h.gallery}
+              </h2>
+              <Link href="/playground/gallery" className="font-bold text-link">
+                {h.seeAll} →
+              </Link>
+            </div>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {gallery.slice(0, 4).map((g) => (
+                <li key={g.id}>
+                  <GalleryCard g={g} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* progress */}
         {started && (

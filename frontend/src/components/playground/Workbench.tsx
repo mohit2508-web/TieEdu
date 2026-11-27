@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
 import { AgentRun, MISSIONS, getSandbox, grade, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
@@ -11,12 +11,7 @@ import { clearWork, loadWork, readSharedSpec, recordStars, saveWork, shareUrl } 
 import { ClassLive, useClassHome } from '@/components/playground/ClassBar';
 import { classWork, reportRun, reportWork } from '@/lib/classroom/api';
 import { cn } from '@/lib/cn';
-import { HomeWorld } from './HomeWorld';
-import { ChatWorld } from './ChatWorld';
-import { CanteenWorld } from './CanteenWorld';
-import { CityWorld } from './CityWorld';
-import type { CityState } from '@/lib/agentkit/worlds/city';
-import type { CanteenState } from '@/lib/agentkit/worlds/canteen';
+import { WorldView } from './WorldView';
 import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
@@ -45,6 +40,7 @@ const W = {
     genericHint: 'Read each message in the world. Make one "when" rule for each kind of question, and use a shield for private details.',
     myAgent: 'My agent',
     backFree: 'Playground',
+    publish: 'Publish',
     sendTitle: 'Send to your agent',
     freeTip: 'Snap blocks together, press Run, then send things to your agent and watch what it does.',
     freeDone: 'Your agent is waiting. Send it something!',
@@ -65,6 +61,7 @@ const W = {
     genericHint: 'दुनिया में हर संदेश पढ़ो। हर तरह के सवाल के लिए एक "जब" नियम बनाओ, और निजी जानकारी के लिए ढाल लगाओ।',
     myAgent: 'मेरा एजेंट',
     backFree: 'प्लेग्राउंड',
+    publish: 'पब्लिश',
     sendTitle: 'अपने एजेंट को भेजो',
     freeTip: 'ब्लॉक जोड़ो, Run दबाओ, फिर अपने एजेंट को चीज़ें भेजो और देखो वह क्या करता है।',
     freeDone: 'तुम्हारा एजेंट इंतज़ार कर रहा है। उसे कुछ भेजो!',
@@ -167,6 +164,8 @@ export interface FreeAgentProps {
   onRename?: (name: string) => void;
   onSaveCopy?: (ws: BWorkspace | null) => void;
   shareLink?: () => string;
+  /** Opens the publish dialog with the latest blocks. */
+  onPublish?: (ws: BWorkspace | null) => void;
 }
 
 export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgentProps }) {
@@ -229,8 +228,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const spec = compiled.spec;
 
   // Autosave (not for someone else's shared agent).
+  // A free agent saves only after the learner touches the blocks: opening it must not rewrite it.
+  const touched = useRef(false);
   useEffect(() => {
     if (!ws || shared || freeShared) return;
+    if (freeRef.current && !touched.current) return;
     const h = setTimeout(() => {
       if (freeRef.current) {
         freeRef.current.onSave?.(ws);
@@ -426,6 +428,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   };
 
   const doShowMe = () => {
+    touched.current = true;
     const ref = specToWorkspace(mission.reference, sandbox);
     setShared(false);
     setLoad((x) => ({ ws: ref, nonce: x.nonce + 1 }));
@@ -434,6 +437,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
     setConfirm(null);
   };
   const doStartOver = () => {
+    touched.current = true;
     if (!free) clearWork(mission.id);
     const fresh = !free && mission.starter ? specToWorkspace(mission.starter, sandbox) : { blocks: { languageVersion: 0, blocks: [] } };
     setShared(false);
@@ -627,7 +631,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const worldCard = (
     <div className="overflow-hidden rounded-3xl border-2 border-heading/80 bg-card shadow-[0_6px_0_rgb(42_30_20/.12)]">
-      {sandbox.id === 'home' ? <HomeWorld state={shownState} trace={trace} at={at} lang={lang} /> : sandbox.id === 'city' ? <CityWorld state={shownState as unknown as CityState} lang={lang} /> : sandbox.id === 'canteen' ? <CanteenWorld state={shownState as unknown as CanteenState} trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} /> : <ChatWorld trace={trace} at={at} sandbox={sandbox} mission={mission} lang={lang} />}
+      <WorldView sandbox={sandbox} state={shownState} trace={trace} at={at} mission={mission} lang={lang} />
       <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
         <Target className="h-3.5 w-3.5 text-track" aria-hidden />
         <span className="truncate">{free ? free.worldTitle : goals.join(' · ')}</span>
@@ -684,6 +688,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         {!free && (
           <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={w.about} aria-label={w.about}>
             <Info className="h-5 w-5" aria-hidden />
+          </button>
+        )}
+        {free?.onPublish && !free.shared && (
+          <button type="button" onClick={() => free.onPublish?.(ws)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B3F9E] px-3 py-2 text-sm font-bold text-[#FFF8EE] hover:brightness-110">
+            <Upload className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{w.publish}</span>
           </button>
         )}
         <button type="button" onClick={toggleSound} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={sound ? w.mute : w.unmute} aria-label={sound ? w.mute : w.unmute} aria-pressed={sound}>
@@ -748,7 +757,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         {/* right: the step strip and the blocks */}
         <section className={cn('min-h-0 min-w-0 flex-col md:flex', pane === 'build' ? 'flex' : 'hidden')} aria-label={t.build}>
           {stepStrip}
-          <div className="relative isolate z-0 min-h-[320px] flex-1">{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}</div>
+          <div className="relative isolate z-0 min-h-[320px] flex-1" onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}</div>
         </section>
       </main>
 
