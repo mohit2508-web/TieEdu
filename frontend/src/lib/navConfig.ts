@@ -739,6 +739,11 @@ export const isShellExcluded = (pathname: string): boolean =>
   || /^\/playground\/(m|a)\/[^/]+$/.test(pathname)
   // So is a Pro Studio lab.
   || /^\/studio\/lab\/[^/]+$/.test(pathname)
+  // The Agent Lab (Playground home, Gallery, Agent Store, Pro Studio home) has its
+  // own top bar and phone tabs (AgentLabBar), so it feels like one app.
+  || /^\/playground(\/(new|gallery(\/[^/]+)?))?$/.test(pathname)
+  || /^\/agent-store(\/[^/]+)?$/.test(pathname)
+  || /^\/studio(\/new)?$/.test(pathname)
   // Classroom slides (projector) and printables (paper) bring their own layout.
   || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname);
 

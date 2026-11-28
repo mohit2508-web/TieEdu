@@ -67,7 +67,7 @@ export function MyAgents({ lang }: { lang: Lang }) {
     <section className="flex flex-col gap-4" aria-labelledby="pg-my-agents">
       <div>
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <h2 id="pg-my-agents" className="text-2xl font-extrabold text-heading sm:text-3xl">
+          <h2 id="pg-my-agents" className="text-[32px] font-extrabold leading-none tracking-[-1px] text-[#2A1E14] sm:text-[38px]">
             {t.title}
           </h2>
           <Link href="/playground/gallery" className="font-bold text-link">

@@ -161,3 +161,189 @@
     transform: none;
   }
 }
+
+/* ---- Agent Lab shell (AgentLabBar) and the editorial Agent Store ---- */
+.al-serif { font-family: var(--font-serif), Georgia, 'Times New Roman', serif; font-weight: 400; }
+.al-bar-play { background: rgb(255 248 238 / 0.93); border-color: #eadfcc; }
+.al-bar-store { background: rgb(250 246 239 / 0.95); border-color: #e6ddcf; }
+.al-paper { background: #faf6ef; color: #1c1712; }
+.al-u { border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+.al-item .al-cover { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.al-item:hover .al-cover, .al-item:focus-visible .al-cover { transform: scale(1.03); }
+.al-item:hover .al-title, .al-item:focus-visible .al-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.al-field { width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #cfc3b0; background: transparent; color: #1c1712; font-size: 16px; outline: none; border-radius: 0; }
+.al-field:focus { border-bottom-color: #1c1712; box-shadow: 0 1px 0 0 #1c1712; }
+.al-dots { background-image: radial-gradient(rgb(255 255 255 / 0.14) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+.al-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.al-lift:hover { transform: translateY(-4px); box-shadow: 0 16px 32px -18px rgb(42 30 20 / 0.45); }
+@media (prefers-reduced-motion: reduce) {
+  .al-item .al-cover, .al-item:hover .al-cover, .al-lift, .al-lift:hover { transition: none; transform: none; }
+}
+
+/*
+ * The Agent Lab is light only, like MakeCode: its pages are designed on cream
+ * paper. .al-light puts the light theme tokens back inside it when the site is
+ * in dark mode (values copied from the light :root in globals.css; keep in step).
+ */
+.al-light {
+  color-scheme: light;
+  --rgb-bg-app: 255 248 238;
+  --rgb-bg-app-warm: 251 244 232;
+  --rgb-bg-surface: 255 255 255;
+  --rgb-bg-surface-hover: 245 238 226;
+  --rgb-border-subtle: 232 223 208;
+  --rgb-border-strong: 138 122 104;
+  --rgb-edge: 224 213 194;
+  --rgb-ink: 42 30 20;
+  --rgb-ink-soft: 42 30 20;
+  --rgb-brand-ink: 11 79 74;
+  --rgb-text-heading: 42 30 20;
+  --rgb-text-body: 42 30 20;
+  --rgb-text-muted: 107 91 75;
+  --rgb-text-light: 107 91 75;
+  --rgb-signal: 255 164 27;
+  --rgb-signal-hover: 217 128 10;
+  --rgb-signal-soft: 255 231 191;
+  --rgb-signal-ink: 107 62 0;
+  --rgb-on-primary: 42 30 20;
+  --rgb-logo: 248 65 9;
+  --rgb-link: 11 79 74;
+  --rgb-secondary: 11 79 74;
+  --rgb-on-secondary: 255 248 238;
+  --rgb-secondary-soft: 211 234 230;
+  --rgb-on-hero: 255 248 238;
+  --rgb-on-hero-muted: 169 207 201;
+  --rgb-hero-edge: 8 59 55;
+  --rgb-money: 255 164 27;
+  --rgb-money-hover: 217 128 10;
+  --rgb-money-ink: 42 30 20;
+  --rgb-amber-deep: 154 91 0;
+  --rgb-brand-mint: 20 108 69;
+  --rgb-train: 43 63 179;
+  --rgb-test: 107 62 0;
+  --rgb-track: 11 79 74;
+  --rgb-success: 20 108 69;
+  --rgb-success-soft: 221 241 231;
+  --rgb-warning: 154 91 0;
+  --rgb-warning-soft: 255 231 191;
+  --rgb-danger: 180 35 24;
+  --rgb-danger-soft: 252 227 223;
+  --rgb-info: 43 63 179;
+  --rgb-info-soft: 227 231 255;
+  --rgb-purple: 138 35 70;
+  --rgb-purple-soft: 252 228 236;
+  --rgb-rose: 138 35 70;
+  --rgb-rose-soft: 252 228 236;
+  --rgb-highlight: 255 210 122;
+  --rgb-paper-rule: 235 221 198;
+  --rgb-focus: 42 30 20;
+  --rgb-on-accent: 255 255 255;
+  --rgb-series-1: 42 120 214;
+  --rgb-series-2: 235 104 52;
+  --rgb-series-3: 27 175 122;
+  --rgb-series-4: 237 161 0;
+  --rgb-series-5: 232 123 164;
+  --rgb-series-6: 0 131 0;
+  --rgb-series-other: 163 151 135;
+  --rgb-shadow: 42 30 20;
+  --shadow-pop-alpha: 0.28;
+  --shadow-device-alpha: 0.45;
+  --bg-app: rgb(var(--rgb-bg-app));
+  --bg-app-warm: rgb(var(--rgb-bg-app-warm));
+  --bg-surface: rgb(var(--rgb-bg-surface));
+  --bg-surface-hover: rgb(var(--rgb-bg-surface-hover));
+  --bg-sky-soft: rgb(var(--rgb-signal-soft));
+  --border-subtle: rgb(var(--rgb-border-subtle));
+  --border-strong: rgb(var(--rgb-border-strong));
+  --ink: rgb(var(--rgb-ink));
+  --ink-soft: rgb(var(--rgb-ink-soft));
+  --brand-sky: rgb(var(--rgb-signal));
+  --brand-sky-strong: rgb(var(--rgb-signal-hover));
+  --brand-primary: rgb(var(--rgb-signal));
+  --brand-primary-hover: rgb(var(--rgb-signal-hover));
+  --brand-sky-soft: rgb(var(--rgb-signal-soft));
+  --brand-ink: rgb(var(--rgb-brand-ink));
+  --brand-accent: rgb(var(--rgb-money));
+  --brand-accent-hover: rgb(var(--rgb-money-hover));
+  --brand-mint: rgb(var(--rgb-brand-mint));
+  --text-heading: rgb(var(--rgb-text-heading));
+  --text-body: rgb(var(--rgb-text-body));
+  --text-muted: rgb(var(--rgb-text-muted));
+  --text-light: rgb(var(--rgb-text-light));
+  --link: rgb(var(--rgb-link));
+  --focus: rgb(var(--rgb-focus));
+  --on-primary: rgb(var(--rgb-on-primary));
+  --highlight: rgb(var(--rgb-highlight));
+  --paper-rule: rgb(var(--rgb-paper-rule));
+  --color-success: rgb(var(--rgb-success));
+  --color-warning: rgb(var(--rgb-warning));
+  --color-error: rgb(var(--rgb-danger));
+  --color-info: rgb(var(--rgb-info));
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 32px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --shadow-xs: 0 1px 2px rgb(var(--rgb-shadow) / 0.06);
+  --shadow-soft: 0 2px 8px rgb(var(--rgb-shadow) / 0.06);
+  --shadow-raised: 0 12px 32px -12px rgb(var(--rgb-shadow) / var(--shadow-pop-alpha));
+  --shadow-float: 0 30px 60px -30px rgb(var(--rgb-shadow) / var(--shadow-device-alpha));
+  --shadow-edge-primary: 0 3px 0 0 rgb(var(--rgb-signal-hover));
+  --shadow-edge-selected: 0 2px 0 0 rgb(var(--rgb-signal-hover));
+  --shadow-edge-neutral: 0 3px 0 0 rgb(var(--rgb-edge));
+  --shadow-pop: 0 12px 32px -12px rgb(var(--rgb-shadow) / var(--shadow-pop-alpha));
+  --shadow-device: 0 30px 60px -30px rgb(var(--rgb-shadow) / var(--shadow-device-alpha));
+  --sidebar-width: 270px;
+  --max-article: 100%;
+  --header-h: 64px;
+  --header-h-sm: 56px;
+  --tabbar-h: 56px;
+  --reader-max: 1600px;
+  --rail-top: calc(var(--header-total) + 1.5rem);
+  --rail-max-h: calc(100vh - var(--header-total) - 3rem);
+  --accent-ink: rgb(var(--rgb-money-ink));
+  --amber-deep: rgb(var(--rgb-amber-deep));
+  --drop-company: #0369A1;
+  --drop-job: #0E7C66;
+  --drop-deadline: #C1442D;
+  --drop-vault: #4F46E5;
+  --drop-skilltest: #7C3AED;
+  --drop-course: #B45309;
+  --drop-contest: #BE185D;
+  --drop-selected: #15803D;
+  --drop-scholarship: #0277B6;
+  --drop-college: #6D28D9;
+  --drop-tip: #A16207;
+  --drop-tieedu: #0B4F4A;
+  --drop-quiz: #9333EA;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --header-total: calc(var(--header-h) + var(--safe-top));
+  --tabbar-total: calc(var(--tabbar-h) + var(--safe-bottom));
+  --header-pin: var(--header-total);
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-sheet: 420ms;
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+}
+:root[data-theme="dark"] .al-light .pg2 {
+  --pg-hero-a: #2b3fb3;
+  --pg-hero-b: #5b3f9e;
+  --pg-hero-c: #0b4f4a;
+  --pg-sun: #ffe3a3;
+  --pg-sky: #d6e4ff;
+  --pg-grass: #cdeedb;
+  --pg-berry: #f8d2df;
+  --pg-violet: #e3daf8;
+  --pg-teal: #cdebe7;
+  --pg-sand: #f4e7cf;
+}

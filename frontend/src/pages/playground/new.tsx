@@ -9,6 +9,7 @@ import { readLang, type Lang } from '@/lib/playground/i18n';
 import { WORLDS } from '@/lib/playground/art';
 import { Tiko } from '@/components/playground/Tiko';
 import { cn } from '@/lib/cn';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 
 /** /playground/new: make your own agent: world, name, icon, colour (plan §17, phase B). */
 
@@ -86,11 +87,13 @@ export default function NewAgent() {
   };
 
   return (
-    <>
+    <div className="al-light min-h-[100dvh] bg-[#FFF8EE] pb-24 md:pb-0">
       <Head>
         <title>Make a new agent | Agent Playground | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
+      <AgentLabBar variant="play" lang={lang} />
+      <div id="al-main" tabIndex={-1} className="outline-none" />
       <form onSubmit={create} className="pg2 mx-auto flex w-full max-w-4xl flex-col gap-7 px-4 py-8 sm:px-6">
         <Link href="/playground" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-link">
           <ArrowLeft className="h-4 w-4" aria-hidden /> {t.back}
@@ -164,6 +167,6 @@ export default function NewAgent() {
           <Sparkles className="h-5 w-5" aria-hidden /> {t.create}
         </button>
       </form>
-    </>
+    </div>
   );
 }

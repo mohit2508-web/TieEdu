@@ -7,6 +7,7 @@ import { FREE_WORLDS, FREE_WORLD_TEXT } from '@/lib/agentkit';
 import { listGallery, type GalleryItem } from '@/lib/playground/gallery';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 
 /** /playground/gallery: agents built by learners, reviewed before they show (plan §17, phase D). */
 
@@ -37,11 +38,13 @@ export default function Gallery() {
   }, [world, sort, q]);
 
   return (
-    <>
+    <div className="al-light min-h-[100dvh] bg-[#FFF8EE] pb-24 md:pb-0">
       <Head>
         <title>Agent Gallery: AI agents built by learners | TiEEdu</title>
         <meta name="description" content="Try AI agents built by learners from class 3 to college on TiEEdu. Like them and remix them into your own." />
       </Head>
+      <AgentLabBar variant="play" lang={lang} />
+      <div id="al-main" tabIndex={-1} className="outline-none" />
       <div className="pg2 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <Link href="/playground" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-link">
           <ArrowLeft className="h-4 w-4" aria-hidden /> {t.back}
@@ -116,6 +119,6 @@ export default function Gallery() {
           </ul>
         )}
       </div>
-    </>
+    </div>
   );
 }

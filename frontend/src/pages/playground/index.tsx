@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { ArrowRight, Check, GraduationCap, Play, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, Check, Play, Plus, Star } from 'lucide-react';
 import { MISSIONS } from '@/lib/agentkit';
 import type { Mission } from '@/lib/agentkit';
-import { Tiko } from '@/components/playground/Tiko';
+import { HeroDemo } from '@/components/playground/HeroDemo';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { ClassLive, ClassStrip, useClassHome } from '@/components/playground/ClassBar';
 import { MyAgents } from '@/components/playground/MyAgents';
 import { GalleryCard } from '@/components/playground/GalleryCard';
@@ -22,10 +23,28 @@ import { cn } from '@/lib/cn';
 
 const H = {
   en: {
-    kicker: 'Agent Playground',
-    title: 'Build your own AI agent',
-    sub: 'Snap blocks together, press Run, and watch Tiko the robot sense, think and act. No typing needed.',
-    start: 'Start your first mission',
+    kicker: 'Class 3 to college · No typing needed',
+    title: 'Teach Tiko to think and act',
+    sub: 'Snap blocks together, press Run, and watch your own AI agent sense the world, make choices and keep people safe.',
+    start: 'Start mission 1',
+    scratch: 'Build from scratch',
+    statMissions: 'missions',
+    statWorlds: 'worlds',
+    statLang: 'languages',
+    contKicker: 'Continue where you left off',
+    startKicker: 'Your first mission',
+    play: 'Play',
+    worldLine: (w: string, d: number, n: number) => `${w} · ${d} of ${n} missions done`,
+    journey: 'Your journey',
+    journeySub: 'Every mission teaches one new idea. Start anywhere.',
+    stPlaying: 'Playing',
+    stDone: 'Done',
+    stNew: 'Start',
+    starsTitle: 'Your stars',
+    starsLine: (left: number) => (left > 0 ? `${left} more stars to collect across all worlds.` : 'You collected every star. Amazing!'),
+    storeKicker: 'TiEEdu Agent Store',
+    storeTitle: 'Your agent could work for a real company',
+    storeCta: 'Visit the Store',
     cont: (t: string) => `Continue: ${t}`,
     pro: 'College? Open Pro Studio',
     stars: 'Your stars',
@@ -43,15 +62,34 @@ const H = {
     open: 'Open',
     missionsCount: (n: number) => `${n} missions`,
     gallery: 'From the gallery',
+    galleryEmpty: 'The gallery is waiting for its first agents. Build one and publish it!',
     store: 'TiEEdu Agent Store',
     storeSub: 'Real companies can ask for agents that learners built. Grown-ups can list theirs today.',
     seeAll: 'See all',
   },
   hi: {
-    kicker: 'एजेंट प्लेग्राउंड',
-    title: 'अपना खुद का AI एजेंट बनाओ',
-    sub: 'ब्लॉक जोड़ो, Run दबाओ, और देखो टिको रोबोट कैसे समझता, सोचता और काम करता है। टाइप करने की ज़रूरत नहीं।',
-    start: 'पहला मिशन शुरू करो',
+    kicker: 'कक्षा 3 से कॉलेज · टाइपिंग नहीं',
+    title: 'टिको को सोचना और काम करना सिखाओ',
+    sub: 'ब्लॉक जोड़ो, Run दबाओ, और देखो तुम्हारा अपना AI एजेंट कैसे दुनिया को समझता है, फ़ैसले लेता है और सबको सुरक्षित रखता है।',
+    start: 'मिशन 1 शुरू करो',
+    scratch: 'शुरू से बनाओ',
+    statMissions: 'मिशन',
+    statWorlds: 'दुनिया',
+    statLang: 'भाषाएँ',
+    contKicker: 'जहाँ छोड़ा था वहीं से',
+    startKicker: 'तुम्हारा पहला मिशन',
+    play: 'खेलो',
+    worldLine: (w: string, d: number, n: number) => `${w} · ${n} में से ${d} मिशन पूरे`,
+    journey: 'तुम्हारा सफ़र',
+    journeySub: 'हर मिशन एक नई बात सिखाता है। कहीं से भी शुरू करो।',
+    stPlaying: 'चल रहा है',
+    stDone: 'पूरा',
+    stNew: 'शुरू करो',
+    starsTitle: 'तुम्हारे स्टार',
+    starsLine: (left: number) => (left > 0 ? `सारी दुनिया में ${left} स्टार और जीतने हैं।` : 'तुमने सारे स्टार जीत लिए। शाबाश!'),
+    storeKicker: 'TiEEdu एजेंट स्टोर',
+    storeTitle: 'तुम्हारा एजेंट किसी असली कंपनी के काम आ सकता है',
+    storeCta: 'स्टोर देखो',
     cont: (t: string) => `जारी रखो: ${t}`,
     pro: 'कॉलेज में हो? Pro Studio खोलो',
     stars: 'तुम्हारे स्टार',
@@ -69,6 +107,7 @@ const H = {
     open: 'खोलो',
     missionsCount: (n: number) => `${n} मिशन`,
     gallery: 'गैलरी से',
+    galleryEmpty: 'अभी गैलरी खाली है। अपना एजेंट बनाओ और सबसे पहले पब्लिश करो!',
     store: 'TiEEdu एजेंट स्टोर',
     storeSub: 'असली कंपनियाँ सीखने वालों के बनाए एजेंट माँग सकती हैं। बड़े आज ही अपने एजेंट लिस्ट कर सकते हैं।',
     seeAll: 'सब देखो',
@@ -147,119 +186,130 @@ export default function PlaygroundHome() {
     saveLang(l);
   };
 
+  const nextWorld = worlds.find((x) => x.missions.some((m) => m.id === nextUp.id));
+  const nextIndex = nextWorld ? nextWorld.missions.findIndex((m) => m.id === nextUp.id) + 1 : 1;
+  const nextDone = nextWorld ? nextWorld.missions.filter((m) => merged[m.id]).length : 0;
+  const nextTitle = lang === 'hi' && nextUp.hi ? nextUp.hi.title : nextUp.title;
+  const maxStars = all.length * 3;
+  const bigH2 = 'text-[32px] font-extrabold leading-none tracking-[-1px] text-[#2A1E14] sm:text-[38px]';
+
   return (
-    <>
+    <div className="al-light min-h-[100dvh] bg-[#FFF8EE] pb-24 text-[#2A1E14] md:pb-0">
       <Head>
         <title>Agent Playground: Build AI Agents with Blocks | TiEEdu</title>
         <meta name="description" content="Kids from class 3 to college build AI agents with drag-and-drop blocks. Teach Tiko the robot to help at home and at school, in English and Hindi." />
       </Head>
-      <div className="pg2 mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-6 sm:px-6 sm:py-8">
+      <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} stars={total} />
+      <main id="al-main" className="pg2 mx-auto flex w-full max-w-[1280px] flex-col gap-12 px-4 py-6 sm:px-6 sm:py-8">
         <ClassLive home={home} lang={lang} />
         {session && <ClassStrip session={session} home={home} lang={lang} />}
 
-        {/* hero */}
-        <section className="pg2-hero relative overflow-hidden rounded-[28px] shadow-[0_20px_50px_-24px_rgb(43_63_179/.7)]">
-          <div className="pg2-dots absolute inset-0" aria-hidden />
-          <div className="relative grid items-center gap-6 p-6 sm:p-10 lg:grid-cols-[1.15fr_1fr]">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="pg2-chip bg-white/15 text-white">
-                  <Sparkles className="h-4 w-4" aria-hidden /> {h.kicker}
-                </span>
-                <button type="button" onClick={toggle} className="pg2-chip bg-white/15 text-white hover:bg-white/25" aria-label={lang === 'en' ? 'हिंदी में देखें' : 'View in English'}>
-                  {t.language}
-                </button>
-              </div>
-              <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">{h.title}</h1>
-              <p className="max-w-xl text-lg leading-relaxed text-white/90">{h.sub}</p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href={`/playground/m/${nextUp.id}`} className="inline-flex items-center gap-2 rounded-2xl bg-signal px-6 py-3.5 text-lg font-extrabold text-on-primary shadow-[0_4px_0_rgb(var(--rgb-signal-hover))] transition hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none">
-                  <Play className="h-5 w-5 fill-current" aria-hidden /> {started ? h.cont(lang === 'hi' && nextUp.hi ? nextUp.hi.title : nextUp.title) : h.start}
-                </Link>
-                <Link href="/studio" className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-white/40 px-5 py-3 font-bold text-white transition hover:bg-white/10">
-                  <GraduationCap className="h-5 w-5" aria-hidden /> {h.pro}
-                </Link>
-              </div>
+        {/* hero: a live demo instead of stickers */}
+        <section className="al-dots flex flex-wrap items-center gap-9 rounded-[36px] bg-[#4B2F8F] p-6 shadow-[0_30px_60px_-30px_rgba(52,30,110,.6)] sm:p-11">
+          <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-5 text-white">
+            <span className="self-start rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-bold tracking-wide">{h.kicker}</span>
+            <h1 className="text-[44px] font-extrabold leading-[1] tracking-[-1.5px] text-white sm:text-[60px] lg:text-[68px]">{h.title}</h1>
+            <p className="max-w-[520px] text-lg leading-relaxed text-[#E9E1FA] sm:text-[19px]">{h.sub}</p>
+            <div className="mt-1 flex flex-wrap gap-3">
+              <Link href={`/playground/m/${nextUp.id}`} className="inline-flex items-center gap-2.5 rounded-[18px] bg-[#FFA41B] px-6 py-4 text-lg font-extrabold text-[#2A1E14] shadow-[0_5px_0_#C77700] transition hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none">
+                <Play className="h-5 w-5 fill-current" aria-hidden /> {started ? h.cont(nextTitle) : h.start}
+              </Link>
+              <Link href="/playground/new" className="inline-flex items-center gap-2 rounded-[18px] border-2 border-white/45 px-5 py-4 font-bold text-white transition hover:bg-white/10">
+                <Plus className="h-5 w-5" aria-hidden /> {h.scratch}
+              </Link>
             </div>
-            <div className="relative mx-auto h-[230px] w-full max-w-[420px] sm:h-[300px]" aria-hidden>
-              <span className="pg2-block hat pg2-float absolute left-0 top-4 bg-[#FFA41B] text-[#2A1E14]" style={{ ['--r' as string]: '-4deg' }}>
-                ⚡ {lang === 'hi' ? 'जब संदेश आए' : 'when a message comes'}
-              </span>
-              <span className="pg2-block pg2-float d1 absolute right-0 top-16 bg-[#146C45] text-[#FFF8EE]" style={{ ['--r' as string]: '3deg' }}>
-                🔧 {lang === 'hi' ? 'रसोई जाओ' : 'go to kitchen'}
-              </span>
-              <span className="pg2-block pg2-float d2 absolute bottom-10 left-2 hidden bg-[#5B3F9E] text-[#FFF8EE] sm:inline-flex" style={{ ['--r' as string]: '2deg' }}>
-                💬 {lang === 'hi' ? 'बोलो "खाना तैयार!"' : 'say "Food is ready!"'}
-              </span>
-              <span className="pg2-block pg2-float d3 absolute bottom-0 right-4 hidden bg-[#B42318] text-[#FFF8EE] sm:inline-flex" style={{ ['--r' as string]: '-3deg' }}>
-                🛡️ {lang === 'hi' ? 'अनजान के लिए कभी नहीं' : 'never for strangers'}
-              </span>
-              <div className="absolute left-1/2 top-[58%] origin-center -translate-x-1/2 -translate-y-1/2 scale-[.8] sm:top-1/2 sm:scale-100">
-                <Tiko size={190} mood="idle" tool="none" title="Tiko the tiffin robot" />
-              </div>
-            </div>
+            <ul className="mt-2 flex gap-7 text-sm text-[#E9E1FA]">
+              <li>
+                <b className="block text-[26px] font-extrabold text-white">{all.length}</b>
+                {h.statMissions}
+              </li>
+              <li>
+                <b className="block text-[26px] font-extrabold text-white">{worlds.length}</b>
+                {h.statWorlds}
+              </li>
+              <li>
+                <b className="block text-[26px] font-extrabold text-white">EN · हिं</b>
+                {h.statLang}
+              </li>
+            </ul>
           </div>
+          <div className="min-w-0 flex-[1_1_520px]">
+            <HeroDemo lang={lang} />
+          </div>
+        </section>
+
+        {/* continue + stars */}
+        <section className="grid gap-5 lg:grid-cols-3">
+          <Link href={`/playground/m/${nextUp.id}`} className="al-lift flex flex-wrap items-center gap-5 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-5 sm:flex-nowrap sm:p-6 lg:col-span-2" data-testid="pg-continue">
+            <span className={cn('grid h-20 w-20 shrink-0 place-items-center rounded-3xl text-4xl sm:h-24 sm:w-24 sm:text-5xl', `pg2-tint-${missionArt(nextUp.id).tint}`)} aria-hidden>
+              {missionArt(nextUp.id).emoji[0]}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col gap-2">
+              <span className="text-[13px] font-bold uppercase tracking-wide text-[#6B5B4B]">{started ? h.contKicker : h.startKicker}</span>
+              <span className="text-2xl font-extrabold leading-tight sm:text-[28px]">
+                {nextIndex}. {nextTitle}
+              </span>
+              {nextWorld && (
+                <>
+                  <span className="h-2.5 overflow-hidden rounded-full bg-[#F3E8D6]" aria-hidden>
+                    <span className="block h-full rounded-full bg-[#16A064]" style={{ width: `${(nextDone / nextWorld.missions.length) * 100}%` }} />
+                  </span>
+                  <span className="text-sm text-[#5A4A3B]">{h.worldLine(nextWorld.w.title[lang], nextDone, nextWorld.missions.length)}</span>
+                </>
+              )}
+            </span>
+            <span className="rounded-2xl bg-[#5B3F9E] px-5 py-3.5 font-extrabold text-white shadow-[0_4px_0_#3F2A75]">{h.play}</span>
+          </Link>
+          <div className="flex flex-col gap-2.5 rounded-[28px] bg-[#0B4F4A] p-6 text-white">
+            <span className="text-[13px] font-bold uppercase tracking-wide text-[#BFE3DE]">{h.starsTitle}</span>
+            <span className="flex items-center gap-2 text-[36px] font-extrabold leading-none">
+              <Star className="h-8 w-8 fill-[#FFA41B] text-[#FFA41B]" aria-hidden /> {total}
+              <span className="text-lg font-bold text-[#BFE3DE]">/ {maxStars}</span>
+            </span>
+            <span className="text-sm text-[#D7EEEA]">{h.starsLine(maxStars - total)}</span>
+            <span className="h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuemin={0} aria-valuemax={maxStars} aria-valuenow={total} aria-label={h.starsTitle}>
+              <span className="block h-full rounded-full bg-[#FFA41B]" style={{ width: `${maxStars ? (total / maxStars) * 100 : 0}%` }} />
+            </span>
+          </div>
+        </section>
+
+        {/* the journey: one card per world */}
+        <section className="flex flex-col gap-5" aria-labelledby="pg-journey">
+          <div>
+            <h2 id="pg-journey" className={bigH2}>
+              {h.journey}
+            </h2>
+            <p className="mt-1.5 text-[#5A4A3B]">{h.journeySub}</p>
+          </div>
+          <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {worlds.map(({ w, missions }) => {
+              const done = missions.filter((m) => merged[m.id]).length;
+              const got = missions.reduce((sum, m) => sum + (merged[m.id] || 0), 0);
+              const status = done === missions.length ? h.stDone : done > 0 ? h.stPlaying : h.stNew;
+              const active = nextWorld?.w.id === w.id;
+              return (
+                <li key={w.id}>
+                  <a href={`#world-${w.id}`} className={cn('al-lift flex h-full flex-col gap-3 rounded-[28px] border-2 bg-[#FFFFFF] p-4', active ? 'border-[#FFA41B]' : 'border-[#EADFCC]')}>
+                    <span className={cn('relative grid h-32 place-items-center rounded-[20px] text-6xl', `pg2-tint-${w.tint}`)}>
+                      <span aria-hidden>{w.emoji}</span>
+                      <span className={cn('absolute right-2.5 top-2.5 rounded-full bg-[#FFFFFF] px-2.5 py-1 text-xs font-extrabold', done === missions.length ? 'text-[#14663F]' : done ? 'text-[#5B3F9E]' : 'text-[#5A4A3B]')}>{status}</span>
+                    </span>
+                    <span className="text-xs font-bold uppercase tracking-wide text-[#6B5B4B]">{w.band[lang]}</span>
+                    <span className="text-[22px] font-extrabold leading-tight">{w.title[lang]}</span>
+                    <span className="text-sm text-[#5A4A3B]">{w.blurb[lang]}</span>
+                    <span className="mt-auto flex items-center gap-1.5 pt-1 text-sm font-bold">
+                      <Star className="h-4 w-4 fill-[#FFA41B] text-[#FFA41B]" aria-hidden /> {got} / {missions.length * 3}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
         </section>
 
         <MyAgents lang={lang} />
 
-        {gallery.length > 0 && (
-          <section className="flex flex-col gap-4" aria-labelledby="pg-gallery">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="pg-gallery" className="text-2xl font-extrabold text-heading sm:text-3xl">
-                {h.gallery}
-              </h2>
-              <Link href="/playground/gallery" className="font-bold text-link">
-                {h.seeAll} →
-              </Link>
-            </div>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {gallery.slice(0, 4).map((g) => (
-                <li key={g.id}>
-                  <GalleryCard g={g} lang={lang} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <Link href="/agent-store" className="pg2-card flex flex-wrap items-center gap-4 rounded-3xl border-2 border-line bg-card p-5" data-testid="pg-store-link">
-          <span className="text-5xl" aria-hidden>
-            🏪
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-xl font-extrabold text-heading">{h.store}</span>
-            <span className="text-sm text-body">{h.storeSub}</span>
-          </span>
-          <span className="font-bold text-link">→</span>
-        </Link>
-
-        {/* progress */}
-        {started && (
-          <section className="grid gap-3 sm:grid-cols-[auto_1fr]" aria-label={h.stars}>
-            <div className="flex items-center gap-4 rounded-3xl border border-line bg-card px-5 py-4">
-              <Star className="h-10 w-10 fill-signal text-signal-hover" aria-hidden />
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">{h.stars}</p>
-                <p className="text-2xl font-extrabold text-heading">
-                  {total} <span className="text-base font-bold text-muted">/ {all.length * 3}</span>
-                </p>
-              </div>
-            </div>
-            <Link href={`/playground/m/${nextUp.id}`} className="pg2-card flex items-center gap-4 rounded-3xl border border-line bg-card px-5 py-4">
-              <span className={cn('grid h-14 w-14 shrink-0 place-items-center rounded-2xl text-3xl', `pg2-tint-${missionArt(nextUp.id).tint}`)} aria-hidden>
-                {missionArt(nextUp.id).emoji[0]}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-bold uppercase tracking-wide text-muted">{h.next}</span>
-                <span className="block truncate text-lg font-extrabold text-heading">{lang === 'hi' && nextUp.hi ? nextUp.hi.title : nextUp.title}</span>
-              </span>
-              <ArrowRight className="h-5 w-5 text-link" aria-hidden />
-            </Link>
-          </section>
-        )}
-
-        {/* worlds */}
+        {/* missions, world by world */}
         {worlds.map(({ w, missions }) => {
           const done = missions.filter((m) => merged[m.id]).length;
           return (
@@ -270,21 +320,20 @@ export default function PlaygroundHome() {
                     {w.emoji}
                   </span>
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-wide text-muted">
+                    <p className="text-xs font-bold uppercase tracking-wide text-[#6B5B4B]">
                       {w.band[lang]} · {h.missionsCount(missions.length)}
                     </p>
-                    <h2 id={`wt-${w.id}`} className="text-2xl font-extrabold text-heading sm:text-3xl">
+                    <h2 id={`wt-${w.id}`} className="text-2xl font-extrabold sm:text-3xl">
                       {w.title[lang]}
                     </h2>
-                    <p className="text-sm text-body">{w.blurb[lang]}</p>
                   </div>
                 </div>
                 <div className="flex min-w-[160px] flex-col gap-1">
-                  <span className="text-right text-sm font-bold text-heading">
+                  <span className="text-right text-sm font-bold">
                     {done} / {missions.length} {h.done}
                   </span>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={missions.length} aria-valuenow={done} aria-label={`${w.title[lang]}: ${done} / ${missions.length}`}>
-                    <div className="h-full rounded-full bg-success transition-all" style={{ width: `${(done / missions.length) * 100}%` }} />
+                  <div className="h-2.5 overflow-hidden rounded-full bg-[#F3E8D6]" role="progressbar" aria-valuemin={0} aria-valuemax={missions.length} aria-valuenow={done} aria-label={`${w.title[lang]}: ${done} / ${missions.length}`}>
+                    <div className="h-full rounded-full bg-[#16A064] transition-all" style={{ width: `${(done / missions.length) * 100}%` }} />
                   </div>
                 </div>
               </div>
@@ -299,9 +348,38 @@ export default function PlaygroundHome() {
           );
         })}
 
+        {/* gallery + store */}
+        <section className="grid gap-5 lg:grid-cols-2">
+          <div className="flex flex-col gap-4 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[26px] font-extrabold">{h.gallery}</h2>
+              <Link href="/playground/gallery" className="text-sm font-bold text-[#0B4F4A]">
+                {h.seeAll} →
+              </Link>
+            </div>
+            {gallery.length ? (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {gallery.slice(0, 4).map((g) => (
+                  <li key={g.id}>
+                    <GalleryCard g={g} lang={lang} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-2xl bg-[#FBF6EC] p-5 text-[#5A4A3B]">{h.galleryEmpty}</p>
+            )}
+          </div>
+          <Link href="/agent-store" className="al-lift flex flex-col gap-3.5 rounded-[28px] bg-[#1C1712] p-8 text-[#FAF6EF]" data-testid="pg-store-link">
+            <span className="self-start rounded-full bg-[#FFA41B]/15 px-3 py-1 text-xs font-extrabold tracking-wide text-[#FFC567]">{h.storeKicker}</span>
+            <span className="max-w-[440px] text-[32px] font-extrabold leading-[1.1]">{h.storeTitle}</span>
+            <span className="max-w-[460px] text-[15px] text-[#D9CFC0]">{h.storeSub}</span>
+            <span className="mt-auto self-start rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{h.storeCta} →</span>
+          </Link>
+        </section>
+
         {/* levels */}
         <section className="flex flex-col gap-4" aria-labelledby="pg-levels">
-          <h2 id="pg-levels" className="text-2xl font-extrabold text-heading">
+          <h2 id="pg-levels" className={bigH2}>
             {h.levels}
           </h2>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -311,27 +389,27 @@ export default function PlaygroundHome() {
                   <span className="text-3xl" aria-hidden>
                     {l.emoji}
                   </span>
-                  <span className="text-lg font-extrabold text-heading">{l.name}</span>
-                  <span className="text-xs font-bold uppercase tracking-wide text-muted">{l.who}</span>
-                  <span className="text-sm text-body">{l.text}</span>
-                  <span className={cn('mt-auto pt-2 text-sm font-bold', l.href ? 'text-link' : 'text-muted')}>{l.href ? `${h.open} →` : h.soon}</span>
+                  <span className="text-lg font-extrabold">{l.name}</span>
+                  <span className="text-xs font-bold uppercase tracking-wide text-[#6B5B4B]">{l.who}</span>
+                  <span className="text-sm text-[#5A4A3B]">{l.text}</span>
+                  <span className={cn('mt-auto pt-2 text-sm font-bold', l.href ? 'text-[#0B4F4A]' : 'text-[#6B5B4B]')}>{l.href ? `${h.open} →` : h.soon}</span>
                 </>
               );
               return (
                 <li key={i}>
                   {l.href ? (
-                    <Link href={l.href} className="pg2-card flex h-full flex-col gap-1 rounded-3xl border border-line bg-card p-5">
+                    <Link href={l.href} className="al-lift flex h-full flex-col gap-1 rounded-3xl border-2 border-[#EADFCC] bg-[#FFFFFF] p-5">
                       {inner}
                     </Link>
                   ) : (
-                    <div className="flex h-full flex-col gap-1 rounded-3xl border border-dashed border-line bg-app-warm p-5">{inner}</div>
+                    <div className="flex h-full flex-col gap-1 rounded-3xl border-2 border-dashed border-[#EADFCC] bg-[#FBF6EC] p-5">{inner}</div>
                   )}
                 </li>
               );
             })}
           </ol>
         </section>
-      </div>
-    </>
+      </main>
+    </div>
   );
 }

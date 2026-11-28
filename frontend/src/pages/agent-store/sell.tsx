@@ -3,6 +3,8 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ArrowLeft, CheckCircle2, Clock, PauseCircle, Trash2, XCircle } from 'lucide-react';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
+import { serif } from '@/lib/agentlab/fonts';
 import { STORE_CATEGORIES, STORE_LIMITS } from '@/lib/agentkit';
 import { myListings, submitListing, withdrawListing, type ListingDraft, type MyListing } from '@/lib/agentStore';
 import { myGallery } from '@/lib/playground/gallery';
@@ -19,10 +21,10 @@ const EMPTY: Form = { title: '', summary: '', description: '', uses: '', categor
 const DRAFT_KEY = 'tieedu.store.selldraft';
 
 const STATUS = {
-  pending: { icon: Clock, text: 'Waiting for review', cls: 'bg-info-soft' },
-  listed: { icon: CheckCircle2, text: 'Live in the Store', cls: 'bg-success/10' },
-  rejected: { icon: XCircle, text: 'Not approved', cls: 'bg-danger/10' },
-  paused: { icon: PauseCircle, text: 'Paused', cls: 'bg-warning-soft' },
+  pending: { icon: Clock, text: 'Waiting for review', cls: 'bg-[#EFE7DA] text-[#4A4037]' },
+  listed: { icon: CheckCircle2, text: 'Live in the Store', cls: 'bg-[#DCEBE6] text-[#0F4C45]' },
+  rejected: { icon: XCircle, text: 'Not approved', cls: 'bg-[#F6E3D8] text-[#7A2E14]' },
+  paused: { icon: PauseCircle, text: 'Paused', cls: 'bg-[#F3EAD2] text-[#6B4A0E]' },
 } as const;
 
 function readDraft(source: string): Form | null {
@@ -74,15 +76,25 @@ export default function SellPage() {
       return next;
     });
 
-  if (loading || !router.isReady) return null;
+  const page = (body: React.ReactNode) => (
+    <div className={cn(serif.variable, 'al-light al-paper min-h-[100dvh] pb-24 md:pb-0')}>
+      <Head>
+        <title>List your agent | Agent Store | TiEEdu</title>
+        <meta name="robots" content="noindex" />
+      </Head>
+      <AgentLabBar variant="store" />
+      {body}
+    </div>
+  );
+  if (loading || !router.isReady) return page(null);
   if (!user)
-    return (
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-16 text-center">
-        <h1 className="text-2xl font-extrabold text-heading">Sign in to list an agent</h1>
-        <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="rounded-2xl bg-signal px-5 py-3 font-bold text-on-primary shadow-[0_3px_0_rgb(var(--rgb-signal-hover))]">
+    return page(
+      <main id="al-main" className="mx-auto flex max-w-xl flex-col items-center gap-5 px-4 py-24 text-center">
+        <h1 className="al-serif text-[44px] leading-none">Sign in to list an agent</h1>
+        <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="rounded-full bg-[#1C1712] px-7 py-3.5 font-semibold text-[#FAF6EF]">
           Sign in
         </Link>
-      </div>
+      </main>
     );
 
   const send = async (e: React.FormEvent) => {
@@ -104,29 +116,25 @@ export default function SellPage() {
     }
   };
 
-  const input = 'w-full rounded-xl border border-line bg-card px-3 py-2.5 text-heading';
-  return (
+  const input = 'al-field';
+  return page(
     <>
-      <Head>
-        <title>List your agent | Agent Store | TiEEdu</title>
-        <meta name="robots" content="noindex" />
-      </Head>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <Link href="/agent-store" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-link">
+      <main id="al-main" className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+        <Link href="/agent-store" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#5C5046] hover:text-[#1C1712]">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Agent Store
         </Link>
-        <div>
-          <h1 className="text-3xl font-extrabold text-heading">{kind ? 'List your agent' : 'Your Store listings'}</h1>
-          <p className="text-body">Companies see what it does and how it was tested. They never see your blocks or instructions, and TiEEdu handles every deal.</p>
+        <div className="flex flex-col gap-3">
+          <h1 className="al-serif text-[52px] leading-[.95] sm:text-[64px]">{kind ? 'List your agent' : 'Your Store listings'}</h1>
+          <p className="text-[17px] leading-relaxed text-[#4A4037]">Companies see what it does and how it was tested. They never see your blocks or instructions, and TiEEdu handles every deal.</p>
         </div>
 
         {sent ? (
-          <p role="status" className="flex items-start gap-2 rounded-2xl bg-info-soft p-4 font-semibold text-heading" data-testid="sell-sent">
+          <p role="status" className="flex items-start gap-2 rounded-[24px] bg-[#EFE7DA] p-5 font-semibold text-[#1C1712]" data-testid="sell-sent">
             <Clock className="h-5 w-5 shrink-0" aria-hidden /> Sent for review. A person at TiEEdu will check “{sent.title}” and it will show in the Store once approved.
           </p>
         ) : kind ? (
-          <form onSubmit={send} className="flex flex-col gap-4 rounded-3xl border border-line bg-card p-5 sm:p-6" data-testid="sell-form">
-            <p className="rounded-xl bg-surface-hover p-3 text-sm text-body">{kind === 'pro' ? 'From the Agent Studio. Your latest L2 pass is attached as proof.' : 'From the Playground gallery. The missions it passes are attached as proof, and companies can try it live.'}</p>
+          <form onSubmit={send} className="flex flex-col gap-6 rounded-[32px] border border-[#E6DDCF] bg-[#FFFFFF] p-7 sm:p-10" data-testid="sell-form">
+            <p className="rounded-2xl bg-[#F4EEE3] p-4 text-sm text-[#4A4037]">{kind === 'pro' ? 'From the Agent Studio. Your latest L2 pass is attached as proof.' : 'From the Playground gallery. The missions it passes are attached as proof, and companies can try it live.'}</p>
             <Field label="Title" hint={`${form.title.length}/${STORE_LIMITS.title}`}>
               <input required maxLength={STORE_LIMITS.title} value={form.title} onChange={(e) => update({ title: e.target.value })} className={input} name="title" />
             </Field>
@@ -154,62 +162,62 @@ export default function SellPage() {
                 <input required maxLength={STORE_LIMITS.creator} value={form.creator_name} onChange={(e) => update({ creator_name: e.target.value })} className={input} name="creator_name" placeholder="First name and initial" />
               </Field>
             </div>
-            <label className="flex items-start gap-2 text-sm text-body">
-              <input type="checkbox" checked={form.adult} onChange={(e) => update({ adult: e.target.checked })} className="mt-1 h-4 w-4" name="adult" />
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-[#4A4037]">
+              <input type="checkbox" checked={form.adult} onChange={(e) => update({ adult: e.target.checked })} className="mt-0.5 h-[18px] w-[18px] accent-[#1C1712]" name="adult" />
               I am 18 or older. (Under 18? Listing with a parent’s consent is coming soon.)
             </label>
-            <label className="flex items-start gap-2 text-sm text-body">
-              <input type="checkbox" checked={form.terms} onChange={(e) => update({ terms: e.target.checked })} className="mt-1 h-4 w-4" name="terms" />
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-[#4A4037]">
+              <input type="checkbox" checked={form.terms} onChange={(e) => update({ terms: e.target.checked })} className="mt-0.5 h-[18px] w-[18px] accent-[#1C1712]" name="terms" />
               TiEEdu handles the deal with the company, sets the agent up for them, and shares the earnings with me as agreed when a deal is made.
             </label>
             {error && (
-              <p role="alert" className="rounded-xl bg-warning-soft p-3 text-sm font-semibold text-heading">
+              <p role="alert" className="rounded-2xl bg-[#F6E3D8] p-3.5 text-sm font-semibold text-[#7A2E14]">
                 {error}
               </p>
             )}
-            <button type="submit" disabled={busy} className="self-start rounded-2xl bg-signal px-6 py-3 font-extrabold text-on-primary shadow-[0_3px_0_rgb(var(--rgb-signal-hover))] disabled:opacity-60">
+            <button type="submit" disabled={busy} className="min-h-[54px] self-start rounded-full bg-[#1C1712] px-8 font-semibold text-[#FAF6EF] hover:bg-[#3A2F25] disabled:opacity-60">
               {busy ? 'Sending…' : 'Send for review'}
             </button>
           </form>
         ) : (
-          <p className="rounded-2xl border border-dashed border-line p-5 text-body">
-            To list an agent, pass its L2 test in the <Link href="/studio" className="font-bold text-link">Agent Studio</Link>, or publish one from the <Link href="/playground" className="font-bold text-link">Playground</Link>, then press “List it in the Agent Store”.
+          <p className="rounded-[24px] border border-[#DCD1C0] p-6 text-[17px] leading-relaxed text-[#4A4037]">
+            To list an agent, pass its L2 test in the <Link href="/studio" className="al-u font-semibold text-[#1C1712]">Pro Studio</Link>, or publish one from the <Link href="/playground" className="al-u font-semibold text-[#1C1712]">Playground</Link>, then press “List it in the Agent Store”.
           </p>
         )}
 
         {mine && mine.length > 0 && (
           <section className="flex flex-col gap-3" aria-labelledby="as-mine">
-            <h2 id="as-mine" className="text-xl font-extrabold text-heading">
+            <h2 id="as-mine" className="al-serif text-[36px] leading-none">
               Your listings
             </h2>
             <ul className="flex flex-col gap-2" data-testid="my-listings">
               {mine.map((l) => {
                 const s = STATUS[l.status];
                 return (
-                  <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4">
+                  <li key={l.id} className="flex flex-wrap items-center gap-3 rounded-[20px] border border-[#E6DDCF] bg-[#FFFFFF] p-4">
                     <span className="text-3xl" aria-hidden>
                       {l.emoji}
                     </span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       {l.status === 'listed' ? (
-                        <Link href={`/agent-store/${l.id}`} className="truncate font-extrabold text-link">
+                        <Link href={`/agent-store/${l.id}`} className="al-serif truncate text-[22px] text-[#1C1712] underline-offset-4 hover:underline">
                           {l.title}
                         </Link>
                       ) : (
-                        <span className="truncate font-extrabold text-heading">{l.title}</span>
+                        <span className="al-serif truncate text-[22px]">{l.title}</span>
                       )}
-                      <span className="text-xs text-muted">
+                      <span className="text-xs text-[#776A5C]">
                         {l.requests} compan{l.requests === 1 ? 'y has' : 'ies have'} asked for it
                         {l.reject_reason && l.status !== 'listed' ? ` · ${l.reject_reason}` : ''}
                       </span>
                     </span>
-                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-heading', s.cls)}>
+                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold', s.cls)}>
                       <s.icon className="h-3.5 w-3.5" aria-hidden /> {s.text}
                     </span>
                     <button
                       type="button"
                       onClick={() => setConfirm(l)}
-                      className="grid h-9 w-9 place-items-center rounded-full text-danger hover:bg-danger/10"
+                      className="grid h-11 w-11 place-items-center rounded-full text-[#9A3412] hover:bg-[#F6E3D8]"
                       aria-label={`Withdraw ${l.title}`}
                       title="Withdraw"
                     >
@@ -221,15 +229,15 @@ export default function SellPage() {
             </ul>
           </section>
         )}
-      </div>
+      </main>
       {confirm && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-heading/40 p-4" role="dialog" aria-modal="true" aria-labelledby="as-withdraw" onKeyDown={(e) => e.key === 'Escape' && setConfirm(null)}>
-          <div className="flex w-full max-w-sm flex-col gap-4 rounded-3xl bg-card p-6 shadow-xl">
-            <p id="as-withdraw" className="font-semibold text-heading">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#1C1712]/40 p-4" role="dialog" aria-modal="true" aria-labelledby="as-withdraw" onKeyDown={(e) => e.key === 'Escape' && setConfirm(null)}>
+          <div className="flex w-full max-w-sm flex-col gap-4 rounded-[28px] bg-[#FAF6EF] p-7 shadow-xl">
+            <p id="as-withdraw" className="font-semibold text-[#1C1712]">
               Take “{confirm.title}” out of the Store? Companies will no longer see it.
             </p>
             <div className="flex justify-end gap-2">
-              <button type="button" autoFocus onClick={() => setConfirm(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
+              <button type="button" autoFocus onClick={() => setConfirm(null)} className="rounded-full border border-[#1C1712] px-5 py-2.5 font-semibold text-[#1C1712]">
                 Cancel
               </button>
               <button
@@ -239,7 +247,7 @@ export default function SellPage() {
                   setConfirm(null);
                   void withdrawListing(id).then(refresh, (x) => setError(x.message));
                 }}
-                className="rounded-xl bg-danger px-4 py-2 font-bold text-white"
+                className="rounded-full bg-[#9A3412] px-5 py-2.5 font-semibold text-white"
               >
                 Withdraw
               </button>
@@ -253,10 +261,10 @@ export default function SellPage() {
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-semibold text-heading">
+    <label className="flex flex-col text-[13px] font-semibold tracking-wide text-[#5C5046]">
       <span className="flex justify-between">
         {label}
-        {hint && <span className="font-normal text-muted">{hint}</span>}
+        {hint && <span className="font-normal text-[#8F8274]">{hint}</span>}
       </span>
       {children}
     </label>

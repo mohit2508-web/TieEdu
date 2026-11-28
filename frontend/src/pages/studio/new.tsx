@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Sparkles } from 'lucide-react';
 import { OPEN_WORLDS } from '@/lib/agentkit';
 import { createOpenAgent } from '@/lib/studio/openAgents';
 import { cn } from '@/lib/cn';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 
 /** /studio/new: a Pro agent of your own, no lab (plan §17, phase B part 2). */
 
@@ -37,11 +38,13 @@ export default function NewStudioAgent() {
     }
   }, [world, name]);
   return (
-    <>
+    <div className="al-light min-h-[100dvh] bg-[#FAF6EF] pb-24 md:pb-0">
       <Head>
         <title>New agent | Pro Studio | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
+      <AgentLabBar variant="store" label="Pro Studio" />
+      <div id="al-main" tabIndex={-1} className="outline-none" />
       <form
         className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6"
         onSubmit={(e) => {
@@ -94,6 +97,6 @@ export default function NewStudioAgent() {
           <Sparkles className="h-5 w-5" aria-hidden /> Create agent
         </button>
       </form>
-    </>
+    </div>
   );
 }

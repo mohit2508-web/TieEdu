@@ -8,6 +8,7 @@ import { deleteOpenAgent, listOpenAgents, syncOpenAgents, type OpenAgent } from 
 import { useAuth } from '@/context/AuthContext';
 import { loadLevels, type LevelState } from '@/lib/studio/runtime';
 import { cn } from '@/lib/cn';
+import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 
 const TRACKS = ['Full Stack', 'Data Science', 'CSF', 'BI', 'Cloud', 'Gaming', 'Robotics', 'AIML', 'CSE Honours'];
 
@@ -33,11 +34,13 @@ export default function StudioHome() {
   }, [loading, user]);
 
   return (
-    <>
+    <div className="al-light min-h-[100dvh] bg-[#FAF6EF] pb-24 md:pb-0">
       <Head>
         <title>Pro Studio: Build AI Agents | TiEEdu</title>
         <meta name="description" content="Build real AI agents with tools, knowledge and SQL. Test them on hidden questions, safety cases and a cost cap. Export to Python or TypeScript." />
       </Head>
+      <AgentLabBar variant="store" label="Pro Studio" />
+      <div id="al-main" tabIndex={-1} className="outline-none" />
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
         <section className="flex flex-col gap-3 rounded-3xl bg-hero p-6 text-hero-on sm:p-8">
           <p className="text-xs font-bold uppercase tracking-wide text-hero-muted">Pro Studio · College and professionals</p>
@@ -136,6 +139,6 @@ export default function StudioHome() {
           <p className="mt-1 text-sm text-muted">{TRACKS.join(' · ')}</p>
         </section>
       </div>
-    </>
+    </div>
   );
 }

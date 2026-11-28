@@ -108,3 +108,16 @@ export function verifiedLine(v: Verification) {
   return `Passed ${v.passed.length} mission${v.passed.length === 1 ? '' : 's'} in its world: ${v.passed.join(', ')}.`;
 }
 export { pct };
+
+/** Editorial cover colours for the Store, one per category (cream text on each passes 4.5:1). */
+export const STORE_COVERS: Record<string, string> = {
+  support: '#0F4C45',
+  sales: '#B5482A',
+  data: '#2C3A85',
+  education: '#8A5A10',
+  dev: '#4F6B55',
+  security: '#6A2C55',
+  ops: '#3F4A5A',
+  fun: '#5B3F9E',
+};
+export const coverOf = (category: string) => STORE_COVERS[category] || '#1C1712';
