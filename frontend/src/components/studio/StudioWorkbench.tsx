@@ -18,6 +18,7 @@ import { FilesBar } from './FilesBar';
 import { Notebook } from './Notebook';
 import { browserPython } from '@/lib/studio/python';
 import { loadFiles, saveFiles } from '@/lib/studio/files';
+import { serif } from '@/lib/agentlab/fonts';
 
 const FlowCanvas = dynamic(() => import('./FlowCanvas'), { ssr: false, loading: () => <div className="grid h-full place-items-center text-muted">Loading the canvas…</div> });
 
@@ -372,21 +373,25 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
   const levelBadge = (lv: 'L1' | 'L2') => {
     const s = levels[lv];
     return (
-      <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold', s?.passed ? 'bg-success text-white' : 'bg-surface-hover text-muted')}>
+      <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold', s?.passed ? 'bg-[#DCEBE6] text-[#0F4C45]' : 'bg-[#F4EEE3] text-[#776A5C]')}>
         {s?.passed ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> : <CircleDashed className="h-3.5 w-3.5" aria-hidden />} {lv} {lv === 'L1' ? 'Works' : 'Robust'}
       </span>
     );
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-paper text-body lg:h-[100dvh]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-line bg-card px-4 py-2.5" style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 0px))' }}>
-        <Link href={isOpen ? '/studio#my-agents' : '/studio'} className="inline-flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
+    <div className={cn(serif.variable, 'al-light al-paper flex min-h-[100dvh] flex-col text-[#1C1712] lg:h-[100dvh]')}>
+      <header className="flex flex-wrap items-center gap-3 border-b border-[#E6DDCF] bg-[#FAF6EF] px-4 py-3 sm:px-6" style={{ paddingTop: 'max(10px, env(safe-area-inset-top, 0px))' }}>
+        <span className="mr-1 hidden items-baseline gap-2 border-r border-[#E6DDCF] pr-4 lg:flex" aria-hidden>
+          <span className="text-lg font-extrabold tracking-tight text-[#F84109]">TiEEdu</span>
+          <span className="al-serif text-[22px] leading-none">Pro Studio</span>
+        </span>
+        <Link href={isOpen ? '/studio#my-agents' : '/studio'} className="inline-flex items-center gap-1 rounded-full border border-[#DCD1C0] bg-[#FFFFFF] py-2 pl-2 pr-3.5 text-sm font-semibold text-[#1C1712] hover:border-[#1C1712]">
           <ChevronLeft className="h-4 w-4" aria-hidden /> {isOpen ? 'My agents' : 'Labs'}
         </Link>
         <div className="mr-auto min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">Pro Studio · {lab.track}</p>
-          <h1 className="truncate text-lg font-extrabold text-heading">{lab.title}</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[1.5px] text-[#776A5C]">Pro Studio · {lab.track}</p>
+          <h1 className="al-serif truncate text-[28px] leading-none text-[#1C1712]">{lab.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {!isOpen && levelBadge('L1')}
@@ -395,11 +400,11 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
             {saveState === 'device' ? 'Saved on this device' : saveState === 'saving' ? 'Saving…' : saveState === 'saved' ? 'Saved to your account' : 'Not saved: check your connection'}
           </span>
           {projectId && (
-            <button type="button" onClick={() => void openVersions()} className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-heading hover:bg-surface-hover">
+            <button type="button" onClick={() => void openVersions()} className="inline-flex items-center gap-1 rounded-full border border-[#DCD1C0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#1C1712] hover:border-[#1C1712]">
               <History className="h-3.5 w-3.5" aria-hidden /> Versions
             </button>
           )}
-          <span className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold tabular-nums text-heading" title="Spent in this session · today's total and limit">
+          <span className="rounded-full border border-[#DCD1C0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold tabular-nums text-[#1C1712]" title="Spent in this session · today's total and limit">
             ${spent.toFixed(4)}
             {usage ? ` · today $${usage.spent_usd.toFixed(3)} of $${usage.limit_usd}` : ''}
           </span>
@@ -419,10 +424,10 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
 
       <main className="grid flex-1 gap-0 lg:min-h-0 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)_minmax(300px,380px)]">
         {/* left: brief / agent / code */}
-        <section className="flex flex-col border-b border-line bg-app-warm lg:min-h-0 lg:border-b-0 lg:border-r" aria-label="Build">
-          <nav className="flex border-b border-line" aria-label="Build panels">
+        <section className="flex flex-col border-b border-[#E6DDCF] bg-[#F4EEE3] lg:min-h-0 lg:border-b-0 lg:border-r" aria-label="Build">
+          <nav className="flex border-b border-[#E6DDCF] px-2" aria-label="Build panels">
             {(['brief', 'agent', 'code'] as Tab[]).map((t) => (
-              <button key={t} type="button" onClick={() => setTab(t)} className={cn('flex-1 py-2.5 text-sm font-bold capitalize', tab === t ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
+              <button key={t} type="button" onClick={() => setTab(t)} className={cn('-mb-px flex-1 border-b-2 py-3 text-sm capitalize', tab === t ? 'border-[#1C1712] font-semibold text-[#1C1712]' : 'border-transparent text-[#776A5C] hover:text-[#1C1712]')}>
                 {t}
               </button>
             ))}
@@ -454,9 +459,9 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
 
         {/* centre: try it */}
         <section className="flex min-h-[420px] min-w-0 flex-col" aria-label="Try it">
-          <nav className="flex gap-1 border-b border-line bg-card px-3 pt-2" aria-label="Centre view">
+          <nav className="flex gap-5 border-b border-[#E6DDCF] bg-[#FAF6EF] px-5 pt-2" aria-label="Centre view">
             {(['try', 'flow', ...(hasPython ? ['notebook'] : [])] as Centre[]).map((c) => (
-              <button key={c} type="button" onClick={() => setCentre(c)} className={cn('rounded-t-lg px-3 py-1.5 text-sm font-bold', centre === c ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
+              <button key={c} type="button" onClick={() => setCentre(c)} className={cn('-mb-px border-b-2 py-2.5 text-sm', centre === c ? 'border-[#1C1712] font-semibold text-[#1C1712]' : 'border-transparent text-[#776A5C] hover:text-[#1C1712]')}>
                 {c === 'try' ? 'Try it' : c === 'flow' ? 'Flow' : 'Notebook'}
               </button>
             ))}
@@ -474,11 +479,11 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
           <div className={cn('min-h-0 flex-1 overflow-y-auto p-4', centre !== 'try' && 'hidden')}>
             {!turns.length && (
               <div className="mx-auto flex max-w-xl flex-col gap-2 pt-6 text-center">
-                <h2 className="text-xl font-extrabold text-heading">Try your agent</h2>
+                <h2 className="al-serif text-[40px] leading-none text-[#1C1712]">Try your agent</h2>
                 <p className="text-sm text-muted">Ask a question the way a user would. You will see every model call, tool call and its cost.</p>
                 <div className="mt-2 flex flex-wrap justify-center gap-2">
                   {lab.cases('public').slice(0, 3).map((c) => (
-                    <button key={c.id} type="button" onClick={() => setQuestion(String(c.events[0].text))} className="rounded-full border border-line bg-card px-3 py-1.5 text-sm text-heading hover:bg-surface-hover">
+                    <button key={c.id} type="button" onClick={() => setQuestion(String(c.events[0].text))} className="rounded-full border border-[#DCD1C0] bg-[#FFFFFF] px-4 py-2 text-sm text-[#1C1712] hover:border-[#1C1712]">
                       {String(c.events[0].text)}
                     </button>
                   ))}
@@ -503,7 +508,7 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
             />
           )}
           <form
-            className="flex gap-2 border-t border-line bg-card p-3"
+            className="flex gap-2 border-t border-[#E6DDCF] bg-[#FAF6EF] p-3 sm:px-5"
             style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}
             onSubmit={(e) => {
               e.preventDefault();
@@ -514,15 +519,15 @@ export function StudioWorkbench({ lab }: { lab: Lab }) {
               Question
             </label>
             <input id="st-question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask your agent…" className={cn(field, 'flex-1')} />
-            <button type="submit" disabled={running || !question.trim()} className="inline-flex items-center gap-1.5 rounded-xl bg-signal px-4 py-2 font-bold text-on-primary disabled:opacity-50">
+            <button type="submit" disabled={running || !question.trim()} className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1712] px-5 py-2 font-semibold text-[#FAF6EF] hover:bg-[#3A2F25] disabled:opacity-50">
               <Play className="h-4 w-4" aria-hidden /> {running ? 'Running' : 'Run'}
             </button>
           </form>
         </section>
 
         {/* right: evals */}
-        <section className="flex flex-col gap-3 border-t border-line bg-app-warm p-4 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label="Checks">
-          <h2 className="text-base font-extrabold text-heading">{isOpen ? 'Your own agent' : 'Checks'}</h2>
+        <section className="flex flex-col gap-3 border-t border-[#E6DDCF] bg-[#F4EEE3] p-4 lg:min-h-0 lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label="Checks">
+          <h2 className="al-serif text-[30px] leading-none text-[#1C1712]">{isOpen ? 'Your own agent' : 'Checks'}</h2>
           {isOpen && (
             <div className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3 text-sm text-body">
               <p>There are no lab tests here: you decide what good looks like.</p>

@@ -63,19 +63,19 @@ export default function GalleryItemPage() {
       </Head>
       <AgentLabBar variant="play" lang={lang} />
       <div id="al-main" tabIndex={-1} className="outline-none" />
-      <div className="pg2 mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <Link href="/playground/gallery" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-link">
+      <div className="pg2 mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-4 py-6 text-[#2A1E14] sm:px-6 sm:py-8">
+        <Link href="/playground/gallery" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#0B4F4A]">
           <ArrowLeft className="h-4 w-4" aria-hidden /> {t.back}
         </Link>
-        <section className="flex flex-col gap-5 rounded-[28px] border-2 border-line bg-card p-5 sm:flex-row sm:items-center sm:p-6">
-          <span className={cn('pg2-art grid h-28 w-28 shrink-0 place-items-center rounded-3xl text-6xl', `pg2-tint-${g.tint}`)} aria-hidden>
+        <section className="flex flex-col gap-6 rounded-[36px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-6 shadow-[0_24px_48px_-32px_rgba(42,30,20,.45)] sm:flex-row sm:items-center sm:p-8">
+          <span className={cn('pg2-art grid h-36 w-36 shrink-0 place-items-center rounded-[28px] text-[76px]', `pg2-tint-${g.tint}`)} aria-hidden>
             {g.emoji}
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="text-xs font-bold uppercase tracking-wide text-muted">{FREE_WORLD_TEXT[g.world]?.title[lang]}</p>
-            <h1 className="text-3xl font-extrabold leading-tight text-heading sm:text-4xl">{g.title}</h1>
-            <p className="text-body-md text-body">{g.tagline}</p>
-            <p className="text-sm text-muted">
+            <p className="text-xs font-bold uppercase tracking-wide text-[#6B5B4B]">{FREE_WORLD_TEXT[g.world]?.title[lang]}</p>
+            <h1 className="text-[40px] font-extrabold leading-none tracking-[-1.5px] text-[#2A1E14] sm:text-[52px]">{g.title}</h1>
+            <p className="text-lg text-[#5A4A3B]">{g.tagline}</p>
+            <p className="text-sm text-[#6B5B4B]">
               {t.by} <b className="text-heading">{g.creator_name}</b> · <Heart className="inline h-3.5 w-3.5" aria-hidden /> {g.likes} · <Repeat2 className="inline h-3.5 w-3.5" aria-hidden /> {g.remixes}
             </p>
           </div>
@@ -111,17 +111,17 @@ export default function GalleryItemPage() {
         )}
 
         <section className="flex flex-col gap-3" aria-labelledby="gi-try">
-          <h2 id="gi-try" className="text-2xl font-extrabold text-heading">
+          <h2 id="gi-try" className="text-[32px] font-extrabold tracking-[-1px] text-[#2A1E14]">
             {t.tryIt}
           </h2>
           <AgentPlayer sandbox={sb} workspace={g.workspace} name={g.title} lang={lang} />
         </section>
 
-        <section className="flex flex-col gap-2 rounded-3xl border border-line bg-card p-5" aria-labelledby="gi-how">
-          <h2 id="gi-how" className="text-xl font-extrabold text-heading">
+        <section className="flex flex-col gap-3 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-6" aria-labelledby="gi-how">
+          <h2 id="gi-how" className="text-2xl font-extrabold text-[#2A1E14]">
             {t.how}
           </h2>
-          <ol className="flex flex-col gap-0.5 font-mono text-sm text-heading">
+          <ol className="flex flex-col gap-1 rounded-2xl bg-[#FBF6EC] p-4 font-mono text-sm text-[#2A1E14]">
             {words.map((w, i) => (
               <li key={i} style={{ paddingLeft: `${w.depth * 1.5}em` }} className={w.depth === 0 ? 'font-bold' : undefined}>
                 {w.text}

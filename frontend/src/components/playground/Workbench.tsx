@@ -170,7 +170,8 @@ export interface FreeAgentProps {
 
 export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgentProps }) {
   const sandbox = getSandbox(mission.sandbox)!;
-  const dark = useDarkTheme();
+  // The Agent Lab is light only (.al-light), so the blocks stay light too.
+  const dark = useDarkTheme() && false;
   const [lang, setLang] = useState<Lang>('en');
   const t = UI[lang];
   const order = useMemo(() => MISSIONS.filter((m) => m.band === mission.band && m.sandbox === mission.sandbox), [mission]);
@@ -492,7 +493,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const art = missionArt(mission.id);
 
   const freeStrip = (
-    <div className="flex items-center gap-3 border-b border-line bg-card px-3 py-2.5 sm:px-4">
+    <div className="flex items-center gap-3 border-b border-[#EADFCC] bg-[#FFFFFF] px-3 py-3 sm:px-5">
       <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg', `pg2-tint-${free?.tint || 'sun'}`)} aria-hidden>
         💡
       </span>
@@ -502,11 +503,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   // The step strip above the blocks: one step at a time, like a tutorial.
   const stepStrip = free ? freeStrip : (
-    <div className="flex flex-col gap-2 border-b border-line bg-card px-3 py-2.5 sm:px-4">
+    <div className="flex flex-col gap-2.5 border-b border-[#EADFCC] bg-[#FFFFFF] px-3 py-3 sm:px-5">
       <div className="flex items-start gap-3">
         {guide.length > 0 ? (
           <>
-            <span className={cn('mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-extrabold', current === -1 ? 'bg-success text-white' : 'bg-signal text-on-primary')}>
+            <span className={cn('mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-extrabold shadow-[0_3px_0_rgb(0_0_0/.12)]', current === -1 ? 'bg-success text-white' : 'bg-signal text-on-primary')}>
               {current === -1 ? <Check className="h-4 w-4" aria-hidden /> : current + 1}
             </span>
             <div className="min-w-0 flex-1">
@@ -526,12 +527,12 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         )}
         <div className="flex shrink-0 items-center gap-1.5">
           {(guide.length ? step && current !== -1 : true) && (
-            <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
+            <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
             </button>
           )}
           {hints >= 2 && (
-            <button type="button" onClick={() => setConfirm('showMe')} className="rounded-xl border border-line bg-card px-3 py-1.5 text-sm font-semibold text-heading hover:bg-surface-hover">
+            <button type="button" onClick={() => setConfirm('showMe')} className="rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               {t.showMe}
             </button>
           )}
@@ -540,7 +541,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       {guide.length > 1 && (
         <ol className="flex gap-1.5" aria-label={w.progress}>
           {guide.map((g, i) => (
-            <li key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors', g.done?.(spec) ? 'bg-success' : i === current ? 'bg-signal' : 'bg-line')} aria-label={`${i + 1}: ${g.done?.(spec) ? '✓' : ''}`} />
+            <li key={i} className={cn('h-2 flex-1 rounded-full transition-colors', g.done?.(spec) ? 'bg-success' : i === current ? 'bg-signal' : 'bg-line')} aria-label={`${i + 1}: ${g.done?.(spec) ? '✓' : ''}`} />
           ))}
         </ol>
       )}
@@ -553,7 +554,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   );
 
   const sendBar = free && sandbox.manualEvents?.length ? (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-3">
+    <div className="flex flex-col gap-2 rounded-[20px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-3">
       <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
         <Send className="h-3.5 w-3.5" aria-hidden /> {w.sendTitle}
       </p>
@@ -581,16 +582,16 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           <Play className="h-5 w-5 fill-current" aria-hidden /> {t.run}
         </button>
       )}
-      <button type="button" onClick={() => void stepOnce()} disabled={isPlaying} className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-card text-heading hover:bg-surface-hover disabled:opacity-50" title={t.step} aria-label={t.step}>
+      <button type="button" onClick={() => void stepOnce()} disabled={isPlaying} className="grid h-12 w-12 place-items-center rounded-2xl border-2 border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] hover:border-[#2A1E14]/40 disabled:opacity-50" title={t.step} aria-label={t.step}>
         <StepForward className="h-5 w-5" aria-hidden />
       </button>
-      <button type="button" onClick={resetRun} className="grid h-12 w-12 place-items-center rounded-2xl border border-line bg-card text-heading hover:bg-surface-hover" title={t.reset} aria-label={t.reset}>
+      <button type="button" onClick={resetRun} className="grid h-12 w-12 place-items-center rounded-2xl border-2 border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] hover:border-[#2A1E14]/40" title={t.reset} aria-label={t.reset}>
         <RotateCcw className="h-5 w-5" aria-hidden />
       </button>
       <label className="sr-only" htmlFor="pg-speed">
         {t.speed}
       </label>
-      <select id="pg-speed" value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} className="h-12 rounded-2xl border border-line bg-card px-2 text-sm font-semibold text-heading">
+      <select id="pg-speed" value={speed} onChange={(e) => setSpeed(e.target.value as Speed)} className="h-12 rounded-2xl border-2 border-[#EADFCC] bg-[#FFFFFF] px-2 text-sm font-semibold text-[#2A1E14]">
         <option value="slow">🐢 {t.slow}</option>
         <option value="normal">{t.normal}</option>
         <option value="fast">🐇 {t.fast}</option>
@@ -630,7 +631,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   );
 
   const worldCard = (
-    <div className="overflow-hidden rounded-3xl border-2 border-heading/80 bg-card shadow-[0_6px_0_rgb(42_30_20/.12)]">
+    <div className="overflow-hidden rounded-[24px] border-2 border-[#2A1E14] bg-[#FFFFFF] shadow-[0_6px_0_rgb(42_30_20/.14)]">
       <WorldView sandbox={sandbox} state={shownState} trace={trace} at={at} mission={mission} lang={lang} />
       <div className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-xs text-muted">
         <Target className="h-3.5 w-3.5 text-track" aria-hidden />
@@ -646,19 +647,23 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   );
 
   return (
-    <div className="pg2 flex h-[100dvh] flex-col bg-paper text-body">
+    <div className="al-light pg2 flex h-[100dvh] flex-col bg-[#FFF8EE] text-[#2A1E14]">
       <ClassLive home={classHomeState} lang={lang} current={mission.id} />
       {/* top bar */}
-      <header className="flex items-center gap-2 border-b border-line bg-card px-2 py-1.5 sm:px-3" style={{ paddingTop: 'max(6px, env(safe-area-inset-top, 0px))' }}>
-        <Link href="/playground" className="inline-flex items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold text-heading hover:bg-surface-hover" aria-label={free ? w.backFree : t.back}>
+      <header className="flex items-center gap-2 border-b border-[#EADFCC] bg-[#FFF8EE] px-2 py-2 sm:gap-2.5 sm:px-4" style={{ paddingTop: 'max(6px, env(safe-area-inset-top, 0px))' }}>
+        <span className="mr-1 hidden items-center gap-1.5 border-r border-[#EADFCC] pr-3 lg:flex" aria-hidden>
+          <span className="text-lg font-extrabold tracking-tight text-[#F84109]">TiEEdu</span>
+          <span className="rounded-full bg-[#5B3F9E] px-2 py-0.5 text-[10px] font-bold tracking-wide text-white">AGENT LAB</span>
+        </span>
+        <Link href="/playground" className="inline-flex items-center gap-1 rounded-full border border-[#EADFCC] bg-[#FFFFFF] py-2 pl-2 pr-3 text-sm font-semibold text-[#2A1E14] hover:border-[#5B3F9E]/50" aria-label={free ? w.backFree : t.back}>
           <ChevronLeft className="h-5 w-5" aria-hidden />
           <span className="hidden sm:inline">{free ? w.backFree : t.back}</span>
         </Link>
-        <span className={cn('hidden h-10 w-10 shrink-0 place-items-center rounded-xl text-xl sm:grid', `pg2-tint-${free?.tint || art.tint}`)} aria-hidden>
+        <span className={cn('hidden h-11 w-11 shrink-0 place-items-center rounded-2xl text-2xl sm:grid', `pg2-tint-${free?.tint || art.tint}`)} aria-hidden>
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-muted">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -670,7 +675,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <input id="pg-rename" autoFocus value={nameDraft} maxLength={40} onChange={(e) => setNameDraft(e.target.value)} onBlur={(e) => (e.currentTarget.form?.requestSubmit(), undefined)} className="w-full max-w-[260px] rounded-lg border border-signal bg-paper px-2 py-0.5 text-base font-extrabold text-heading" aria-label={w.rename} />
             </form>
           ) : (
-            <h1 className="flex min-w-0 items-center gap-1 text-base font-extrabold leading-tight text-heading sm:text-lg">
+            <h1 className="flex min-w-0 items-center gap-1 text-lg font-extrabold leading-tight text-[#2A1E14] sm:text-xl">
               <span className="truncate">{free ? free.name : title}</span>
               {free && !free.shared && (
                 <button type="button" onClick={() => (setNameDraft(free.name), setRenaming(true))} className="rounded-md p-1 text-muted hover:text-heading" aria-label={w.rename} title={w.rename}>
@@ -686,25 +691,25 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           </span>
         )}
         {!free && (
-          <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={w.about} aria-label={w.about}>
+          <button type="button" onClick={() => setIntro(true)} className="grid h-10 w-10 place-items-center rounded-full border border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] transition hover:border-[#5B3F9E]/50" title={w.about} aria-label={w.about}>
             <Info className="h-5 w-5" aria-hidden />
           </button>
         )}
         {free?.onPublish && !free.shared && (
-          <button type="button" onClick={() => free.onPublish?.(ws)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B3F9E] px-3 py-2 text-sm font-bold text-[#FFF8EE] hover:brightness-110">
+          <button type="button" onClick={() => free.onPublish?.(ws)} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#5B3F9E] px-4 text-sm font-bold text-[#FFF8EE] shadow-[0_3px_0_#3F2A75] hover:brightness-110">
             <Upload className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">{w.publish}</span>
           </button>
         )}
-        <button type="button" onClick={toggleSound} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={sound ? w.mute : w.unmute} aria-label={sound ? w.mute : w.unmute} aria-pressed={sound}>
+        <button type="button" onClick={toggleSound} className="hidden h-10 w-10 place-items-center sm:grid rounded-full border border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] transition hover:border-[#5B3F9E]/50" title={sound ? w.mute : w.unmute} aria-label={sound ? w.mute : w.unmute} aria-pressed={sound}>
           {sound ? <Volume2 className="h-5 w-5" aria-hidden /> : <VolumeX className="h-5 w-5" aria-hidden />}
         </button>
-        <button type="button" onClick={share} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={t.share} aria-label={t.share}>
+        <button type="button" onClick={share} className="hidden h-10 w-10 place-items-center sm:grid rounded-full border border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] transition hover:border-[#5B3F9E]/50" title={t.share} aria-label={t.share}>
           <Share2 className="h-5 w-5" aria-hidden />
         </button>
-        <button type="button" onClick={() => setConfirm('startOver')} className="grid h-10 w-10 place-items-center rounded-xl text-heading hover:bg-surface-hover" title={t.startOver} aria-label={t.startOver}>
+        <button type="button" onClick={() => setConfirm('startOver')} className="grid h-10 w-10 place-items-center rounded-full border border-[#EADFCC] bg-[#FFFFFF] text-[#2A1E14] transition hover:border-[#5B3F9E]/50" title={t.startOver} aria-label={t.startOver}>
           <Eraser className="h-5 w-5" aria-hidden />
         </button>
-        <button type="button" onClick={changeLang} className="rounded-xl border border-line px-2.5 py-1.5 text-sm font-bold text-heading hover:bg-surface-hover">
+        <button type="button" onClick={changeLang} className="h-10 rounded-full border border-[#EADFCC] bg-[#FFFFFF] px-3.5 text-sm font-bold text-[#2A1E14] hover:border-[#5B3F9E]/50">
           {t.language}
         </button>
       </header>
@@ -729,9 +734,9 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       )}
 
       {/* phone tabs */}
-      <nav className="flex border-b border-line bg-card md:hidden" aria-label="Panels">
+      <nav className="flex gap-1 border-b border-[#EADFCC] bg-[#F3E8D6] p-1.5 md:hidden" aria-label="Panels">
         {(['build', 'world'] as Pane[]).map((p) => (
-          <button key={p} type="button" onClick={() => setPane(p)} className={cn('flex-1 py-2.5 text-sm font-bold', pane === p ? 'border-b-2 border-signal text-heading' : 'text-muted')}>
+          <button key={p} type="button" onClick={() => setPane(p)} className={cn('flex-1 rounded-xl py-2 text-sm font-bold', pane === p ? 'bg-[#FFFFFF] text-[#2A1E14] shadow-sm' : 'text-[#5A4A3B]')}>
             {p === 'build' ? `🧩 ${t.build}` : `🌍 ${t.world}`}
           </button>
         ))}
@@ -739,7 +744,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
       <main className="grid min-h-0 flex-1 md:grid-cols-[minmax(300px,36%)_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
         {/* left: the world, Run and what Tiko did */}
-        <section className={cn('min-h-0 flex-col gap-3 overflow-y-auto border-line bg-app-warm p-3 md:flex md:border-r', pane === 'world' ? 'flex' : 'hidden')} aria-label={t.world}>
+        <section className={cn('min-h-0 flex-col gap-3.5 overflow-y-auto border-[#EADFCC] bg-[#F7EFE2] p-3 md:flex md:border-r md:p-4', pane === 'world' ? 'flex' : 'hidden')} aria-label={t.world}>
           {worldCard}
           {runBar}
           {sendBar}
