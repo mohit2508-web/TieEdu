@@ -23,6 +23,7 @@ const NOINDEX_PREFIXES = [
   '/hq',
   '/fellowship/c',
   '/school',
+  '/track',
   '/parent',
   '/parent-email',
   '/my-courses',

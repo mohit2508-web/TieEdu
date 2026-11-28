@@ -36,7 +36,7 @@ The free way to add Google login is **Google Identity Services**, which gives th
   - email already exists → log that user in (link `google_sub` to the account);
   - new email → create the user (no password), mark `email_verified`, send to onboarding.
 - Same session cookie as today, so nothing else in the app changes.
-- Setup on our side: one OAuth Client ID in Google Cloud Console (free), authorised origins `https://tieedu.com` + localhost.
+- Setup on our side: one OAuth Client ID in Google Cloud Console (free), authorised origins `https://tieedu.in` + localhost.
 
 ### 1.2 Missing account basics
 - **Forgot password**: `POST /auth/forgot` → emailed one-time link (30 min, single use, hashed in DB) → `/reset-password`.
@@ -139,7 +139,7 @@ A grid of topics (Learning, Tests & results, Drives, Company updates, Offers & r
 ## 5. Email — done the way professional sites do it
 
 ### 5.1 Domain & deliverability (one-time setup, ~1 day)
-- Send from a **subdomain**, e.g. `mail.tieedu.com`, so marketing reputation can never hurt the main domain.
+- Send from a **subdomain**, e.g. `mail.tieedu.in`, so marketing reputation can never hurt the main domain.
 - DNS: **SPF**, **DKIM** (Resend gives the records), **DMARC** starting `p=none` → `quarantine` after 4 weeks of clean reports.
 - Addresses: `hello@` (marketing), `noreply@` → better **`team@`** that can actually receive replies, `support@` (help), `billing@` (receipts).
 - Gmail/Yahoo bulk-sender rules: one-click unsubscribe header (`List-Unsubscribe` + `List-Unsubscribe-Post`), spam rate under 0.3%, honour unsubscribes within 2 days.
@@ -278,8 +278,8 @@ Each phase ships on its own with tests, `next lint`, and a browser check; nothin
 
 ## 14. What I need from you
 1. **Google**: create an OAuth Client ID (or give access to Google Cloud Console).
-2. **Email**: which sending subdomain (`mail.tieedu.com`?) and DNS access to add SPF/DKIM/DMARC.
+2. **Email**: which sending subdomain (`mail.tieedu.in`?) and DNS access to add SPF/DKIM/DMARC.
 3. **WhatsApp**: a Meta Business account + a phone number not already on WhatsApp — or choose a BSP (Interakt/AiSensy).
 4. **Legal details**: registered company name, address, grievance officer name/email, refund rules you want.
-5. **AdSense**: an AdSense account on the `tieedu.com` domain.
+5. **AdSense**: an AdSense account on the `tieedu.in` domain.
 6. **Admin cleanup**: approve the keep/merge/remove list once the audit is done.

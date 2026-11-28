@@ -1357,6 +1357,9 @@ export interface CertificateVerifyResponse {
       agent_layer_current: boolean;
     };
   } | null;
+  /** 'aiq' for AIQ India certificates, which carry their own labelled rows. */
+  kind?: 'aiq';
+  details?: { label: string; value: string }[];
 }
 
 export interface CourseFeedback {

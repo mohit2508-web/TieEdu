@@ -62,6 +62,8 @@ const PG_ONLY_WRITE_PREFIXES = [
   '/api/bridge',
   '/api/school',
   '/api/campus-pages',
+  '/api/aiq',
+  '/api/admin/aiq',
 ];
 
 // studentProfileRouter shares /api/me with meRouter, whose writes are db.json;

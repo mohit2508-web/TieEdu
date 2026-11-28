@@ -19,7 +19,7 @@ check('Chrome on Windows', deviceNameFromUA(UA.chromeWin) === 'Chrome on Windows
 check('Safari on iPhone', deviceNameFromUA(UA.safariIphone) === 'Safari on iPhone');
 check('Edge is not mistaken for Chrome', deviceNameFromUA(UA.edge) === 'Edge on Windows');
 check('Chrome on Android', deviceNameFromUA(UA.androidChrome) === 'Chrome on Android');
-check('installed app', deviceNameFromUA(UA.androidChrome, true) === 'TieEdu app on Android');
+check('installed app', deviceNameFromUA(UA.androidChrome, true) === 'TiEEdu app on Android');
 check('no user agent', deviceNameFromUA('') === 'Unknown device');
 
 const now = Date.parse('2026-11-02T10:00:00Z');

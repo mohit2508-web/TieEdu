@@ -35,8 +35,8 @@ pdf-lib). It has its own tables, roles, APIs, pages, layout and login.
 
 | Stage | URL | When | What is needed |
 |---|---|---|---|
-| **1 – Today** | `tieedu.com/track` (login at `/track/login`) | GLA MVP | nothing extra. The user's org is read from their membership after login. Login page can take `?org=gla` only to show the GLA logo. |
-| **2 – 2nd/3rd college** | `gla.track.tieedu.com`, `xyz.track.tieedu.com` | when a second client signs | one wildcard DNS record `*.track` + Next.js middleware that maps host → org (for logo/branding only; data access still comes from login) |
+| **1 – Today** | `tieedu.in/track` (login at `/track/login`) | GLA MVP | nothing extra. The user's org is read from their membership after login. Login page can take `?org=gla` only to show the GLA logo. |
+| **2 – 2nd/3rd college** | `gla.track.tieedu.in`, `xyz.track.tieedu.in` | when a second client signs | one wildcard DNS record `*.track` + Next.js middleware that maps host → org (for logo/branding only; data access still comes from login) |
 | **3 – Big clients** | `placement.gla.ac.in` (their own domain) | premium clients | client adds a CNAME; we add the domain on the org row + TLS certificate |
 
 The owner can sell it white-label: the portal shows **the client's name and logo**; TiEEdu appears only as a small "Powered by TiEEdu" line in the footer (owner decides, D6).
@@ -154,7 +154,8 @@ Honest limit: a `tel:` link cannot read the real call duration or record audio. 
 
 ## 4. Isolation — "they see only this portal, nothing else of TiEEdu"
 
-1. **Separate accounts with a scope lock.** Every Campus Track login is a user with `portal_scope = 'track'`.
+1. **Separate accounts with a scope lock.** Trainer, head and viewer logins the portal creates have `portal_scope = 'track'`. **Students are not locked** (owner's call, 22 Nov 2026): a student's login is a normal TiEEdu account that opens both `/track` and the main app. The main site's account menu shows "My training" (`track_member`), and the student portal header shows "TiEEdu app". At boot, `syncTrackAccounts()` unlocks students an earlier version had locked. Students follow the normal 2-device limit.
+   - **Separate sign-in for the portal (students).** The portal keeps its own session: `portal: 'track'` on login, refresh, logout, forgot and reset gives its own cookie (`tieedu_trk_refresh`), its own session rows, an access token marked `pt: 'track'` and its own 2-device limit. A student's main-app login does not open `/track` (401 `track_login`), and a portal token opens nothing outside `/api/track` and auth. Signing in or out of one never touches the other, so both apps can be installed side by side (manifest ids `/` and `/track`). Staff tokens of either kind still open the portal. Frontend: `lib/trackSession.ts`.
 2. **Server lock (the real guarantee):** a middleware runs before every `/api/*` route. If the token's user has `portal_scope = 'track'`, only `/api/track/*` and the auth endpoints (login, refresh, logout, set/reset password) are allowed. Everything else → `403`. So even typing a TiEEdu URL or calling an API directly shows nothing.
 3. **Frontend lock:** `_app` checks the scope; any page outside `/track/*` redirects to the user's home (`/track/head`, `/track/trainer` or `/track/me`). The `/track` layout has **no TiEEdu header, footer, nav, popups, sale banners, chat, push prompts**.
 4. **Data scope on every query:** every table has `org_id`; every query takes `org_id` from the signed-in membership (never from the client). Trainer queries also filter on batches where they are the assigned trainer. Student queries filter on their own member id. Tests assert this (like `school-tenant.test.ts`).
@@ -364,10 +365,22 @@ Total ≈ 13 hours of work. If the day is short, cut order: PDFs for trainer/stu
 | D7 | Named student reports for college heads/trainers OK (unlike E2 aggregates rule)? | yes, for this programme |
 | D8 | Call summaries visible to student by default? | yes (as asked), trainer can mark internal |
 | D9 | Attendance edit window for trainers | 48 hours |
-| D10 | URL for GLA today | `tieedu.com/track` |
+| D10 | URL for GLA today | `tieedu.in/track` |
 
 ## 15. Inputs needed today
 1. Student list (columns in §10), trainer list with batch mapping, heads list.
 2. GLA logo + programme name + start/end dates.
 3. Test plan: which daily/weekly tests, max marks (or "trainers will create").
 4. Go-ahead to send credential emails.
+
+---
+
+## 16. Build status (2026-11-21)
+
+Built on branch `feat/campus-track` (worktree `d:\New folder (3)\TieEdu-track`), not committed yet.
+
+- Backend: `backend/src/track/` (db, engine, store, importer, reports), `middleware/trackAuth.ts`, `routes/track.routes.ts`, scope lock + mount in `server.ts`, `portal_scope` on users, track password resets to `/track/set-password`, track accounts exempt from the 2-device limit (needed for a shared head login, D1).
+- Frontend: `pages/track/*` (login, set-password, head dashboard, batches, people & import, settings & audit, trainer home, students, student page, attendance, tests & marks, calls, reports, student view, admin organisations), `components/track/*`, `lib/trackApi.ts`, `/track` excluded from the site shell, own manifest + icon.
+- Checks: `npm run test:track` (67 unit checks), a live HTTP suite against PGlite (97 checks), backend + frontend `tsc`, `next lint` on all track files, and a headless-Chrome pass over every screen (desktop, 390 px phone, dark mode) with demo data.
+- Changed from the plan: readiness history is computed from rows instead of a nightly snapshot table (same numbers, no cron); Excel files are imported as CSV ("Save as CSV").
+- Not done: real call duration/recording (needs Exotel-type service, Phase 3); subdomains/custom domains (stage 2–3); credential emails are only sent when a head/admin presses "Send logins".

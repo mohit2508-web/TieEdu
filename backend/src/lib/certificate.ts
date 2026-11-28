@@ -269,7 +269,7 @@ export function assertSiteUrlConfigured(): void {
     throw Object.assign(
       new Error(
         'Certificate verification URL is not configured. Set NEXT_PUBLIC_SITE_URL to the public ' +
-          'origin (e.g. https://tieedu.com) before issuing certificates in production — otherwise ' +
+          'origin (e.g. https://tieedu.in) before issuing certificates in production — otherwise ' +
           'every PDF printed will carry a QR code that cannot be scanned by anyone.'
       ),
       { status: 503, expose: true }
@@ -439,6 +439,14 @@ function verifySignature(fields: SignedCertificateFields, signatureB64: string, 
       }
     });
   });
+}
+
+/**
+ * The same check for a record kept outside db.certificates (AIQ India stores
+ * its certificates in PostgreSQL but signs them with this key and payload).
+ */
+export function verifySignedFields(fields: SignedCertificateFields, signatureB64: string, keyId: string): boolean {
+  return verifySignature(fields, signatureB64, keyId);
 }
 
 export interface SignatureCheck {

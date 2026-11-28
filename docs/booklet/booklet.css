@@ -1,0 +1,214 @@
+/* The TiEEdu Book — print stylesheet (A4). Warm Paper tokens, local fonts only. */
+@font-face { font-family: "Mukta"; font-weight: 400; src: url("../../frontend/node_modules/@fontsource/mukta/files/mukta-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Mukta"; font-weight: 600; src: url("../../frontend/node_modules/@fontsource/mukta/files/mukta-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Mukta"; font-weight: 700; src: url("../../frontend/node_modules/@fontsource/mukta/files/mukta-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 600; src: url("../../frontend/node_modules/@fontsource/poppins/files/poppins-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Poppins"; font-weight: 700; src: url("../../frontend/node_modules/@fontsource/poppins/files/poppins-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Mono"; font-weight: 500; src: url("../../frontend/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+
+:root {
+  --ink: #0b4f4a;        /* brand-ink teal */
+  --ink-2: #0e625b;
+  --paper: #fff8ee;
+  --paper-2: #fbf1e1;
+  --rule: #ebddc6;
+  --body: #3b2f25;
+  --muted: #6b5b4b;
+  --signal: #ffa41b;     /* amber — fills and rules, never body text on paper */
+  --signal-soft: #ffe7bf;
+  --amber-ink: #6b3e00;
+  --train: #2b3fb3;
+  --test: #6b3e00;
+  --track: #0b4f4a;
+  --rose: #8a2346;
+  --ok: #157347;
+  --ok-soft: #e7f4ec;
+  --info-soft: #e8ebfb;
+  --warn-soft: #fff4dc;
+  --rose-soft: #f9e6ec;
+}
+
+@page { size: A4; margin: 16mm 16mm 20mm 16mm; }
+
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Mukta", "Segoe UI", Arial, sans-serif; font-size: 10.4pt; line-height: 1.5; color: var(--body); }
+h1, h2, h3, h4, .display { font-family: "Poppins", "Mukta", sans-serif; letter-spacing: -0.015em; color: var(--ink); }
+.mono, .eyebrow, .url, .num { font-family: "Mono", Consolas, monospace; }
+p { margin: 1.4mm 0 2.4mm; }
+ul, ol { margin: 1.4mm 0 2.6mm; padding-left: 5.5mm; }
+li { margin: 0.7mm 0; }
+strong { color: var(--ink); }
+a { color: inherit; text-decoration: none; }
+
+.eyebrow { font-size: 7.6pt; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.lead { font-size: 12pt; line-height: 1.5; }
+.small { font-size: 8.8pt; color: var(--muted); }
+.page-break { break-before: page; }
+.keep { break-inside: avoid; }
+
+/* Placeholders (draft only) */
+.fill { background: #fff176; color: #5d4a00; border: 0.3mm dashed #b49000; border-radius: 1mm; padding: 0 1.2mm; font-weight: 600; }
+.draft-flag { position: absolute; bottom: 46mm; left: 20mm; background: #fff176; color: #5d4a00; font: 700 9pt "Mono", monospace; letter-spacing: 0.1em; padding: 2mm 3.5mm; border-radius: 1.5mm; }
+
+/* Invisible chapter markers used to find page numbers (pass 1 only) */
+.mk { position: absolute; font-size: 1px; color: transparent; }
+
+/* ------------------------------------------------------------------ Cover */
+.cover { position: relative; width: 210mm; height: 297mm; background: var(--ink); color: #fff; overflow: hidden; break-after: page; }
+.cover .glow { position: absolute; inset: 0; background:
+  radial-gradient(circle at 86% 10%, rgba(255,164,27,0.38), transparent 42%),
+  radial-gradient(circle at 6% 96%, rgba(92,194,181,0.28), transparent 45%); }
+.cover .inner { position: absolute; inset: 22mm 20mm 20mm; display: flex; flex-direction: column; }
+.cover .logo { height: 17mm; width: auto; display: block; align-self: flex-start; } /* the real logo, colours untouched */
+.cover .brand b { color: var(--signal); font-weight: 700; }
+.cover .tag { margin-top: 1mm; font-size: 8.5pt; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.65); font-family: "Mono", monospace; }
+.cover .ring { position: absolute; right: -34mm; top: -34mm; width: 140mm; height: 140mm; opacity: 0.95; }
+.cover h1 { margin: 96mm 0 0; color: #fff; font-size: 44pt; line-height: 1.02; max-width: 135mm; }
+.cover h1 em { font-style: normal; color: var(--signal); }
+.cover .sub { margin-top: 7mm; font-size: 13pt; line-height: 1.45; max-width: 120mm; color: rgba(255,255,255,0.82); }
+.cover .who { margin-top: auto; display: flex; flex-wrap: wrap; gap: 2mm; }
+.cover .who span { border: 0.3mm solid rgba(255,255,255,0.28); border-radius: 10mm; padding: 1.2mm 3.4mm; font-size: 9pt; color: rgba(255,255,255,0.9); }
+.cover .foot { margin-top: 7mm; padding-top: 4mm; border-top: 0.3mm solid rgba(255,255,255,0.18); display: flex; justify-content: space-between; font-size: 8.5pt; color: rgba(255,255,255,0.7); font-family: "Mono", monospace; letter-spacing: 0.06em; }
+
+/* -------------------------------------------------------------- Contents */
+.toc h2 { font-size: 26pt; margin: 2mm 0 5mm; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; align-items: baseline; gap: 3mm; padding: 1.35mm 0; border-bottom: 0.3mm solid var(--rule); margin: 0; }
+.toc .n { width: 9mm; color: var(--muted); font-size: 9pt; }
+.toc .t { font: 600 11.5pt "Poppins", sans-serif; color: var(--ink); }
+.toc .d { flex: 1; min-width: 0; color: var(--muted); font-size: 9pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc .p { width: 10mm; text-align: right; font-size: 9.5pt; color: var(--ink); }
+.toc .team { color: var(--rose); }
+
+/* -------------------------------------------------------- Chapter opener */
+.opener { position: relative; break-before: page; margin: 0 0 7mm; padding: 9mm 9mm 8mm; border-radius: 4mm; background: var(--ink); color: #fff; overflow: hidden; }
+.opener::after { content: ""; position: absolute; right: -20mm; top: -24mm; width: 70mm; height: 70mm; border-radius: 50%; background: radial-gradient(circle, rgba(255,164,27,0.45), transparent 65%); }
+.opener .num { font-size: 9pt; letter-spacing: 0.18em; color: var(--signal); }
+.opener h2 { margin: 2mm 0 0; color: #fff; font-size: 26pt; line-height: 1.08; position: relative; z-index: 1; }
+.opener p { margin: 3mm 0 0; color: rgba(255,255,255,0.82); font-size: 11.5pt; max-width: 145mm; position: relative; z-index: 1; }
+.opener.internal { background: var(--rose); }
+
+h3 { font-size: 14pt; margin: 7mm 0 2mm; break-after: avoid; break-inside: avoid; }
+h3 .eyebrow { display: block; margin-bottom: 0.8mm; }
+h4 { font-size: 11pt; margin: 4mm 0 1mm; break-after: avoid; }
+
+/* --------------------------------------------------------- Audience head */
+.aud { display: grid; grid-template-columns: 1fr 52mm; gap: 7mm; align-items: start; margin-bottom: 4mm; }
+.aud .title { font: 700 18pt/1.15 "Poppins", sans-serif; color: var(--ink); margin: 0; }
+.aud .promise { font-size: 11.5pt; margin-top: 2.5mm; }
+.qrbox { border: 0.3mm solid var(--rule); border-radius: 3mm; padding: 3.5mm; text-align: center; background: #fff; }
+.qrbox svg { width: 34mm; height: 34mm; display: block; margin: 0 auto; }
+.qrbox .cap { margin-top: 2mm; font-size: 8pt; color: var(--muted); }
+.qrbox .url { font-size: 7.4pt; color: var(--ink); word-break: break-all; }
+
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 2mm 0 3mm; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 9mm; margin: 2mm 0; min-height: 6.5mm; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -0.2mm; width: 6.4mm; height: 6.4mm; border-radius: 50%; background: var(--signal); color: var(--amber-ink); font: 700 9pt "Poppins", sans-serif; display: flex; align-items: center; justify-content: center; }
+
+/* ---------------------------------------------------------------- Tables */
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.2pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { text-align: left; background: var(--ink); color: #fff; font-weight: 600; padding: 1.8mm 2.4mm; font-size: 8.6pt; }
+td { padding: 1.8mm 2.4mm; border-bottom: 0.3mm solid var(--rule); vertical-align: top; }
+tr:nth-child(even) td { background: var(--paper); }
+td.url, td .url { font-size: 7.6pt; color: var(--ink); overflow-wrap: anywhere; }
+table.glance { table-layout: fixed; }
+table.compact td { padding-top: 1.3mm; padding-bottom: 1.3mm; }
+td.price { white-space: nowrap; }
+
+/* ----------------------------------------------------------------- Chips */
+.chip { display: inline-block; border-radius: 10mm; padding: 0.3mm 2.4mm; font-size: 8pt; font-weight: 600; margin-right: 1.2mm; white-space: nowrap; }
+.chip.free { background: var(--ok-soft); color: var(--ok); }
+.chip.paid { background: var(--signal-soft); color: var(--amber-ink); }
+.chip.login { background: var(--paper-2); color: var(--muted); }
+.chip.soon { background: #fff176; color: #5d4a00; }
+.chip.thin { background: var(--paper-2); color: var(--muted); }
+.chip.cat-plan { background: var(--signal-soft); color: var(--amber-ink); }
+.chip.cat-train { background: var(--info-soft); color: var(--train); }
+.chip.cat-test { background: var(--warn-soft); color: var(--test); }
+.chip.cat-track { background: var(--ok-soft); color: var(--track); }
+.chip.cat-prove, .chip.cat-portals { background: #e3f1ef; color: var(--ink); }
+.chip.cat-placements { background: var(--rose-soft); color: var(--rose); }
+.chip.cat-community { background: var(--signal-soft); color: var(--amber-ink); }
+
+/* --------------------------------------------------------- Feature block */
+.feature { break-inside: avoid; display: grid; grid-template-columns: 1fr 27mm; gap: 5mm; border: 0.3mm solid var(--rule); border-radius: 3mm; padding: 4.5mm 5mm; margin: 0 0 3.5mm; background: #fff; }
+.feature .top { display: flex; align-items: center; gap: 1.5mm; flex-wrap: wrap; }
+.feature h4 { margin: 1.6mm 0 1mm; font-size: 13pt; }
+.feature .what { font-size: 10.4pt; margin: 0 0 1.2mm; }
+.feature .detail { font-size: 9.2pt; color: var(--muted); margin: 0 0 1.5mm; }
+.feature .who { font-size: 8.4pt; color: var(--muted); margin: 0 0 1mm; }
+.feature ol.steps { margin: 1.5mm 0 0; }
+.feature ol.steps > li { font-size: 9.6pt; margin: 1.2mm 0; padding-left: 7.5mm; min-height: 5.4mm; }
+.feature ol.steps > li::before { width: 5.2mm; height: 5.2mm; font-size: 7.6pt; }
+.feature .side { text-align: center; }
+.feature .side svg { width: 25mm; height: 25mm; display: block; margin: 0 auto; }
+.feature .side .scan { margin-top: 1.2mm; font-size: 7pt; color: var(--muted); }
+.feature .link { margin: 0 0 1.4mm; font-size: 8pt; color: var(--ink); }
+.feature .note { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+
+/* ---------------------------------------------------------- 3T diagram */
+.ttt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0; }
+.ttt .stage { border-radius: 3mm; padding: 4mm; border: 0.3mm solid var(--rule); background: #fff; break-inside: avoid; }
+.ttt .stage .n { font: 700 20pt "Poppins", sans-serif; color: var(--rule); line-height: 1; }
+.ttt .stage h4 { margin: 2mm 0 1mm; font-size: 14pt; }
+.ttt .stage p { font-size: 9pt; color: var(--muted); margin: 0 0 2mm; }
+.ttt .stage ul { list-style: none; padding: 0; margin: 0; border-top: 0.3mm solid var(--rule); padding-top: 2mm; }
+.ttt .stage li { font-size: 8.8pt; margin: 0.8mm 0; }
+.ttt .plan h4 { color: var(--amber-ink); } .ttt .train h4 { color: var(--train); } .ttt .test h4 { color: var(--test); } .ttt .track h4 { color: var(--track); }
+.around { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+.around > div { background: var(--paper); border-radius: 3mm; padding: 3.5mm; break-inside: avoid; }
+.around h4 { margin: 0 0 1mm; font-size: 10.5pt; }
+.around ul { list-style: none; padding: 0; margin: 0; font-size: 8.6pt; }
+
+/* --------------------------------------------------------------- Journey */
+.journey { position: relative; margin: 3mm 0; }
+.journey .stage { display: grid; grid-template-columns: 14mm 1fr; gap: 4mm; break-inside: avoid; padding-bottom: 4mm; }
+.journey .dot { width: 11mm; height: 11mm; border-radius: 50%; background: var(--ink); color: #fff; font: 700 11pt "Poppins", sans-serif; display: flex; align-items: center; justify-content: center; }
+.journey .card { border: 0.3mm solid var(--rule); border-radius: 3mm; padding: 3.5mm 4.5mm; background: #fff; }
+.journey .card h4 { margin: 0.6mm 0 1.2mm; font-size: 12.5pt; }
+.journey .uses { margin-top: 1.5mm; font-size: 8.6pt; color: var(--muted); }
+
+/* ------------------------------------------------------------ Card grids */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+.box { border: 0.3mm solid var(--rule); border-radius: 3mm; padding: 4mm; background: #fff; break-inside: avoid; }
+.box h4 { margin: 0 0 1.2mm; }
+.box p { font-size: 9.4pt; margin: 0; }
+.tint { background: var(--paper); border-color: transparent; }
+
+/* --------------------------------------------------------- Quick-start */
+.qs { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.qs .card { position: relative; border: 0.5mm dashed var(--rule); border-radius: 4mm; padding: 5mm; height: 118mm; display: flex; flex-direction: column; break-inside: avoid; background: #fff; }
+.qs .card .eyebrow { color: var(--amber-ink); }
+.qs .card h4 { font-size: 15pt; margin: 1.5mm 0 2mm; line-height: 1.15; }
+.qs .card ol.steps > li { font-size: 9.6pt; }
+.qs .card .bottom { margin-top: auto; display: flex; align-items: flex-end; gap: 4mm; }
+.qs .card .bottom svg { width: 26mm; height: 26mm; flex: none; }
+.qs .card .bottom .url { font-size: 7.6pt; color: var(--ink); word-break: break-all; }
+.qs .card .scissors { position: absolute; top: -3.2mm; left: 6mm; background: #fff; padding: 0 1.5mm; font-size: 8pt; color: var(--muted); }
+
+/* --------------------------------------------------------------- FAQ */
+.faq .q { break-inside: avoid; padding: 2.6mm 0; border-bottom: 0.3mm solid var(--rule); }
+.faq .q h4 { margin: 0 0 0.8mm; font-size: 10.6pt; }
+.faq .q p { margin: 0; font-size: 9.6pt; }
+dl.gloss { display: grid; grid-template-columns: 38mm 1fr; gap: 1.6mm 4mm; font-size: 9.4pt; }
+dl.gloss dt { font-weight: 700; color: var(--ink); }
+dl.gloss dd { margin: 0; }
+
+/* ----------------------------------------------------------- Back cover */
+.back { position: relative; width: 210mm; height: 297mm; background: var(--ink); color: #fff; overflow: hidden; }
+.back .glow { position: absolute; inset: 0; background: radial-gradient(circle at 15% 85%, rgba(255,164,27,0.35), transparent 45%); }
+.back .inner { position: absolute; inset: 26mm 22mm; display: flex; flex-direction: column; }
+.back h2 { color: #fff; font-size: 30pt; line-height: 1.08; margin: 0; max-width: 140mm; }
+.back h2 em { font-style: normal; color: var(--signal); }
+.back .qr { margin-top: 14mm; display: flex; align-items: center; gap: 7mm; }
+.back .qr .q { background: #fff; border-radius: 4mm; padding: 4mm; }
+.back .qr svg { width: 44mm; height: 44mm; display: block; }
+.back .qr p { font-size: 12pt; color: rgba(255,255,255,0.85); max-width: 90mm; }
+.back .contact { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 8mm; font-size: 10.5pt; }
+.back .contact .k { display: block; font-family: "Mono", monospace; font-size: 7.6pt; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.55); }
+.back .contact .fill { color: #5d4a00; }
+.back .foot { margin-top: 10mm; padding-top: 4mm; border-top: 0.3mm solid rgba(255,255,255,0.18); font-family: "Mono", monospace; font-size: 8pt; color: rgba(255,255,255,0.6); display: flex; justify-content: space-between; }

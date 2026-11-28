@@ -28,6 +28,7 @@ import { DeviceLimitSheet } from '@/components/auth/DeviceLimitSheet';
 import { canonicalFor, isNoindexPath } from '@/lib/seo';
 import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { TrackScopeGuard, isTrackPath } from '@/components/track/TrackScopeGuard';
 
 // Diwali Utsav 2026: its own chunk, renders nothing outside the sale window.
 const FestivalLayer = dynamic(() => import('@/components/festival/FestivalLayer').then((m) => m.FestivalLayer), { ssr: false });
@@ -45,6 +46,8 @@ export default function App({ Component, pageProps }: AppProps) {
 
   const isSchoolRoute =
     router.pathname === '/school' || router.pathname.startsWith('/school/');
+  // Campus Track is its own portal: own manifest, none of the site's overlays.
+  const isTrackRoute = isTrackPath(router.pathname);
 
   // Email identity + page-view beacons (EMAIL_MARKETING_PLAN.md Phase 3).
   // Server decides what is actually recorded — no cookie, no tracking.
@@ -103,7 +106,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <link
           key="m$manifest"
           rel="manifest"
-          href={isSchoolRoute ? '/school-manifest.webmanifest' : '/manifest.json'}
+          href={isTrackRoute ? '/track-manifest.webmanifest' : isSchoolRoute ? '/school-manifest.webmanifest' : '/manifest.json'}
         />
         {/*
           The single viewport tag (Phase 0 — MOBILE_APP_UI_PLAN.md §0.1 / §0.5).
@@ -166,12 +169,13 @@ export default function App({ Component, pageProps }: AppProps) {
                 <Component {...pageProps} />
               </ErrorBoundary>
             </RouteTransition>
-            <PWAInstallPrompt />
+            {!isTrackRoute && <PWAInstallPrompt />}
           </AppShell>
+          <TrackScopeGuard />
           {/* Outside AppShell so it also shows on shell-less pages (login, welcome). */}
-          <CookieConsent />
+          {!isTrackRoute && <CookieConsent />}
           <DeviceLimitSheet />
-          <FestivalLayer />
+          {!isTrackRoute && <FestivalLayer />}
         </ShellProvider>
       </CartProvider>
     </AuthProvider>

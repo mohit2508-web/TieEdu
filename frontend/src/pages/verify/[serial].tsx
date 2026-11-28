@@ -159,45 +159,52 @@ export default function VerifyPage() {
             <dl className="mt-6 space-y-2.5 border-t border-[var(--border-subtle)] pt-5 text-sm">
               <Row label="Serial" value={<span className="font-mono">{cert.serial}</span>} />
               <Row label="Issued to" value={cert.recipient_name} />
-              {cert.college && <Row label="College" value={cert.college} />}
-              <Row label={cert.fellowship ? 'Programme' : 'Course'} value={cert.course_title} />
-              {cert.fellowship ? (
+              {cert.college && <Row label={data?.kind === 'aiq' ? 'Institution' : 'College'} value={cert.college} />}
+              {cert.fellowship && <Row label="Programme" value={cert.course_title} />}
+              {cert.fellowship ? (
+                <>
+                  <Row label="Certification bar" value="All 7 conditions met" />
+                  <Row
+                    label="Evidence"
+                    value={
+                      <ul className="space-y-0.5">
+                        {cert.fellowship.evidence.map((x) => (
+                          <li key={x}>{x}</li>
+                        ))}
+                      </ul>
+                    }
+                  />
+                  {cert.fellowship.capstone_title && (
+                    <Row
+                      label="Capstone"
+                      value={
+                        cert.fellowship.capstone_url ? (
+                          <a href={cert.fellowship.capstone_url} target="_blank" rel="noopener noreferrer" className="text-link underline">
+                            {cert.fellowship.capstone_title}
+                          </a>
+                        ) : (
+                          cert.fellowship.capstone_title
+                        )
+                      }
+                    />
+                  )}
+                  {cert.fellowship.agent_layer_valid_until && (
+                    <Row
+                      label="Agent layer"
+                      value={`${cert.fellowship.agent_layer_current ? 'Valid until' : 'Expired on'} ${new Date(cert.fellowship.agent_layer_valid_until).toLocaleDateString()}`}
+                    />
+                  )}
+                  <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
+                </>
+              ) : data?.details ? (
                 <>
-                  <Row label="Certification bar" value="All 7 conditions met" />
-                  <Row
-                    label="Evidence"
-                    value={
-                      <ul className="space-y-0.5">
-                        {cert.fellowship.evidence.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                    }
-                  />
-                  {cert.fellowship.capstone_title && (
-                    <Row
-                      label="Capstone"
-                      value={
-                        cert.fellowship.capstone_url ? (
-                          <a href={cert.fellowship.capstone_url} target="_blank" rel="noopener noreferrer" className="text-link underline">
-                            {cert.fellowship.capstone_title}
-                          </a>
-                        ) : (
-                          cert.fellowship.capstone_title
-                        )
-                      }
-                    />
-                  )}
-                  {cert.fellowship.agent_layer_valid_until && (
-                    <Row
-                      label="Agent layer"
-                      value={`${cert.fellowship.agent_layer_current ? 'Valid until' : 'Expired on'} ${new Date(cert.fellowship.agent_layer_valid_until).toLocaleDateString()}`}
-                    />
-                  )}
+                  {/* AIQ India certificates: award, track, score and rank instead of lessons and XP. */}
+                  {data.details.map((d) => <Row key={d.label} label={d.label} value={d.value} />)}
                   <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
                 </>
               ) : (
                 <>
+                  <Row label="Course" value={cert.course_title} />
                   <Row
                     label="Lessons completed"
                     value={`${cert.lessons_completed} of ${cert.lessons_required}`}
@@ -217,8 +224,9 @@ export default function VerifyPage() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed text-[var(--text-muted)]">
-          The name, course title, lesson count and issue date above are covered by the signature. The
-          XP figure is shown for context; XP itself is recorded in a separate append-only ledger.
+          {data?.kind === 'aiq'
+            ? 'The name, institution, award, track, score, rank and dates above are all covered by the signature.'
+            : 'The name, course title, lesson count and issue date above are covered by the signature. The XP figure is shown for context; XP itself is recorded in a separate append-only ledger.'}
         </p>
 
         <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)]">

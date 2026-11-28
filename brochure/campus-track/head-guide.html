@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Programme Head Guide — Campus Track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+
+<!-- ═════════════ 1 · COVER ═════════════ -->
+<section class="page cover">
+  <div class="grid-lines"></div>
+  <div class="cover-device" style="width:128mm;right:-22mm;top:146mm"><img src="img/head-dashboard-top.png" alt=""></div>
+  <div class="cover-phone" style="right:92mm;top:160mm"><img src="img/mobile-student.png" alt=""></div>
+  <div class="cover-inner">
+    <div class="brand">
+      <div class="mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 16l4-4.5 3 2.7 6-7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="name">GLA University</div><div class="sub">Placement Preparation 2027</div></div>
+    </div>
+    <span class="tag" style="align-self:flex-start">Programme Head Guide</span>
+    <h1>Every batch.<br>Every trainer.<br><em>One clear view.</em></h1>
+    <p class="intro">See who is ready, who is slipping and which trainer needs support, then hand management a complete report in one click. This guide covers setup, the dashboard, trainers, reports and settings.</p>
+    <div class="promise">
+      <div><b>Live programme picture</b><span>Readiness, attendance and tests for all 500 students, by batch.</span></div>
+      <div><b>Trainer accountability</b><span>Classes, marks, calls and follow-ups, tracked automatically.</span></div>
+      <div><b>One-click reports</b><span>Management PDF and Excel-ready CSVs, any time.</span></div>
+    </div>
+    <div class="meta"><span>Campus Track · Training portal</span><span>Sign in: tieedu.in/track/login?org=gla</span></div>
+  </div>
+</section>
+
+<!-- ═════════════ 2 · SETUP ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Setup</span><span>01</span></div>
+  <div class="pad">
+    <div class="eyebrow">One-time setup</div>
+    <h2>Ready for day one <em>in four steps.</em></h2>
+    <p class="lead">Everything happens on <b>People &amp; import</b> and <b>Batches &amp; trainers</b>. Do it in this order.</p>
+
+    <div class="row c-narrow mt6">
+      <div class="steps">
+        <div class="step"><div class="num">1</div><h3>Import programme heads</h3><p>People &amp; import → <b>Programme heads</b> tab → <b>⇪ Import CSV</b>. Use <code>role = viewer</code> for people who should only look, not edit.</p></div>
+        <div class="step"><div class="num">2</div><h3>Import trainers</h3><p><b>Trainers</b> tab. Put the batch name in the <code>batch</code> column (several batches: <code>Batch A | Batch B</code>). Missing batches are created and the trainer is assigned.</p></div>
+        <div class="step"><div class="num">3</div><h3>Import students</h3><p><b>Students</b> tab. Include parent mobiles so trainers can call. Press <b>Check file</b> first; nothing is saved until you press <b>Import</b>.</p></div>
+        <div class="step"><div class="num">4</div><h3>Send logins</h3><p>Press <b>✉ Send logins</b> on each tab. Everyone gets an email to set their password (valid 7 days). The Login column shows who has signed in.</p></div>
+      </div>
+      <div>
+        <div class="shot"><img src="img/head-import.png" alt="Import preview"></div>
+        <p class="caption">The check shows valid rows, new batches that will be created and every row that will be skipped, with the reason.</p>
+        <div class="note warn mt4"><b>Excel files</b>In Excel: File → Save as → <b>CSV (Comma delimited)</b>. Headers like “Student Name”, “Mobile”, “Father Mobile” are recognised. Each tab has <b>Download template</b>; re-importing a file updates people and never duplicates them.</div>
+      </div>
+    </div>
+
+    <div class="row c2 mt8">
+      <div class="note tip"><b>Students not in any batch</b>No trainer can see them. They are listed at the bottom of Students and on Batches &amp; trainers until you place them.</div>
+      <div class="note gold"><b>Sharing one head login</b>Allowed: one head account can be used by several people at once. Separate logins are better, because the audit log then shows who changed what.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Setup</span></div>
+</section>
+
+<!-- ═════════════ 3 · DASHBOARD TOUR ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Dashboard</span><span>02</span></div>
+  <div class="pad">
+    <div class="eyebrow">The dashboard</div>
+    <h2>The whole programme, <em>at a glance.</em></h2>
+
+    <div class="shot mt4" style="position:relative">
+      <img src="img/head-dashboard-top.png" alt="Programme dashboard">
+      <span class="pin" style="left:16.4%;top:12.5%">1</span>
+      <span class="pin" style="left:56.6%;top:21.5%">2</span>
+      <span class="pin" style="left:82.2%;top:21.5%">3</span>
+      <span class="pin" style="left:30.2%;top:28.2%">4</span>
+      <span class="pin" style="left:50%;top:50.6%">5</span>
+      <span class="pin" style="left:98.4%;top:50.6%">6</span>
+    </div>
+
+    <div class="row c2 mt6">
+      <ul class="legend">
+        <li><span class="n">1</span><div><b>Menu</b>Dashboard, Students, Batches &amp; trainers, Attendance, Tests, Calls, Reports, People, Settings.</div></li>
+        <li><span class="n">2</span><div><b>Filters</b>One batch or all batches; last 14, 30, 60 or 90 days. Every chart follows.</div></li>
+        <li><span class="n">3</span><div><b>Report (PDF)</b>The management report for exactly what you are looking at.</div></li>
+      </ul>
+      <ul class="legend">
+        <li><span class="n">4</span><div><b>Headline numbers</b>Students, average readiness and its weekly change, attendance, tests, students needing attention, calls and trainers flagged. Click a tile to open the list behind it.</div></li>
+        <li><span class="n">5</span><div><b>Readiness trend</b>One line per batch plus the overall average. Hover any day for exact values.</div></li>
+        <li><span class="n">6</span><div><b>Readiness bands</b>Ready, on track, at risk per batch. Click a coloured bar to see exactly which students.</div></li>
+      </ul>
+    </div>
+
+    <div class="row c3 mt6">
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><h3>Attendance trend</h3><p class="small">% present per day for each batch. A gap means no class was logged that day.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div><h3>Recent tests</h3><p class="small">Average % for the last 12 tests, with the pass rate under each bar.</p></div>
+      <div class="card"><div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div><h3>Daily activity</h3><p class="small">14-day heatmap: darker blue means more students present; dashed means no class.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Dashboard</span></div>
+</section>
+
+<!-- ═════════════ 4 · WHO NEEDS ATTENTION ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Students at risk</span><span>03</span></div>
+  <div class="pad">
+    <div class="eyebrow">Spot problems early</div>
+    <h2>Who needs attention, <em>and why.</em></h2>
+    <p class="lead">The portal checks every student every day and lists the ones who need help, with the reason in plain words.</p>
+
+    <div class="shot mt6"><img src="img/head-attention.png" alt="Students who need attention"></div>
+
+    <div class="row c-wide mt6">
+      <div class="tbl">
+        <table>
+          <tr><th>Flag</th><th>Raised when</th></tr>
+          <tr><td><b>Low attendance</b></td><td>Below 75% in the last 14 days (3+ classes)</td></tr>
+          <tr><td><b>Absent in a row</b></td><td>2 or more absences one after another</td></tr>
+          <tr><td><b>Low test</b></td><td>Below 40%, or missed, in the latest weekly / mock / company test</td></tr>
+          <tr><td><b>Readiness drop</b></td><td>Score fell 10+ points in 7 days</td></tr>
+          <tr><td><b>Skipping daily tests</b></td><td>Missed the last 3 daily tests</td></tr>
+          <tr><td><b>Not called</b></td><td>At risk and no call in 7 days</td></tr>
+          <tr><td><b>Low attentiveness</b></td><td>Last 3 trainer ratings were 1 or 2</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Readiness score</h3>
+          <table class="mt2">
+            <tr><td>Weekly / mock / company tests</td><td style="text-align:right"><b>40%</b></td></tr>
+            <tr><td>Daily tests</td><td style="text-align:right"><b>20%</b></td></tr>
+            <tr><td>Attendance</td><td style="text-align:right"><b>20%</b></td></tr>
+            <tr><td>Attentiveness</td><td style="text-align:right"><b>10%</b></td></tr>
+            <tr><td>Consistency (14 days)</td><td style="text-align:right"><b>10%</b></td></tr>
+          </table>
+          <p class="small mt2"><span class="pill ready">Ready</span> 70+ &nbsp;<span class="pill track">On track</span> 50–69 &nbsp;<span class="pill risk">At risk</span> &lt;50</p>
+        </div>
+        <p class="small muted mt2">All thresholds and weights can be changed under Settings &amp; audit.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Students at risk</span></div>
+</section>
+
+<!-- ═════════════ 5 · TRAINER SCORECARD ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Trainers</span><span>04</span></div>
+  <div class="pad">
+    <div class="eyebrow">Trainer scorecard</div>
+    <h2>Know which trainer <em>needs a nudge.</em></h2>
+    <p class="lead">Nobody has to report to you. The scorecard is built from what trainers actually do in the portal over the last 7 days.</p>
+
+    <div class="shot mt6"><img src="img/head-scorecard.png" alt="Trainer scorecard"></div>
+
+    <div class="row c2 mt6">
+      <div class="card">
+        <h3>A trainer is flagged when…</h3>
+        <ul class="dot small mt2">
+          <li><b>No class logged</b> for more than 3 days</li>
+          <li><b>Sessions without attendance</b>: a class was created but nobody was marked</li>
+          <li><b>Marks missing</b> for a test older than 48 hours</li>
+          <li><b>At-risk students not called</b>: more than 30% of their at-risk list</li>
+          <li><b>Follow-ups overdue</b>: more than 5</li>
+          <li><b>Batch readiness fell</b> 5+ points this week</li>
+        </ul>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Reading the columns</h3>
+          <table class="mt2 small">
+            <tr><td><b>Readiness</b></td><td>Batch average and weekly change</td></tr>
+            <tr><td><b>Classes</b></td><td>Classes logged in 7 days</td></tr>
+            <tr><td><b>Calls</b></td><td>Calls made in 7 days</td></tr>
+            <tr><td><b>At risk not called</b></td><td>e.g. 3/6 = three of six not called</td></tr>
+            <tr><td><b>Overdue</b></td><td>Follow-ups + missing marks + unmarked classes</td></tr>
+          </table>
+        </div>
+        <div class="note tip mt4"><b>Per-trainer report</b>Press <b>PDF</b> at the end of a trainer’s row for a report on their batches only.</div>
+      </div>
+    </div>
+
+    <div class="band mt6">
+      <h3>Changing a trainer keeps the history</h3>
+      <p>Batches &amp; trainers → choose a new trainer for the batch. Everything recorded so far stays with the batch and its students, and the change is listed under <b style="color:#F0D9A6">History</b> and in the audit log.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Trainer scorecard</span></div>
+</section>
+
+<!-- ═════════════ 6 · BATCHES & PEOPLE ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Batches & people</span><span>05</span></div>
+  <div class="pad">
+    <div class="eyebrow">Batches and people</div>
+    <h2>Assign, move, add. <em>Nothing gets lost.</em></h2>
+
+    <div class="row c2 mt4" style="align-items:start">
+      <div><div class="shot"><img src="img/head-batches.png" alt="Batches & trainers"></div><p class="caption"><b>Batches &amp; trainers.</b> Pick the trainer from the drop-down; rename, archive, see history. Below it: place or move any student.</p></div>
+      <div><div class="shot"><img src="img/head-people.png" alt="People & import"></div><p class="caption"><b>People &amp; import.</b> Students, trainers and heads, with the login status of each: Not sent, Invited, Active.</p></div>
+    </div>
+
+    <div class="tbl mt6">
+      <table>
+        <tr><th style="width:38%">I want to…</th><th>Do this</th></tr>
+        <tr><td><b>Add one late joiner</b></td><td>People &amp; import → <b>+ Add one</b> → choose the batch → then <b>Send login</b> on their row.</td></tr>
+        <tr><td><b>Move a student to another batch</b></td><td>Batches &amp; trainers → <b>Place or move students</b> → search → pick the new batch. Their history moves with them.</td></tr>
+        <tr><td><b>Replace a trainer</b></td><td>Batches &amp; trainers → choose the new trainer in that batch’s row.</td></tr>
+        <tr><td><b>A student left the programme</b></td><td>People &amp; import → <b>Deactivate</b>. They lose access; their records stay in reports.</td></tr>
+        <tr><td><b>Someone did not get the email</b></td><td>Check the email address on their row, then press <b>Resend</b>.</td></tr>
+        <tr><td><b>Give the placement office read-only access</b></td><td>Add a programme head with access <b>View only</b>. They see everything and change nothing.</td></tr>
+      </table>
+    </div>
+
+    <h3 class="mt6">Columns for the student file</h3>
+    <div class="tbl dense mt2">
+      <table class="small">
+        <tr><th>Column</th><th>Needed</th><th>Example</th><th>Notes</th></tr>
+        <tr><td><code>name</code>, <code>email</code></td><td><b>Yes</b></td><td>Asha Verma, asha@gla.ac.in</td><td>The email is the login. One person, one email.</td></tr>
+        <tr><td><code>phone</code></td><td>Recommended</td><td>9876543210</td><td>Indian mobiles are cleaned automatically (+91).</td></tr>
+        <tr><td><code>roll_no</code>, <code>branch</code>, <code>section</code>, <code>year</code></td><td>Recommended</td><td>2101001, CSE, A, 2027</td><td>Roll numbers make marks upload easy.</td></tr>
+        <tr><td><code>batch</code></td><td>Recommended</td><td>Batch A — CSE</td><td>New batch names are created for you.</td></tr>
+        <tr><td><code>father_name</code>, <code>father_mobile</code></td><td>Recommended</td><td>Ramesh Verma, 9812345678</td><td>Used for the trainer’s parent calls.</td></tr>
+      </table>
+    </div>
+    
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Batches and people</span></div>
+</section>
+
+<!-- ═════════════ 7 · REPORTS ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Reports</span><span>06</span></div>
+  <div class="pad">
+    <div class="eyebrow">Reports for management</div>
+    <h2>One click. <em>A report anyone can read.</em></h2>
+
+    <div class="shot crop mt4"><img src="img/head-reports.png" alt="Reports" style="height:64mm"></div>
+    <p class="caption">Reports: choose one batch or one trainer and a 14–90 day period, then download. Each download is recorded in the audit log.</p>
+
+    <div class="row c-narrow mt6" style="align-items:start">
+      <div class="card">
+        <h3>The management report (PDF)</h3>
+        <ul class="dot small mt2">
+          <li>Headline numbers for the period</li>
+          <li>Readiness trend, per batch</li>
+          <li>Readiness bands by batch</li>
+          <li>Attendance trend and recent tests</li>
+          <li>Batch table and trainer scorecard</li>
+          <li>Every student who needs attention, with reasons</li>
+          <li>The full student table</li>
+        </ul>
+      </div>
+      <div class="tbl">
+        <table class="small">
+          <tr><th>Excel-ready file (CSV)</th><th>What is inside</th></tr>
+          <tr><td><b>All students</b></td><td>One row per student with every metric and reason</td></tr>
+          <tr><td><b>Need attention</b></td><td>Only flagged students, with reasons</td></tr>
+          <tr><td><b>Attendance register</b></td><td>Student × class (P / A / L / E)</td></tr>
+          <tr><td><b>Marks register</b></td><td>Student × test (AB = absent)</td></tr>
+          <tr><td><b>Call log</b></td><td>Every call with outcome and notes</td></tr>
+          <tr><td><b>Trainer scorecard</b></td><td>Classes, calls, overdue items, flags</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="band mt6">
+      <h3>A 15-minute Monday review</h3>
+      <p>1 · Dashboard, last 7 days: did average readiness go up? &nbsp;2 · Trainer scorecard: message any trainer who is flagged. &nbsp;3 · Students who need attention: confirm every at-risk student was called. &nbsp;4 · Download the management report and share it.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Reports</span></div>
+</section>
+
+<!-- ═════════════ 8 · SETTINGS, ACCESS, PRIVACY ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Settings & access</span><span>07</span></div>
+  <div class="pad">
+    <div class="eyebrow">Settings, access and privacy</div>
+    <h2>Your rules. <em>Every change recorded.</em></h2>
+
+    <div class="row c2 mt4" style="align-items:start">
+      <div>
+        <div class="shot"><img src="img/head-weights.png" alt="Readiness weights"></div>
+        <p class="caption">Settings &amp; audit → <b>Readiness score weights</b>. They must add up to 100. Thresholds (Ready mark, attendance flag, etc.) sit just below.</p>
+      </div>
+      <div class="card">
+        <h3>The audit log</h3>
+        <p class="small mt2">Settings &amp; audit lists every action with who and when: attendance marked or changed, marks saved, calls, remarks, batch and trainer changes, imports, logins sent, settings changed and every report downloaded.</p>
+        <div class="note rule mt4"><b>Attendance after 48 hours</b>Trainers can change attendance for today and the last two days. After that only a programme head can, and the change appears in the audit log.</div>
+      </div>
+    </div>
+
+    <h3 class="mt8">Who sees what</h3>
+    <div class="tbl mt2">
+      <table>
+        <tr><th></th><th>Programme head</th><th>View only</th><th>Trainer</th><th>Student</th></tr>
+        <tr><td><b>Dashboard, all batches</b></td><td>✓</td><td>✓</td><td>Own batch</td><td>–</td></tr>
+        <tr><td><b>Attendance and marks</b></td><td>Edit all</td><td>View</td><td>Edit own batch</td><td>Own only</td></tr>
+        <tr><td><b>Calls and remarks</b></td><td>All</td><td>View</td><td>Own batch</td><td>Only those marked visible</td></tr>
+        <tr><td><b>Phone numbers</b></td><td>✓</td><td>✓</td><td>Own batch</td><td>Never</td></tr>
+        <tr><td><b>Import, batches, logins, settings</b></td><td>✓</td><td>–</td><td>–</td><td>–</td></tr>
+        <tr><td><b>Reports</b></td><td>All</td><td>All</td><td>Own batch</td><td>Own report</td></tr>
+      </table>
+    </div>
+
+    <div class="row c2 mt6">
+      <div class="note tip"><b>Only this portal</b>These accounts open only the training portal. No other site, page or menu is available to them.</div>
+      <div class="note gold"><b>Internal notes stay internal</b>Remarks and call notes are shown to a student only when the trainer ticks “Student can see this”.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>Settings and access</span></div>
+</section>
+
+<!-- ═════════════ 9 · WHAT STUDENTS SEE ═════════════ -->
+<section class="page">
+  <div class="run-head"><span><b>Programme Head Guide</b> · Students</span><span>08</span></div>
+  <div class="pad">
+    <div class="eyebrow">What students see</div>
+    <h2>Full transparency, <em>only about themselves.</em></h2>
+
+    <div class="row" style="grid-template-columns: 62mm 1fr; gap: 10mm; align-items:start; margin-top:6mm">
+      <div class="phone"><img src="img/mobile-student.png" alt="Student view"></div>
+      <div>
+        <div class="steps">
+          <div class="step"><div class="num">1</div><h3>Their readiness score</h3><p>The gauge, their band, the weekly change and how each part is made up.</p></div>
+          <div class="step"><div class="num">2</div><h3>What will raise it</h3><p>Plain advice, e.g. “Your attendance is 68%. Attend every session to bring it above 75%.”</p></div>
+          <div class="step"><div class="num">3</div><h3>Attendance and marks</h3><p>Every class with the reason recorded for absences; every test with their marks and the batch average.</p></div>
+          <div class="step"><div class="num">4</div><h3>Remarks and calls</h3><p>Trainer remarks and summaries of calls with them or their parents that the trainer marked visible.</p></div>
+        </div>
+        <div class="note rule mt4"><b>Never shown to students</b>Other students’ names or marks, internal notes, phone numbers, trainer scorecards and rankings.</div>
+        <div class="note tip mt4"><b>Their own report</b>Students can download “My report”, a one-file PDF of their progress, to share at home.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>Programme Head Guide</b></span><span>What students see</span></div>
+</section>
+
+<!-- ═════════════ 10 · QUICK REFERENCE ═════════════ -->
+<section class="page ref">
+  <div class="run-head" style="color:#8FB3A6"><span><b style="color:#F0D9A6">Programme Head Guide</b> · Quick reference</span><span>09</span></div>
+  <div class="pad">
+    <div class="eyebrow">Keep this page handy</div>
+    <h2>Quick reference</h2>
+
+    <div class="row c2 mt6">
+      <div class="cell">
+        <h3>Before day one</h3>
+        <ul class="dot">
+          <li>Import heads → trainers → students</li>
+          <li>Check every batch has a trainer</li>
+          <li>No students left “not in any batch”</li>
+          <li><b>✉ Send logins</b> on each tab</li>
+        </ul>
+      </div>
+      <div class="cell">
+        <h3>Every Monday</h3>
+        <ul class="dot">
+          <li>Dashboard → last 7 days</li>
+          <li>Trainer scorecard → follow up on flags</li>
+          <li>Students who need attention → all called?</li>
+          <li><b>⇩ Report (PDF)</b> → share with management</li>
+        </ul>
+      </div>
+      <div class="cell">
+        <h3>During the programme</h3>
+        <ul class="dot">
+          <li>Late joiner: <b>+ Add one</b> → Send login</li>
+          <li>Move student: Batches &amp; trainers</li>
+          <li>Trainer change: pick a new one; history stays</li>
+          <li>Someone left: <b>Deactivate</b></li>
+        </ul>
+      </div>
+      <div class="cell">
+        <h3>Defaults you can change</h3>
+        <ul class="dot">
+          <li>Ready <b>70+</b> · On track <b>50–69</b></li>
+          <li>Attendance flag below <b>75%</b></li>
+          <li>Low test below <b>40%</b> · drop of <b>10</b> points</li>
+          <li>At risk, not called for <b>7 days</b></li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="mt8" style="color:#fff">Common questions</h3>
+    <div class="row c2 mt4">
+      <div class="cell"><p><b>Can several heads use one login?</b><br>Yes, at the same time. Separate logins are recommended so the audit log shows who did what.</p></div>
+      <div class="cell"><p><b>A trainer marked attendance wrongly last week.</b><br>Open the class under Attendance and correct it. Heads can edit any date; the change is logged.</p></div>
+      <div class="cell"><p><b>Why is a batch’s attendance “—”?</b><br>No class was logged in that period. Check the trainer scorecard.</p></div>
+      <div class="cell"><p><b>Does changing weights change past scores?</b><br>Yes. Scores and trend lines are recalculated with the new weights.</p></div>
+    </div>
+
+    <div class="cell mt6" style="display:flex;justify-content:space-between;align-items:center">
+      <p><b>Sign in</b> <code>tieedu.in/track/login?org=gla</code></p>
+      <p>Support: your <b>TiEEdu</b> contact</p>
+    </div>
+  </div>
+  <div class="foot"><span>Campus Track · <b>GLA University</b> · Placement Preparation 2027</span><span>Powered by TiEEdu</span></div>
+</section>
+
+</body>
+</html>

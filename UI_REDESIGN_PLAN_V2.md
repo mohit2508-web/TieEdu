@@ -186,7 +186,7 @@ The single most important new screen. Opens to:
 
 ### 6.2 Placement Passport
 One page per student that combines skill-test scores, course certificates, company readiness and verified
-achievements into a **shareable profile** (`tieedu.com/p/<name>`):
+achievements into a **shareable profile** (`tieedu.in/p/<name>`):
 - A readiness ring per target company.
 - Verified certificates with QR codes (already supported by the backend).
 - A "Share on LinkedIn" image card generated automatically.
@@ -237,7 +237,7 @@ and marked as such. Stories feed Drops and company pages. This is the honest ver
 - **Placement outcomes**: offers by company, CTC distribution, year-on-year.
 
 ### 7.3 Campus pages
-`tieedu.com/campus/<college>`: a co-branded page with the college's prep programme, upcoming drives and
+`tieedu.in/campus/<college>`: a co-branded page with the college's prep programme, upcoming drives and
 aggregate (never individual) readiness. Colleges share it with students and parents. Strong for
 acquisition.
 

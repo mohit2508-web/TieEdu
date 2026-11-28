@@ -64,6 +64,11 @@ import { startParentWhatsappScheduler } from './lib/parentWhatsappScheduler';
 import { startCountdownPushScheduler } from './lib/countdownPushScheduler';
 import { seedMissing3T } from './lib/seed3T';
 import { festivalRouter, festivalAdminRouter } from './routes/festival.routes';
+import { aiqRouter, aiqAdminRouter } from './routes/aiq.routes';
+import { runAiqMigrations, useLocalPgliteIfAsked } from './aiq/db';
+import { startAiqEmailScheduler } from './aiq/emails';
+import { startAiqCoinSweep } from './aiq/coins';
+import { readSettings as readAiqSettings } from './aiq/engine';
 import { seedTieEduInternshipDrafts } from './lib/internships';
 import { startStudyReminderScheduler } from './lib/studyReminderScheduler';
 import { startStreakNudgeScheduler } from './lib/streakNudges';
@@ -100,6 +105,9 @@ import { runProjectBoot } from './agentkit/projectStore';
 import { runGradeBoot } from './agentkit/gradeStore';
 import { schoolRouter } from './routes/school.routes';
 import { pulseRouter } from './routes/pulse.routes';
+import { trackRouter } from './routes/track.routes';
+import { syncTrackAccounts, trackScopeLock } from './middleware/trackAuth';
+import { runTrackMigrations } from './track/db';
 import { startPulseScheduler } from './lib/pulse/sync';
 import { runSchoolBoot } from './school/seed';
 import { backfillDevicesFromJson } from './store/devices';
@@ -169,6 +177,9 @@ app.use((req: any, res: any, next: any) => {
 // while backend/data/.pg-write-freeze exists. A no-op otherwise.
 app.use(writeFreezeMiddleware);
 
+// Campus Track accounts may use only /api/track and sign-in (CAMPUS_TRACK_PLAN.md §4).
+app.use(trackScopeLock);
+
 // Malformed JSON bodies ko crash hone se rokta hai (400 dekar, kaam jari rakhta hai).
 // The general error handler lives at the BOTTOM of this file, after every route —
 // see the note there for why it cannot be mounted here.
@@ -183,6 +194,7 @@ process.on('uncaughtException', (err) => console.error('❌ [UNCAUGHT EXCEPTION]
 pdfLibraryRouter.use('/admin', requireAdmin); // upload/delete protected; GET /file stays locked-guarded
 
 // API Route Bindings
+app.use('/api/track', trackRouter);
 app.use('/api/companies', companiesRouter);
 app.use('/api/pricing', pricingRouter);
 app.use('/api/public', publicStatsRouter);
@@ -201,6 +213,8 @@ app.use('/api/auth', authRouter);
 // Before the general admin router, so its catch-all cannot swallow /offers.
 app.use('/api/festival', festivalRouter);
 app.use('/api/admin/festival', requireAdmin, festivalAdminRouter);
+app.use('/api/aiq', aiqRouter);
+app.use('/api/admin/aiq', requireAdmin, aiqAdminRouter);
 app.use('/api/admin/practice', requireAdmin, adminPracticeRouter);
 app.use('/api/admin/client-errors', requireAdmin, clientErrorsAdminRouter);
 app.use('/api/admin/store', requireAdmin, storeAdminRouter);
@@ -600,6 +614,28 @@ export const httpServer = app.listen(PORT, async () => {
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));
+  }
+
+  // Campus Track — PostgreSQL-only, own trk_* tables; reports its own failures.
+  try {
+    await runTrackMigrations();
+    console.log('✅ [Track] Campus Track tables ready.');
+    const acc = await syncTrackAccounts();
+    if (acc.unlocked || acc.marked) console.log(`✅ [Track] Accounts synced: ${acc.unlocked} student login(s) opened to the main app, ${acc.marked} marked.`);
+  } catch (e: any) {
+    console.log('💡 [Track] Boot skipped: ' + (e?.message || e));
+  }
+
+  // AIQ India 2026 — PostgreSQL-only aiq_* tables (AIQ_INDIA_2026_PLAN.md).
+  try {
+    await useLocalPgliteIfAsked();
+    await runAiqMigrations();
+    console.log('✅ [AIQ] tables ready.');
+    // Reminder emails (off until settings.aiq.emails = 'on') and the coin sweep (rules off by default).
+    startAiqEmailScheduler(() => readAiqSettings(loadDb()));
+    startAiqCoinSweep();
+  } catch (e: any) {
+    console.log('💡 [AIQ] Boot skipped: ' + (e?.message || e));
   }
 
   // Mock Drive & Assessment Bridge — PostgreSQL-only, no JSON fallback. Reports

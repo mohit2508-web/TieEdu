@@ -1,0 +1,17 @@
+{
+  "name": "Training Portal",
+  "short_name": "Training",
+  "description": "Attendance, tests, readiness and calls for your placement preparation programme.",
+  "id": "/track",
+  "start_url": "/track",
+  "scope": "/track",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFF8EE",
+  "theme_color": "#1F6F5C",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/track-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/track-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

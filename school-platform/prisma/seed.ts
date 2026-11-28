@@ -891,7 +891,7 @@ async function seedSchool(input: {
 async function main() {
   await resetIfRequested();
 
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@tieedu.com';
+  const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@tieedu.in';
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'ChangeMe#2026';
   await prisma.user.upsert({
     where: { email: adminEmail },
