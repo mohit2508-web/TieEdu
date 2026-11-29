@@ -27,6 +27,10 @@ import {
   isMinorBand,
   isSafeDisplayName,
   missionMode,
+  TEAM_MISSIONS,
+  cleanTeam,
+  teamMission,
+  workspaceToSpec,
   BADGES,
   GLITCHES,
   glitchCards,
@@ -417,6 +421,7 @@ export async function sharingAllowed(uid: string, s: LabStore = store) {
 }
 
 const missionWorld = new Map(MISSIONS.map((m) => [m.id, m.sandbox]));
+const teamIds = new Set(TEAM_MISSIONS.map((m) => m.id));
 const bossIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'boss').map((m) => m.id));
 
 /**
@@ -459,6 +464,8 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     predictRight: Object.values(g).filter(Boolean).length,
     bossesBeaten: prog.filter((r) => r.stars >= 3 && bossIds.has(r.mission_id)).length,
     bossesTotal: bossIds.size,
+    teamsDone: prog.filter((r) => r.stars >= 3 && teamIds.has(r.mission_id)).length,
+    teamsTotal: teamIds.size,
     arenaWeeks: (await d.store.xpRows(uid, 'arena:')).length,
     arenaTop: (await d.store.xpRows(uid, 'arena-top:')).length,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
@@ -891,6 +898,39 @@ export function startWeeklySummaryScheduler(deps: () => LabDeps) {
     }
   };
   setInterval(tick, 30 * 60_000).unref?.();
+}
+
+/**
+ * A Team Board run (W3): 2 to 4 members (the learner's own blocks, or a
+ * mission's starters) and the Captain's arrows, scored here on every day.
+ */
+export async function recordTeamRun(d: LabDeps, uid: string, body: any, at = Date.now()) {
+  const m = teamMission(String(body?.mission_id || ''));
+  if (!m || !m.team) throw new LabError(400, 'Unknown team mission.');
+  const sb = getSandbox(m.sandbox)!;
+  const raw = Array.isArray(body?.members) ? body.members.slice(0, 5) : [];
+  const members = [];
+  for (const x of raw) {
+    const name = String(x?.name || '').trim().slice(0, 40);
+    if (x?.starter) {
+      const st = m.team.starters.find((s) => s.name === String(x.starter));
+      if (!st) throw new LabError(400, 'Unknown starter agent.');
+      members.push({ name, spec: { ...st.spec, name } });
+    } else {
+      if (!x?.workspace || typeof x.workspace !== 'object' || JSON.stringify(x.workspace).length > WORK_MAX) throw new LabError(400, `The blocks of ${name || 'a member'} could not be read.`);
+      members.push({ name, spec: workspaceToSpec(x.workspace, { sandbox: sb, name, band: m.band }).spec });
+    }
+  }
+  const c = cleanTeam(sb, m, members, body?.routes);
+  if (!c.spec) throw new LabError(400, c.error || 'This team cannot run.');
+  const stars = await scoreMission(c.spec, sb, m);
+  const old = (await d.store.getProgress(uid, m.id)) || { user_id: uid, mission_id: m.id, stars: 0, runs: 0, work: null, updated_at: now() };
+  await d.store.saveProgress({ ...old, stars: Math.max(old.stars, stars), runs: old.runs + 1, work: { members: raw.map((x: any) => ({ name: x?.name, starter: x?.starter || null })), routes: c.routes }, updated_at: now() });
+  await d.store.addDay(uid, dayKey(at));
+  let xpGained = 0;
+  if (stars === 3 && (await d.store.addXp(`team:${m.id}`, uid, XP_RULES.team, 'team'))) xpGained = XP_RULES.team;
+  const after = await afterAward(d, uid);
+  return { stars, best: Math.max(old.stars, stars), xp_gained: xpGained, ...after };
 }
 
 /** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */

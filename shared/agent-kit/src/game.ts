@@ -41,6 +41,8 @@ export const XP_RULES = {
   arena: 20,
   /** Finishing a Weekly Arena week in the top 10%. */
   arenaTop: 60,
+  /** A team mission with three stars, once per mission. */
+  team: 50,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */
@@ -169,6 +171,9 @@ export interface LabStats {
   /** Weeks entered in the Arena, and weeks finished in its top 10%. */
   arenaWeeks?: number;
   arenaTop?: number;
+  /** Team missions with three stars, and how many there are. */
+  teamsDone?: number;
+  teamsTotal?: number;
 }
 export interface BadgeDef {
   id: string;
@@ -208,6 +213,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'boss-all', name: 'Glitch slayer', hint: 'Beat the Boss of every world', icon: 'flame', test: (s) => !!s.bossesTotal && (s.bossesBeaten || 0) >= s.bossesTotal },
   { id: 'arena-1', name: 'Arena rookie', hint: 'Enter a Weekly Arena', icon: 'flag', test: (s) => (s.arenaWeeks || 0) >= 1 },
   { id: 'arena-top', name: 'Arena star', hint: 'Finish a Weekly Arena in the top 10%', icon: 'star', test: (s) => (s.arenaTop || 0) >= 1 },
+  { id: 'team-1', name: 'Team player', hint: 'Win a team mission with your agents', icon: 'bot', test: (s) => (s.teamsDone || 0) >= 1 },
+  { id: 'team-all', name: 'Dream team', hint: 'Win every team mission', icon: 'star', test: (s) => !!s.teamsTotal && (s.teamsDone || 0) >= s.teamsTotal },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

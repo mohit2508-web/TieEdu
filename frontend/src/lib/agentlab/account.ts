@@ -97,6 +97,9 @@ export const buyBotPart = async (part: string) => {
 };
 export interface AgentCardView { id: string; title: string; emoji: string; tint: string; world: string; status: string; likes: number; remixes: number; tries: number; found: number; shield: number | null }
 export const fetchCards = () => call<{ ideas: IdeaCard[]; glitches: GlitchCard[]; agents: AgentCardView[] }>('/me/cards');
+/** A Team Board run, scored on the server (stars, XP, badges). */
+export const runTeamOnServer = (mission_id: string, members: Array<{ name: string; starter?: string; workspace?: unknown }>, routes: Array<{ on: string; to: string }>) =>
+  call<{ stars: number; best: number; xp_gained: number; new_badges: string[] }>('/me/team-runs', { method: 'POST', body: JSON.stringify({ mission_id, members, routes }) });
 export const askGuardian = (guardian_email: string) => call<{ consent: Consent; sent: boolean }>('/me/consent', { method: 'POST', body: JSON.stringify({ guardian_email }) });
 export const moreNames = (shuffle: number) => call<{ names: string[] }>(`/names?shuffle=${shuffle}`).then((r) => r.names);
 export const consentInfo = (token: string) => call<{ display_name: string | null; band: LabBand | null }>(`/consent/${encodeURIComponent(token)}`);

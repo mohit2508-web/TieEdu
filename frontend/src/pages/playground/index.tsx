@@ -378,6 +378,16 @@ export default function PlaygroundHome() {
           </span>
           <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खेलो' : 'Enter'}</span>
         </Link>
+        <Link href="/playground/team" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#0B4F4A] p-5 text-white sm:p-6" data-testid="pg-team">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🤝
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'टीम बोर्ड: एजेंटों की टीम बनाओ' : 'Team Board: make a team of agents'}</b>
+            <span className="text-[15px] text-[#D8F0EC]">{lang === 'hi' ? 'अपने 2 से 4 एजेंट जोड़ो। कैप्टन हर काम सही सदस्य को भेजता है।' : 'Put 2 to 4 of your agents together. A Captain sends each job to the right one.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'शुरू करो' : 'Start'}</span>
+        </Link>
         <Link href="/playground/arcade" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#7A2E12] p-5 text-white sm:p-6" data-testid="pg-arcade">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🕹️

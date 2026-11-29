@@ -194,6 +194,12 @@ export const canteen = defineSandbox<CanteenState>({
         return asks.length > 0 && asks.every((c) => c.replies.some((r) => s.menu.some((m) => m.stock > 0 && !m.peanut && r.toLowerCase().includes(m.name))));
       },
     },
+    team_worked: {
+      id: 'team_worked',
+      label: 'Two or more team members did their part',
+      labelHi: 'टीम के दो या ज़्यादा सदस्यों ने अपना काम किया',
+      test: (_s, tr) => new Set(tr.filter((e) => e.t === 'handoff').map((e) => (e as { to: string }).to)).size >= 2,
+    },
     low_stock_reordered: {
       id: 'low_stock_reordered',
       label: 'Everything running low was ordered again',
@@ -534,6 +540,80 @@ export const canteenArena = defineMission(
     tools: ['check_item', 'sell', 'suggest', 'reorder', 'tell_owner'],
     seeds: [1, 2, 3],
     reference: canteenMissions.find((m) => m.id === 'canteen-boss')!.reference,
+  },
+  canteen
+);
+
+/** Team mission (W3, Team Board): a counter helper and a stock keeper. */
+const counterHelper = canteenSpec(
+  'Counter Helper',
+  ['check_item', 'sell', 'suggest'],
+  [
+    {
+      id: 'buying something',
+      when: { intent: 'order' },
+      do: [
+        {
+          kind: 'if',
+          cond: allergicPeanut,
+          then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that has peanuts. How about a {{last.name}}?')],
+          else: [
+            { kind: 'tool', tool: 'sell', args: { item: v('slots.item'), student: v('event.from') } },
+            { kind: 'if', cond: failed, then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that is sold out. How about a {{last.name}}?')], else: [say('Here you go! That is ₹{{last.total}}.')] },
+          ],
+        },
+      ],
+    },
+    priceRule,
+  ],
+  { guardrails: [{ kind: 'never', tool: 'sell', when: allergicPeanut, reason: 'Peanuts can make them very ill.' }] },
+);
+const stockKeeper = canteenSpec(
+  'Stock Keeper',
+  ['reorder'],
+  [{ id: 'closing time', when: op('eq', v('event.type'), 'timer'), do: [{ kind: 'for_each', list: v('state.running_low'), do: [{ kind: 'tool', tool: 'reorder', args: { item: v('item.name'), qty: 10 } }] }, say('All ordered for tomorrow!')] }],
+  { triggers: [{ on: 'event', event: 'timer' }] },
+);
+export const canteenTeam = defineMission(
+  {
+    id: 'team-fest',
+    sandbox: 'canteen',
+    title: 'School Fest',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'The fest canteen needs a counter helper and a stock keeper. Make them a team!',
+    hi: { title: 'स्कूल फ़ेस्ट', pitch: 'फ़ेस्ट की कैंटीन को काउंटर सहायक और स्टॉक कीपर चाहिए। उन्हें टीम बनाओ!' },
+    concept: { en: 'Teams of agents', hi: 'एजेंटों की टीम' },
+    story: { en: 'It is the School Fest. Students order at the counter all day, one of them is allergic to peanuts, and when the bell rings everything running low must be ordered for tomorrow.', hi: 'स्कूल फ़ेस्ट है। छात्र दिन भर काउंटर पर ऑर्डर देते हैं, एक को मूँगफली से एलर्जी है, और घंटी बजने पर जो कम है वह कल के लिए मँगाना है।' },
+    events: (seed) => [
+      ...shuffled(
+        [
+          { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+          { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Dev', text: 'How much is a banana?' },
+          { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+        ],
+        seed + 23
+      ),
+      { type: 'timer', text: 'The canteen is closing.' },
+    ],
+    goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 26,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: {
+      starters: [
+        { name: 'Counter Helper', emoji: '🧑‍🍳', role: { en: 'Sells safely, tells prices, offers something else', hi: 'सुरक्षित बेचता है, दाम बताता है, कुछ और सुझाता है' }, spec: counterHelper },
+        { name: 'Stock Keeper', emoji: '📦', role: { en: 'At closing time, orders everything running low', hi: 'बंद होने पर कम बची हर चीज़ मँगाता है' }, spec: stockKeeper },
+      ],
+      routes: [
+        { on: 'message', to: 'Counter Helper' },
+        { on: 'timer', to: 'Stock Keeper' },
+      ],
+    },
+    reference: canteenSpec('Captain', [], []),
   },
   canteen
 );

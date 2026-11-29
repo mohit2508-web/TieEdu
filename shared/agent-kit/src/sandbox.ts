@@ -181,8 +181,14 @@ export interface Mission {
   mode?: MissionMode;
   /** The question for a `predict` mission. CI checks `answer` against a real run of the starter on every seed. */
   predict?: PredictQuestion;
+  /** A `team` mission (Team Board): ready-made members a learner may use, and the routes CI uses for the reference team. */
+  team?: TeamMissionSetup;
 }
-export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena';
+export interface TeamMissionSetup {
+  starters: Array<{ name: string; emoji: string; role: Text; spec: import('./spec').AgentSpec }>;
+  routes: Array<{ on: string; to: string }>;
+}
+export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena' | 'team';
 export interface PredictQuestion {
   question: Text;
   options: Text[];

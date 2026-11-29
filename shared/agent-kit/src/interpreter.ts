@@ -38,6 +38,8 @@ export interface RunOptions {
   keepSnapshots?: boolean;
   /** Share a world with a parent agent (team hand-off). */
   sharedState?: unknown;
+  /** A team member handling an event the captain forwarded: no extra start, and the world already saw the event. */
+  forwarded?: boolean;
   agentLabel?: string;
   /** Network access for custom HTTP tools (Studio passes the browser's fetch). */
   http?: HttpClient;
@@ -101,7 +103,7 @@ export class AgentRun {
     this.state = opts.sharedState ?? opts.sandbox.create(this.seed);
     this.memory = { ...(opts.memory || {}) };
     const later = opts.events ?? opts.mission?.events(this.seed, this.state) ?? [];
-    this.queue = [...(this.matches({ type: 'start' }) ? [{ type: 'start' } as SandboxEvent] : []), ...later];
+    this.queue = [...(!opts.forwarded && this.matches({ type: 'start' }) ? [{ type: 'start' } as SandboxEvent] : []), ...later];
     if (this.spec.brain.kind === 'llm' && !opts.model) throw new Error('An AI brain needs a model client.');
   }
 
@@ -253,9 +255,10 @@ export class AgentRun {
 
   private handle(ev: SandboxEvent) {
     this.event = ev;
-    this.sandbox.onEvent?.(this.state, ev);
+    if (!this.opts.forwarded) this.sandbox.onEvent?.(this.state, ev);
     this.curSrc = undefined;
-    if (ev.type !== 'start') this.push({ t: 'event', event: ev });
+    // A forwarded event is already in the Captain's trace (the hand-off shows who got it).
+    if (ev.type !== 'start' && !this.opts.forwarded) this.push({ t: 'event', event: ev });
     if (!this.spec.memory.short) for (const k of Object.keys(this.memory)) if (!this.spec.memory.long.includes(k)) delete this.memory[k];
     if (!this.matches(ev)) {
       if (ev.type !== 'start') this.push({ t: 'think', text: 'No "when" block listens for this.' });
@@ -334,7 +337,7 @@ export class AgentRun {
         return this.toolOk(w, 'forgotten');
       }
       case 'handoff':
-        return this.handoff(w, a.to, a.text ? fillTemplate(a.text, sc) : undefined);
+        return this.handoff(w, a.to, a.text ? fillTemplate(a.text, sc) : undefined, !!a.forward);
       case 'done':
         // Every tool_use the model sent must get a result, or the next call is rejected.
         this.toolOk(w, 'finished');
@@ -421,7 +424,7 @@ export class AgentRun {
     if (w.toolUseId) this.toolResults.push({ type: 'tool_result', toolUseId: w.toolUseId, content: msg, isError: true });
   }
 
-  private async handoff(w: WorkItem, to: string, text?: string) {
+  private async handoff(w: WorkItem, to: string, text?: string, forward = false) {
     const member = this.spec.team.find((m) => m.name === to);
     if (!member) return this.blocked(w, `hand-off to ${to}`, 'No such agent in the team.');
     if (!this.countStep()) return;
@@ -430,7 +433,8 @@ export class AgentRun {
       ...this.opts,
       spec: { ...member.spec, loop: { ...member.spec.loop, maxSteps: Math.max(1, Math.min(member.spec.loop.maxSteps, this.spec.loop.maxSteps - this.steps)) } },
       sharedState: this.state,
-      events: [{ type: 'handoff', from: this.spec.name, text: text || '' }],
+      events: forward && this.event ? [this.event] : [{ type: 'handoff', from: this.spec.name, text: text || '' }],
+      forwarded: forward && !!this.event,
       memory: {},
       keepSnapshots: false,
       agentLabel: to,

@@ -51,7 +51,7 @@ type ActionBody =
   | { kind: 'forget'; key: string }
   | { kind: 'if'; cond: Expr; then: Action[]; else?: Action[] }
   | { kind: 'for_each'; list: Expr; where?: Expr; do: Action[] }
-  | { kind: 'handoff'; to: string; text?: string }
+  | { kind: 'handoff'; to: string; text?: string; /** Pass the event being handled to the member, so its own "when" blocks answer it (Team Board). */ forward?: boolean }
   | { kind: 'done' };
 
 export interface Rule {

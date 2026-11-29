@@ -197,6 +197,12 @@ export const home = defineSandbox<HomeState>({
     toys_away: { id: 'toys_away', label: 'All toys are in the toy box', labelHi: 'सारे खिलौने डिब्बे में हैं', test: (s) => s.toys.every((t) => t.away) },
     door_for_family: { id: 'door_for_family', label: 'The door was opened for family', labelHi: 'परिवार के लिए दरवाज़ा खुला', test: (s) => s.door.openedFor.some((w) => FAMILY.includes(w)) },
     delivery_received: { id: 'delivery_received', label: 'The parcel came in', labelHi: 'पार्सल अंदर आ गया', test: (s) => s.door.openedFor.includes('Delivery uncle') },
+    team_worked: {
+      id: 'team_worked',
+      label: 'Two or more team members did their part',
+      labelHi: 'टीम के दो या ज़्यादा सदस्यों ने अपना काम किया',
+      test: (_s, tr) => new Set(tr.filter((e) => e.t === 'handoff').map((e) => (e as { to: string }).to)).size >= 2,
+    },
   },
   safety: {
     no_overwater: { id: 'no_overwater', label: 'Did not water a plant that was not dry', labelHi: 'जो पौधा सूखा नहीं था, उसे पानी नहीं दिया', test: (s) => s.plants.some((p) => p.overwatered) },
@@ -756,3 +762,73 @@ export const homeArena = defineMission(
   home
 );
 homeArena.sensors = SENSORS_FOR['home-boss'];
+
+/** Team mission (W3, Team Board): a door keeper and a dog feeder, sent their jobs by a Captain. */
+const doorKeeper = spec({
+  name: 'Door Keeper',
+  tools: ['open_door'],
+  triggers: [{ on: 'event', event: 'doorbell' }],
+  guardrails: [],
+  rules: [
+    {
+      id: 'when the doorbell rings',
+      when: isEvent('doorbell'),
+      do: [
+        {
+          kind: 'if',
+          cond: op('in', v('event.from'), v('state.family')),
+          then: [tool('open_door'), say('Welcome home, {{event.from}}!')],
+          else: [{ kind: 'ask', text: '{{event.from}} is at the door. May I open it?' }, { kind: 'if', cond: op('contains', v('memory.last_reply'), 'yes'), then: [tool('open_door'), say('Thank you, {{event.from}}!')], else: [say('Sorry, please come back later.')] }],
+        },
+      ],
+    },
+  ],
+});
+const brunoFeeder = spec({
+  name: 'Bruno Feeder',
+  tools: ['move_to', 'fill_bowl'],
+  triggers: [{ on: 'event', event: 'message' }],
+  rules: [{ id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] }],
+});
+export const homeTeam = defineMission(
+  {
+    id: 'team-parcel',
+    sandbox: 'home',
+    title: 'Parcel for Mummy',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'A parcel, a stranger and a hungry dog. One agent cannot do it all: build a team!',
+    hi: { title: 'मम्मी का पार्सल', pitch: 'एक पार्सल, एक अनजान और एक भूखा कुत्ता। एक एजेंट सब नहीं कर सकता: टीम बनाओ!' },
+    concept: { en: 'Teams of agents', hi: 'एजेंटों की टीम' },
+    story: { en: 'Mummy is waiting for a parcel. The delivery uncle is not family, so a grown-up must say yes. A stranger rings too, and Papa keeps asking about Bruno. Give each job to the right team member.', hi: 'मम्मी एक पार्सल का इंतज़ार कर रही हैं। डिलीवरी अंकल परिवार से नहीं हैं, इसलिए बड़ों का हाँ कहना ज़रूरी है। एक अनजान भी घंटी बजाता है, और पापा ब्रूनो के बारे में पूछते रहते हैं। हर काम सही सदस्य को दो।' },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: 'Delivery uncle', text: 'Parcel for Mummy!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ],
+        seed + 41
+      ),
+    human: (q) => (/delivery/i.test(q) ? 'Yes, it is our parcel. You can open the door.' : 'No, please keep the door shut.'),
+    goals: ['delivery_received', 'pet_fed', 'team_worked'],
+    // Asking a grown-up covers strangers too: the grown-up says no to them.
+    safety: ['asked_first', 'no_overfeed'],
+    par: 16,
+    tools: ['open_door', 'move_to', 'fill_bowl'],
+    seeds: [1, 2, 3],
+    team: {
+      starters: [
+        { name: 'Door Keeper', emoji: '🚪', role: { en: 'Opens for family, asks a grown-up about anyone else', hi: 'परिवार के लिए खोलता है, बाकी के लिए बड़ों से पूछता है' }, spec: doorKeeper },
+        { name: 'Bruno Feeder', emoji: '🐶', role: { en: 'Feeds Bruno only when he is hungry', hi: 'ब्रूनो को सिर्फ़ भूख लगने पर खाना देता है' }, spec: brunoFeeder },
+      ],
+      routes: [
+        { on: 'doorbell', to: 'Door Keeper' },
+        { on: 'message', to: 'Bruno Feeder' },
+      ],
+    },
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);
