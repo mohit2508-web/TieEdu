@@ -64,6 +64,8 @@ export interface LabProfile {
   /** My Bot: the parts the learner wears, and the coin parts they bought. */
   bot?: MyBotLook | null;
   bot_owned?: string[];
+  /** Hide my Lab name and bot from public boards (the Arena). */
+  board_hidden?: boolean;
   /** The guardian asked for a weekly summary email (opt-in, off by default). */
   summary_on?: boolean;
   summary_token_hash?: string | null;
@@ -224,6 +226,7 @@ export class PgLabStore implements LabStore {
     bot: r.bot || null,
     bot_owned: Array.isArray(r.bot_owned) ? r.bot_owned : [],
     summary_on: !!r.summary_on,
+    board_hidden: !!r.board_hidden,
     summary_token_hash: r.summary_token_hash || null,
     summary_sent_week: r.summary_sent_week || null,
     created_at: iso(r.created_at)!,
@@ -235,13 +238,13 @@ export class PgLabStore implements LabStore {
   }
   async saveProfile(p: LabProfile) {
     await this.q(
-      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, bot, bot_owned, summary_on, summary_token_hash, summary_sent_week, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, bot, bot_owned, summary_on, summary_token_hash, summary_sent_week, created_at, updated_at, board_hidden)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
        ON CONFLICT (user_id) DO UPDATE SET band = EXCLUDED.band, display_name = EXCLUDED.display_name, avatar = EXCLUDED.avatar, consent = EXCLUDED.consent,
          guardian_email = EXCLUDED.guardian_email, consent_token_hash = EXCLUDED.consent_token_hash, consent_sent_at = EXCLUDED.consent_sent_at,
          consent_at = EXCLUDED.consent_at, bot = EXCLUDED.bot, bot_owned = EXCLUDED.bot_owned, summary_on = EXCLUDED.summary_on,
-         summary_token_hash = EXCLUDED.summary_token_hash, summary_sent_week = EXCLUDED.summary_sent_week, updated_at = EXCLUDED.updated_at`,
-      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.bot ? JSON.stringify(p.bot) : null, JSON.stringify(p.bot_owned || []), !!p.summary_on, p.summary_token_hash || null, p.summary_sent_week || null, p.created_at, p.updated_at]
+         summary_token_hash = EXCLUDED.summary_token_hash, summary_sent_week = EXCLUDED.summary_sent_week, updated_at = EXCLUDED.updated_at, board_hidden = EXCLUDED.board_hidden`,
+      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.bot ? JSON.stringify(p.bot) : null, JSON.stringify(p.bot_owned || []), !!p.summary_on, p.summary_token_hash || null, p.summary_sent_week || null, p.created_at, p.updated_at, !!p.board_hidden]
     );
   }
   async profileByToken(hash: string) {
@@ -338,6 +341,7 @@ export async function runLabMigrations(): Promise<boolean> {
     ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_on BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_token_hash TEXT;
     ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_sent_week TEXT;
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS board_hidden BOOLEAN NOT NULL DEFAULT FALSE;
     CREATE INDEX IF NOT EXISTS pg_al_badge_at ON pg_al_badge (user_id, at);
     CREATE TABLE IF NOT EXISTS pg_al_progress (
       user_id TEXT NOT NULL, mission_id TEXT NOT NULL, stars INT NOT NULL DEFAULT 0, runs INT NOT NULL DEFAULT 0, work JSONB,
@@ -421,10 +425,11 @@ const bossIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'boss').map((m
  * learner cannot tune an agent to days they have seen.
  */
 const SEED_SECRET = process.env.AGENTLAB_SEED_SECRET || crypto.randomBytes(16).toString('hex');
-export function bossSeeds(missionId: string, week: string, secret = SEED_SECRET): number[] {
-  const h = crypto.createHash('sha256').update(`${secret}|${missionId}|${week}`).digest();
-  return [0, 4, 8].map((i) => 1000 + (h.readUInt32BE(i) % 9000));
+export function secretSeeds(tag: string, week: string, n: number, secret = SEED_SECRET): number[] {
+  const h = crypto.createHash('sha512').update(`${secret}|${tag}|${week}`).digest();
+  return Array.from({ length: n }, (_, i) => 1000 + (h.readUInt32BE(i * 4) % 9000));
 }
+export const bossSeeds = (missionId: string, week: string, secret = SEED_SECRET) => secretSeeds(missionId, week, 3, secret);
 const debugIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'debug').map((m) => m.id));
 /** First Predict guesses: mission id → right or wrong. */
 async function predictions(d: LabDeps, uid: string) {
@@ -454,6 +459,8 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     predictRight: Object.values(g).filter(Boolean).length,
     bossesBeaten: prog.filter((r) => r.stars >= 3 && bossIds.has(r.mission_id)).length,
     bossesTotal: bossIds.size,
+    arenaWeeks: (await d.store.xpRows(uid, 'arena:')).length,
+    arenaTop: (await d.store.xpRows(uid, 'arena-top:')).length,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
     ...(await cardCounts(d, uid, prog)),
@@ -527,6 +534,7 @@ export async function labMe(d: LabDeps, uid: string) {
     predicted: guessed,
     /** The learner sees that their grown-up gets a weekly summary. */
     summary_on: !!profile.summary_on && profile.consent === 'granted',
+    board_hidden: !!profile.board_hidden,
     bot: profile.bot || DEFAULT_BOT,
     bot_owned: profile.bot_owned || [],
     coins: d.coins ? await d.coins.balance(uid).catch(() => 0) : 0,
@@ -547,6 +555,7 @@ export async function setProfile(d: LabDeps, uid: string, body: any) {
     if (!isSafeDisplayName(body.display_name)) throw new LabError(400, 'Pick one of the names shown.');
     p.display_name = body.display_name.trim();
   }
+  if (body?.board_hidden !== undefined) p.board_hidden = body.board_hidden === true;
   if (body?.avatar !== undefined) {
     const e = String(body.avatar?.emoji || '').slice(0, 8), t = String(body.avatar?.tint || '').slice(0, 16);
     if (!e || !/^[a-z]+$/.test(t)) throw new LabError(400, 'Pick a look.');

@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { reportLabRun, sendPrediction, useLabAccount, type LabRunResult } from '@/lib/agentlab/account';
 import { useRouter } from 'next/router';
 import { ReplayCard } from './ReplayCard';
+import { enterArena, type ArenaEntryResult } from '@/lib/playground/arena';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -54,6 +55,13 @@ const W = {
     saveCopy: 'Save a copy',
     debugTag: 'Find the Glitch',
     bossTag: 'Boss level',
+    arenaTag: 'Weekly Arena',
+    arenaSubmit: 'Submit to the Arena',
+    arenaNote: 'Practice days only. The Arena scores your agent on 5 secret days.',
+    arenaScore: (s: number, r: number, t: number) => `Arena score ${s} / 1000 · #${r} of ${t}`,
+    arenaLeft: (n: number) => `${n} entries left this week`,
+    arenaKept: (b: number) => `Your best (${b}) still counts.`,
+    arenaSignIn: 'Sign in to enter the Arena',
     bossPass: 'Beaten on 3 secret days too!',
     bossFail: 'The Boss found a secret day your agent cannot handle. Make it work in any order.',
     bossSignIn: 'Sign in so the Boss can check your agent on its secret days.',
@@ -97,6 +105,13 @@ const W = {
     saveCopy: 'कॉपी सेव करो',
     debugTag: 'गड़बड़ ढूँढो',
     bossTag: 'बॉस लेवल',
+    arenaTag: 'वीकली एरीना',
+    arenaSubmit: 'एरीना में भेजो',
+    arenaNote: 'ये सिर्फ़ अभ्यास के दिन हैं। एरीना तुम्हारे एजेंट को 5 गुप्त दिनों पर जाँचता है।',
+    arenaScore: (s: number, r: number, t: number) => `एरीना स्कोर ${s} / 1000 · ${t} में #${r}`,
+    arenaLeft: (n: number) => `इस हफ़्ते ${n} एंट्री बाकी`,
+    arenaKept: (b: number) => `तुम्हारा सबसे अच्छा (${b}) ही गिना जाएगा।`,
+    arenaSignIn: 'एरीना में भेजने के लिए साइन इन करो',
     bossPass: '3 गुप्त दिनों पर भी जीत गए!',
     bossFail: 'बॉस ने एक गुप्त दिन ढूँढ लिया जिसे तुम्हारा एजेंट नहीं संभाल पाता। इसे हर क्रम में चलने लायक बनाओ।',
     bossSignIn: 'साइन इन करो ताकि बॉस तुम्हारे एजेंट को गुप्त दिनों पर जाँच सके।',
@@ -225,7 +240,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const t = UI[lang];
   const order = useMemo(() => MISSIONS.filter((m) => m.band === mission.band && m.sandbox === mission.sandbox), [mission]);
   const index = order.indexOf(mission);
-  const next = order[index + 1];
+  const next = mission.mode === 'arena' ? undefined : order[index + 1];
   const seed = mission.seeds?.[0] ?? 1;
 
   // ---- blocks and spec ----
@@ -312,6 +327,10 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   // Opened from the first five minutes (/playground/start).
   const firstTime = query.first === '1';
   const [saveDismissed, setSaveDismissed] = useState(false);
+  // Weekly Arena entries (W3).
+  const [arenaRes, setArenaRes] = useState<ArenaEntryResult | null>(null);
+  const [arenaBusy, setArenaBusy] = useState(false);
+  const [arenaErr, setArenaErr] = useState('');
   // The winning run, for a replay card (W2).
   const [winTrace, setWinTrace] = useState<Trace | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -418,9 +437,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
       // A signed-in learner's run counts on their account: stars, XP, quests and badges.
       setGain(null);
-      if (user && !classSession && !shared) void reportLabRun(mission.id, spec, ws).then(setGain);
+      if (user && !classSession && !shared && mode !== 'arena') void reportLabRun(mission.id, spec, ws).then(setGain);
+      setArenaRes(null);
+      setArenaErr('');
     },
-    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user, predictQ],
+    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user, predictQ, mode],
   );
 
   const ensureRun = useCallback(() => {
@@ -638,7 +659,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
             </button>
           )}
-          {hints >= 2 && (
+          {hints >= 2 && mode !== 'arena' && mode !== 'boss' && (
             <button type="button" onClick={() => setConfirm('showMe')} className="rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               {t.showMe}
             </button>
@@ -770,7 +791,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${mode === 'arena' ? `🏟 ${w.arenaTag}` : `${t.mission} ${index + 1}`} · ${mode === 'arena' ? mission.title : mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -1046,6 +1067,44 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <li>{result.grade.efficient ? '✅' : '⏱'} {result.grade.efficient ? t.efficient(result.grade.steps, result.grade.par) : t.slowSteps(result.grade.steps, result.grade.par)}</li>
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
+            {mode === 'arena' && (
+              <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-[#EEF1FF] p-3 text-sm text-[#1F2A5C]" data-testid="arena-panel">
+                <span>🏟 {w.arenaNote}</span>
+                {arenaRes ? (
+                  <span className="flex flex-col items-center gap-0.5 font-bold" data-testid="arena-result">
+                    <span className="text-base">{w.arenaScore(arenaRes.score, arenaRes.rank, arenaRes.total)}</span>
+                    {!arenaRes.improved && <span className="font-semibold">{w.arenaKept(arenaRes.best)}</span>}
+                    <span className="font-semibold">{w.arenaLeft(arenaRes.tries_left)}</span>
+                    {arenaRes.xp_gained > 0 && <span className="rounded-full bg-[#5B3F9E] px-3 py-0.5 text-white">+{arenaRes.xp_gained} XP</span>}
+                  </span>
+                ) : user ? (
+                  <button
+                    type="button"
+                    disabled={arenaBusy}
+                    onClick={async () => {
+                      setArenaBusy(true);
+                      setArenaErr('');
+                      try {
+                        setArenaRes(await enterArena(mission.id, ws));
+                      } catch (e) {
+                        setArenaErr((e as Error).message);
+                      } finally {
+                        setArenaBusy(false);
+                      }
+                    }}
+                    className="rounded-xl bg-[#1F2A5C] px-4 py-2 font-extrabold text-white disabled:opacity-60"
+                    data-testid="arena-submit"
+                  >
+                    {arenaBusy ? '…' : w.arenaSubmit}
+                  </button>
+                ) : (
+                  <Link href={`/login?next=${encodeURIComponent('/playground/arena/build')}`} className="font-bold underline underline-offset-4">
+                    {w.arenaSignIn}
+                  </Link>
+                )}
+                {arenaErr && <span className="font-semibold text-[#B42318]">{arenaErr}</span>}
+              </div>
+            )}
             {mode === 'boss' && (gain?.boss ? (
               <p className={cn('w-full rounded-2xl p-3 text-sm font-bold', gain.boss.passed ? 'bg-[#EEF8E8] text-[#146C45]' : 'bg-[#FFF1D6] text-[#2A1E14]')} data-testid="boss-verdict">
                 👾 {gain.boss.passed ? w.bossPass : w.bossFail}

@@ -6,7 +6,7 @@ import { Coins, Flame, Pencil, Play, Share2, ShieldCheck, Star, Trophy, Zap } fr
 import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { Avatar, BadgeTile, GuardianForm, LevelBar, QuestRow } from '@/components/agentlab/LabBits';
 import { BADGES, BANDS, isMinorBand } from '@/lib/agentkit';
-import { useLabAccount } from '@/lib/agentlab/account';
+import { saveLabProfile, useLabAccount } from '@/lib/agentlab/account';
 import { TrickNotes } from '@/components/agentlab/TrickNotes';
 import { MyBot } from '@/components/agentlab/MyBot';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
@@ -72,6 +72,8 @@ export default function LabPassport() {
   const { me, state, refresh } = useLabAccount();
   const [lang, setLang] = useState<Lang>('en');
   const t = T[lang];
+  // The board switch answers at once; the server catches up.
+  const [boardHidden, setBoardHidden] = useState<boolean | null>(null);
   useEffect(() => setLang(readLang()), []);
   useEffect(() => {
     if (state === 'ready' && me && (!me.profile.band || !me.profile.display_name)) router.replace('/agent-lab/start');
@@ -189,6 +191,20 @@ export default function LabPassport() {
                     <p className="text-[15px] leading-relaxed text-[#2A1E14]">{me.can_share ? (me.profile.band && !isMinorBand(me.profile.band) ? t.shareAdult : t.shareOn) : t.shareOff}</p>
                   </div>
                   {!me.can_share && <GuardianForm me={me} lang={lang} onSent={() => void refresh()} />}
+                  <label className="flex items-center gap-3 text-[14px] text-[#2A1E14]">
+                    <input
+                      type="checkbox"
+                      checked={!(boardHidden ?? me.board_hidden)}
+                      onChange={(e) => {
+                        const hide = !e.target.checked;
+                        setBoardHidden(hide);
+                        saveLabProfile({ board_hidden: hide }).catch(() => setBoardHidden(null));
+                      }}
+                      className="h-5 w-5 accent-[#5B3F9E]"
+                      data-testid="board-visible"
+                    />
+                    {lang === 'hi' ? 'एरीना बोर्ड पर मेरा लैब नाम और बॉट दिखाओ' : 'Show my Lab name and bot on the Arena board'}
+                  </label>
                   {me.summary_on && (
                     <p className="text-[14px] text-[#2A1E14]" data-testid="summary-note">
                       📬 {lang === 'hi' ? 'तुम्हारे बड़े को हर रविवार तुम्हारे लैब हफ़्ते का छोटा सा सारांश मिलता है।' : 'Your grown-up gets a short summary of your Lab week every Sunday.'}

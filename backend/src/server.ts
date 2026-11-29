@@ -100,6 +100,8 @@ import { agentLabRouter, startAgentLabSchedulers } from './routes/agentLab.route
 import { runLabBoot } from './agentkit/labStore';
 import { arcadeRouter } from './routes/arcade.routes';
 import { runArcadeBoot } from './agentkit/arcadeStore';
+import { arenaRouter } from './routes/arena.routes';
+import { runArenaBoot } from './agentkit/arenaStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -258,6 +260,8 @@ app.use('/api/gallery', galleryRouter);
 app.use('/api/agentlab', agentLabRouter);
 // Agent Arcade: "Trick the agent" on published agents (W2).
 app.use('/api/arcade', arcadeRouter);
+// Weekly Arena: one scenario a week, scored on secret days (W3).
+app.use('/api/arena', arenaRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -622,6 +626,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runGalleryBoot();
     await runLabBoot();
     await runArcadeBoot();
+    await runArenaBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {

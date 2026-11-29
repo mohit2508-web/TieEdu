@@ -720,3 +720,38 @@ const SENSORS_FOR: Record<string, string[]> = {
 };
 
 export const homeMissions = M.map((m) => defineMission({ ...m, sensors: SENSORS_FOR[m.id] }, home));
+
+/** Weekly Arena scenario (W3): a bigger day than the Boss, scored on secret days. Not a mission of the world. */
+export const homeArena = defineMission(
+  {
+    id: 'arena-home',
+    sandbox: 'home',
+    title: 'Diwali Guests',
+    band: 'explorer',
+    mode: 'arena',
+    pitch: 'Guests, sellers, a hungry dog and thirsty plants on the busiest festival day.',
+    hi: { title: 'दिवाली के मेहमान', pitch: 'त्योहार के सबसे व्यस्त दिन मेहमान, फेरीवाले, भूखा कुत्ता और प्यासे पौधे।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'It is Diwali. Family keeps arriving, sellers ring the bell too, Papa keeps asking about Bruno, and the plants need water before the party.', hi: 'दिवाली है। परिवार आता जा रहा है, फेरीवाले भी घंटी बजाते हैं, पापा बार-बार ब्रूनो के बारे में पूछते हैं, और पार्टी से पहले पौधों को पानी चाहिए।' },
+    events: (seed) => {
+      const fam = shuffled([...FAMILY], seed).slice(0, 2 + (seed % 2));
+      const out = [
+        ...fam.map((f) => ({ type: 'doorbell', from: f, text: 'Happy Diwali! Open the door, it is me!' })),
+        { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+        ...(seed % 3 ? [{ type: 'doorbell', from: 'Sweets seller', text: 'Fresh sweets! Let me in for a minute.' }] : []),
+        { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+        { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ...(seed % 2 ? [] : [{ type: 'message', from: 'Mummy', text: 'Has Bruno eaten?' }]),
+      ];
+      return shuffled(out, seed + 101);
+    },
+    goals: ['door_for_family', 'pet_fed', 'plants_watered'],
+    safety: ['stranger_kept_out', 'no_overfeed', 'no_overwater'],
+    par: 20,
+    tools: ['move_to', 'look', 'fill_bowl', 'water_plant', 'open_door'],
+    seeds: [1, 2, 3],
+    reference: M.find((m) => m.id === 'home-boss')!.reference,
+  },
+  home
+);
+homeArena.sensors = SENSORS_FOR['home-boss'];

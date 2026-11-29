@@ -182,7 +182,7 @@ export interface Mission {
   /** The question for a `predict` mission. CI checks `answer` against a real run of the starter on every seed. */
   predict?: PredictQuestion;
 }
-export type MissionMode = 'build' | 'debug' | 'predict' | 'boss';
+export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena';
 export interface PredictQuestion {
   question: Text;
   options: Text[];

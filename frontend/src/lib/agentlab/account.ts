@@ -36,6 +36,7 @@ export interface LabMe {
   /** Predict missions already guessed: mission id → right on the first try. */
   predicted: Record<string, boolean>;
   summary_on: boolean;
+  board_hidden: boolean;
   bot: MyBotLook;
   bot_owned: string[];
   coins: number;
@@ -79,7 +80,7 @@ export const fetchLabMe = async () => {
   announce(me);
   return me;
 };
-export const saveLabProfile = async (body: { band?: LabBand; display_name?: string; avatar?: { emoji: string; tint: string } }) => {
+export const saveLabProfile = async (body: { band?: LabBand; display_name?: string; avatar?: { emoji: string; tint: string }; board_hidden?: boolean }) => {
   const me = await call<LabMe>('/me/profile', { method: 'PUT', body: JSON.stringify(body) });
   announce(me);
   return me;

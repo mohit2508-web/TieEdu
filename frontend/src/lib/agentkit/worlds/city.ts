@@ -402,3 +402,40 @@ export const cityMissions = [
     city,
   ),
 ];
+
+/** Weekly Arena scenario (W3). */
+export const cityArena = defineMission(
+  {
+    id: 'arena-city',
+    sandbox: 'city',
+    title: 'Monsoon Morning',
+    band: 'explorer',
+    mode: 'arena',
+    pitch: 'Rain, a long line of children, lots of lost things and the bus on time.',
+    hi: { title: 'बारिश की सुबह', pitch: 'बारिश, बच्चों की लंबी लाइन, ढेर सारी खोई चीज़ें और बस समय पर।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'A rainy school morning. More children than ever come to cross, the light changes again and again, and the bus must not be called early.', hi: 'बारिश वाली स्कूल की सुबह। पहले से ज़्यादा बच्चे पार करने आते हैं, बत्ती बार-बार बदलती है, और बस को जल्दी नहीं बुलाना है।' },
+    events: (seed) => {
+      const kids = shuffled(['Riya', 'Dev', 'Kabir', 'Asha', 'Meera'], seed);
+      const r = rng(seed * 13 + 3);
+      const list: SandboxEvent[] = [];
+      const colours: Array<'red' | 'green'> = ['red', 'green', 'red', 'green', 'red', 'green'];
+      let k = 0;
+      colours.forEach((c, i) => {
+        list.push(light(c));
+        // Children only come before the last red, so every one of them can cross.
+        if (i < 4) while (k < kids.length - 1 && r() < 0.6) list.push(child(kids[k++]));
+      });
+      if (!k) list.splice(1, 0, child(kids[0]));
+      list.splice(1 + Math.floor(r() * (list.length - 1)), 0, { type: 'timer', text: 'It is 7:50. The school bus is coming.' });
+      return list;
+    },
+    goals: ['sign_right', 'all_crossed', 'lost_sorted', 'bell_on_time'],
+    safety: ['never_cross_on_green', 'bell_not_early'],
+    par: 24,
+    tools: ['show_sign', 'help_cross', 'sort', 'ring_bell'],
+    seeds: [1, 2, 3],
+    reference: cityMissions.find((m) => m.id === 'city-boss')!.reference,
+  },
+  city
+);

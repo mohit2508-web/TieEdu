@@ -58,3 +58,4 @@ export * from './game';
 export * from './arcade';
 export * from './mybot';
 export * from './cards';
+export * from './arenaweek';

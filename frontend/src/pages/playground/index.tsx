@@ -368,6 +368,16 @@ export default function PlaygroundHome() {
           </ol>
         </section>
 
+        <Link href="/playground/arena" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#1F2A5C] p-5 text-white sm:p-6" data-testid="pg-arena">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🏟️
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'वीकली एरीना: इस हफ़्ते का चैलेंज' : 'Weekly Arena: this week’s challenge'}</b>
+            <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'एक बड़ा चैलेंज, 5 गुप्त दिन, एक बोर्ड। सबसे अच्छा, सबसे सुरक्षित एजेंट जीतता है।' : 'One big challenge, 5 secret days, one board. The best and safest agent wins.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खेलो' : 'Enter'}</span>
+        </Link>
         <Link href="/playground/arcade" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#7A2E12] p-5 text-white sm:p-6" data-testid="pg-arcade">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🕹️

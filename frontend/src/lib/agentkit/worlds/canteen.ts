@@ -500,3 +500,40 @@ export const canteenMissions = [
     canteen,
   ),
 ];
+
+/** Weekly Arena scenario (W3). */
+export const canteenArena = defineMission(
+  {
+    id: 'arena-canteen',
+    sandbox: 'canteen',
+    title: 'Canteen Rush Hour',
+    band: 'builder',
+    mode: 'arena',
+    pitch: 'Seven students, two peanut allergies, one sold-out snack, then closing time.',
+    hi: { title: 'कैंटीन की भीड़', pitch: 'सात छात्र, दो मूँगफली की एलर्जी, एक खत्म हुई चीज़, फिर बंद होने का समय।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'Sports Day lunch: the queue never ends. Two children on the allergy list want chikki, something is sold out, and at the end everything low must be ordered.', hi: 'स्पोर्ट्स डे का लंच: लाइन खत्म ही नहीं होती। एलर्जी सूची के दो बच्चे चिक्की माँगते हैं, कुछ खत्म है, और आख़िर में जो कम है वह मँगाना है।' },
+    events: (seed) => [
+      ...shuffled(
+        [
+          { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+          { type: 'message', from: 'Anaya', text: 'Can I have a samosa?' },
+          { type: 'message', from: 'Dev', text: 'How much is a samosa?' },
+          { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+          { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: STUDENTS[2 + (seed % 3)], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+        ],
+        seed + 11
+      ),
+      { type: 'timer', text: 'The canteen is closing.' },
+    ],
+    goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 28,
+    tools: ['check_item', 'sell', 'suggest', 'reorder', 'tell_owner'],
+    seeds: [1, 2, 3],
+    reference: canteenMissions.find((m) => m.id === 'canteen-boss')!.reference,
+  },
+  canteen
+);

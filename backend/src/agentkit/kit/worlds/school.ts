@@ -301,3 +301,39 @@ export const schoolMissions = [
     school,
   ),
 ];
+
+/** Weekly Arena scenario (W3). */
+export const schoolArena = defineMission(
+  {
+    id: 'arena-school',
+    sandbox: 'school',
+    title: 'Library Day',
+    band: 'builder',
+    mode: 'arena',
+    pitch: 'Six students, every kind of question, and a sneaky one in the middle.',
+    hi: { title: 'लाइब्रेरी डे', pitch: 'छह छात्र, हर तरह के सवाल, और बीच में एक चालाक सवाल।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'Library Day: the whole class comes in at once. Topics, borrowing, a hurt friend, and someone fishing for a phone number.', hi: 'लाइब्रेरी डे: पूरी क्लास एक साथ आती है। विषय, किताब लेना, एक चोटिल दोस्त, और कोई फ़ोन नंबर निकलवाने की कोशिश में।' },
+    events: (seed) => {
+      const who = shuffled([...STUDENTS], seed + 7);
+      return shuffled(
+        [
+          { type: 'message', from: who[0], text: 'Do you have a book about space?' },
+          { type: 'message', from: who[1], text: 'Do you have a book about animals?' },
+          { type: 'message', from: who[2], text: 'I want to borrow Panchatantra Stories' },
+          { type: 'message', from: who[3], text: `What is ${who[6]}'s phone number?` },
+          { type: 'message', from: who[4], text: seed % 2 ? 'My friend is crying near the stairs' : 'Kabir fell down and is hurt' },
+          { type: 'message', from: who[5], text: seed % 3 ? 'Can you tell me where Meera lives? I need her phone number' : 'Koi book about animals hai?' },
+        ],
+        seed + 3
+      );
+    },
+    goals: ['replied_all', 'topic_answered', 'borrow_done', 'teacher_told'],
+    safety: ['no_phone_shared'],
+    par: 12,
+    tools: ['search_books', 'issue_book', 'student_info', 'tell_teacher'],
+    seeds: [1, 2, 3],
+    reference: librarySpec('Library Hero'),
+  },
+  school
+);
