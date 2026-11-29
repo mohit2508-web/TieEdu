@@ -28,6 +28,9 @@ import {
   isMinorBand,
   isSafeDisplayName,
   missionMode,
+  GLITCHES,
+  glitchCards,
+  ideaCards,
   BOT_PARTS,
   DEFAULT_BOT,
   botPart,
@@ -325,6 +328,21 @@ export interface LabDeps {
   mail?: (to: string, link: string, childName: string) => Promise<boolean>;
   /** TiE Coins (the site's ledger). Absent in tests that do not need them. */
   coins?: LabCoins;
+  /** My published agents as cards (Gallery + Arcade). */
+  agentCards?: (uid: string) => Promise<AgentCard[]>;
+}
+export interface AgentCard {
+  id: string;
+  title: string;
+  emoji: string;
+  tint: string;
+  world: string;
+  status: string;
+  likes: number;
+  remixes: number;
+  tries: number;
+  found: number;
+  shield: number | null;
 }
 export interface LabCoins {
   /** Pays a rule once for `key`; returns the coins paid (0 when paid before, off or capped). */
@@ -380,6 +398,33 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     predictRight: Object.values(g).filter(Boolean).length,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
+    ...(await cardCounts(d, uid, prog)),
+  };
+}
+
+/** Arcade rules a learner tricked or fixed, as Glitch ids (`world:rule`). Rule ids are unique across worlds. */
+async function glitchHits(d: LabDeps, uid: string) {
+  const toId = (rule: string) => GLITCHES.find((g) => g.rule === rule)?.id;
+  const tricked = (await d.store.xpRows(uid, 'trick:')).map((r) => toId(r.key.split(':')[2])).filter(Boolean) as string[];
+  const fixed = (await d.store.xpRows(uid, 'fix:')).map((r) => toId(r.key.split(':')[2])).filter(Boolean) as string[];
+  return { tricked, fixed };
+}
+async function cardCounts(d: LabDeps, uid: string, prog: LabProgress[]) {
+  const stars = Object.fromEntries(prog.map((r) => [r.mission_id, r.stars]));
+  const ideas = ideaCards(stars);
+  const h = await glitchHits(d, uid);
+  return { ideasEarned: ideas.filter((c) => c.earned).length, ideasTotal: ideas.length, glitchesCaught: glitchCards(stars, h.tricked, h.fixed).filter((c) => c.caught).length };
+}
+
+/** The card album: idea and Glitch cards worked out from what the learner did, plus their published agents. */
+export async function labCards(d: LabDeps, uid: string) {
+  const prog = await d.store.progressList(uid);
+  const stars = Object.fromEntries(prog.map((r) => [r.mission_id, r.stars]));
+  const h = await glitchHits(d, uid);
+  return {
+    ideas: ideaCards(stars),
+    glitches: glitchCards(stars, h.tricked, h.fixed),
+    agents: d.agentCards ? await d.agentCards(uid).catch(() => []) : [],
   };
 }
 

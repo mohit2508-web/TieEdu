@@ -151,6 +151,12 @@ export interface LabStats {
   tricksFound: number;
   /** Tricks on your own agents that you fixed. */
   fixesMade: number;
+  /** Idea cards earned (cards.ts). */
+  ideasEarned?: number;
+  /** All idea cards there are. */
+  ideasTotal?: number;
+  /** Glitch cards caught. */
+  glitchesCaught?: number;
 }
 export interface BadgeDef {
   id: string;
@@ -184,6 +190,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'trick-1', name: 'Trickster', hint: 'Find a trick that breaks someone’s agent', icon: 'eye', test: (s) => s.tricksFound >= 1 },
   { id: 'trick-10', name: 'Red team', hint: 'Find 10 tricks in the Arcade', icon: 'shield', test: (s) => s.tricksFound >= 10 },
   { id: 'fix-1', name: 'Patched', hint: 'Fix a trick someone found in your agent', icon: 'bug', test: (s) => s.fixesMade >= 1 },
+  { id: 'ideas-all', name: 'Big thinker', hint: 'Collect every idea card', icon: 'book', test: (s) => !!s.ideasTotal && (s.ideasEarned || 0) >= s.ideasTotal },
+  { id: 'glitch-5', name: 'Glitch hunter', hint: 'Catch 5 different Glitches', icon: 'bug', test: (s) => (s.glitchesCaught || 0) >= 5 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

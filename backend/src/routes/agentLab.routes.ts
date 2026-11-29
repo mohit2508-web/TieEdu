@@ -2,6 +2,9 @@ import { Router, Request, Response, RequestHandler } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { displayNameChoices } from '../agentkit/kit';
 import { kidAgentStore } from '../agentkit/kidAgentStore';
+import { galleryStore } from '../agentkit/galleryStore';
+import { arcadeStore } from '../agentkit/arcadeStore';
+import { shieldScore } from '../agentkit/kit';
 import {
   LabDeps,
   LabError,
@@ -18,6 +21,7 @@ import {
   setBot,
   buyBotPart,
   siteCoins,
+  labCards,
 } from '../agentkit/labStore';
 
 /**
@@ -29,6 +33,7 @@ import {
  *   POST /api/agentlab/me/predict              { mission_id, choice } → only the first guess counts
  *   PUT  /api/agentlab/me/bot                  { look } → wear My Bot parts that are open
  *   POST /api/agentlab/me/bot/buy              { part } → buy a coin part with earned TiE Coins
+ *   GET  /api/agentlab/me/cards                the card album (ideas, Glitches, my agents)
  *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
  *   GET  /api/agentlab/names                   six safe display names to choose from
  *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
@@ -56,6 +61,11 @@ const defaultDeps = (): LabDeps => ({
   agentCount: async (uid) => (await kidAgentStore().list(uid)).length,
   mail: sendConsentMail,
   coins: siteCoins,
+  agentCards: async (uid) => {
+    const mine = (await galleryStore().listMine(uid)).filter((g) => g.status === 'published');
+    const st = await arcadeStore().stats(mine.map((g) => g.id));
+    return mine.map((g) => ({ id: g.id, title: g.title, emoji: g.emoji, tint: g.tint, world: g.world, status: g.status, likes: g.likes, remixes: g.remixes, tries: st[g.id].tries, found: st[g.id].found, shield: shieldScore(st[g.id].tries, st[g.id].found) }));
+  },
 });
 
 export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () => LabDeps; limits?: boolean; siteBase?: string } = {}) {
@@ -86,6 +96,7 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.post('/me/predict', auth, lim(30), route(async (req, res) => res.json(await recordPrediction(deps(), uid(req), req.body))));
   router.put('/me/bot', auth, lim(60), route(async (req, res) => res.json(await setBot(deps(), uid(req), req.body))));
   router.post('/me/bot/buy', auth, lim(20), route(async (req, res) => res.json(await buyBotPart(deps(), uid(req), req.body))));
+  router.get('/me/cards', auth, route(async (req, res) => res.json(await labCards(deps(), uid(req)))));
   router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));
   router.get('/consent/:token', lim(30), route(async (req, res) => res.json(await consentInfo(deps(), req.params.token))));
   router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token))));

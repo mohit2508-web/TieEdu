@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { getStars } from '@/lib/playground/progress';
-import type { AgentSpec, LabBand, MyBotLook } from '@/lib/agentkit';
+import type { AgentSpec, GlitchCard, IdeaCard, LabBand, MyBotLook } from '@/lib/agentkit';
 
 export type Consent = 'not_needed' | 'none' | 'pending' | 'granted';
 export interface LabQuestView {
@@ -91,6 +91,8 @@ export const buyBotPart = async (part: string) => {
   announce(me);
   return me;
 };
+export interface AgentCardView { id: string; title: string; emoji: string; tint: string; world: string; status: string; likes: number; remixes: number; tries: number; found: number; shield: number | null }
+export const fetchCards = () => call<{ ideas: IdeaCard[]; glitches: GlitchCard[]; agents: AgentCardView[] }>('/me/cards');
 export const askGuardian = (guardian_email: string) => call<{ consent: Consent; sent: boolean }>('/me/consent', { method: 'POST', body: JSON.stringify({ guardian_email }) });
 export const moreNames = (shuffle: number) => call<{ names: string[] }>(`/names?shuffle=${shuffle}`).then((r) => r.names);
 export const consentInfo = (token: string) => call<{ display_name: string | null; band: LabBand | null }>(`/consent/${encodeURIComponent(token)}`);

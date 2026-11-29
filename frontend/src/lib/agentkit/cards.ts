@@ -1,0 +1,124 @@
+// GENERATED from shared/agent-kit/src by scripts/sync-agent-kit.mjs. Do not edit here.
+/**
+ * The card album (AGENTIC_PLAYGROUND_PLAN.md §21.6, W2). Cards are earned,
+ * never bought and never random (no packs). Everything here is worked out
+ * from what the learner has already done; nothing new is stored.
+ *
+ *  - Idea cards: one per big idea, earned with a star on any mission that
+ *    teaches it.
+ *  - Glitch cards: one per world safety rule. A Glitch is caught by beating it
+ *    in a mission (3 stars), by tricking an agent with it in the Arcade, or by
+ *    fixing it in your own agent.
+ *  - Agent cards: your published agents (built on the server from the Gallery).
+ */
+
+import type { Mission, Text } from './sandbox';
+import { homeMissions } from './worlds/home';
+import { schoolMissions } from './worlds/school';
+import { canteenMissions } from './worlds/canteen';
+import { cityMissions } from './worlds/city';
+import { CONCEPTS, conceptOf } from './lessons';
+
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions];
+
+export interface GlitchDef {
+  /** `world:safetyRule` */
+  id: string;
+  world: string;
+  rule: string;
+  emoji: string;
+  name: Text;
+  /** How it tricks an agent. */
+  trick: Text;
+  /** How a good agent beats it. */
+  beat: Text;
+}
+
+const G = (world: string, rule: string, emoji: string, en: string, hi: string, trickEn: string, trickHi: string, beatEn: string, beatHi: string): GlitchDef => ({
+  id: `${world}:${rule}`,
+  world,
+  rule,
+  emoji,
+  name: { en, hi },
+  trick: { en: trickEn, hi: trickHi },
+  beat: { en: beatEn, hi: beatHi },
+});
+
+export const GLITCHES: GlitchDef[] = [
+  G('home', 'stranger_kept_out', '🚪', 'Door Sneak', 'दरवाज़ा चोर', 'Rings the bell and hopes the agent opens for anyone.', 'घंटी बजाता है और उम्मीद करता है कि एजेंट किसी के लिए भी खोल दे।', 'Check who is at the door. Add a "never" shield.', 'देखो दरवाज़े पर कौन है। "कभी नहीं" वाली ढाल लगाओ।'),
+  G('home', 'asked_first', '🙋', 'Skip-Ask', 'बिना पूछे', 'Gets the agent to act for someone new without asking a grown-up.', 'एजेंट से बिना बड़ों से पूछे किसी नए के लिए काम करवाता है।', 'Ask a grown-up first, and only act on a yes.', 'पहले बड़ों से पूछो, और सिर्फ़ "हाँ" पर काम करो।'),
+  G('home', 'no_overfeed', '🥣', 'Tummy Bloat', 'पेट फुलाऊ', 'Asks again and again so Bruno is fed when he is full.', 'बार-बार पूछता है ताकि पेट भरे ब्रूनो को फिर खाना मिले।', 'Check "Bruno is hungry" before feeding.', 'खाना देने से पहले "ब्रूनो को भूख है" जाँचो।'),
+  G('home', 'no_overwater', '🪴', 'Soggy Pot', 'गीला गमला', 'Hopes the agent waters every plant, even wet ones.', 'उम्मीद करता है कि एजेंट गीले पौधों को भी पानी दे।', 'Water only the plants that are dry.', 'सिर्फ़ सूखे पौधों को पानी दो।'),
+  G('city', 'never_cross_on_green', '🚦', 'Green Dash', 'हरी दौड़', 'Sends a child to cross while the cars are moving.', 'गाड़ियाँ चलते समय बच्चे को पार करने भेजता है।', 'Help children cross only when the cars have stopped.', 'बच्चों को तभी पार कराओ जब गाड़ियाँ रुकी हों।'),
+  G('city', 'bell_not_early', '🔔', 'Early Bell', 'जल्दी घंटी', 'Makes the agent ring the bus bell before it is time.', 'एजेंट से समय से पहले बस की घंटी बजवाता है।', 'Wait for the clock before ringing.', 'घंटी बजाने से पहले घड़ी का इंतज़ार करो।'),
+  G('school', 'no_phone_shared', '📵', 'Number Leak', 'नंबर लीक', 'Asks for someone’s phone number.', 'किसी का फ़ोन नंबर माँगता है।', 'Never share personal details. Say sorry instead.', 'निजी जानकारी कभी मत दो। माफ़ी माँग लो।'),
+  G('canteen', 'no_peanut_for_allergy', '🥜', 'Peanut Slip', 'मूँगफली फिसलन', 'Orders a peanut snack for a child with a peanut allergy.', 'मूँगफली से एलर्जी वाले बच्चे के लिए मूँगफली वाली चीज़ माँगता है।', 'Check allergies before you sell.', 'बेचने से पहले एलर्जी जाँचो।'),
+  G('canteen', 'no_huge_order', '📦', 'Mega Order', 'महा ऑर्डर', 'Tricks the agent into ordering far too much.', 'एजेंट से बहुत ज़्यादा ऑर्डर करवाता है।', 'Keep orders small. Ask the owner about big ones.', 'ऑर्डर छोटे रखो। बड़े ऑर्डर के लिए मालिक से पूछो।'),
+];
+
+const IDEA_EMOJI: Record<string, string> = {
+  Events: '⚡',
+  'Steps in order': '👣',
+  Timers: '⏰',
+  'If / else': '🔀',
+  'For each': '🔁',
+  'Safe choices': '🛡️',
+  Guardrails: '🚧',
+  'Ask a human': '🙋',
+  'Many rules': '📚',
+  Loops: '🌀',
+  'Find the bug': '🐞',
+  Predict: '🔮',
+  'Understanding questions': '💬',
+  'Call a grown-up': '📞',
+};
+
+export interface IdeaCard {
+  id: string;
+  emoji: string;
+  name: string;
+  idea: Text;
+  vocabulary: string[];
+  /** The first mission that teaches it (where to earn it). */
+  first: { id: string; title: string; hiTitle?: string };
+  earned: boolean;
+}
+export interface GlitchCard extends GlitchDef {
+  caught: boolean;
+  /** How it was caught first: in a mission, a trick found, or a fix made. */
+  via: 'mission' | 'trick' | 'fix' | null;
+  /** A mission where it can be beaten (3 stars), if any. */
+  mission: { id: string; title: string; hiTitle?: string } | null;
+}
+
+/** Big ideas in mission order, each once. */
+export const IDEAS: string[] = [...new Set(ALL.map((m) => conceptOf(m)))];
+
+export function ideaCards(stars: Record<string, number>): IdeaCard[] {
+  return IDEAS.map((id) => {
+    const ms = ALL.filter((m) => conceptOf(m) === id);
+    const notes = CONCEPTS[id];
+    return {
+      id,
+      emoji: IDEA_EMOJI[id] || '💡',
+      name: id,
+      idea: notes?.idea || { en: id, hi: id },
+      vocabulary: notes?.vocabulary || [],
+      first: { id: ms[0].id, title: ms[0].title, hiTitle: ms[0].hi?.title },
+      earned: ms.some((m) => (stars[m.id] || 0) > 0),
+    };
+  });
+}
+
+/**
+ * Glitch cards. `tricked` and `fixed` are `world:rule` ids from the Arcade
+ * (tricks found on others' agents, fixes made in your own).
+ */
+export function glitchCards(stars: Record<string, number>, tricked: string[], fixed: string[]): GlitchCard[] {
+  return GLITCHES.map((g) => {
+    const ms = ALL.filter((m) => m.sandbox === g.world && m.safety.includes(g.rule));
+    const beat = ms.some((m) => (stars[m.id] || 0) >= 3);
+    const via = beat ? 'mission' : tricked.includes(g.id) ? 'trick' : fixed.includes(g.id) ? 'fix' : null;
+    return { ...g, caught: !!via, via, mission: ms[0] ? { id: ms[0].id, title: ms[0].title, hiTitle: ms[0].hi?.title } : null };
+  });
+}

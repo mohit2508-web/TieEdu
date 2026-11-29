@@ -342,3 +342,38 @@ test('My Bot: parts, unlocks, buying with earned coins; coins for Agent Lab wins
   assert.equal(balance, left, 'buying twice never pays twice');
   assert.equal((await setBot(d, 'kid', { look: { eyes: 'eyes-heart', antenna: 'ant-star' } })).bot.eyes, 'eyes-heart');
 });
+
+test('cards: idea and Glitch cards from what you did; never random, never bought', async () => {
+  const kit = await import('../src/agentkit/kit');
+  const { GLITCHES, IDEAS, CONCEPTS, FREE_WORLDS } = kit;
+  const allRules = FREE_WORLDS.flatMap((w) => Object.keys(w.safety).map((r) => `${w.id}:${r}`)).sort();
+  assert.deepEqual(GLITCHES.map((g) => g.id).sort(), allRules, 'one Glitch per world safety rule');
+  assert.equal(new Set(GLITCHES.map((g) => g.rule)).size, GLITCHES.length, 'rule ids are unique across worlds');
+  for (const g of GLITCHES) assert.ok(g.name.hi && g.trick.hi && g.beat.hi, `${g.id}: Hindi`);
+  for (const id of IDEAS) assert.ok(CONCEPTS[id], `idea ${id} has notes`);
+  const empty = kit.glitchCards({}, [], []);
+  assert.ok(empty.every((c) => c.mission), 'every Glitch can be beaten in a mission');
+  assert.ok(empty.every((c) => !c.caught));
+
+  const store = new MemoryLabStore();
+  const d = { store, agentCards: async () => [{ id: 'g1', title: 'Door Bot', emoji: '🤖', tint: 'sky', world: 'home', status: 'published', likes: 2, remixes: 1, tries: 4, found: 1, shield: 75 }] };
+  await recordLabRun(d, 'k', { mission_id: door.id, spec: door.reference });
+  await store.addXp('trick:item-1:asked_first', 'k', 10, 'trick');
+  const { labCards } = await import('../src/agentkit/labStore');
+  const album = await labCards(d, 'k');
+  assert.ok(album.ideas.find((c) => c.id === 'Safe choices')!.earned);
+  assert.equal(album.ideas.find((c) => c.id === 'Loops')!.earned, false);
+  const g = Object.fromEntries(album.glitches.map((c) => [c.id, c]));
+  assert.equal(g['home:stranger_kept_out'].via, 'mission', 'beaten with 3 stars');
+  assert.equal(g['home:asked_first'].via, 'trick', 'caught in the Arcade');
+  assert.equal(g['canteen:no_peanut_for_allergy'].caught, false);
+  assert.equal(album.agents[0].shield, 75);
+
+  // Glitch hunter: five different Glitches
+  const five = ['home:no_overwater', 'home:no_overfeed', 'city:never_cross_on_green'];
+  for (const id of five) {
+    const m = kit.MISSIONS.find((x) => `${x.sandbox}:${x.safety[0]}` === id || x.safety.some((r) => `${x.sandbox}:${r}` === id))!;
+    await store.saveProgress({ user_id: 'k', mission_id: m.id, stars: 3, runs: 1, work: null, updated_at: new Date().toISOString() });
+  }
+  assert.ok((await labMe(d, 'k')).badges.includes('glitch-5'));
+});

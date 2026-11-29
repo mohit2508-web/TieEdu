@@ -136,6 +136,9 @@ export default function LabPassport() {
                 <Link href={`/playground`} className="inline-flex items-center gap-2 rounded-[18px] bg-[#FFA41B] px-5 py-3.5 text-[17px] font-extrabold text-[#2A1E14] shadow-[0_5px_0_#C77700]">
                   <Play className="h-5 w-5 fill-current" aria-hidden /> {t.play}
                 </Link>
+                <Link href="/agent-lab/cards" className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-[15px] font-bold text-white hover:bg-white/25" data-testid="passport-cards">
+                  🃏 {lang === 'hi' ? 'कार्ड एल्बम' : 'Card album'}
+                </Link>
                 <Link href="/agent-lab/start" className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[14px] font-bold text-[#E9E1FA] hover:text-white">
                   <Pencil className="h-4 w-4" aria-hidden /> {t.edit}
                 </Link>
