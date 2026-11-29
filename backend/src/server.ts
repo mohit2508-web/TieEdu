@@ -96,6 +96,8 @@ import { playgroundAgentsRouter } from './routes/playgroundAgents.routes';
 import { runKidAgentBoot } from './agentkit/kidAgentStore';
 import { galleryRouter } from './routes/gallery.routes';
 import { runGalleryBoot } from './agentkit/galleryStore';
+import { agentLabRouter } from './routes/agentLab.routes';
+import { runLabBoot } from './agentkit/labStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -250,6 +252,8 @@ app.use('/api/classroom', classroomRouter);
 app.use('/api/playground/agents', playgroundAgentsRouter);
 // Agent Gallery: published learner agents, reviewed by a person first (plan §17 phase D).
 app.use('/api/gallery', galleryRouter);
+// Agent Lab account: progress, XP, badges, quests and guardian consent (AGENT_LAB_MASTER_PLAN.md W1).
+app.use('/api/agentlab', agentLabRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -610,6 +614,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runClassBoot();
     await runKidAgentBoot();
     await runGalleryBoot();
+    await runLabBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {

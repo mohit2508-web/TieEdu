@@ -6,6 +6,7 @@ import { GALLERY_LIMITS } from '@/lib/agentkit';
 import { myGallery, publishAgent, type MyGalleryItem } from '@/lib/playground/gallery';
 import type { Lang } from '@/lib/playground/i18n';
 import { useAuth } from '@/context/AuthContext';
+import { useLabAccount } from '@/lib/agentlab/account';
 import { cn } from '@/lib/cn';
 
 /** Publish your own agent to the gallery (plan §17, phase D). A person checks it first. */
@@ -29,6 +30,11 @@ const T = {
     see: 'See it in the gallery',
     rejected: (r: string) => `Not approved yet: ${r} Change it and send it again.`,
     again: 'Send the new version for a check',
+    passport: 'Make your Lab Passport first. It takes one minute, and your Lab name is shown instead of your real name.',
+    passportBtn: 'Make my Passport',
+    grownUp: 'A parent or guardian must say yes before you share. Send them a link from your Passport.',
+    grownUpBtn: 'Open my Passport',
+    shownAs: 'Shown as your Lab name',
   },
   hi: {
     title: 'गैलरी में पब्लिश करो',
@@ -48,12 +54,19 @@ const T = {
     see: 'गैलरी में देखो',
     rejected: (r: string) => `अभी मंज़ूर नहीं: ${r} बदलो और फिर से भेजो।`,
     again: 'नया रूप जाँच के लिए भेजो',
+    passport: 'पहले अपना लैब पासपोर्ट बनाओ। 1 मिनट लगेगा, और असली नाम की जगह तुम्हारा लैब नाम दिखेगा।',
+    passportBtn: 'मेरा पासपोर्ट बनाओ',
+    grownUp: 'शेयर करने से पहले माता-पिता को हाँ कहना होगा। अपने पासपोर्ट से उन्हें लिंक भेजो।',
+    grownUpBtn: 'मेरा पासपोर्ट खोलो',
+    shownAs: 'तुम्हारा लैब नाम दिखेगा',
   },
 };
 
 export function PublishDialog({ agent, lang, onClose }: { agent: KidAgent; lang: Lang; onClose: () => void }) {
   const t = T[lang];
   const { user, loading } = useAuth();
+  const { me } = useLabAccount();
+  const labName = me?.profile.display_name || null;
   const [title, setTitle] = useState(agent.name);
   const [tagline, setTagline] = useState('');
   const [creator, setCreator] = useState('');
@@ -83,7 +96,7 @@ export function PublishDialog({ agent, lang, onClose }: { agent: KidAgent; lang:
     setBusy(true);
     setError('');
     try {
-      setMine(await publishAgent(agent, { title, tagline, creator_name: creator }));
+      setMine(await publishAgent(agent, { title, tagline, creator_name: labName || creator }));
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -136,6 +149,18 @@ export function PublishDialog({ agent, lang, onClose }: { agent: KidAgent; lang:
               {t.signIn}
             </Link>
           )
+        ) : me && (!labName || !me.can_share) ? (
+          <div className="flex flex-col gap-3 rounded-2xl bg-[#F4F0FC] p-4" data-testid="pub-gate">
+            <p className="text-sm font-semibold text-heading">{labName ? t.grownUp : t.passport}</p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={onClose} className="rounded-xl border border-line px-4 py-2.5 font-semibold text-heading">
+                {t.cancel}
+              </button>
+              <Link href={labName ? '/agent-lab' : '/agent-lab/start'} className="rounded-xl bg-[#5B3F9E] px-5 py-2.5 font-extrabold text-white">
+                {labName ? t.grownUpBtn : t.passportBtn}
+              </Link>
+            </div>
+          </div>
         ) : (
           <>
             <label className="flex flex-col gap-1 text-sm font-bold text-heading">
@@ -146,11 +171,21 @@ export function PublishDialog({ agent, lang, onClose }: { agent: KidAgent; lang:
               {t.tagline}
               <input id="pub-tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={GALLERY_LIMITS.tagline} className="rounded-xl border-2 border-line bg-paper px-3 py-2 font-normal" />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-bold text-heading">
-              {t.creator}
-              <input id="pub-creator" value={creator} onChange={(e) => setCreator(e.target.value)} maxLength={GALLERY_LIMITS.creator} className="rounded-xl border-2 border-line bg-paper px-3 py-2 font-normal" />
-              <span className="text-xs font-normal text-muted">{t.creatorHint}</span>
-            </label>
+            {labName ? (
+              <p className="flex flex-col gap-1 text-sm font-bold text-heading">
+                {t.creator}
+                <span className="rounded-xl border-2 border-line bg-paper px-3 py-2 font-semibold" data-testid="pub-labname">
+                  {labName}
+                </span>
+                <span className="text-xs font-normal text-muted">{t.shownAs}</span>
+              </p>
+            ) : (
+              <label className="flex flex-col gap-1 text-sm font-bold text-heading">
+                {t.creator}
+                <input id="pub-creator" value={creator} onChange={(e) => setCreator(e.target.value)} maxLength={GALLERY_LIMITS.creator} className="rounded-xl border-2 border-line bg-paper px-3 py-2 font-normal" />
+                <span className="text-xs font-normal text-muted">{t.creatorHint}</span>
+              </label>
+            )}
             <label className="flex items-start gap-2 text-sm text-heading">
               <input type="checkbox" checked={promise} onChange={(e) => setPromise(e.target.checked)} className="mt-1" /> {t.promise}
             </label>

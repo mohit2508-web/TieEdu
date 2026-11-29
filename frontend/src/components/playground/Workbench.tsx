@@ -15,6 +15,9 @@ import { WorldView } from './WorldView';
 import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
+import { useAuth } from '@/context/AuthContext';
+import { reportLabRun, type LabRunResult } from '@/lib/agentlab/account';
+import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
   ssr: false,
@@ -253,6 +256,9 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const speedRef = useRef<Speed>('normal');
   speedRef.current = speed;
   const [result, setResult] = useState<Result | null>(null);
+  // What the account earned for this run (signed in, not in a class): scored again on the server.
+  const [gain, setGain] = useState<LabRunResult | null>(null);
+  const { user } = useAuth();
   const [asking, setAsking] = useState<AgentRun['pending']>(null);
   const [pane, setPane] = useState<Pane>('build');
   const [hints, setHints] = useState(0);
@@ -324,8 +330,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       playSound(stars === 3 ? 'win' : stars > 0 ? 'good' : 'oops');
       // The class server scores the run itself; the teacher sees it.
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
+      // A signed-in learner's run counts on their account: stars, XP, quests and badges.
+      setGain(null);
+      if (user && !classSession && !shared) void reportLabRun(mission.id, spec, ws).then(setGain);
     },
-    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang],
+    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user],
   );
 
   const ensureRun = useCallback(() => {
@@ -876,6 +885,25 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <li>{result.grade.efficient ? '✅' : '⏱'} {result.grade.efficient ? t.efficient(result.grade.steps, result.grade.par) : t.slowSteps(result.grade.steps, result.grade.par)}</li>
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
+            {gain && (gain.xp_gained > 0 || gain.new_badges.length > 0) && (
+              <div className="flex flex-wrap items-center justify-center gap-2" data-testid="pg-gain" aria-live="polite">
+                {gain.xp_gained > 0 && (
+                  <span className="rounded-full bg-[#5B3F9E] px-3 py-1 text-sm font-extrabold text-white">
+                    +{gain.xp_gained} XP · {lang === 'hi' ? 'लेवल' : 'Level'} {gain.level.level}
+                  </span>
+                )}
+                {gain.new_badges.map((b) => (
+                  <span key={b} className="rounded-full border border-[#EADFCC] bg-[#FFF1D6] px-3 py-1 text-sm font-bold text-[#2A1E14]">
+                    🏅 {badgeById(b)?.name || b}
+                  </span>
+                ))}
+              </div>
+            )}
+            {!user && !classSession && !shared && result.stars > 0 && (
+              <Link href={`/login?next=${encodeURIComponent(`/playground/m/${mission.id}`)}`} className="text-sm font-semibold text-[#5B3F9E] underline underline-offset-4">
+                {lang === 'hi' ? 'साइन इन करो और अपने स्टार और XP सेव करो' : 'Sign in to keep your stars and earn XP'}
+              </Link>
+            )}
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus onClick={() => setResult(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
                 {t.close}

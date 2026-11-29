@@ -1,0 +1,84 @@
+import { Router, Request, Response, RequestHandler } from 'express';
+import { requireAuth } from '../middleware/auth';
+import { displayNameChoices } from '../agentkit/kit';
+import { kidAgentStore } from '../agentkit/kidAgentStore';
+import {
+  LabDeps,
+  LabError,
+  approveConsent,
+  consentInfo,
+  labMe,
+  labStore,
+  mergeDeviceStars,
+  recordLabRun,
+  requestConsent,
+  sendConsentMail,
+  setProfile,
+} from '../agentkit/labStore';
+
+/**
+ * The Agent Lab account (AGENT_LAB_MASTER_PLAN.md W1).
+ *   GET  /api/agentlab/me                      profile, stars, XP, level, badges, quests (signed in)
+ *   PUT  /api/agentlab/me/profile              { band?, display_name?, avatar? }
+ *   POST /api/agentlab/me/consent              { guardian_email } → emails the guardian a link
+ *   POST /api/agentlab/me/runs                 { mission_id, spec, work? } → scored here, pays XP once
+ *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
+ *   GET  /api/agentlab/names                   six safe display names to choose from
+ *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
+ *   POST /api/agentlab/consent/:token/approve  the guardian says yes
+ */
+
+function ipLimit(perMinute: number): RequestHandler {
+  const buckets = new Map<string, { n: number; reset: number }>();
+  return (req, res, next) => {
+    const key = `${req.ip}|${req.path}`;
+    const t = Date.now();
+    const b = buckets.get(key);
+    if (!b || b.reset < t) {
+      if (buckets.size > 5000) buckets.clear();
+      buckets.set(key, { n: 1, reset: t + 60_000 });
+      return next();
+    }
+    if (++b.n > perMinute) return res.status(429).json({ error: 'Too many tries. Wait a minute.' });
+    next();
+  };
+}
+
+const defaultDeps = (): LabDeps => ({
+  store: labStore(),
+  agentCount: async (uid) => (await kidAgentStore().list(uid)).length,
+  mail: sendConsentMail,
+});
+
+export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () => LabDeps; limits?: boolean; siteBase?: string } = {}) {
+  const router = Router();
+  const deps = opts.deps || defaultDeps;
+  const auth = opts.auth || requireAuth;
+  const pass: RequestHandler = (_q, _s, n) => n();
+  const lim = (n: number) => (opts.limits === false ? pass : ipLimit(n));
+  const uid = (req: Request) => String(req.userId);
+  const site = () => opts.siteBase ?? (process.env.PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://tieedu.in').replace(/\/$/, '');
+  const route = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    fn(req, res).catch((e: any) => {
+      if (e instanceof LabError) return res.status(e.status).json({ error: e.message });
+      console.error('[agentlab]', e?.message || e);
+      res.status(500).json({ error: 'That did not work. Try again.' });
+    });
+  };
+
+  router.get('/names', auth, route(async (req, res) => {
+    const seed = `${uid(req)}|${Number(req.query.shuffle) || 0}`;
+    res.json({ names: displayNameChoices(seed) });
+  }));
+  router.get('/me', auth, route(async (req, res) => res.json(await labMe(deps(), uid(req)))));
+  router.put('/me/profile', auth, lim(30), route(async (req, res) => res.json(await setProfile(deps(), uid(req), req.body))));
+  router.post('/me/consent', auth, lim(5), route(async (req, res) => res.json(await requestConsent(deps(), uid(req), req.body, site()))));
+  router.post('/me/runs', auth, lim(90), route(async (req, res) => res.json(await recordLabRun(deps(), uid(req), req.body))));
+  router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));
+  router.get('/consent/:token', lim(30), route(async (req, res) => res.json(await consentInfo(deps(), req.params.token))));
+  router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token))));
+  return router;
+}
+
+export const agentLabRouter = createAgentLabRouter();

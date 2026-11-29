@@ -1,0 +1,163 @@
+/**
+ * The Agent Lab game rules (AGENT_LAB_MASTER_PLAN.md §3–§4, AGENTIC_PLAYGROUND_PLAN.md §21).
+ * Pure data and pure functions, shared by the server (which awards) and the
+ * browser (which shows). The server is the only one that grants XP or badges.
+ */
+
+// ---------------------------------------------------------------- bands
+export type LabBand = 'explorer' | 'builder' | 'maker' | 'creator' | 'pro';
+export const BANDS: { id: LabBand; label: string; who: string; hi: string }[] = [
+  { id: 'explorer', label: 'Explorer', who: 'Class 3–5', hi: 'कक्षा 3–5' },
+  { id: 'builder', label: 'Builder', who: 'Class 6–8', hi: 'कक्षा 6–8' },
+  { id: 'maker', label: 'Maker', who: 'Class 9–10', hi: 'कक्षा 9–10' },
+  { id: 'creator', label: 'Creator', who: 'Class 11–12', hi: 'कक्षा 11–12' },
+  { id: 'pro', label: 'Pro', who: 'College or working', hi: 'कॉलेज या नौकरी' },
+];
+export const isLabBand = (v: unknown): v is LabBand => BANDS.some((b) => b.id === v);
+/** Everyone below Pro is treated as under 18: a guardian must say yes before anything is shared. */
+export const isMinorBand = (b: LabBand) => b !== 'pro';
+export const bandLabel = (b: LabBand) => BANDS.find((x) => x.id === b)?.label || 'Explorer';
+
+// ---------------------------------------------------------------- XP and levels
+/** Fixed XP per event. The server is the only one that awards these. */
+export const XP_RULES = {
+  /** Each new star on a mission (first time it is earned). */
+  star: 10,
+  /** Bonus the first time a mission reaches 3 stars. */
+  perfect: 20,
+  dailyQuest: 15,
+  weeklyQuest: 60,
+  /** Saving your first own agent. */
+  firstAgent: 20,
+} as const;
+
+/** XP needed to go from level n to n+1. */
+export const xpForLevel = (n: number) => 100 + 50 * (n - 1);
+
+/** Level from total XP: level 1 at 0 XP; `into` and `need` drive the progress bar. */
+export function levelFromXp(xp: number): { level: number; into: number; need: number } {
+  let level = 1;
+  let left = Math.max(0, Math.floor(xp));
+  while (left >= xpForLevel(level) && level < 99) {
+    left -= xpForLevel(level);
+    level++;
+  }
+  return { level, into: left, need: xpForLevel(level) };
+}
+
+// ---------------------------------------------------------------- display names
+/** Children pick a name from these lists, never their real name (safety, DPDP). */
+export const NAME_WORDS_A = ['Blue', 'Swift', 'Mango', 'Brave', 'Clever', 'Happy', 'Neon', 'Sunny', 'Lucky', 'Jolly', 'Star', 'Rocket', 'Silver', 'Golden', 'Tiny', 'Mighty', 'Quiet', 'Bright', 'Coral', 'Jade'] as const;
+export const NAME_WORDS_B = ['Falcon', 'Panda', 'Tiger', 'Otter', 'Kite', 'Comet', 'Lotus', 'Peacock', 'Dolphin', 'Robin', 'Koala', 'Lynx', 'Parrot', 'Yak', 'Crow', 'Gecko', 'Owl', 'Fox', 'Bison', 'Heron'] as const;
+
+const hash = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+
+/** Six names to choose from, different for each learner but stable. */
+export function displayNameChoices(seed: string, n = 6): string[] {
+  const out: string[] = [];
+  let h = hash(seed || 'tiko');
+  while (out.length < n) {
+    const name = `${NAME_WORDS_A.at(h % NAME_WORDS_A.length)} ${NAME_WORDS_B.at((h >>> 8) % NAME_WORDS_B.length)}`;
+    if (!out.includes(name)) out.push(name);
+    h = Math.imul(h ^ (h >>> 13), 2654435761) >>> 0;
+  }
+  return out;
+}
+/** Only "Word Word" names from the two lists are allowed. */
+export function isSafeDisplayName(name: unknown): name is string {
+  if (typeof name !== 'string') return false;
+  const [a, b, ...rest] = name.trim().split(' ');
+  return !rest.length && (NAME_WORDS_A as readonly string[]).includes(a) && (NAME_WORDS_B as readonly string[]).includes(b);
+}
+
+// ---------------------------------------------------------------- days and weeks (IST)
+const IST_MS = 330 * 60 * 1000;
+/** Calendar day in India, YYYY-MM-DD. */
+export const dayKey = (at: Date | number = Date.now()) => new Date(new Date(at).getTime() + IST_MS).toISOString().slice(0, 10);
+/** Monday-start week in India, labelled by its Monday (YYYY-MM-DD). */
+export function weekKey(at: Date | number = Date.now()) {
+  const d = new Date(new Date(at).getTime() + IST_MS);
+  const dow = (d.getUTCDay() + 6) % 7; // Monday = 0
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow)).toISOString().slice(0, 10);
+}
+/** Current run of consecutive days ending today or yesterday. */
+export function streakFrom(days: string[], today = dayKey()): number {
+  const set = new Set(days);
+  const prev = (k: string) => new Date(Date.parse(`${k}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  let k = set.has(today) ? today : prev(today);
+  let n = 0;
+  while (set.has(k)) {
+    n++;
+    k = prev(k);
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------- quests
+export type QuestMetric = 'runs' | 'newStars' | 'perfect';
+export interface QuestDef {
+  id: string;
+  metric: QuestMetric;
+  goal: number;
+  text: string;
+  hi: string;
+}
+export const DAILY_QUESTS: QuestDef[] = [
+  { id: 'run3', metric: 'runs', goal: 3, text: 'Run any agent 3 times', hi: 'कोई भी एजेंट 3 बार चलाओ' },
+  { id: 'star1', metric: 'newStars', goal: 1, text: 'Earn 1 new star', hi: '1 नया स्टार जीतो' },
+  { id: 'perfect1', metric: 'perfect', goal: 1, text: 'Get 3 stars on a mission', hi: 'किसी मिशन पर 3 स्टार लाओ' },
+  { id: 'run5', metric: 'runs', goal: 5, text: 'Run agents 5 times', hi: 'एजेंट 5 बार चलाओ' },
+];
+export const WEEKLY_QUESTS: QuestDef[] = [
+  { id: 'stars6', metric: 'newStars', goal: 6, text: 'Earn 6 new stars this week', hi: 'इस हफ़्ते 6 नए स्टार जीतो' },
+  { id: 'perfect3', metric: 'perfect', goal: 3, text: 'Get 3 stars on 3 missions this week', hi: 'इस हफ़्ते 3 मिशनों पर 3 स्टार लाओ' },
+];
+/** The quest a learner gets for a day or week: stable per learner and period, varied across learners. */
+export const questFor = (list: QuestDef[], userId: string, period: string) => list.at(hash(`${userId}|${period}`) % list.length)!;
+
+// ---------------------------------------------------------------- badges
+export interface LabStats {
+  starsTotal: number;
+  perfectCount: number;
+  runs: number;
+  /** Missions done (at least one star) per world id. */
+  worldDone: Record<string, number>;
+  /** Missions in each world. */
+  worldSize: Record<string, number>;
+  questsDone: number;
+  streak: number;
+  agents: number;
+}
+export interface BadgeDef {
+  id: string;
+  name: string;
+  hint: string;
+  icon: 'star' | 'shield' | 'bolt' | 'home' | 'road' | 'book' | 'bowl' | 'flame' | 'flag' | 'bot';
+  test: (s: LabStats) => boolean;
+}
+const worldComplete = (s: LabStats, w: string) => (s.worldSize[w] || 0) > 0 && (s.worldDone[w] || 0) >= (s.worldSize[w] || 0);
+export const BADGES: BadgeDef[] = [
+  { id: 'first-run', name: 'First run', hint: 'Run your first agent', icon: 'bolt', test: (s) => s.runs >= 1 },
+  { id: 'first-star', name: 'First star', hint: 'Earn your first star', icon: 'star', test: (s) => s.starsTotal >= 1 },
+  { id: 'perfect', name: 'Perfect agent', hint: 'Get 3 stars on a mission', icon: 'star', test: (s) => s.perfectCount >= 1 },
+  { id: 'stars-10', name: '10 stars', hint: 'Collect 10 stars', icon: 'star', test: (s) => s.starsTotal >= 10 },
+  { id: 'stars-30', name: '30 stars', hint: 'Collect 30 stars', icon: 'star', test: (s) => s.starsTotal >= 30 },
+  { id: 'stars-60', name: 'Star collector', hint: 'Collect 60 stars', icon: 'star', test: (s) => s.starsTotal >= 60 },
+  { id: 'perfect-5', name: 'Five perfect', hint: '3 stars on 5 missions', icon: 'shield', test: (s) => s.perfectCount >= 5 },
+  { id: 'world-home', name: 'Home helper', hint: 'Finish every mission in Tiko’s Home', icon: 'home', test: (s) => worldComplete(s, 'home') },
+  { id: 'world-city', name: 'Street smart', hint: 'Finish every mission in Tiko’s Street', icon: 'road', test: (s) => worldComplete(s, 'city') },
+  { id: 'world-school', name: 'Librarian', hint: 'Finish every mission in the School Library', icon: 'book', test: (s) => worldComplete(s, 'school') },
+  { id: 'world-canteen', name: 'Canteen captain', hint: 'Finish every mission in the School Canteen', icon: 'bowl', test: (s) => worldComplete(s, 'canteen') },
+  { id: 'runs-50', name: 'Tinkerer', hint: 'Run agents 50 times', icon: 'bolt', test: (s) => s.runs >= 50 },
+  { id: 'quests-5', name: 'Quester', hint: 'Finish 5 quests', icon: 'flag', test: (s) => s.questsDone >= 5 },
+  { id: 'quests-20', name: 'Quest master', hint: 'Finish 20 quests', icon: 'flag', test: (s) => s.questsDone >= 20 },
+  { id: 'streak-3', name: '3-day streak', hint: 'Play 3 days in a row', icon: 'flame', test: (s) => s.streak >= 3 },
+  { id: 'streak-7', name: 'Week streak', hint: 'Play 7 days in a row', icon: 'flame', test: (s) => s.streak >= 7 },
+  { id: 'first-agent', name: 'Agent maker', hint: 'Save your own agent', icon: 'bot', test: (s) => s.agents >= 1 },
+  { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
+];
+export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

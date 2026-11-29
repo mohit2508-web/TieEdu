@@ -1,0 +1,512 @@
+/**
+ * The Agent Lab account (AGENT_LAB_MASTER_PLAN.md W1): a learner's band and
+ * safe display name, guardian consent, progress that follows them to any
+ * device, XP, badges, daily and weekly quests and the streak.
+ *
+ * Rules:
+ *  - Postgres tables of its own (pg_al_*), never the big JSON db: a save
+ *    there rewrites the whole file and would stall the server under load.
+ *  - The server scores every run (scoreMission) and is the only one that
+ *    grants stars, XP and badges. XP rows carry a unique key, so a replay
+ *    can never pay twice.
+ *  - Children (every band below Pro) share nothing until a guardian says yes.
+ */
+
+import crypto from 'crypto';
+import { getPool, isDbReachable } from '../db/client';
+import {
+  BADGES,
+  DAILY_QUESTS,
+  MISSIONS,
+  WEEKLY_QUESTS,
+  XP_RULES,
+  dayKey,
+  displayNameChoices,
+  getMission,
+  getSandbox,
+  isLabBand,
+  isMinorBand,
+  isSafeDisplayName,
+  levelFromXp,
+  questFor,
+  scoreMission,
+  streakFrom,
+  validateSpec,
+  weekKey,
+} from './kit';
+import type { LabBand, LabStats, QuestDef } from './kit';
+
+export class LabError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export type Consent = 'not_needed' | 'none' | 'pending' | 'granted';
+export interface LabProfile {
+  user_id: string;
+  band: LabBand | null;
+  display_name: string | null;
+  avatar: { emoji: string; tint: string } | null;
+  consent: Consent;
+  guardian_email: string | null;
+  consent_token_hash: string | null;
+  consent_sent_at: string | null;
+  consent_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface LabProgress {
+  user_id: string;
+  mission_id: string;
+  stars: number;
+  runs: number;
+  work: unknown;
+  updated_at: string;
+}
+export interface LabQuest {
+  user_id: string;
+  qkey: string;
+  progress: number;
+  goal: number;
+  done_at: string | null;
+}
+
+export interface LabStore {
+  getProfile(uid: string): Promise<LabProfile | null>;
+  saveProfile(p: LabProfile): Promise<void>;
+  profileByToken(hash: string): Promise<LabProfile | null>;
+  progressList(uid: string): Promise<LabProgress[]>;
+  getProgress(uid: string, mid: string): Promise<LabProgress | null>;
+  saveProgress(r: LabProgress): Promise<void>;
+  /** Inserts an XP row; false when the key already exists (already paid). */
+  addXp(key: string, uid: string, xp: number, reason: string): Promise<boolean>;
+  xpTotal(uid: string): Promise<number>;
+  badges(uid: string): Promise<string[]>;
+  addBadge(uid: string, id: string): Promise<boolean>;
+  getQuest(uid: string, qkey: string): Promise<LabQuest | null>;
+  saveQuest(q: LabQuest): Promise<void>;
+  questsDone(uid: string): Promise<number>;
+  addDay(uid: string, day: string): Promise<void>;
+  days(uid: string): Promise<string[]>;
+}
+
+const now = () => new Date().toISOString();
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
+// ---------------------------------------------------------------- memory store
+export class MemoryLabStore implements LabStore {
+  profiles = new Map<string, LabProfile>();
+  progress = new Map<string, LabProgress>();
+  xp = new Map<string, { user_id: string; xp: number; reason: string; at: string }>();
+  badgeRows = new Map<string, string>();
+  quests = new Map<string, LabQuest>();
+  dayRows = new Set<string>();
+  async getProfile(uid: string) {
+    const p = this.profiles.get(uid);
+    return p ? clone(p) : null;
+  }
+  async saveProfile(p: LabProfile) {
+    this.profiles.set(p.user_id, clone(p));
+  }
+  async profileByToken(hash: string) {
+    const p = [...this.profiles.values()].find((x) => x.consent_token_hash === hash);
+    return p ? clone(p) : null;
+  }
+  async progressList(uid: string) {
+    return [...this.progress.values()].filter((r) => r.user_id === uid).map(clone);
+  }
+  async getProgress(uid: string, mid: string) {
+    const r = this.progress.get(`${uid}|${mid}`);
+    return r ? clone(r) : null;
+  }
+  async saveProgress(r: LabProgress) {
+    this.progress.set(`${r.user_id}|${r.mission_id}`, clone(r));
+  }
+  async addXp(key: string, uid: string, xp: number, reason: string) {
+    if (this.xp.has(key)) return false;
+    this.xp.set(key, { user_id: uid, xp, reason, at: now() });
+    return true;
+  }
+  async xpTotal(uid: string) {
+    return [...this.xp.values()].filter((r) => r.user_id === uid).reduce((s, r) => s + r.xp, 0);
+  }
+  async badges(uid: string) {
+    return [...this.badgeRows.keys()].filter((k) => k.startsWith(`${uid}|`)).map((k) => k.slice(uid.length + 1));
+  }
+  async addBadge(uid: string, id: string) {
+    const k = `${uid}|${id}`;
+    if (this.badgeRows.has(k)) return false;
+    this.badgeRows.set(k, now());
+    return true;
+  }
+  async getQuest(uid: string, qkey: string) {
+    const q = this.quests.get(`${uid}|${qkey}`);
+    return q ? clone(q) : null;
+  }
+  async saveQuest(q: LabQuest) {
+    this.quests.set(`${q.user_id}|${q.qkey}`, clone(q));
+  }
+  async questsDone(uid: string) {
+    return [...this.quests.values()].filter((q) => q.user_id === uid && q.done_at).length;
+  }
+  async addDay(uid: string, day: string) {
+    this.dayRows.add(`${uid}|${day}`);
+  }
+  async days(uid: string) {
+    return [...this.dayRows].filter((k) => k.startsWith(`${uid}|`)).map((k) => k.slice(uid.length + 1));
+  }
+}
+
+// ---------------------------------------------------------------- Postgres store
+const iso = (v: any) => (v ? new Date(v).toISOString() : null);
+export class PgLabStore implements LabStore {
+  private q = (sql: string, args: unknown[] = []) => getPool().query(sql, args);
+  private prof = (r: any): LabProfile => ({
+    user_id: r.user_id,
+    band: r.band,
+    display_name: r.display_name,
+    avatar: r.avatar,
+    consent: r.consent,
+    guardian_email: r.guardian_email,
+    consent_token_hash: r.consent_token_hash,
+    consent_sent_at: iso(r.consent_sent_at),
+    consent_at: iso(r.consent_at),
+    created_at: iso(r.created_at)!,
+    updated_at: iso(r.updated_at)!,
+  });
+  async getProfile(uid: string) {
+    const r = await this.q('SELECT * FROM pg_al_profile WHERE user_id = $1', [uid]);
+    return r.rows[0] ? this.prof(r.rows[0]) : null;
+  }
+  async saveProfile(p: LabProfile) {
+    await this.q(
+      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       ON CONFLICT (user_id) DO UPDATE SET band = EXCLUDED.band, display_name = EXCLUDED.display_name, avatar = EXCLUDED.avatar, consent = EXCLUDED.consent,
+         guardian_email = EXCLUDED.guardian_email, consent_token_hash = EXCLUDED.consent_token_hash, consent_sent_at = EXCLUDED.consent_sent_at,
+         consent_at = EXCLUDED.consent_at, updated_at = EXCLUDED.updated_at`,
+      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.created_at, p.updated_at]
+    );
+  }
+  async profileByToken(hash: string) {
+    const r = await this.q('SELECT * FROM pg_al_profile WHERE consent_token_hash = $1', [hash]);
+    return r.rows[0] ? this.prof(r.rows[0]) : null;
+  }
+  private prog = (r: any): LabProgress => ({ user_id: r.user_id, mission_id: r.mission_id, stars: r.stars, runs: r.runs, work: r.work, updated_at: iso(r.updated_at)! });
+  async progressList(uid: string) {
+    return (await this.q('SELECT user_id, mission_id, stars, runs, NULL AS work, updated_at FROM pg_al_progress WHERE user_id = $1', [uid])).rows.map(this.prog);
+  }
+  async getProgress(uid: string, mid: string) {
+    const r = await this.q('SELECT * FROM pg_al_progress WHERE user_id = $1 AND mission_id = $2', [uid, mid]);
+    return r.rows[0] ? this.prog(r.rows[0]) : null;
+  }
+  async saveProgress(r: LabProgress) {
+    await this.q(
+      `INSERT INTO pg_al_progress (user_id, mission_id, stars, runs, work, updated_at) VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (user_id, mission_id) DO UPDATE SET stars = GREATEST(pg_al_progress.stars, EXCLUDED.stars), runs = EXCLUDED.runs,
+         work = COALESCE(EXCLUDED.work, pg_al_progress.work), updated_at = EXCLUDED.updated_at`,
+      [r.user_id, r.mission_id, r.stars, r.runs, r.work === undefined || r.work === null ? null : JSON.stringify(r.work), r.updated_at]
+    );
+  }
+  async addXp(key: string, uid: string, xp: number, reason: string) {
+    const r = await this.q('INSERT INTO pg_al_xp (key, user_id, xp, reason) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO NOTHING', [key, uid, xp, reason]);
+    return (r.rowCount || 0) > 0;
+  }
+  async xpTotal(uid: string) {
+    const r = await this.q('SELECT COALESCE(SUM(xp), 0)::int AS t FROM pg_al_xp WHERE user_id = $1', [uid]);
+    return Number(r.rows[0]?.t || 0);
+  }
+  async badges(uid: string) {
+    return (await this.q('SELECT badge FROM pg_al_badge WHERE user_id = $1 ORDER BY at', [uid])).rows.map((r: any) => r.badge);
+  }
+  async addBadge(uid: string, id: string) {
+    const r = await this.q('INSERT INTO pg_al_badge (user_id, badge) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, id]);
+    return (r.rowCount || 0) > 0;
+  }
+  async getQuest(uid: string, qkey: string) {
+    const r = await this.q('SELECT * FROM pg_al_quest WHERE user_id = $1 AND qkey = $2', [uid, qkey]);
+    const x = r.rows[0];
+    return x ? { user_id: x.user_id, qkey: x.qkey, progress: x.progress, goal: x.goal, done_at: iso(x.done_at) } : null;
+  }
+  async saveQuest(q: LabQuest) {
+    await this.q(
+      `INSERT INTO pg_al_quest (user_id, qkey, progress, goal, done_at) VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (user_id, qkey) DO UPDATE SET progress = EXCLUDED.progress, done_at = COALESCE(pg_al_quest.done_at, EXCLUDED.done_at)`,
+      [q.user_id, q.qkey, q.progress, q.goal, q.done_at]
+    );
+  }
+  async questsDone(uid: string) {
+    const r = await this.q('SELECT COUNT(*)::int AS n FROM pg_al_quest WHERE user_id = $1 AND done_at IS NOT NULL', [uid]);
+    return Number(r.rows[0]?.n || 0);
+  }
+  async addDay(uid: string, day: string) {
+    await this.q('INSERT INTO pg_al_day (user_id, day) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, day]);
+  }
+  async days(uid: string) {
+    return (await this.q("SELECT to_char(day, 'YYYY-MM-DD') AS d FROM pg_al_day WHERE user_id = $1 ORDER BY day DESC LIMIT 400", [uid])).rows.map((r: any) => r.d);
+  }
+}
+
+export async function runLabMigrations(): Promise<boolean> {
+  if (!(await isDbReachable())) return false;
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pg_al_profile (
+      user_id TEXT PRIMARY KEY, band TEXT, display_name TEXT, avatar JSONB, consent TEXT NOT NULL DEFAULT 'none',
+      guardian_email TEXT, consent_token_hash TEXT, consent_sent_at TIMESTAMPTZ, consent_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS pg_al_profile_token ON pg_al_profile (consent_token_hash);
+    CREATE TABLE IF NOT EXISTS pg_al_progress (
+      user_id TEXT NOT NULL, mission_id TEXT NOT NULL, stars INT NOT NULL DEFAULT 0, runs INT NOT NULL DEFAULT 0, work JSONB,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (user_id, mission_id)
+    );
+    CREATE TABLE IF NOT EXISTS pg_al_xp (
+      key TEXT PRIMARY KEY, user_id TEXT NOT NULL, xp INT NOT NULL, reason TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS pg_al_xp_user ON pg_al_xp (user_id);
+    CREATE TABLE IF NOT EXISTS pg_al_badge (user_id TEXT NOT NULL, badge TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (user_id, badge));
+    CREATE TABLE IF NOT EXISTS pg_al_quest (
+      user_id TEXT NOT NULL, qkey TEXT NOT NULL, progress INT NOT NULL DEFAULT 0, goal INT NOT NULL, done_at TIMESTAMPTZ, PRIMARY KEY (user_id, qkey)
+    );
+    CREATE TABLE IF NOT EXISTS pg_al_day (user_id TEXT NOT NULL, day DATE NOT NULL, PRIMARY KEY (user_id, day));
+  `);
+  return true;
+}
+
+let store: LabStore = new MemoryLabStore();
+export const labStore = () => store;
+export const setLabStore = (s: LabStore) => (store = s);
+export async function runLabBoot() {
+  if (await runLabMigrations()) setLabStore(new PgLabStore());
+}
+
+// ---------------------------------------------------------------- logic
+export interface LabDeps {
+  store: LabStore;
+  /** How many own agents the learner has saved (My Agents). */
+  agentCount?: (uid: string) => Promise<number>;
+  /** Sends the guardian's email; returns true when it went out. */
+  mail?: (to: string, link: string, childName: string) => Promise<boolean>;
+}
+
+const blankProfile = (uid: string): LabProfile => {
+  const t = now();
+  return { user_id: uid, band: null, display_name: null, avatar: null, consent: 'none', guardian_email: null, consent_token_hash: null, consent_sent_at: null, consent_at: null, created_at: t, updated_at: t };
+};
+const sha = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Who may share (publish to the gallery or the Store)? Adults, and children whose guardian said yes. */
+export function canShare(p: LabProfile | null): boolean {
+  if (!p || !p.band) return false;
+  return !isMinorBand(p.band) || p.consent === 'granted';
+}
+export async function sharingAllowed(uid: string, s: LabStore = store) {
+  return canShare(await s.getProfile(uid));
+}
+
+const missionWorld = new Map(MISSIONS.map((m) => [m.id, m.sandbox]));
+const worldSize = MISSIONS.reduce<Record<string, number>>((acc, m) => ((acc[m.sandbox] = (acc[m.sandbox] || 0) + 1), acc), {});
+
+async function stats(d: LabDeps, uid: string, prog: LabProgress[]): Promise<LabStats> {
+  const worldDone: Record<string, number> = {};
+  for (const r of prog) if (r.stars > 0) {
+    const w = missionWorld.get(r.mission_id);
+    if (w) worldDone[w] = (worldDone[w] || 0) + 1;
+  }
+  return {
+    starsTotal: prog.reduce((s, r) => s + r.stars, 0),
+    perfectCount: prog.filter((r) => r.stars >= 3).length,
+    runs: prog.reduce((s, r) => s + r.runs, 0),
+    worldDone,
+    worldSize,
+    questsDone: await d.store.questsDone(uid),
+    streak: streakFrom(await d.store.days(uid)),
+    agents: d.agentCount ? await d.agentCount(uid).catch(() => 0) : 0,
+  };
+}
+
+/** Award any badges the learner now qualifies for; returns the new ones. */
+async function awardBadges(d: LabDeps, uid: string, st: LabStats) {
+  const have = new Set(await d.store.badges(uid));
+  const fresh: string[] = [];
+  for (const b of BADGES) if (!have.has(b.id) && b.test(st) && (await d.store.addBadge(uid, b.id))) fresh.push(b.id);
+  return fresh;
+}
+
+const questKeys = (uid: string, at = Date.now()) => {
+  const day = dayKey(at), week = weekKey(at);
+  return { daily: { def: questFor(DAILY_QUESTS, uid, day), qkey: `d:${day}` }, weekly: { def: questFor(WEEKLY_QUESTS, uid, week), qkey: `w:${week}` } };
+};
+async function questView(d: LabDeps, uid: string, def: QuestDef, qkey: string) {
+  const q = (await d.store.getQuest(uid, qkey)) || { user_id: uid, qkey, progress: 0, goal: def.goal, done_at: null };
+  return { id: def.id, qkey, text: def.text, hi: def.hi, goal: def.goal, progress: Math.min(q.progress, def.goal), done: !!q.done_at, xp: qkey.startsWith('d:') ? XP_RULES.dailyQuest : XP_RULES.weeklyQuest };
+}
+
+/** Everything the Passport, the bar and the playground home need, in one read. */
+export async function labMe(d: LabDeps, uid: string) {
+  const profile = (await d.store.getProfile(uid)) || blankProfile(uid);
+  const prog = await d.store.progressList(uid);
+  const st = await stats(d, uid, prog);
+  const newBadges = await awardBadges(d, uid, st);
+  const xp = await d.store.xpTotal(uid);
+  const k = questKeys(uid);
+  return {
+    profile: { band: profile.band, display_name: profile.display_name, avatar: profile.avatar, consent: profile.consent, guardian_email_hint: profile.guardian_email ? profile.guardian_email.replace(/^(.).*(@.*)$/, '$1•••$2') : null },
+    can_share: canShare(profile),
+    stars: Object.fromEntries(prog.map((r) => [r.mission_id, r.stars])),
+    xp,
+    level: levelFromXp(xp),
+    badges: await d.store.badges(uid),
+    new_badges: newBadges,
+    quests: { daily: await questView(d, uid, k.daily.def, k.daily.qkey), weekly: await questView(d, uid, k.weekly.def, k.weekly.qkey) },
+    stats: { stars: st.starsTotal, perfect: st.perfectCount, runs: st.runs, streak: st.streak, quests_done: st.questsDone, agents: st.agents },
+    name_choices: profile.display_name ? [] : displayNameChoices(uid),
+  };
+}
+
+/** Band, safe display name and avatar. Moving into a child band means a guardian must say yes (again). */
+export async function setProfile(d: LabDeps, uid: string, body: any) {
+  const p = (await d.store.getProfile(uid)) || blankProfile(uid);
+  if (body?.band !== undefined) {
+    if (!isLabBand(body.band)) throw new LabError(400, 'Pick your class.');
+    const wasMinor = p.band ? isMinorBand(p.band) : true;
+    p.band = body.band;
+    if (!isMinorBand(body.band)) p.consent = 'not_needed';
+    else if (p.consent === 'not_needed' || !wasMinor) p.consent = 'none';
+  }
+  if (body?.display_name !== undefined) {
+    if (!isSafeDisplayName(body.display_name)) throw new LabError(400, 'Pick one of the names shown.');
+    p.display_name = body.display_name.trim();
+  }
+  if (body?.avatar !== undefined) {
+    const e = String(body.avatar?.emoji || '').slice(0, 8), t = String(body.avatar?.tint || '').slice(0, 16);
+    if (!e || !/^[a-z]+$/.test(t)) throw new LabError(400, 'Pick a look.');
+    p.avatar = { emoji: e, tint: t };
+  }
+  p.updated_at = now();
+  await d.store.saveProfile(p);
+  return labMe(d, uid);
+}
+
+/** Send (or re-send) the guardian's consent link. At most once every 10 minutes. */
+export async function requestConsent(d: LabDeps, uid: string, body: any, siteLinkBase = '') {
+  const p = await d.store.getProfile(uid);
+  if (!p?.band) throw new LabError(400, 'Pick your class first.');
+  if (!isMinorBand(p.band)) throw new LabError(400, 'No grown-up is needed for your account.');
+  if (p.consent === 'granted') throw new LabError(409, 'A grown-up has already said yes.');
+  const email = String(body?.guardian_email || '').trim().toLowerCase().slice(0, 120);
+  if (!EMAIL.test(email)) throw new LabError(400, 'Type a grown-up’s email address.');
+  if (p.consent_sent_at && Date.now() - Date.parse(p.consent_sent_at) < 10 * 60 * 1000) throw new LabError(429, 'We sent it a few minutes ago. Ask your grown-up to check their inbox and spam folder.');
+  const token = crypto.randomBytes(24).toString('hex');
+  p.guardian_email = email;
+  p.consent_token_hash = sha(token);
+  p.consent = 'pending';
+  p.consent_sent_at = now();
+  p.updated_at = now();
+  await d.store.saveProfile(p);
+  const sent = d.mail ? await d.mail(email, `${siteLinkBase}/agent-lab/consent?token=${token}`, p.display_name || 'your child') : false;
+  return { consent: 'pending' as Consent, sent, ...(d.mail ? {} : { token }) };
+}
+
+/** What a guardian sees before saying yes: the display name and band only. */
+export async function consentInfo(d: LabDeps, token: string) {
+  if (!/^[a-f0-9]{48}$/.test(String(token || ''))) throw new LabError(404, 'This link is not valid any more.');
+  const p = await d.store.profileByToken(sha(token));
+  if (!p || p.consent !== 'pending') throw new LabError(404, 'This link is not valid any more.');
+  return { display_name: p.display_name, band: p.band };
+}
+export async function approveConsent(d: LabDeps, token: string) {
+  if (!/^[a-f0-9]{48}$/.test(String(token || ''))) throw new LabError(404, 'This link is not valid any more.');
+  const p = await d.store.profileByToken(sha(token));
+  if (!p || p.consent !== 'pending') throw new LabError(404, 'This link is not valid any more.');
+  p.consent = 'granted';
+  p.consent_at = now();
+  p.consent_token_hash = null;
+  p.updated_at = now();
+  await d.store.saveProfile(p);
+  return { ok: true, display_name: p.display_name };
+}
+
+const WORK_MAX = 64_000;
+
+/** A mission run: the server scores the agent, keeps the best stars, pays XP once and moves quests. */
+export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date.now()) {
+  const mission = getMission(String(body?.mission_id || ''));
+  if (!mission) throw new LabError(400, 'Unknown mission.');
+  const sandbox = getSandbox(mission.sandbox)!;
+  if (JSON.stringify(body?.spec ?? null).length > WORK_MAX) throw new LabError(413, 'This agent is too large.');
+  if (body?.work !== undefined && JSON.stringify(body.work ?? null).length > WORK_MAX) throw new LabError(413, 'These blocks are too large to save.');
+  const v = validateSpec(body?.spec, { sandboxTools: Object.keys(sandbox.tools) });
+  if (!v.ok || !v.spec || v.spec.sandbox !== sandbox.id) throw new LabError(400, 'This agent does not fit the mission.');
+  const stars = await scoreMission(v.spec, sandbox, mission);
+  const old = (await d.store.getProgress(uid, mission.id)) || { user_id: uid, mission_id: mission.id, stars: 0, runs: 0, work: null, updated_at: now() };
+  const best = Math.max(old.stars, stars);
+  await d.store.saveProgress({ ...old, stars: best, runs: old.runs + 1, work: body?.work !== undefined ? body.work : null, updated_at: now() });
+  await d.store.addDay(uid, dayKey(at));
+
+  let xpGained = 0;
+  for (let k = old.stars + 1; k <= stars; k++) if (await d.store.addXp(`star:${mission.id}:${k}`, uid, XP_RULES.star, 'star')) xpGained += XP_RULES.star;
+  const perfectNew = old.stars < 3 && stars === 3;
+  if (perfectNew && (await d.store.addXp(`perfect:${mission.id}`, uid, XP_RULES.perfect, 'perfect'))) xpGained += XP_RULES.perfect;
+
+  const delta = { runs: 1, newStars: Math.max(0, stars - old.stars), perfect: perfectNew ? 1 : 0 };
+  const k = questKeys(uid, at);
+  const questsDone: string[] = [];
+  for (const { def, qkey } of [k.daily, k.weekly]) {
+    const q = (await d.store.getQuest(uid, qkey)) || { user_id: uid, qkey, progress: 0, goal: def.goal, done_at: null };
+    if (q.done_at) continue;
+    const add = def.metric === 'runs' ? delta.runs : def.metric === 'newStars' ? delta.newStars : delta.perfect;
+    if (!add) continue;
+    q.progress = Math.min(def.goal, q.progress + add);
+    if (q.progress >= def.goal) {
+      q.done_at = now();
+      const pay = qkey.startsWith('d:') ? XP_RULES.dailyQuest : XP_RULES.weeklyQuest;
+      if (await d.store.addXp(`quest:${qkey}`, uid, pay, 'quest')) xpGained += pay;
+      questsDone.push(def.id);
+    }
+    await d.store.saveQuest(q);
+  }
+  const st = await stats(d, uid, await d.store.progressList(uid));
+  const newBadges = await awardBadges(d, uid, st);
+  const xp = await d.store.xpTotal(uid);
+  return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges };
+}
+
+/** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */
+export async function mergeDeviceStars(d: LabDeps, uid: string, body: any) {
+  const raw = body?.stars && typeof body.stars === 'object' ? body.stars : {};
+  let merged = 0;
+  for (const [mid, val] of Object.entries(raw).slice(0, 200)) {
+    if (!getMission(mid)) continue;
+    const s = Math.max(0, Math.min(3, Math.floor(Number(val) || 0)));
+    if (!s) continue;
+    const old = await d.store.getProgress(uid, mid);
+    if (old && old.stars >= s) continue;
+    await d.store.saveProgress({ user_id: uid, mission_id: mid, stars: s, runs: old?.runs || 0, work: null, updated_at: now() });
+    merged++;
+  }
+  return { merged, me: await labMe(d, uid) };
+}
+
+/** The guardian email (transactional, no marketing list). */
+export async function sendConsentMail(to: string, link: string, childName: string): Promise<boolean> {
+  try {
+    const { loadDb, saveDb } = await import('../data/db');
+    const { queueMessage, dispatchMessage } = await import('../lib/email/send');
+    const db = loadDb();
+    const message = queueMessage(db, {
+      email: to,
+      lead_id: '',
+      template_id: 'agentlab-consent',
+      subject: `${childName} wants to share an AI agent`.slice(0, 50),
+      vars: { child_name: childName, cta_url: link.includes('/agent-lab/') ? link.slice(link.indexOf('/agent-lab/')) : link },
+    });
+    saveDb(db);
+    const r = await dispatchMessage(message.id);
+    return r.ok && r.status === 'sent';
+  } catch {
+    return false;
+  }
+}

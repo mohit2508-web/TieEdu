@@ -1337,7 +1337,8 @@ export type EmailTemplateId =
   | 'drive-update'
   | 'infosys-se'
   | 'infosys-se-15'
-  | 'fellowship-note';
+  | 'fellowship-note'
+  | 'agentlab-consent';
 
 export interface EmailCampaign {
   id: string;

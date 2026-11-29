@@ -38,7 +38,7 @@ test('list → review → store → quote → deals', async () => {
   a.use(express.json({ limit: '500kb' }));
   const as = (req: any, res: any, next: any) => (req.header('x-test-user') ? ((req.userId = req.header('x-test-user')), next()) : res.status(401).json({ error: 'Sign in' }));
   const admin = (req: any, res: any, next: any) => (req.header('x-test-role') === 'admin' ? next() : res.status(403).json({ error: 'Admins only' }));
-  a.use('/api/agent-store', createAgentStoreRouter({ deps: () => ({ store, projects, grades, gallery }), auth: as, admin: [as, admin], limits: false }));
+  a.use('/api/agent-store', createAgentStoreRouter({ deps: () => ({ store, projects, grades, gallery }), auth: as, admin: [as, admin], limits: false, canShare: async () => true }));
   const server = a.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/agent-store`;
   const call = async (path: string, method = 'GET', body?: unknown, h: Record<string, string> = {}) => {

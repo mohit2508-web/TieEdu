@@ -1,0 +1,164 @@
+/**
+ * The Agent Lab account in the browser (AGENT_LAB_MASTER_PLAN.md W1).
+ * The server scores runs and is the only one that grants stars, XP and
+ * badges; this file only asks and shows. Signed-out learners keep playing
+ * on this device exactly as before.
+ */
+
+import { useCallback, useEffect, useState } from 'react';
+import { apiFetch, API_BASE_URL } from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
+import { getStars } from '@/lib/playground/progress';
+import type { AgentSpec, LabBand } from '@/lib/agentkit';
+
+export type Consent = 'not_needed' | 'none' | 'pending' | 'granted';
+export interface LabQuestView {
+  id: string;
+  qkey: string;
+  text: string;
+  hi: string;
+  goal: number;
+  progress: number;
+  done: boolean;
+  xp: number;
+}
+export interface LabMe {
+  profile: { band: LabBand | null; display_name: string | null; avatar: { emoji: string; tint: string } | null; consent: Consent; guardian_email_hint: string | null };
+  can_share: boolean;
+  stars: Record<string, number>;
+  xp: number;
+  level: { level: number; into: number; need: number };
+  badges: string[];
+  new_badges: string[];
+  quests: { daily: LabQuestView; weekly: LabQuestView };
+  stats: { stars: number; perfect: number; runs: number; streak: number; quests_done: number; agents: number };
+  name_choices: string[];
+}
+export interface LabRunResult {
+  stars: number;
+  best: number;
+  xp_gained: number;
+  xp: number;
+  level: { level: number; into: number; need: number };
+  quests_done: string[];
+  new_badges: string[];
+}
+
+const BASE = `${API_BASE_URL}/agentlab`;
+const EVENT = 'tieedu-agentlab';
+const MERGED_KEY = 'tieedu.al.merged';
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await apiFetch(BASE + path, init);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body?.error || 'That did not work. Try again.');
+  return body as T;
+}
+
+let cache: LabMe | null = null;
+const announce = (me: LabMe | null) => {
+  cache = me;
+  try {
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: me }));
+  } catch {
+    /* no window */
+  }
+};
+
+export const fetchLabMe = async () => {
+  const me = await call<LabMe>('/me');
+  announce(me);
+  return me;
+};
+export const saveLabProfile = async (body: { band?: LabBand; display_name?: string; avatar?: { emoji: string; tint: string } }) => {
+  const me = await call<LabMe>('/me/profile', { method: 'PUT', body: JSON.stringify(body) });
+  announce(me);
+  return me;
+};
+export const askGuardian = (guardian_email: string) => call<{ consent: Consent; sent: boolean }>('/me/consent', { method: 'POST', body: JSON.stringify({ guardian_email }) });
+export const moreNames = (shuffle: number) => call<{ names: string[] }>(`/names?shuffle=${shuffle}`).then((r) => r.names);
+export const consentInfo = (token: string) => call<{ display_name: string | null; band: LabBand | null }>(`/consent/${encodeURIComponent(token)}`);
+export const approveConsent = (token: string) => call<{ ok: true; display_name: string | null }>(`/consent/${encodeURIComponent(token)}/approve`, { method: 'POST' });
+
+/** A finished mission run, scored again on the server. Fails quietly when offline. */
+export async function reportLabRun(missionId: string, spec: AgentSpec, work: unknown): Promise<LabRunResult | null> {
+  try {
+    const res = await call<LabRunResult>('/me/runs', { method: 'POST', body: JSON.stringify({ mission_id: missionId, spec, work }) });
+    if (cache) announce({ ...cache, xp: res.xp, level: res.level, stars: { ...cache.stars, [missionId]: Math.max(cache.stars[missionId] || 0, res.best) }, badges: [...cache.badges, ...res.new_badges] });
+    return res;
+  } catch {
+    return null;
+  }
+}
+
+/** Once per account on this device: bring the stars earned here before signing in. */
+async function mergeOnce(userId: string) {
+  let done: string[] = [];
+  try {
+    done = JSON.parse(localStorage.getItem(MERGED_KEY) || '[]');
+  } catch {
+    /* storage off */
+  }
+  if (done.includes(userId)) return null;
+  const stars = getStars();
+  const r = Object.keys(stars).length ? await call<{ merged: number; me: LabMe }>('/me/merge', { method: 'POST', body: JSON.stringify({ stars }) }) : null;
+  try {
+    localStorage.setItem(MERGED_KEY, JSON.stringify([...done, userId].slice(-20)));
+  } catch {
+    /* storage off: we try again next time, which is harmless */
+  }
+  return r?.me || null;
+}
+
+/** The signed-in learner's Agent Lab account, or null when signed out. */
+export function useLabAccount() {
+  const { user, loading } = useAuth();
+  const [me, setMe] = useState<LabMe | null>(cache);
+  const [state, setState] = useState<'loading' | 'signed-out' | 'ready' | 'error'>(cache ? 'ready' : 'loading');
+  const uid = user ? String((user as { id?: string | number }).id ?? user.email ?? '') : '';
+
+  const refresh = useCallback(async () => {
+    try {
+      const merged = uid ? await mergeOnce(uid) : null;
+      const fresh = merged || (await fetchLabMe());
+      if (merged) announce(merged);
+      setMe(fresh);
+      setState('ready');
+      return fresh;
+    } catch {
+      setState('error');
+      return null;
+    }
+  }, [uid]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      cache = null;
+      setMe(null);
+      setState('signed-out');
+      return;
+    }
+    void refresh();
+  }, [loading, user, refresh]);
+
+  useEffect(() => {
+    const on = (e: Event) => setMe((e as CustomEvent<LabMe | null>).detail);
+    window.addEventListener(EVENT, on);
+    return () => window.removeEventListener(EVENT, on);
+  }, []);
+
+  return { me, state, refresh, signedIn: !!user };
+}
+
+/** Device stars and account stars together: the better of the two for each mission. */
+export const bestStars = (device: Record<string, number>, me: LabMe | null) => {
+  if (!me) return device;
+  const out = { ...device };
+  for (const [k, v] of Object.entries(me.stars)) out[k] = Math.max(out[k] || 0, v);
+  return out;
+};
+
+export const AVATARS = ['🦊', '🐼', '🐯', '🦉', '🐬', '🦚', '🐢', '🚀', '🤖', '🦄', '🐙', '🦁'] as const;
+export const AVATAR_TINTS = ['sun', 'sky', 'mint', 'rose', 'grape', 'peach'] as const;
+export const TINT_BG: Record<string, string> = { sun: '#FFE3A3', sky: '#CFE6FF', mint: '#D4F0C8', rose: '#FAD3E0', grape: '#E4DBFA', peach: '#FFD9C2' };

@@ -743,6 +743,8 @@ export const isShellExcluded = (pathname: string): boolean =>
   // own top bar and phone tabs (AgentLabBar), so it feels like one app.
   || /^\/playground(\/(new|gallery(\/[^/]+)?))?$/.test(pathname)
   || /^\/agent-store(\/[^/]+)?$/.test(pathname)
+  // The Lab Passport, making one, and the guardian's consent page.
+  || /^\/agent-lab(\/(start|consent))?$/.test(pathname)
   || /^\/studio(\/new)?$/.test(pathname)
   // Classroom slides (projector) and printables (paper) bring their own layout.
   || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname);

@@ -12,6 +12,8 @@ import { GalleryCard } from '@/components/playground/GalleryCard';
 import { listGallery, type GalleryItem } from '@/lib/playground/gallery';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
+import { bestStars, useLabAccount, type LabMe } from '@/lib/agentlab/account';
+import { Avatar, LevelBar } from '@/components/agentlab/LabBits';
 import { WORLDS, missionArt } from '@/lib/playground/art';
 import { cn } from '@/lib/cn';
 
@@ -152,10 +154,52 @@ function MissionCard({ m, n, got, isNext, lang }: { m: Mission; n: number; got: 
   );
 }
 
+/** Signed in: your Passport at a glance and today's quest. Signed in without a Passport: make one. */
+function PassportStrip({ me, lang }: { me: LabMe; lang: Lang }) {
+  const hi = lang === 'hi';
+  if (!me.profile.display_name)
+    return (
+      <Link href="/agent-lab/start" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] border-2 border-[#CBB9E8] bg-[#F4F0FC] p-5" data-testid="pg-make-passport">
+        <span className="text-4xl" aria-hidden>
+          🛂
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[19px] font-extrabold text-[#2A1E14]">{hi ? 'अपना लैब पासपोर्ट बनाओ' : 'Make your Lab Passport'}</b>
+          <span className="text-[15px] text-[#5A4A3B]">{hi ? 'XP, लेवल, क्वेस्ट और बैज कमाओ। 1 मिनट लगेगा।' : 'Earn XP, levels, quests and badges. It takes one minute.'}</span>
+        </span>
+        <span className="rounded-2xl bg-[#5B3F9E] px-5 py-3 font-extrabold text-white">{hi ? 'शुरू करो' : 'Start'}</span>
+      </Link>
+    );
+  const q = me.quests.daily;
+  return (
+    <section className="grid gap-4 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-5 sm:grid-cols-[auto_1fr_1fr] sm:items-center sm:gap-6" aria-label={hi ? 'तुम्हारा पासपोर्ट' : 'Your Passport'} data-testid="pg-passport">
+      <Link href="/agent-lab" className="flex items-center gap-3">
+        <Avatar avatar={me.profile.avatar} size={60} />
+        <span>
+          <b className="block text-[20px] font-extrabold leading-tight text-[#2A1E14]">{me.profile.display_name}</b>
+          <span className="text-[14px] font-bold text-[#5B3F9E] underline-offset-4 hover:underline">{hi ? 'पासपोर्ट खोलो' : 'Open Passport'} →</span>
+        </span>
+      </Link>
+      <LevelBar level={me.level} xp={me.xp} lang={lang} />
+      <div className={cn('flex items-center gap-3 rounded-2xl px-4 py-3', q.done ? 'bg-[#EEF8E8]' : 'bg-[#FFF1D6]')}>
+        <span className="text-2xl" aria-hidden>
+          {q.done ? '✅' : '🎯'}
+        </span>
+        <span className="min-w-0 flex-1 text-[14px] leading-snug text-[#2A1E14]">
+          <b className="block text-[12px] font-extrabold uppercase tracking-wide text-[#6B5B4B]">{hi ? 'आज का क्वेस्ट' : 'Today’s quest'}</b>
+          {hi ? q.hi : q.text}
+        </span>
+        <b className="shrink-0 text-[15px] text-[#2A1E14]">{q.done ? `+${q.xp}` : `${q.progress}/${q.goal}`}</b>
+      </div>
+    </section>
+  );
+}
+
 export default function PlaygroundHome() {
   const [lang, setLang] = useState<Lang>('en');
   const [stars, setStars] = useState<Record<string, number>>({});
   const { session, home } = useClassHome();
+  const { me } = useLabAccount();
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   useEffect(() => {
     listGallery({ sort: 'popular' }).then(setGallery, () => setGallery([]));
@@ -165,12 +209,12 @@ export default function PlaygroundHome() {
     setStars(getStars());
   }, [session]);
   // In a class, stars come from the server (scored there), merged with this device's.
+  // Signed in, the account's stars (scored on the server) count too.
   const merged = useMemo(() => {
-    if (!home) return stars;
-    const out = { ...stars };
-    for (const [k, v] of Object.entries(home.stars)) out[k] = Math.max(out[k] || 0, v);
+    const out = bestStars(stars, session ? null : me);
+    if (home) for (const [k, v] of Object.entries(home.stars)) out[k] = Math.max(out[k] || 0, v);
     return out;
-  }, [stars, home]);
+  }, [stars, home, me, session]);
   const h = H[lang];
   const t = UI[lang];
 
@@ -199,10 +243,11 @@ export default function PlaygroundHome() {
         <title>Agent Playground: Build AI Agents with Blocks | TiEEdu</title>
         <meta name="description" content="Kids from class 3 to college build AI agents with drag-and-drop blocks. Teach Tiko the robot to help at home and at school, in English and Hindi." />
       </Head>
-      <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} stars={total} />
+      <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} stars={total} level={!session && me?.profile.display_name ? me.level.level : undefined} />
       <main id="al-main" className="pg2 mx-auto flex w-full max-w-[1280px] flex-col gap-12 px-4 py-6 sm:px-6 sm:py-8">
         <ClassLive home={home} lang={lang} />
         {session && <ClassStrip session={session} home={home} lang={lang} />}
+        {!session && me && <PassportStrip me={me} lang={lang} />}
 
         {/* hero: a live demo instead of stickers */}
         <section className="al-dots flex flex-wrap items-center gap-9 rounded-[36px] bg-[#4B2F8F] p-6 shadow-[0_30px_60px_-30px_rgba(52,30,110,.6)] sm:p-11">
