@@ -377,3 +377,54 @@ test('cards: idea and Glitch cards from what you did; never random, never bought
   }
   assert.ok((await labMe(d, 'k')).badges.includes('glitch-5'));
 });
+
+test('weekly guardian summary: opt-in, Sunday evening, never empty, never twice, off from the email', async () => {
+  const lab = await import('../src/agentkit/labStore');
+  const store = new MemoryLabStore();
+  const mails: string[] = [];
+  const d = { store, mail: async (_to: string, link: string) => (mails.push(link), true) };
+  await lab.setProfile(d, 'kid', { band: 'explorer', display_name: 'Blue Falcon' });
+  await lab.requestConsent(d, 'kid', { guardian_email: 'parent@example.com' }, 'https://tieedu.in');
+  const token = mails[0].split('token=')[1];
+  const ok = await lab.approveConsent(d, token, { weekly: true });
+  assert.equal(ok.weekly, true);
+  assert.equal((await labMe(d, 'kid')).summary_on, true, 'the child can see a summary goes to their grown-up');
+
+  // This week's Sunday, 19:00 in India, and Saturday evening.
+  const monday = Date.parse(`${weekKey()}T00:00:00+05:30`);
+  const sunday = monday + 6 * 864e5 + 19 * 36e5;
+  const saturday = sunday - 864e5;
+  const sent: Array<{ to: string; name: string; stars: number; off: string }> = [];
+  const send = async (to: string, s: any, off: string) => (sent.push({ to, name: s.name, stars: s.stars, off }), true);
+
+  assert.equal(await lab.weekSummary(d, 'kid', sunday), null, 'nothing played, nothing to send');
+  const quiet = await lab.sendWeeklySummaries(d, send, sunday);
+  assert.deepEqual([quiet.due, quiet.sent], [1, 0], 'an empty week is skipped');
+
+  // a fresh week of play for a second child
+  await lab.setProfile(d, 'kid2', { band: 'builder', display_name: 'Swift Otter' });
+  await lab.requestConsent(d, 'kid2', { guardian_email: 'dad@example.com' }, 'https://tieedu.in');
+  await lab.approveConsent(d, mails[1].split('token=')[1], { weekly: true });
+  await recordLabRun(d, 'kid2', { mission_id: door.id, spec: door.reference });
+  const ws = (await lab.weekSummary(d, 'kid2', sunday))!;
+  assert.equal(ws.name, 'Swift Otter', 'Lab name only');
+  assert.equal(ws.days, 1);
+  assert.equal(ws.stars, 3);
+  assert.ok(ws.badges.includes('Perfect agent'));
+
+  assert.deepEqual(await lab.sendWeeklySummaries(d, send, saturday), { due: 0, sent: 0 }, 'only on Sunday evening');
+  const r = await lab.sendWeeklySummaries(d, send, sunday);
+  assert.deepEqual([r.due, r.sent], [1, 1], 'kid was already done this week; kid2 is sent');
+  assert.equal(sent[0].to, 'dad@example.com');
+  assert.deepEqual(await lab.sendWeeklySummaries(d, send, sunday + 36e5), { due: 0, sent: 0 }, 'never twice in a week');
+
+  // the off link from the email
+  await assert.rejects(lab.summaryByToken(d, 'x'.repeat(48)), /not valid/);
+  assert.deepEqual(await lab.summaryByToken(d, sent[0].off), { display_name: 'Swift Otter', on: true });
+  assert.equal((await lab.summaryByToken(d, sent[0].off, false)).on, false);
+  assert.equal((await store.summaryProfiles()).some((p) => p.user_id === 'kid2'), false);
+  // a grown-up who did not tick the box gets nothing
+  await lab.setProfile(d, 'kid3', { band: 'maker', display_name: 'Tiny Owl' });
+  await lab.requestConsent(d, 'kid3', { guardian_email: 'mom@example.com' }, 'https://tieedu.in');
+  assert.equal((await lab.approveConsent(d, mails[2].split('token=')[1])).weekly, false);
+});

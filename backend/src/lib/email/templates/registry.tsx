@@ -326,6 +326,33 @@ const AgentLabConsent: React.FC<TemplateProps> = (p) => {
   );
 };
 
+/* --------------------------------------------------------- agentlab-weekly */
+
+/** To a guardian who opted in: one child's week in the Agent Lab. Only the Lab name, only what happened. */
+const AgentLabWeekly: React.FC<TemplateProps> = (p) => {
+  const child = V(p, 'child_name', 'Your child');
+  const n = (k: string) => Number(V(p, k, '0')) || 0;
+  const plural = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
+  const badges = V(p, 'badges', '');
+  return (
+    <Layout preview={`${child} played on ${plural(n('days'), 'day', 'days')} this week in the TiEEdu Agent Lab.`} unsubUrl={p.unsubUrl} transactional={p.transactional}>
+      <Headline>{`${child}'s week in the Agent Lab`}</Headline>
+      <P>Hello,</P>
+      <P>{`Here is what ${child} did this week while learning to build AI agents.`}</P>
+      <Check>{`Played on ${plural(n('days'), 'day', 'days')}`}</Check>
+      {n('stars') > 0 ? <Check>{`Earned ${plural(n('stars'), 'new star', 'new stars')}`}</Check> : null}
+      {n('quests') > 0 ? <Check>{`Finished ${plural(n('quests'), 'quest', 'quests')}`}</Check> : null}
+      {n('tricks') > 0 ? <Check>{`Found ${plural(n('tricks'), 'safety trick', 'safety tricks')} in other learners' agents`}</Check> : null}
+      {n('fixes') > 0 ? <Check>{`Fixed ${plural(n('fixes'), 'safety trick', 'safety tricks')} in their own agent`}</Check> : null}
+      {badges ? <Check>{`New badges: ${badges}`}</Check> : null}
+      <Check>{`Level ${V(p, 'level', '1')} · Idea cards: ${V(p, 'ideas', '0')}`}</Check>
+      <P>Ask them to show you their Lab Passport and the robot they designed. A good question to ask: “How does your agent stay safe?”</P>
+      <Button href={p.href('/playground')}>See the Agent Lab</Button>
+      <Note>{`You get this because you asked for a weekly summary. Turn it off any time: ${p.href(V(p, 'off_url', '/agent-lab/summary'))}`}</Note>
+    </Layout>
+  );
+};
+
 /* ------------------------------------------------------------------ registry */
 
 export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
@@ -379,6 +406,11 @@ export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
     preheader: (p) => (V(p, 'body', '') || 'TiEEdu Final Year Fellowship').replace(/\s+/g, ' ').slice(0, 120),
     Component: FellowshipNote,
   },
+  'agentlab-weekly': {
+    subject: (p) => `${V(p, 'child_name', 'Your child')}'s week in the Agent Lab`.slice(0, 50),
+    preheader: (p) => `Played on ${V(p, 'days', '0')} days this week. Stars, quests and badges inside.`,
+    Component: AgentLabWeekly,
+  },
   'agentlab-consent': {
     subject: (p) => `${V(p, 'child_name', 'Your child')} wants to share an AI agent`.slice(0, 50),
     preheader: () => 'A parent or guardian needs to say yes before anything is shared.',
@@ -410,4 +442,5 @@ export const TEMPLATE_LIST: { id: EmailTemplateId; label: string }[] = [
   { id: 'infosys-se-15', label: 'Infosys SE — 15 days left (price vs pizza)' },
   { id: 'fellowship-note', label: 'Fellowship note (written and sent from Fellowship HQ)' },
   { id: 'agentlab-consent', label: 'Agent Lab guardian consent (transactional)' },
+  { id: 'agentlab-weekly', label: 'Agent Lab weekly summary for a guardian (opt-in)' },
 ];

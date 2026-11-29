@@ -77,6 +77,7 @@ const A4_ALT_SUBJECT: Record<EmailTemplateId, string> = {
   'infosys-se-15': 'Your Infosys plan, still waiting',
   'fellowship-note': 'About the TiEEdu Fellowship',
   'agentlab-consent': 'Your child’s Agent Lab request',
+  'agentlab-weekly': 'This week in the Agent Lab',
 };
 
 export interface AutomationPassResult {

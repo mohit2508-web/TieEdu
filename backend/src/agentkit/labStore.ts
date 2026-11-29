@@ -15,7 +15,6 @@
 import crypto from 'crypto';
 import { getPool, isDbReachable } from '../db/client';
 import {
-  BADGES,
   DAILY_QUESTS,
   MISSIONS,
   WEEKLY_QUESTS,
@@ -28,6 +27,7 @@ import {
   isMinorBand,
   isSafeDisplayName,
   missionMode,
+  BADGES,
   GLITCHES,
   glitchCards,
   ideaCards,
@@ -64,6 +64,11 @@ export interface LabProfile {
   /** My Bot: the parts the learner wears, and the coin parts they bought. */
   bot?: MyBotLook | null;
   bot_owned?: string[];
+  /** The guardian asked for a weekly summary email (opt-in, off by default). */
+  summary_on?: boolean;
+  summary_token_hash?: string | null;
+  /** The week (Monday, IST) the last summary covered, so a week is never sent twice. */
+  summary_sent_week?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -104,6 +109,11 @@ export interface LabStore {
   questsDone(uid: string): Promise<number>;
   addDay(uid: string, day: string): Promise<void>;
   days(uid: string): Promise<string[]>;
+  /** Profiles whose guardian gets the weekly summary. */
+  summaryProfiles(): Promise<LabProfile[]>;
+  profileBySummaryToken(hash: string): Promise<LabProfile | null>;
+  /** What a learner earned since a moment: XP rows by reason, and badges. */
+  since(uid: string, sinceIso: string): Promise<{ reasons: Record<string, number>; badges: string[] }>;
 }
 
 const now = () => new Date().toISOString();
@@ -182,6 +192,19 @@ export class MemoryLabStore implements LabStore {
   async days(uid: string) {
     return [...this.dayRows].filter((k) => k.startsWith(`${uid}|`)).map((k) => k.slice(uid.length + 1));
   }
+  async summaryProfiles() {
+    return [...this.profiles.values()].filter((p) => p.summary_on && p.consent === 'granted' && p.guardian_email).map(clone);
+  }
+  async profileBySummaryToken(hash: string) {
+    const p = [...this.profiles.values()].find((x) => x.summary_token_hash === hash);
+    return p ? clone(p) : null;
+  }
+  async since(uid: string, sinceIso: string) {
+    const reasons: Record<string, number> = {};
+    for (const r of this.xp.values()) if (r.user_id === uid && r.at >= sinceIso) reasons[r.reason] = (reasons[r.reason] || 0) + 1;
+    const badges = [...this.badgeRows.entries()].filter(([k, at]) => k.startsWith(`${uid}|`) && at >= sinceIso).map(([k]) => k.slice(uid.length + 1));
+    return { reasons, badges };
+  }
 }
 
 // ---------------------------------------------------------------- Postgres store
@@ -200,6 +223,9 @@ export class PgLabStore implements LabStore {
     consent_at: iso(r.consent_at),
     bot: r.bot || null,
     bot_owned: Array.isArray(r.bot_owned) ? r.bot_owned : [],
+    summary_on: !!r.summary_on,
+    summary_token_hash: r.summary_token_hash || null,
+    summary_sent_week: r.summary_sent_week || null,
     created_at: iso(r.created_at)!,
     updated_at: iso(r.updated_at)!,
   });
@@ -209,12 +235,13 @@ export class PgLabStore implements LabStore {
   }
   async saveProfile(p: LabProfile) {
     await this.q(
-      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, bot, bot_owned, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, bot, bot_owned, summary_on, summary_token_hash, summary_sent_week, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
        ON CONFLICT (user_id) DO UPDATE SET band = EXCLUDED.band, display_name = EXCLUDED.display_name, avatar = EXCLUDED.avatar, consent = EXCLUDED.consent,
          guardian_email = EXCLUDED.guardian_email, consent_token_hash = EXCLUDED.consent_token_hash, consent_sent_at = EXCLUDED.consent_sent_at,
-         consent_at = EXCLUDED.consent_at, bot = EXCLUDED.bot, bot_owned = EXCLUDED.bot_owned, updated_at = EXCLUDED.updated_at`,
-      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.bot ? JSON.stringify(p.bot) : null, JSON.stringify(p.bot_owned || []), p.created_at, p.updated_at]
+         consent_at = EXCLUDED.consent_at, bot = EXCLUDED.bot, bot_owned = EXCLUDED.bot_owned, summary_on = EXCLUDED.summary_on,
+         summary_token_hash = EXCLUDED.summary_token_hash, summary_sent_week = EXCLUDED.summary_sent_week, updated_at = EXCLUDED.updated_at`,
+      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.bot ? JSON.stringify(p.bot) : null, JSON.stringify(p.bot_owned || []), !!p.summary_on, p.summary_token_hash || null, p.summary_sent_week || null, p.created_at, p.updated_at]
     );
   }
   async profileByToken(hash: string) {
@@ -279,6 +306,19 @@ export class PgLabStore implements LabStore {
   async addDay(uid: string, day: string) {
     await this.q('INSERT INTO pg_al_day (user_id, day) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, day]);
   }
+  async summaryProfiles() {
+    return (await this.q("SELECT * FROM pg_al_profile WHERE summary_on AND consent = 'granted' AND guardian_email IS NOT NULL")).rows.map(this.prof);
+  }
+  async profileBySummaryToken(hash: string) {
+    const r = await this.q('SELECT * FROM pg_al_profile WHERE summary_token_hash = $1', [hash]);
+    return r.rows[0] ? this.prof(r.rows[0]) : null;
+  }
+  async since(uid: string, sinceIso: string) {
+    const reasons: Record<string, number> = {};
+    for (const r of (await this.q('SELECT reason, COUNT(*)::int AS n FROM pg_al_xp WHERE user_id = $1 AND at >= $2 GROUP BY reason', [uid, sinceIso])).rows) reasons[r.reason] = r.n;
+    const badges = (await this.q('SELECT badge FROM pg_al_badge WHERE user_id = $1 AND at >= $2 ORDER BY at', [uid, sinceIso])).rows.map((r: any) => r.badge);
+    return { reasons, badges };
+  }
   async days(uid: string) {
     return (await this.q("SELECT to_char(day, 'YYYY-MM-DD') AS d FROM pg_al_day WHERE user_id = $1 ORDER BY day DESC LIMIT 400", [uid])).rows.map((r: any) => r.d);
   }
@@ -295,6 +335,10 @@ export async function runLabMigrations(): Promise<boolean> {
     CREATE INDEX IF NOT EXISTS pg_al_profile_token ON pg_al_profile (consent_token_hash);
     ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS bot JSONB;
     ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS bot_owned JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_on BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_token_hash TEXT;
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS summary_sent_week TEXT;
+    CREATE INDEX IF NOT EXISTS pg_al_badge_at ON pg_al_badge (user_id, at);
     CREATE TABLE IF NOT EXISTS pg_al_progress (
       user_id TEXT NOT NULL, mission_id TEXT NOT NULL, stars INT NOT NULL DEFAULT 0, runs INT NOT NULL DEFAULT 0, work JSONB,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (user_id, mission_id)
@@ -467,6 +511,8 @@ export async function labMe(d: LabDeps, uid: string) {
     name_choices: profile.display_name ? [] : displayNameChoices(uid),
     /** Predict missions already guessed: mission id → right on the first try. */
     predicted: guessed,
+    /** The learner sees that their grown-up gets a weekly summary. */
+    summary_on: !!profile.summary_on && profile.consent === 'granted',
     bot: profile.bot || DEFAULT_BOT,
     bot_owned: profile.bot_owned || [],
     coins: d.coins ? await d.coins.balance(uid).catch(() => 0) : 0,
@@ -524,16 +570,20 @@ export async function consentInfo(d: LabDeps, token: string) {
   if (!p || p.consent !== 'pending') throw new LabError(404, 'This link is not valid any more.');
   return { display_name: p.display_name, band: p.band };
 }
-export async function approveConsent(d: LabDeps, token: string) {
+export async function approveConsent(d: LabDeps, token: string, body: any = {}) {
   if (!/^[a-f0-9]{48}$/.test(String(token || ''))) throw new LabError(404, 'This link is not valid any more.');
   const p = await d.store.profileByToken(sha(token));
   if (!p || p.consent !== 'pending') throw new LabError(404, 'This link is not valid any more.');
   p.consent = 'granted';
   p.consent_at = now();
   p.consent_token_hash = null;
+  if (body?.weekly === true) {
+    p.summary_on = true;
+    p.summary_token_hash = sha(crypto.randomBytes(24).toString('hex'));
+  }
   p.updated_at = now();
   await d.store.saveProfile(p);
-  return { ok: true, display_name: p.display_name };
+  return { ok: true, display_name: p.display_name, weekly: !!p.summary_on };
 }
 
 const WORK_MAX = 64_000;
@@ -684,6 +734,135 @@ export const siteCoins: LabCoins = {
     saveDb(db);
   },
 };
+
+// ---------------------------------------------------------------- weekly summary for guardians
+
+/** Turn the summary on or off from the link in the email (the link is the key). */
+export async function summaryByToken(d: LabDeps, token: string, on?: boolean) {
+  if (!/^[a-f0-9]{48}$/.test(String(token || ''))) throw new LabError(404, 'This link is not valid any more.');
+  const p = await d.store.profileBySummaryToken(sha(token));
+  if (!p) throw new LabError(404, 'This link is not valid any more.');
+  if (typeof on === 'boolean' && p.summary_on !== on) {
+    p.summary_on = on;
+    p.updated_at = now();
+    await d.store.saveProfile(p);
+  }
+  return { display_name: p.display_name, on: !!p.summary_on };
+}
+
+export interface WeekSummary {
+  name: string;
+  week: string;
+  days: number;
+  stars: number;
+  quests: number;
+  tricks: number;
+  fixes: number;
+  badges: string[];
+  level: number;
+  ideas: number;
+  ideasTotal: number;
+}
+
+/** One learner's week (Monday to Sunday, IST). Null when nothing happened: we never send an empty week. */
+export async function weekSummary(d: LabDeps, uid: string, at = Date.now()): Promise<WeekSummary | null> {
+  const p = await d.store.getProfile(uid);
+  if (!p) return null;
+  const week = weekKey(at);
+  const since = new Date(Date.parse(`${week}T00:00:00+05:30`)).toISOString();
+  const days = (await d.store.days(uid)).filter((x) => x >= week && x <= dayKey(at)).length;
+  if (!days) return null;
+  const s = await d.store.since(uid, since);
+  const prog = await d.store.progressList(uid);
+  const cc = await cardCounts(d, uid, prog);
+  return {
+    name: p.display_name || 'Your child',
+    week,
+    days,
+    stars: s.reasons.star || 0,
+    quests: s.reasons.quest || 0,
+    tricks: s.reasons.trick || 0,
+    fixes: s.reasons.fix || 0,
+    badges: s.badges.map((b) => BADGES.find((x) => x.id === b)?.name || b),
+    level: levelFromXp(await d.store.xpTotal(uid)).level,
+    ideas: cc.ideasEarned,
+    ideasTotal: cc.ideasTotal,
+  };
+}
+
+/**
+ * Sunday evening (after 18:00 IST): one summary per opted-in guardian per week.
+ * The week is marked before sending, so a crash never sends twice.
+ */
+export async function sendWeeklySummaries(d: LabDeps, send: (to: string, s: WeekSummary, offToken: string) => Promise<boolean>, at = Date.now()) {
+  const ist = new Date(at + 330 * 60_000);
+  if (ist.getUTCDay() !== 0 || ist.getUTCHours() < 18) return { due: 0, sent: 0 };
+  const week = weekKey(at);
+  let due = 0;
+  let sent = 0;
+  for (const p of await d.store.summaryProfiles()) {
+    if (p.summary_sent_week === week || !p.guardian_email) continue;
+    due++;
+    // A fresh link each week; the old one stops working (it was in an older email).
+    const off = crypto.randomBytes(24).toString('hex');
+    await d.store.saveProfile({ ...p, summary_sent_week: week, summary_token_hash: sha(off), updated_at: now() });
+    const s = await weekSummary(d, p.user_id, at);
+    if (s && (await send(p.guardian_email, s, off).catch(() => false))) sent++;
+  }
+  return { due, sent };
+}
+
+/** The summary email (transactional: no marketing list). */
+export async function sendSummaryMail(to: string, s: WeekSummary, offToken: string): Promise<boolean> {
+  try {
+    const { loadDb, saveDb } = await import('../data/db');
+    const { queueMessage, dispatchMessage } = await import('../lib/email/send');
+    const db = loadDb();
+    const message = queueMessage(db, {
+      email: to,
+      lead_id: '',
+      template_id: 'agentlab-weekly',
+      subject: `${s.name}'s week in the Agent Lab`.slice(0, 50),
+      vars: {
+        child_name: s.name,
+        days: String(s.days),
+        stars: String(s.stars),
+        quests: String(s.quests),
+        tricks: String(s.tricks),
+        fixes: String(s.fixes),
+        badges: s.badges.join(', '),
+        level: String(s.level),
+        ideas: `${s.ideas} of ${s.ideasTotal}`,
+        off_url: `/agent-lab/summary?token=${offToken}`,
+      },
+    });
+    saveDb(db);
+    const r = await dispatchMessage(message.id);
+    return r.ok && r.status === 'sent';
+  } catch {
+    return false;
+  }
+}
+
+/** Off unless AGENTLAB_WEEKLY_SUMMARY=1 (dev shares real inboxes). Checks every 30 minutes. */
+let summaryStarted = false;
+export function startWeeklySummaryScheduler(deps: () => LabDeps) {
+  if (summaryStarted) return;
+  summaryStarted = true;
+  if (process.env.AGENTLAB_WEEKLY_SUMMARY !== '1') {
+    console.log('[AgentLab] weekly guardian summary is off (set AGENTLAB_WEEKLY_SUMMARY=1 to enable)');
+    return;
+  }
+  const tick = async () => {
+    try {
+      const r = await sendWeeklySummaries(deps(), sendSummaryMail);
+      if (r.due) console.log(`[AgentLab] weekly summaries: ${r.due} due, ${r.sent} sent`);
+    } catch (e: any) {
+      console.warn('[AgentLab] weekly summary pass failed:', e?.message);
+    }
+  };
+  setInterval(tick, 30 * 60_000).unref?.();
+}
 
 /** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */
 export async function mergeDeviceStars(d: LabDeps, uid: string, body: any) {

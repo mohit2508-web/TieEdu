@@ -96,7 +96,7 @@ import { playgroundAgentsRouter } from './routes/playgroundAgents.routes';
 import { runKidAgentBoot } from './agentkit/kidAgentStore';
 import { galleryRouter } from './routes/gallery.routes';
 import { runGalleryBoot } from './agentkit/galleryStore';
-import { agentLabRouter } from './routes/agentLab.routes';
+import { agentLabRouter, startAgentLabSchedulers } from './routes/agentLab.routes';
 import { runLabBoot } from './agentkit/labStore';
 import { arcadeRouter } from './routes/arcade.routes';
 import { runArcadeBoot } from './agentkit/arcadeStore';
@@ -517,6 +517,8 @@ export const httpServer = app.listen(PORT, async () => {
   console.log(`⚡ [TiEEdu Backend API] Server running on http://localhost:${PORT}`);
   // Off unless WEEKLY_RECAP_PUSH=1 (lib/recapPush): dev shares real push subscriptions.
   startWeeklyRecapScheduler();
+  // Off unless AGENTLAB_WEEKLY_SUMMARY=1: the guardians' weekly Agent Lab summary.
+  startAgentLabSchedulers();
   startParentWhatsappScheduler();
   startCountdownPushScheduler();
   // 3T content (company profiles, mock tests, interview prep) ships with the

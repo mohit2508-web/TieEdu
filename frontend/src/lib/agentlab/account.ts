@@ -35,6 +35,7 @@ export interface LabMe {
   name_choices: string[];
   /** Predict missions already guessed: mission id → right on the first try. */
   predicted: Record<string, boolean>;
+  summary_on: boolean;
   bot: MyBotLook;
   bot_owned: string[];
   coins: number;
@@ -96,7 +97,9 @@ export const fetchCards = () => call<{ ideas: IdeaCard[]; glitches: GlitchCard[]
 export const askGuardian = (guardian_email: string) => call<{ consent: Consent; sent: boolean }>('/me/consent', { method: 'POST', body: JSON.stringify({ guardian_email }) });
 export const moreNames = (shuffle: number) => call<{ names: string[] }>(`/names?shuffle=${shuffle}`).then((r) => r.names);
 export const consentInfo = (token: string) => call<{ display_name: string | null; band: LabBand | null }>(`/consent/${encodeURIComponent(token)}`);
-export const approveConsent = (token: string) => call<{ ok: true; display_name: string | null }>(`/consent/${encodeURIComponent(token)}/approve`, { method: 'POST' });
+export const approveConsent = (token: string, weekly = false) => call<{ ok: true; display_name: string | null; weekly: boolean }>(`/consent/${encodeURIComponent(token)}/approve`, { method: 'POST', body: JSON.stringify({ weekly }) });
+export const summaryInfo = (token: string) => call<{ display_name: string | null; on: boolean }>(`/summary/${encodeURIComponent(token)}`);
+export const setSummary = (token: string, on: boolean) => call<{ display_name: string | null; on: boolean }>(`/summary/${encodeURIComponent(token)}`, { method: 'POST', body: JSON.stringify({ on }) });
 
 /** A finished mission run, scored again on the server. Fails quietly when offline. */
 export async function reportLabRun(missionId: string, spec: AgentSpec, work: unknown): Promise<LabRunResult | null> {

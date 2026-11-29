@@ -1338,7 +1338,8 @@ export type EmailTemplateId =
   | 'infosys-se'
   | 'infosys-se-15'
   | 'fellowship-note'
-  | 'agentlab-consent';
+  | 'agentlab-consent'
+  | 'agentlab-weekly';
 
 export interface EmailCampaign {
   id: string;

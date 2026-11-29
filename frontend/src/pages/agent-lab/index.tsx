@@ -189,6 +189,11 @@ export default function LabPassport() {
                     <p className="text-[15px] leading-relaxed text-[#2A1E14]">{me.can_share ? (me.profile.band && !isMinorBand(me.profile.band) ? t.shareAdult : t.shareOn) : t.shareOff}</p>
                   </div>
                   {!me.can_share && <GuardianForm me={me} lang={lang} onSent={() => void refresh()} />}
+                  {me.summary_on && (
+                    <p className="text-[14px] text-[#2A1E14]" data-testid="summary-note">
+                      📬 {lang === 'hi' ? 'तुम्हारे बड़े को हर रविवार तुम्हारे लैब हफ़्ते का छोटा सा सारांश मिलता है।' : 'Your grown-up gets a short summary of your Lab week every Sunday.'}
+                    </p>
+                  )}
                 </div>
               </section>
             </div>

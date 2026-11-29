@@ -26,6 +26,7 @@ export default function LabConsent() {
   const [info, setInfo] = useState<{ display_name: string | null; band: LabBand | null } | null>(null);
   const [state, setState] = useState<'loading' | 'ask' | 'bad' | 'busy' | 'done'>('loading');
   const [err, setErr] = useState('');
+  const [weekly, setWeekly] = useState(false);
 
   useEffect(() => {
     if (!isReady) return;
@@ -43,7 +44,7 @@ export default function LabConsent() {
     setState('busy');
     setErr('');
     try {
-      await approveConsent(token);
+      await approveConsent(token, weekly);
       setState('done');
     } catch (e) {
       setErr((e as Error).message);
@@ -91,6 +92,12 @@ export default function LabConsent() {
                 {err}
               </p>
             )}
+            <label className="flex items-start gap-3 rounded-2xl border border-[#DCD1C0] bg-[#FAF6EF] p-4 text-[15px] leading-relaxed">
+              <input type="checkbox" checked={weekly} onChange={(e) => setWeekly(e.target.checked)} className="mt-1 h-5 w-5 accent-[#1C1712]" data-testid="consent-weekly" />
+              <span>
+                <b>Also send me a short weekly summary</b> of what they learn: days played, stars and badges. One email on Sunday evenings, never in a week with no play. Turn it off from any email.
+              </span>
+            </label>
             <button type="button" onClick={yes} disabled={state === 'busy'} data-testid="consent-yes" className="h-14 rounded-full bg-[#1C1712] px-7 text-[17px] font-semibold text-[#FAF6EF] transition hover:bg-[#3A2F25] disabled:opacity-60">
               {state === 'busy' ? '…' : 'Yes, allow sharing'}
             </button>
@@ -103,6 +110,7 @@ export default function LabConsent() {
             <ShieldCheck className="h-12 w-12 text-[#146C45]" aria-hidden />
             <h1 className="al-serif text-[38px] leading-tight text-[#1C1712]">Thank you. Sharing is on.</h1>
             <p className="text-[16px] leading-relaxed text-[#1C1712]">{info?.display_name || 'Your child'} can now share their agents. Every shared agent is still checked by a person before anyone else sees it.</p>
+            {weekly && <p className="text-[15px] text-[#1C1712]">Your first weekly summary comes on Sunday evening.</p>}
           </section>
         )}
       </main>

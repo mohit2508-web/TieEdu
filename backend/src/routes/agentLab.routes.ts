@@ -22,6 +22,8 @@ import {
   buyBotPart,
   siteCoins,
   labCards,
+  summaryByToken,
+  startWeeklySummaryScheduler,
 } from '../agentkit/labStore';
 
 /**
@@ -37,7 +39,9 @@ import {
  *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
  *   GET  /api/agentlab/names                   six safe display names to choose from
  *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
- *   POST /api/agentlab/consent/:token/approve  the guardian says yes
+ *   POST /api/agentlab/consent/:token/approve  the guardian says yes { weekly?: true } (weekly summary opt-in)
+ *   GET  /api/agentlab/summary/:token           weekly summary on or off (the link in the email)
+ *   POST /api/agentlab/summary/:token           { on: boolean }
  */
 
 function ipLimit(perMinute: number): RequestHandler {
@@ -99,8 +103,11 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.get('/me/cards', auth, route(async (req, res) => res.json(await labCards(deps(), uid(req)))));
   router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));
   router.get('/consent/:token', lim(30), route(async (req, res) => res.json(await consentInfo(deps(), req.params.token))));
-  router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token))));
+  router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token, req.body))));
+  router.get('/summary/:token', lim(30), route(async (req, res) => res.json(await summaryByToken(deps(), req.params.token))));
+  router.post('/summary/:token', lim(10), route(async (req, res) => res.json(await summaryByToken(deps(), req.params.token, req.body?.on === true))));
   return router;
 }
 
 export const agentLabRouter = createAgentLabRouter();
+export const startAgentLabSchedulers = () => startWeeklySummaryScheduler(defaultDeps);
