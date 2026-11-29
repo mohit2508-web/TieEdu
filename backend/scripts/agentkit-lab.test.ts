@@ -196,7 +196,7 @@ test('the account over HTTP: profile, quests, merge, consent, gallery gate', asy
 });
 
 test('Debug and Predict missions: broken starters, honest answers', async () => {
-  const special = MISSIONS.filter((m) => missionMode(m) !== 'build');
+  const special = MISSIONS.filter((m) => m.mode === 'debug' || m.mode === 'predict');
   assert.ok(special.filter((m) => m.mode === 'debug').length >= 3, 'at least 3 Debug missions');
   assert.ok(special.filter((m) => m.mode === 'predict').length >= 1, 'at least 1 Predict mission');
   for (const m of special) {
@@ -427,4 +427,42 @@ test('weekly guardian summary: opt-in, Sunday evening, never empty, never twice,
   await lab.setProfile(d, 'kid3', { band: 'maker', display_name: 'Tiny Owl' });
   await lab.requestConsent(d, 'kid3', { guardian_email: 'mom@example.com' }, 'https://tieedu.in');
   assert.equal((await lab.approveConsent(d, mails[2].split('token=')[1])).weekly, false);
+});
+
+test('Boss levels: one per world, robust on any day, secret days on the server, rewards once', async () => {
+  const kit = await import('../src/agentkit/kit');
+  const lab = await import('../src/agentkit/labStore');
+  const bosses = kit.MISSIONS.filter((m) => m.mode === 'boss');
+  assert.deepEqual(bosses.map((m) => m.sandbox).sort(), kit.FREE_WORLDS.map((w) => w.id).sort(), 'one Boss per world');
+  for (const m of bosses) {
+    const sb = getSandbox(m.sandbox)!;
+    const worldMissions = kit.MISSIONS.filter((x) => x.sandbox === m.sandbox);
+    assert.equal(worldMissions[worldMissions.length - 1].id, m.id, `${m.id} is the last mission of its world`);
+    for (let seed = 1; seed <= 20; seed++) {
+      const { grade: g } = await playMission(m.reference, sb, m, seed, { approver: () => true });
+      assert.equal(g.stars, 3, `${m.id}: the reference beats day ${seed}`);
+    }
+  }
+  const a = lab.bossSeeds('home-boss', '2026-11-23', 's1');
+  assert.equal(a.length, 3);
+  assert.ok(a.every((n) => n >= 1000 && n < 10000), 'secret days never clash with the public ones');
+  assert.deepEqual(lab.bossSeeds('home-boss', '2026-11-23', 's1'), a, 'the same all week');
+  assert.notDeepEqual(lab.bossSeeds('home-boss', '2026-11-30', 's1'), a, 'new secret days next week');
+  assert.notDeepEqual(lab.bossSeeds('home-boss', '2026-11-23', 's2'), a, 'they depend on the server secret');
+
+  const store = new MemoryLabStore();
+  const granted: string[] = [];
+  const d = { store, coins: { grant: async (_u: string, rule: string) => (granted.push(rule), rule === 'agentlab_boss' ? 30 : 10), balance: async () => 0, spend: async () => {} } };
+  const boss = bosses.find((m) => m.id === 'home-boss')!;
+  const weak = await recordLabRun(d, 'k', { mission_id: boss.id, spec: door.reference });
+  assert.equal(weak.stars, 0, 'a door-only agent does not beat the Boss');
+  assert.deepEqual(weak.boss, { secret_days: 3, passed: false });
+  const win = await recordLabRun(d, 'k', { mission_id: boss.id, spec: boss.reference });
+  assert.equal(win.stars, 3);
+  assert.deepEqual(win.boss, { secret_days: 3, passed: true });
+  assert.ok(win.xp_gained >= 100 + 30 + 20, 'Boss XP, stars and perfect');
+  assert.ok(win.new_badges.includes('boss-1'));
+  assert.ok(granted.includes('agentlab_boss'));
+  const again = await recordLabRun(d, 'k', { mission_id: boss.id, spec: boss.reference });
+  assert.equal(again.xp_gained, 0, 'once only');
 });

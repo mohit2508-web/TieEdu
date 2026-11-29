@@ -49,6 +49,8 @@ export interface LabRunResult {
   quests_done: string[];
   new_badges: string[];
   coins_gained?: number;
+  /** Boss levels: the server's verdict on its secret days. */
+  boss?: { secret_days: number; passed: boolean };
 }
 
 const BASE = `${API_BASE_URL}/agentlab`;

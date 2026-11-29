@@ -53,6 +53,10 @@ const W = {
     sharedBy: 'You are looking at a shared agent. Save a copy to change it.',
     saveCopy: 'Save a copy',
     debugTag: 'Find the Glitch',
+    bossTag: 'Boss level',
+    bossPass: 'Beaten on 3 secret days too!',
+    bossFail: 'The Boss found a secret day your agent cannot handle. Make it work in any order.',
+    bossSignIn: 'Sign in so the Boss can check your agent on its secret days.',
     predictTag: 'Guess first',
     guessTitle: 'Guess first!',
     guessSub: 'Read the blocks. Do not run yet. What will Tiko do?',
@@ -92,6 +96,10 @@ const W = {
     sharedBy: 'यह किसी का शेयर किया एजेंट है। बदलने के लिए अपनी कॉपी सेव करो।',
     saveCopy: 'कॉपी सेव करो',
     debugTag: 'गड़बड़ ढूँढो',
+    bossTag: 'बॉस लेवल',
+    bossPass: '3 गुप्त दिनों पर भी जीत गए!',
+    bossFail: 'बॉस ने एक गुप्त दिन ढूँढ लिया जिसे तुम्हारा एजेंट नहीं संभाल पाता। इसे हर क्रम में चलने लायक बनाओ।',
+    bossSignIn: 'साइन इन करो ताकि बॉस तुम्हारे एजेंट को गुप्त दिनों पर जाँच सके।',
     predictTag: 'पहले अंदाज़ा',
     guessTitle: 'पहले अंदाज़ा लगाओ!',
     guessSub: 'ब्लॉक पढ़ो। अभी मत चलाओ। टिको क्या करेगा?',
@@ -762,7 +770,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -888,8 +896,8 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
               </p>
               {mode !== 'build' && (
-                <span className={cn('self-start rounded-full px-3 py-1 text-sm font-extrabold', mode === 'debug' ? 'bg-[#FFE3DA] text-[#9A2A12]' : 'bg-[#E4DBFA] text-[#3E2A70]')} data-testid="intro-mode">
-                  {mode === 'debug' ? `🐞 ${w.debugTag}` : `🔮 ${w.predictTag}`}
+                <span className={cn('self-start rounded-full px-3 py-1 text-sm font-extrabold', mode === 'debug' ? 'bg-[#FFE3DA] text-[#9A2A12]' : mode === 'boss' ? 'bg-[#2A1E14] text-[#FFD36B]' : 'bg-[#E4DBFA] text-[#3E2A70]')} data-testid="intro-mode">
+                  {mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : `🔮 ${w.predictTag}`}
                 </span>
               )}
               <h2 id="pg-intro-title" className="text-2xl font-extrabold text-heading">
@@ -1038,6 +1046,13 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <li>{result.grade.efficient ? '✅' : '⏱'} {result.grade.efficient ? t.efficient(result.grade.steps, result.grade.par) : t.slowSteps(result.grade.steps, result.grade.par)}</li>
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
+            {mode === 'boss' && (gain?.boss ? (
+              <p className={cn('w-full rounded-2xl p-3 text-sm font-bold', gain.boss.passed ? 'bg-[#EEF8E8] text-[#146C45]' : 'bg-[#FFF1D6] text-[#2A1E14]')} data-testid="boss-verdict">
+                👾 {gain.boss.passed ? w.bossPass : w.bossFail}
+              </p>
+            ) : !user && !classSession ? (
+              <p className="w-full rounded-2xl bg-[#F4F0FC] p-3 text-sm font-semibold text-[#2A1E14]">👾 {w.bossSignIn}</p>
+            ) : null)}
             {predictQ && guess !== null && didOutcome !== null && (
               <div className={cn('w-full rounded-2xl p-3 text-left text-sm', guess === didOutcome ? 'bg-[#EEF8E8]' : 'bg-[#FFF1D6]')} data-testid="guess-reveal">
                 <p className="font-extrabold text-heading">{guess === didOutcome ? `🔮 ${w.rightGuess}` : `🔮 ${w.wrongGuess}`}</p>

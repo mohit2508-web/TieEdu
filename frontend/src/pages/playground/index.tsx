@@ -141,8 +141,9 @@ function MissionCard({ m, n, got, isNext, lang }: { m: Mission; n: number; got: 
       <div className="flex flex-1 flex-col gap-1.5 p-4">
         <span className="flex flex-wrap gap-1.5">
           {m.mode === 'debug' && <span className="rounded-full bg-[#FFE3DA] px-2.5 py-0.5 text-xs font-extrabold text-[#9A2A12]" data-testid="tag-debug">🐞 {lang === 'hi' ? 'गड़बड़ ढूँढो' : 'Debug'}</span>}
+          {m.mode === 'boss' && <span className="rounded-full bg-[#2A1E14] px-2.5 py-0.5 text-xs font-extrabold text-[#FFD36B]" data-testid="tag-boss">👾 {lang === 'hi' ? 'बॉस' : 'Boss'}</span>}
           {m.mode === 'predict' && <span className="rounded-full bg-[#E4DBFA] px-2.5 py-0.5 text-xs font-extrabold text-[#3E2A70]" data-testid="tag-predict">🔮 {lang === 'hi' ? 'अंदाज़ा' : 'Predict'}</span>}
-          {m.concept && m.mode !== 'debug' && m.mode !== 'predict' && <span className="rounded-full bg-secondary-soft px-2.5 py-0.5 text-xs font-bold text-heading">{m.concept[lang]}</span>}
+          {m.concept && !m.mode && <span className="rounded-full bg-secondary-soft px-2.5 py-0.5 text-xs font-bold text-heading">{m.concept[lang]}</span>}
         </span>
         <h3 className="text-lg font-extrabold leading-snug text-heading">{lang === 'hi' && m.hi ? m.hi.title : m.title}</h3>
         <p className="text-sm text-body">{lang === 'hi' && m.hi ? m.hi.pitch : m.pitch}</p>

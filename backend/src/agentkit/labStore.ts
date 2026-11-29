@@ -390,7 +390,7 @@ export interface AgentCard {
 }
 export interface LabCoins {
   /** Pays a rule once for `key`; returns the coins paid (0 when paid before, off or capped). */
-  grant(uid: string, rule: 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix', key: string, note: string): Promise<number>;
+  grant(uid: string, rule: 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix' | 'agentlab_boss', key: string, note: string): Promise<number>;
   balance(uid: string): Promise<number>;
   /** Spends once for `key`; throws a LabError(402) when the balance is short. */
   spend(uid: string, key: string, coins: number, note: string): Promise<void>;
@@ -413,6 +413,18 @@ export async function sharingAllowed(uid: string, s: LabStore = store) {
 }
 
 const missionWorld = new Map(MISSIONS.map((m) => [m.id, m.sandbox]));
+const bossIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'boss').map((m) => m.id));
+
+/**
+ * A Boss is checked on its public days plus three secret days that change
+ * every week (§21.10). The secret comes from the server's environment, so a
+ * learner cannot tune an agent to days they have seen.
+ */
+const SEED_SECRET = process.env.AGENTLAB_SEED_SECRET || crypto.randomBytes(16).toString('hex');
+export function bossSeeds(missionId: string, week: string, secret = SEED_SECRET): number[] {
+  const h = crypto.createHash('sha256').update(`${secret}|${missionId}|${week}`).digest();
+  return [0, 4, 8].map((i) => 1000 + (h.readUInt32BE(i) % 9000));
+}
 const debugIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'debug').map((m) => m.id));
 /** First Predict guesses: mission id → right or wrong. */
 async function predictions(d: LabDeps, uid: string) {
@@ -440,6 +452,8 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     agents: d.agentCount ? await d.agentCount(uid).catch(() => 0) : 0,
     debugDone: prog.filter((r) => r.stars > 0 && debugIds.has(r.mission_id)).length,
     predictRight: Object.values(g).filter(Boolean).length,
+    bossesBeaten: prog.filter((r) => r.stars >= 3 && bossIds.has(r.mission_id)).length,
+    bossesTotal: bossIds.size,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
     ...(await cardCounts(d, uid, prog)),
@@ -597,7 +611,9 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
   if (body?.work !== undefined && JSON.stringify(body.work ?? null).length > WORK_MAX) throw new LabError(413, 'These blocks are too large to save.');
   const v = validateSpec(body?.spec, { sandboxTools: Object.keys(sandbox.tools) });
   if (!v.ok || !v.spec || v.spec.sandbox !== sandbox.id) throw new LabError(400, 'This agent does not fit the mission.');
-  const stars = await scoreMission(v.spec, sandbox, mission);
+  const boss = missionMode(mission) === 'boss';
+  // A Boss also has to pass three secret days (never shown to the learner).
+  const stars = await scoreMission(v.spec, sandbox, boss ? { ...mission, seeds: [...(mission.seeds || [1]), ...bossSeeds(mission.id, weekKey(at))] } : mission);
   const old = (await d.store.getProgress(uid, mission.id)) || { user_id: uid, mission_id: mission.id, stars: 0, runs: 0, work: null, updated_at: now() };
   const best = Math.max(old.stars, stars);
   await d.store.saveProgress({ ...old, stars: best, runs: old.runs + 1, work: body?.work !== undefined ? body.work : null, updated_at: now() });
@@ -612,6 +628,10 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
   const payCoins = async (rule: Parameters<LabCoins['grant']>[1], key: string, note: string) => {
     if (d.coins) coinsGained += await d.coins.grant(uid, rule, key, note).catch(() => 0);
   };
+  if (boss && stars === 3 && (await d.store.addXp(`boss:${mission.id}`, uid, XP_RULES.boss, 'boss'))) {
+    xpGained += XP_RULES.boss;
+    await payCoins('agentlab_boss', `al:boss:${uid}:${mission.id}`, `Beat "${mission.title}"`);
+  }
   if (perfectNew) await payCoins('agentlab_perfect', `al:perfect:${uid}:${mission.id}`, `3 stars on "${mission.title}"`);
   const delta = { runs: 1, newStars: Math.max(0, stars - old.stars), perfect: perfectNew ? 1 : 0 };
   const k = questKeys(uid, at);
@@ -634,7 +654,7 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
   const st = await stats(d, uid, await d.store.progressList(uid));
   const newBadges = await awardBadges(d, uid, st);
   const xp = await d.store.xpTotal(uid);
-  return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges, coins_gained: coinsGained };
+  return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges, coins_gained: coinsGained, ...(boss ? { boss: { secret_days: 3, passed: stars === 3 } } : {}) };
 }
 
 /**

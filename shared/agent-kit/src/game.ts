@@ -35,6 +35,8 @@ export const XP_RULES = {
   trick: 10,
   /** Your agent now handles a trick a player found. */
   fix: 25,
+  /** A Boss level beaten (3 stars on the secret days), once per Boss. */
+  boss: 100,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */
@@ -157,6 +159,9 @@ export interface LabStats {
   ideasTotal?: number;
   /** Glitch cards caught. */
   glitchesCaught?: number;
+  /** Boss levels beaten, and how many there are. */
+  bossesBeaten?: number;
+  bossesTotal?: number;
 }
 export interface BadgeDef {
   id: string;
@@ -192,6 +197,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'fix-1', name: 'Patched', hint: 'Fix a trick someone found in your agent', icon: 'bug', test: (s) => s.fixesMade >= 1 },
   { id: 'ideas-all', name: 'Big thinker', hint: 'Collect every idea card', icon: 'book', test: (s) => !!s.ideasTotal && (s.ideasEarned || 0) >= s.ideasTotal },
   { id: 'glitch-5', name: 'Glitch hunter', hint: 'Catch 5 different Glitches', icon: 'bug', test: (s) => (s.glitchesCaught || 0) >= 5 },
+  { id: 'boss-1', name: 'Boss beaten', hint: 'Beat a Glitch Boss on its secret days', icon: 'shield', test: (s) => (s.bossesBeaten || 0) >= 1 },
+  { id: 'boss-all', name: 'Glitch slayer', hint: 'Beat the Boss of every world', icon: 'flame', test: (s) => !!s.bossesTotal && (s.bossesBeaten || 0) >= s.bossesTotal },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

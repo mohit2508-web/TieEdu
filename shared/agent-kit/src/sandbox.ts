@@ -175,13 +175,14 @@ export interface Mission {
    * default) starts empty or from a starter; `debug` gives a broken agent with
    * a Glitch to find and fix; `predict` asks what the starter will do before
    * it runs, then the learner fixes it. Debug and predict need a `starter`
-   * that does not earn three stars (CI checks).
+   * that does not earn three stars (CI checks). `boss` is the end-of-world test:
+   * every idea of the world at once, checked on the server on secret days.
    */
   mode?: MissionMode;
   /** The question for a `predict` mission. CI checks `answer` against a real run of the starter on every seed. */
   predict?: PredictQuestion;
 }
-export type MissionMode = 'build' | 'debug' | 'predict';
+export type MissionMode = 'build' | 'debug' | 'predict' | 'boss';
 export interface PredictQuestion {
   question: Text;
   options: Text[];

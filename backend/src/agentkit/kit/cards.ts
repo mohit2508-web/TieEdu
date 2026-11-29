@@ -71,6 +71,7 @@ const IDEA_EMOJI: Record<string, string> = {
   Predict: '🔮',
   'Understanding questions': '💬',
   'Call a grown-up': '📞',
+  Boss: '👾',
 };
 
 export interface IdeaCard {

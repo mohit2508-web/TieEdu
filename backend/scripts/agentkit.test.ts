@@ -414,7 +414,7 @@ test('gateway + interpreter: a kid agent runs end to end on the AI brain', async
   const spec = withRules(m.reference, { brain: { kind: 'llm' }, rules: [] });
   const { grade: g } = await playMission(spec, home, m, 1, { model: client });
   assert.equal(g.stars, 3);
-  assert.equal(schoolMissions.length, 2);
+  assert.equal(schoolMissions.filter((x) => (x.mode || 'build') === 'build').length, 2);
 });
 
 // ---------------------------------------------------------------------------

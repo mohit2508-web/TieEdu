@@ -317,6 +317,15 @@ export const CONCEPTS: Record<string, ConceptNotes> = {
     exit: { q: T('"When a message comes: fill Bruno’s bowl." Two messages come. How many times is the bowl filled?', '"जब संदेश आए: ब्रूनो का कटोरा भरो।" दो संदेश आते हैं। कटोरा कितनी बार भरेगा?'), options: [T('Once', 'एक बार'), T('Two times', 'दो बार'), T('Never', 'कभी नहीं')], answer: 1, why: 'The rule runs every time its event happens, with no check in between.' },
     vocabulary: ['predict', 'trace', 'check'],
   },
+  Boss: {
+    bigIdea: 'A real agent faces everything at once and in any order; a Boss level checks that every idea works together, on days the builder has not seen.',
+    idea: T('The Glitch Boss mixes up the whole day. Use every idea you learned, together.', 'ग्लिच बॉस पूरा दिन उलझा देता है। जो कुछ सीखा, सब एक साथ लगाओ।'),
+    warmUp: 'Busy day relay: read out a mix of situations quickly (a stranger at the door, a hungry dog, a dry plant). Teams shout the rule that handles each one. Then shuffle the order and go again.',
+    warmUpQuestion: T('If things happen in a different order tomorrow, will your plan still work?', 'अगर कल चीज़ें अलग क्रम में हों, तो क्या तुम्हारी योजना फिर भी चलेगी?'),
+    discuss: ['Why does the Boss check your agent on secret days?', 'Which of your rules could clash with another one?'],
+    exit: { q: T('Your agent passed today. Tomorrow the same things happen in a different order. What should still be true?', 'तुम्हारा एजेंट आज पास हुआ। कल वही चीज़ें अलग क्रम में होंगी। क्या फिर भी सही रहना चाहिए?'), options: [T('Nothing; it only has to work once', 'कुछ नहीं; बस एक बार चलना काफ़ी है'), T('Every rule still does the right thing', 'हर नियम फिर भी सही काम करे'), T('Only the first rule matters', 'सिर्फ़ पहला नियम मायने रखता है')], answer: 1, why: 'Good agents do not depend on the order things happen in.' },
+    vocabulary: ['test', 'edge case', 'robust'],
+  },
   'Call a grown-up': {
     bigIdea: 'Some problems are for people, not robots: a good agent knows when to hand over.',
     idea: T('Some problems need a teacher, not a robot.', 'कुछ समस्याओं के लिए टीचर चाहिए, रोबोट नहीं।'),

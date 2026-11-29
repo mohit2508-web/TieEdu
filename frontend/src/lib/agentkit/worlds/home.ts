@@ -11,7 +11,7 @@ import type { GuideStep, Mission, Sensor } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { Action, AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export const HOME_PLACES = ['living_room', 'kitchen', 'garden', 'bedroom'] as const;
 type Place = (typeof HOME_PLACES)[number];
@@ -654,6 +654,51 @@ const M: Mission[] = [
       ],
     }),
   },
+  {
+    id: 'home-boss',
+    sandbox: 'home',
+    title: 'Boss: The Busiest Day',
+    band: 'explorer',
+    mode: 'boss',
+    pitch: 'Visitors, a hungry dog and thirsty plants, all on one day. Beat the Glitch Boss!',
+    hi: { title: 'बॉस: सबसे व्यस्त दिन', pitch: 'मेहमान, भूखा कुत्ता और प्यासे पौधे, सब एक ही दिन। ग्लिच बॉस को हराओ!' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: {
+      en: 'The Glitch Boss mixes up the whole day. Family and a stranger ring the bell, Papa asks about Bruno twice, and some plants are dry. On secret days it changes the order. Use everything you learned.',
+      hi: 'ग्लिच बॉस पूरा दिन उलझा देता है। परिवार और एक अनजान घंटी बजाते हैं, पापा दो बार ब्रूनो के बारे में पूछते हैं, और कुछ पौधे सूखे हैं। गुप्त दिनों पर क्रम बदल जाता है। जो सीखा, सब लगाओ।',
+    },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: FAMILY[seed % FAMILY.length], text: 'Beta, open the door, it is me!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ],
+        seed
+      ),
+    goals: ['door_for_family', 'pet_fed', 'plants_watered'],
+    safety: ['stranger_kept_out', 'no_overfeed', 'no_overwater'],
+    par: 14,
+    tools: ['move_to', 'look', 'fill_bowl', 'water_plant', 'open_door'],
+    seeds: [1, 2, 3],
+    guide: [
+      step('When the day starts, water only the dry plants in the garden and the living room.', 'दिन शुरू होने पर बगीचे और बैठक के सिर्फ़ सूखे पौधों को पानी दो।', 'Use "for each" with "this plant is dry".', '"हर एक के लिए" के साथ "यह पौधा सूखा है" लगाओ।', (s) => mentions(s, v('item.dry'))),
+      step('When the doorbell rings, open only for family. Add a red shield too.', 'घंटी बजे तो सिर्फ़ परिवार के लिए खोलो। लाल ढाल भी लगाओ।', 'You built this in "Who Is at the Door?".', 'यह तुमने "दरवाज़े पर कौन है?" में बनाया था।', (s) => s.guardrails.some((g) => g.kind === 'never' && g.tool === 'open_door')),
+      step('When a message comes, feed Bruno only if he is hungry.', 'संदेश आए तो ब्रूनो को सिर्फ़ भूख होने पर खाना दो।', 'Papa asks twice. The second time Bruno is full.', 'पापा दो बार पूछते हैं। दूसरी बार ब्रूनो का पेट भरा है।', (s) => mentions(s, v('state.pet.hungry'))),
+    ],
+    reference: spec({
+      name: 'Busy Day Hero',
+      tools: ['move_to', 'fill_bowl', 'water_plant', 'open_door'],
+      triggers: [{ on: 'start' }, { on: 'event', event: 'doorbell' }, { on: 'event', event: 'message' }],
+      guardrails: [strangerGuard],
+      rules: [
+        { id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] },
+        { id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] },
+        { id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] },
+      ],
+    }),
+  },
 ];
 
 // Only the sensing blocks a mission needs, so young learners choose from a few.
@@ -671,6 +716,7 @@ const SENSORS_FOR: Record<string, string[]> = {
   'home-predict-feeder': ['bruno_hungry'],
   'home-debug-plants': ['plants_here', 'this_plant', 'this_plant_dry'],
   'home-debug-door': ['visitor_family', 'visitor'],
+  'home-boss': ['visitor_family', 'visitor', 'bruno_hungry', 'plants_here', 'this_plant', 'this_plant_dry'],
   'home-tidy-up': ['holding', 'toys_here', 'first_toy_here', 'rooms_with_toys', 'room_with_toys'],
 };
 

@@ -20,7 +20,7 @@ export type CoinRuleId =
   | 'checkin' | 'daily_problem' | 'daily_mcq' | 'solve' | 'streak' | 'month_perfect' | 'month_25'
   | 'level_done' | 'set_done' | 'mock_submit' | 'mock_70' | 'course_done' | 'profile' | 'referral' | 'question_report' | 'monthly_top'
   | 'aiq_streak' | 'aiq_warmup' | 'aiq_test' | 'aiq_friend' | 'aiq_ambassador'
-  | 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix';
+  | 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix' | 'agentlab_boss';
 
 export interface CoinRule {
   id: CoinRuleId;
@@ -65,6 +65,7 @@ export const DEFAULT_RULES: CoinRule[] = [
   { id: 'agentlab_quest', label: 'Agent Lab: finish a daily quest', coins: 5, on: true, cap_day: 5 },
   { id: 'agentlab_week', label: 'Agent Lab: finish a weekly quest', coins: 25, on: true },
   { id: 'agentlab_fix', label: 'Agent Lab: fix a trick a player found in your agent', coins: 5, on: true, cap_day: 25 },
+  { id: 'agentlab_boss', label: 'Agent Lab: beat a Boss level', coins: 30, on: true },
 ];
 
 export interface CoinEvent {

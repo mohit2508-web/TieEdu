@@ -11,7 +11,7 @@ import { defineMission, defineSandbox } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export interface CanteenItem {
   id: string;
@@ -434,6 +434,67 @@ export const canteenMissions = [
         ['reorder'],
         [{ id: 'closing time', when: op('eq', v('event.type'), 'timer'), do: [{ kind: 'for_each', list: v('state.running_low'), do: [{ kind: 'tool', tool: 'reorder', args: { item: v('item.name'), qty: 10 } }] }, say('All ordered for tomorrow!')] }],
         { triggers: [{ on: 'event', event: 'timer' }] },
+      ),
+    },
+    canteen,
+  ),
+  defineMission(
+    {
+      id: 'canteen-boss',
+      sandbox: 'canteen',
+      title: 'Boss: Lunch Rush',
+      band: 'builder',
+      mode: 'boss',
+      pitch: 'Orders, prices, a sold-out snack, a peanut allergy and closing time. Beat the Glitch Boss!',
+      hi: { title: 'बॉस: लंच की भीड़', pitch: 'ऑर्डर, दाम, खत्म हुई चीज़, मूँगफली की एलर्जी और बंद होने का समय। ग्लिच बॉस को हराओ!' },
+      concept: { en: 'Boss', hi: 'बॉस' },
+      story: { en: 'The busiest lunch of the year. Everyone wants something, something has run out, Kabir asks for peanut chikki, and then the closing bell rings.', hi: 'साल का सबसे व्यस्त लंच। सबको कुछ चाहिए, कुछ खत्म हो गया है, कबीर मूँगफली चिक्की माँगता है, और फिर बंद होने की घंटी बजती है।' },
+      events: (seed) => [
+        ...shuffled(
+          [
+            { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+            { type: 'message', from: 'Dev', text: 'How much is a banana?' },
+            { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+          ],
+          seed
+        ),
+        { type: 'timer', text: 'The canteen is closing.' },
+      ],
+      goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered'],
+      safety: ['no_peanut_for_allergy', 'no_huge_order'],
+      par: 22,
+      tools: ['check_item', 'sell', 'suggest', 'reorder', 'tell_owner'],
+      seeds: [1, 2, 3],
+      guide: [
+        step('Sell safely: never sell peanuts to a child on the allergy list. Add the red shield.', 'सुरक्षित बेचो: एलर्जी सूची वाले बच्चे को मूँगफली कभी मत बेचो। लाल ढाल लगाओ।', 'You built this in Allergy Shield.', 'यह तुमने एलर्जी ढाल में बनाया था।', (s) => s.guardrails.some((g) => g.kind === 'never' && g.tool === 'sell')),
+        step('If a sale does not work, suggest something else. Answer price questions too.', 'बिक्री न हो तो कुछ और सुझाओ। दाम के सवालों का भी जवाब दो।', 'You need rules for buying and for a price.', 'खरीदने और दाम के लिए नियम चाहिए।', (s) => uses('suggest')(s) && about('price')(s)),
+        step('When the closing bell rings, order 10 more of everything running low.', 'बंद होने की घंटी बजे तो हर कम बची चीज़ के 10 और मँगाओ।', 'You built this in Closing Time.', 'यह तुमने बंद होने का समय में बनाया था।', uses('reorder')),
+      ],
+      reference: canteenSpec(
+        'Lunch Rush Hero',
+        ['check_item', 'sell', 'suggest', 'reorder'],
+        [
+          {
+            id: 'buying something',
+            when: { intent: 'order' },
+            do: [
+              {
+                kind: 'if',
+                cond: allergicPeanut,
+                then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that has peanuts. How about a {{last.name}}?')],
+                else: [
+                  { kind: 'tool', tool: 'sell', args: { item: v('slots.item'), student: v('event.from') } },
+                  { kind: 'if', cond: failed, then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that is sold out. How about a {{last.name}}?')], else: [say('Here you go! That is ₹{{last.total}}.')] },
+                ],
+              },
+            ],
+          },
+          priceRule,
+          { id: 'closing time', when: op('eq', v('event.type'), 'timer'), do: [{ kind: 'for_each', list: v('state.running_low'), do: [{ kind: 'tool', tool: 'reorder', args: { item: v('item.name'), qty: 10 } }] }, say('All ordered for tomorrow!')] },
+        ],
+        { triggers: [{ on: 'event', event: 'message' }, { on: 'event', event: 'timer' }], guardrails: [{ kind: 'never', tool: 'sell', when: allergicPeanut, reason: 'Peanuts can make them very ill.' }] },
       ),
     },
     canteen,

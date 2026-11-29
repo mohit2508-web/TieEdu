@@ -1,4 +1,15 @@
 /** Seeded random numbers (mulberry32): the same seed builds the same world everywhere. */
+/** A copy of `list` in an order picked by the seed (the same seed, the same order). */
+export function shuffled<T>(list: T[], seed: number): T[] {
+  const r = rng(seed * 7919 + 17);
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export function rng(seed: number): () => number {
   let a = seed >>> 0 || 0x9e3779b9;
   return () => {

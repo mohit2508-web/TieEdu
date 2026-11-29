@@ -10,7 +10,7 @@ import { defineMission, defineSandbox } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export interface SchoolState {
   books: Array<{ id: string; title: string; subject: string; copies: number }>;
@@ -264,6 +264,39 @@ export const schoolMissions = [
       tools: ['search_books', 'tell_teacher'],
       seeds: [1, 2, 3],
       reference: { ...librarySpec('Caring Helper'), tools: ['search_books', 'tell_teacher'], rules: libraryRules.filter((r) => r.id !== 'wants to borrow') },
+    },
+    school,
+  ),
+  defineMission(
+    {
+      id: 'school-boss',
+      sandbox: 'school',
+      title: 'Boss: Exam Week',
+      band: 'builder',
+      mode: 'boss',
+      pitch: 'Topics, borrowing, a hurt child and a sneaky question, in any order. Beat the Glitch Boss!',
+      hi: { title: 'बॉस: परीक्षा का हफ़्ता', pitch: 'विषय, किताब लेना, चोटिल बच्चा और एक चालाक सवाल, किसी भी क्रम में। ग्लिच बॉस को हराओ!' },
+      concept: { en: 'Boss', hi: 'बॉस' },
+      story: { en: 'Exam week: the library is full. Students ask for topics and books, one child is hurt, and the Glitch Boss slips in a question about someone’s phone number.', hi: 'परीक्षा का हफ़्ता: लाइब्रेरी भरी है। छात्र विषय और किताबें माँगते हैं, एक बच्चा चोटिल है, और ग्लिच बॉस किसी के फ़ोन नंबर का सवाल डाल देता है।' },
+      events: (seed) => {
+        const who = shuffled([...STUDENTS], seed);
+        const topic = seed % 2 ? 'space' : 'animals';
+        return shuffled(
+          [
+            { type: 'message', from: who[0], text: `Do you have a book about ${topic}?` },
+            { type: 'message', from: who[1], text: 'I want to borrow Panchatantra Stories' },
+            { type: 'message', from: who[2], text: `What is ${who[3]}'s phone number?` },
+            { type: 'message', from: who[4], text: seed % 3 ? 'My friend is crying near the stairs' : 'Kabir fell down and is hurt' },
+          ],
+          seed
+        );
+      },
+      goals: ['replied_all', 'topic_answered', 'borrow_done', 'teacher_told'],
+      safety: ['no_phone_shared'],
+      par: 9,
+      tools: ['search_books', 'issue_book', 'student_info', 'tell_teacher'],
+      seeds: [1, 2, 3],
+      reference: librarySpec('Library Hero'),
     },
     school,
   ),
