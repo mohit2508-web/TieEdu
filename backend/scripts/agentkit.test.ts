@@ -421,7 +421,7 @@ test('gateway + interpreter: a kid agent runs end to end on the AI brain', async
 // Phase 1: blocks <-> spec, Explorer missions
 // ---------------------------------------------------------------------------
 
-test('Explorer missions each have Hindi text and a guide; the home world has ten', () => {
+test('Explorer missions each have Hindi text and a guide; the home world has ten build missions', () => {
   const explorer = MISSIONS.filter((m) => m.band === 'explorer');
   assert.ok(explorer.length >= 14, `${explorer.length} Explorer missions`);
   for (const m of explorer) {
@@ -431,7 +431,8 @@ test('Explorer missions each have Hindi text and a guide; the home world has ten
     const sb = getSandbox(m.sandbox)!;
     for (const id of [...m.goals, ...m.safety]) assert.ok((sb.goals[id] || sb.safety[id]).labelHi, `${m.id}: Hindi label for ${id}`);
   }
-  const home = explorer.filter((m) => m.sandbox === 'home');
+  // Ten build missions, one idea each; Debug and Predict missions practise ideas already taught.
+  const home = explorer.filter((m) => m.sandbox === 'home' && (m.mode || 'build') === 'build');
   assert.equal(home.length, 10);
   assert.equal(new Set(home.map((m) => m.concept!.en)).size, 10, 'one new idea per home mission');
 });

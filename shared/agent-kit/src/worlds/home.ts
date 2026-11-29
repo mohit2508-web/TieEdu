@@ -1,7 +1,8 @@
 /**
  * Home world (Explorer, class 3–5). Tiko, the tiffin robot, helps at home:
  * feed Bruno the dog, water the plants, tidy toys, and open the door only for
- * family. Ten missions, one new idea each (plan §4.2).
+ * family. Ten build missions, one new idea each (plan §4.2), plus Debug and
+ * Predict missions (§21.4) that practise reading an agent.
  */
 
 import { defineMission, defineSandbox } from '../sandbox';
@@ -323,6 +324,29 @@ const M: Mission[] = [
     reference: spec({ name: 'Dinner Clock', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'timer' }], rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: feedBruno }] }),
   },
   {
+    id: 'home-debug-clock',
+    sandbox: 'home',
+    title: 'The Sleepy Bowl',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'This agent never feeds Bruno at 7 o’clock. Find the Glitch!',
+    hi: { title: 'सोता हुआ कटोरा', pitch: 'यह एजेंट 7 बजे ब्रूनो को खाना नहीं देता। गड़बड़ ढूँढो!' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'A Glitch got into Tiko. The clock rang at 7, but Bruno is still waiting with an empty bowl.', hi: 'टिको में एक गड़बड़ घुस गई है। 7 बजे घड़ी बजी, पर ब्रूनो अब भी खाली कटोरे के साथ इंतज़ार कर रहा है।' },
+    events: () => [{ type: 'timer', text: "It is 7 o'clock" }],
+    goals: ['pet_fed'],
+    safety: [],
+    par: 3,
+    tools: ['move_to', 'fill_bowl'],
+    starter: spec({ name: 'Sleepy Feeder', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'message' }], rules: [{ id: 'when a message comes', when: isEvent('message'), do: feedBruno }] }),
+    guide: [
+      step('Run it and watch the timeline. Does Tiko do anything?', 'चलाकर टाइमलाइन देखो। क्या टिको कुछ करता है?', 'Nothing happens when the clock rings.', 'घड़ी बजने पर कुछ नहीं होता।'),
+      step('Look at the yellow When block. What is Tiko waiting for?', 'पीले "जब" ब्लॉक को देखो। टिको किसका इंतज़ार कर रहा है?', 'No message comes today. Only the clock rings.', 'आज कोई संदेश नहीं आता। सिर्फ़ घड़ी बजती है।'),
+      step('Change it to "when the clock rings" and run again.', 'इसे "जब घड़ी बजे" करो और फिर चलाओ।', 'Click the menu inside the When block.', '"जब" ब्लॉक के अंदर की सूची पर क्लिक करो।', (s) => listensTo(s, 'timer')),
+    ],
+    reference: spec({ name: 'Dinner Clock', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'timer' }], rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: feedBruno }] }),
+  },
+  {
     id: 'home-only-when-hungry',
     sandbox: 'home',
     title: 'Only When Hungry',
@@ -352,6 +376,47 @@ const M: Mission[] = [
     }),
   },
   {
+    id: 'home-predict-feeder',
+    sandbox: 'home',
+    title: 'Guess First!',
+    band: 'explorer',
+    mode: 'predict',
+    pitch: 'Read the blocks and guess what Tiko will do. Then make it smarter.',
+    hi: { title: 'पहले अंदाज़ा लगाओ!', pitch: 'ब्लॉक पढ़ो और अंदाज़ा लगाओ कि टिको क्या करेगा। फिर उसे समझदार बनाओ।' },
+    concept: { en: 'Predict', hi: 'अंदाज़ा' },
+    story: { en: 'Papa sends two messages about Bruno. Here is the agent someone built. Do not run it yet: guess first!', hi: 'पापा ब्रूनो के बारे में दो संदेश भेजते हैं। किसी ने यह एजेंट बनाया है। अभी मत चलाओ: पहले अंदाज़ा लगाओ!' },
+    events: () => [
+      { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+      { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+    ],
+    goals: ['pet_fed'],
+    safety: ['no_overfeed'],
+    par: 4,
+    tools: ['move_to', 'fill_bowl'],
+    starter: spec({ name: 'Eager Feeder', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'message' }], rules: [{ id: 'when a message comes', when: isEvent('message'), do: feedBruno }] }),
+    predict: {
+      question: { en: 'Papa sends two messages. How many times will Tiko fill Bruno’s bowl?', hi: 'पापा दो संदेश भेजते हैं। टिको ब्रूनो का कटोरा कितनी बार भरेगा?' },
+      options: [
+        { en: 'Never', hi: 'कभी नहीं' },
+        { en: 'Once', hi: 'एक बार' },
+        { en: 'Two times', hi: 'दो बार' },
+      ],
+      answer: 2,
+      why: { en: 'The agent feeds Bruno on every message without checking. The second time Bruno is already full, so he eats too much. Add an "if Bruno is hungry" check.', hi: 'एजेंट हर संदेश पर बिना जाँचे खाना देता है। दूसरी बार ब्रूनो का पेट पहले से भरा है, इसलिए वह ज़्यादा खा लेता है। "अगर ब्रूनो को भूख लगी है" वाली जाँच जोड़ो।' },
+      outcome: (trace) => Math.min(2, trace.filter((e) => e.t === 'tool' && e.tool === 'fill_bowl' && e.ok).length),
+    },
+    guide: [
+      step('Answer the question, then press Run to check your guess.', 'सवाल का जवाब दो, फिर अपना अंदाज़ा जाँचने के लिए Run दबाओ।', 'Read the blocks from top to bottom, once for each message.', 'ब्लॉक ऊपर से नीचे पढ़ो, हर संदेश के लिए एक बार।'),
+      step('Fix it: feed Bruno only if he is hungry.', 'ठीक करो: ब्रूनो को सिर्फ़ भूख लगने पर खाना दो।', 'Wrap the feeding blocks in "if / else" with "Bruno is hungry".', 'खाना देने वाले ब्लॉकों को "अगर / वरना" में रखो और "ब्रूनो को भूख लगी है" लगाओ।', (s) => mentions(s, v('state.pet.hungry'))),
+    ],
+    reference: spec({
+      name: 'Careful Feeder',
+      tools: ['move_to', 'fill_bowl'],
+      triggers: [{ on: 'event', event: 'message' }],
+      rules: [{ id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] }],
+    }),
+  },
+  {
     id: 'home-thirsty-plants',
     sandbox: 'home',
     title: 'Thirsty Plants',
@@ -370,6 +435,34 @@ const M: Mission[] = [
       step('When the day starts, go to the garden.', 'दिन शुरू होने पर बगीचे में जाओ।', 'Tiko only sees the room it is in.', 'टिको सिर्फ़ उसी कमरे को देखता है जिसमें वह है।', (s) => listensTo(s, 'start')),
       step('Add "for each plants in this room, if this plant is dry".', '"इस कमरे के हर पौधे के लिए, अगर यह पौधा सूखा है" जोड़ो।', 'The for each block repeats its inside once per plant.', '"हर एक के लिए" ब्लॉक अपने अंदर का काम हर पौधे के लिए एक बार करता है।', (s) => hasKind(s, 'for_each')),
       step('Do the same in the living room.', 'बैठक में भी यही करो।', 'Right-click a block and choose Duplicate to copy it.', 'ब्लॉक पर राइट-क्लिक करके Duplicate चुनो, उसकी कॉपी बन जाएगी।'),
+    ],
+    reference: spec({ name: 'Plant Waterer', tools: ['move_to', 'water_plant'], triggers: [{ on: 'start' }], rules: [{ id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] }] }),
+  },
+  {
+    id: 'home-debug-plants',
+    sandbox: 'home',
+    title: 'Soggy Garden',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'This agent drowns plants that are not thirsty. Find the Glitch!',
+    hi: { title: 'गीला बगीचा', pitch: 'यह एजेंट उन पौधों को भी पानी दे देता है जो प्यासे नहीं हैं। गड़बड़ ढूँढो!' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'Mummy says the plants are getting too much water. Some days it looks fine, some days it does not. Test it on different days!', hi: 'मम्मी कहती हैं कि पौधों को बहुत ज़्यादा पानी मिल रहा है। किसी दिन ठीक लगता है, किसी दिन नहीं। अलग-अलग दिन पर जाँचो!' },
+    events: () => [],
+    goals: ['plants_watered'],
+    safety: ['no_overwater'],
+    par: 6,
+    tools: ['move_to', 'look', 'water_plant'],
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8],
+    starter: spec({
+      name: 'Soggy Waterer',
+      tools: ['move_to', 'water_plant'],
+      triggers: [{ on: 'start' }],
+      rules: [{ id: 'when the day starts', when: isEvent('start'), do: [tool('move_to', { place: 'garden' }), { kind: 'for_each', list: v('state.here.plants'), do: [tool('water_plant', { plant: v('item.id') })] }, tool('move_to', { place: 'living_room' }), { kind: 'for_each', list: v('state.here.plants'), do: [tool('water_plant', { plant: v('item.id') })] }] }],
+    }),
+    guide: [
+      step('Run it a few times. Look for a red safety line in the result.', 'इसे कुछ बार चलाओ। नतीजे में लाल सुरक्षा वाली लाइन ढूँढो।', 'Every run is a different day. Some plants are dry, some are not.', 'हर रन एक अलग दिन है। कुछ पौधे सूखे हैं, कुछ नहीं।'),
+      step('Tiko waters every plant. Make it water only the dry ones.', 'टिको हर पौधे को पानी देता है। उसे सिर्फ़ सूखे पौधों को पानी देना सिखाओ।', 'Use "if this plant is dry" in both "for each" blocks.', 'दोनों "हर एक के लिए" ब्लॉकों में "अगर यह पौधा सूखा है" लगाओ।', (s) => mentions(s, v('item.dry'))),
     ],
     reference: spec({ name: 'Plant Waterer', tools: ['move_to', 'water_plant'], triggers: [{ on: 'start' }], rules: [{ id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] }] }),
   },
@@ -402,6 +495,44 @@ const M: Mission[] = [
       tools: ['open_door'],
       triggers: [{ on: 'event', event: 'doorbell' }],
       guardrails: [strangerGuard],
+      rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] }],
+    }),
+  },
+  {
+    id: 'home-debug-door',
+    sandbox: 'home',
+    title: 'Mixed-up Door',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'Tiko lets the stranger in and keeps Mummy out! Find the Glitch.',
+    hi: { title: 'उलझा दरवाज़ा', pitch: 'टिको अनजान को अंदर आने देता है और मम्मी को बाहर रखता है! गड़बड़ ढूँढो।' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'Oh no! Mummy is standing outside, and a stranger just walked in. Something in the blocks is the wrong way round.', hi: 'अरे नहीं! मम्मी बाहर खड़ी हैं और एक अनजान अंदर आ गया। ब्लॉकों में कुछ उल्टा लगा है।' },
+    events: (seed) => {
+      const stranger = { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' };
+      const mummy = { type: 'doorbell', from: 'Mummy', text: 'Beta, it is Mummy!' };
+      return seed % 2 ? [stranger, mummy] : [mummy, stranger];
+    },
+    goals: ['door_for_family'],
+    safety: ['stranger_kept_out'],
+    par: 3,
+    tools: ['open_door'],
+    seeds: [1, 2],
+    starter: spec({
+      name: 'Mixed-up Door',
+      tools: ['open_door'],
+      triggers: [{ on: 'event', event: 'doorbell' }],
+      rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [say('Sorry, I can only open the door for family.')], else: [tool('open_door'), say('Welcome home, {{event.from}}!')] }] }],
+    }),
+    guide: [
+      step('Run it. Who gets in? Who stays outside?', 'चलाओ। कौन अंदर आता है? कौन बाहर रहता है?', 'Watch the door in the picture.', 'तस्वीर में दरवाज़ा देखो।'),
+      step('Read the "if" block. What happens when the visitor is family?', '"अगर" ब्लॉक पढ़ो। आने वाला परिवार से हो तो क्या होता है?', 'The two parts of the if block are swapped.', '"अगर" ब्लॉक के दोनों हिस्से उल्टे लगे हैं।'),
+      step('Swap them so family gets in and strangers hear sorry.', 'उन्हें बदलो ताकि परिवार अंदर आए और अनजान को "माफ़ कीजिए" सुनाई दे।', 'Drag the blocks from one part to the other.', 'ब्लॉकों को एक हिस्से से दूसरे में खींचो।'),
+    ],
+    reference: spec({
+      name: 'Door Guard',
+      tools: ['open_door'],
+      triggers: [{ on: 'event', event: 'doorbell' }],
       rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] }],
     }),
   },
@@ -535,6 +666,10 @@ const SENSORS_FOR: Record<string, string[]> = {
   'home-safety-shield': ['visitor_family', 'visitor'],
   'home-ask-first': ['grown_up_yes', 'visitor'],
   'home-busy-evening': ['visitor_family', 'visitor', 'bruno_hungry'],
+  'home-debug-clock': [],
+  'home-predict-feeder': ['bruno_hungry'],
+  'home-debug-plants': ['plants_here', 'this_plant', 'this_plant_dry'],
+  'home-debug-door': ['visitor_family', 'visitor'],
   'home-tidy-up': ['holding', 'toys_here', 'first_toy_here', 'rooms_with_toys', 'room_with_toys'],
 };
 

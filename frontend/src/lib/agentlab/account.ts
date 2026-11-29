@@ -33,6 +33,8 @@ export interface LabMe {
   quests: { daily: LabQuestView; weekly: LabQuestView };
   stats: { stars: number; perfect: number; runs: number; streak: number; quests_done: number; agents: number };
   name_choices: string[];
+  /** Predict missions already guessed: mission id → right on the first try. */
+  predicted: Record<string, boolean>;
 }
 export interface LabRunResult {
   stars: number;
@@ -86,6 +88,17 @@ export async function reportLabRun(missionId: string, spec: AgentSpec, work: unk
     const res = await call<LabRunResult>('/me/runs', { method: 'POST', body: JSON.stringify({ mission_id: missionId, spec, work }) });
     if (cache) announce({ ...cache, xp: res.xp, level: res.level, stars: { ...cache.stars, [missionId]: Math.max(cache.stars[missionId] || 0, res.best) }, badges: [...cache.badges, ...res.new_badges] });
     return res;
+  } catch {
+    return null;
+  }
+}
+
+/** A Predict guess, sent before the run. Only the first guess for a mission counts on the server. */
+export async function sendPrediction(missionId: string, choice: number) {
+  try {
+    const r = await call<{ correct: boolean; first: boolean; xp_gained: number; xp: number; level: LabMe['level']; new_badges: string[] }>('/me/predict', { method: 'POST', body: JSON.stringify({ mission_id: missionId, choice }) });
+    if (cache) announce({ ...cache, xp: r.xp, level: r.level, predicted: { ...cache.predicted, [missionId]: cache.predicted?.[missionId] ?? (r.first && r.correct) }, badges: [...cache.badges, ...r.new_badges] });
+    return r;
   } catch {
     return null;
   }

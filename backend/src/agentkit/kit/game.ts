@@ -30,6 +30,8 @@ export const XP_RULES = {
   weeklyQuest: 60,
   /** Saving your first own agent. */
   firstAgent: 20,
+  /** A Predict mission guessed right the first time (only the first guess counts). */
+  predict: 10,
 } as const;
 
 /** XP needed to go from level n to n+1. */
@@ -132,12 +134,16 @@ export interface LabStats {
   questsDone: number;
   streak: number;
   agents: number;
+  /** Debug missions fixed (at least one star). */
+  debugDone: number;
+  /** Predict missions guessed right on the first try. */
+  predictRight: number;
 }
 export interface BadgeDef {
   id: string;
   name: string;
   hint: string;
-  icon: 'star' | 'shield' | 'bolt' | 'home' | 'road' | 'book' | 'bowl' | 'flame' | 'flag' | 'bot';
+  icon: 'star' | 'shield' | 'bolt' | 'home' | 'road' | 'book' | 'bowl' | 'flame' | 'flag' | 'bot' | 'bug' | 'eye';
   test: (s: LabStats) => boolean;
 }
 const worldComplete = (s: LabStats, w: string) => (s.worldSize[w] || 0) > 0 && (s.worldDone[w] || 0) >= (s.worldSize[w] || 0);
@@ -159,6 +165,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'streak-3', name: '3-day streak', hint: 'Play 3 days in a row', icon: 'flame', test: (s) => s.streak >= 3 },
   { id: 'streak-7', name: 'Week streak', hint: 'Play 7 days in a row', icon: 'flame', test: (s) => s.streak >= 7 },
   { id: 'first-agent', name: 'Agent maker', hint: 'Save your own agent', icon: 'bot', test: (s) => s.agents >= 1 },
+  { id: 'glitch-1', name: 'Glitch catcher', hint: 'Fix your first broken agent', icon: 'bug', test: (s) => s.debugDone >= 1 },
+  { id: 'glitch-3', name: 'Bug hunter', hint: 'Fix 3 broken agents', icon: 'bug', test: (s) => s.debugDone >= 3 },
+  { id: 'predict-1', name: 'Good guess', hint: 'Guess right what an agent will do', icon: 'eye', test: (s) => s.predictRight >= 1 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

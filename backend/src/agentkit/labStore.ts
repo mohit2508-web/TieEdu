@@ -27,6 +27,7 @@ import {
   isLabBand,
   isMinorBand,
   isSafeDisplayName,
+  missionMode,
   levelFromXp,
   questFor,
   scoreMission,
@@ -82,6 +83,8 @@ export interface LabStore {
   /** Inserts an XP row; false when the key already exists (already paid). */
   addXp(key: string, uid: string, xp: number, reason: string): Promise<boolean>;
   xpTotal(uid: string): Promise<number>;
+  /** XP rows whose key starts with `prefix` (e.g. every first Predict guess). */
+  xpRows(uid: string, prefix: string): Promise<{ key: string; reason: string }[]>;
   badges(uid: string): Promise<string[]>;
   addBadge(uid: string, id: string): Promise<boolean>;
   getQuest(uid: string, qkey: string): Promise<LabQuest | null>;
@@ -92,6 +95,8 @@ export interface LabStore {
 }
 
 const now = () => new Date().toISOString();
+/** XP keys are per learner: `star:home-door:1` for one learner must not block another. */
+const xpKey = (uid: string, key: string) => `${uid}:${key}`;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
 // ---------------------------------------------------------------- memory store
@@ -124,12 +129,17 @@ export class MemoryLabStore implements LabStore {
     this.progress.set(`${r.user_id}|${r.mission_id}`, clone(r));
   }
   async addXp(key: string, uid: string, xp: number, reason: string) {
-    if (this.xp.has(key)) return false;
-    this.xp.set(key, { user_id: uid, xp, reason, at: now() });
+    const k = xpKey(uid, key);
+    if (this.xp.has(k)) return false;
+    this.xp.set(k, { user_id: uid, xp, reason, at: now() });
     return true;
   }
   async xpTotal(uid: string) {
     return [...this.xp.values()].filter((r) => r.user_id === uid).reduce((s, r) => s + r.xp, 0);
+  }
+  async xpRows(uid: string, prefix: string) {
+    const p = xpKey(uid, prefix);
+    return [...this.xp.entries()].filter(([k]) => k.startsWith(p)).map(([k, r]) => ({ key: k.slice(uid.length + 1), reason: r.reason }));
   }
   async badges(uid: string) {
     return [...this.badgeRows.keys()].filter((k) => k.startsWith(`${uid}|`)).map((k) => k.slice(uid.length + 1));
@@ -210,12 +220,16 @@ export class PgLabStore implements LabStore {
     );
   }
   async addXp(key: string, uid: string, xp: number, reason: string) {
-    const r = await this.q('INSERT INTO pg_al_xp (key, user_id, xp, reason) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO NOTHING', [key, uid, xp, reason]);
+    const r = await this.q('INSERT INTO pg_al_xp (key, user_id, xp, reason) VALUES ($1,$2,$3,$4) ON CONFLICT (key) DO NOTHING', [xpKey(uid, key), uid, xp, reason]);
     return (r.rowCount || 0) > 0;
   }
   async xpTotal(uid: string) {
     const r = await this.q('SELECT COALESCE(SUM(xp), 0)::int AS t FROM pg_al_xp WHERE user_id = $1', [uid]);
     return Number(r.rows[0]?.t || 0);
+  }
+  async xpRows(uid: string, prefix: string) {
+    const r = await this.q("SELECT key, reason FROM pg_al_xp WHERE user_id = $1 AND starts_with(key, $2)", [uid, xpKey(uid, prefix)]);
+    return r.rows.map((x: any) => ({ key: String(x.key).slice(uid.length + 1), reason: x.reason }));
   }
   async badges(uid: string) {
     return (await this.q('SELECT badge FROM pg_al_badge WHERE user_id = $1 ORDER BY at', [uid])).rows.map((r: any) => r.badge);
@@ -307,9 +321,17 @@ export async function sharingAllowed(uid: string, s: LabStore = store) {
 }
 
 const missionWorld = new Map(MISSIONS.map((m) => [m.id, m.sandbox]));
+const debugIds = new Set(MISSIONS.filter((m) => missionMode(m) === 'debug').map((m) => m.id));
+/** First Predict guesses: mission id → right or wrong. */
+async function predictions(d: LabDeps, uid: string) {
+  const out: Record<string, boolean> = {};
+  for (const r of await d.store.xpRows(uid, 'predict:')) out[r.key.slice('predict:'.length)] = r.reason === 'predict';
+  return out;
+}
 const worldSize = MISSIONS.reduce<Record<string, number>>((acc, m) => ((acc[m.sandbox] = (acc[m.sandbox] || 0) + 1), acc), {});
 
-async function stats(d: LabDeps, uid: string, prog: LabProgress[]): Promise<LabStats> {
+async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Record<string, boolean>): Promise<LabStats> {
+  const g = guessed || (await predictions(d, uid));
   const worldDone: Record<string, number> = {};
   for (const r of prog) if (r.stars > 0) {
     const w = missionWorld.get(r.mission_id);
@@ -324,6 +346,8 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[]): Promise<LabS
     questsDone: await d.store.questsDone(uid),
     streak: streakFrom(await d.store.days(uid)),
     agents: d.agentCount ? await d.agentCount(uid).catch(() => 0) : 0,
+    debugDone: prog.filter((r) => r.stars > 0 && debugIds.has(r.mission_id)).length,
+    predictRight: Object.values(g).filter(Boolean).length,
   };
 }
 
@@ -348,7 +372,8 @@ async function questView(d: LabDeps, uid: string, def: QuestDef, qkey: string) {
 export async function labMe(d: LabDeps, uid: string) {
   const profile = (await d.store.getProfile(uid)) || blankProfile(uid);
   const prog = await d.store.progressList(uid);
-  const st = await stats(d, uid, prog);
+  const guessed = await predictions(d, uid);
+  const st = await stats(d, uid, prog, guessed);
   const newBadges = await awardBadges(d, uid, st);
   const xp = await d.store.xpTotal(uid);
   const k = questKeys(uid);
@@ -363,6 +388,8 @@ export async function labMe(d: LabDeps, uid: string) {
     quests: { daily: await questView(d, uid, k.daily.def, k.daily.qkey), weekly: await questView(d, uid, k.weekly.def, k.weekly.qkey) },
     stats: { stars: st.starsTotal, perfect: st.perfectCount, runs: st.runs, streak: st.streak, quests_done: st.questsDone, agents: st.agents },
     name_choices: profile.display_name ? [] : displayNameChoices(uid),
+    /** Predict missions already guessed: mission id → right on the first try. */
+    predicted: guessed,
   };
 }
 
@@ -472,6 +499,26 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
   const newBadges = await awardBadges(d, uid, st);
   const xp = await d.store.xpTotal(uid);
   return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges };
+}
+
+/**
+ * A Predict guess. Only the first guess for a mission counts: it is stored as
+ * an XP row (10 XP when right, 0 when wrong) whose unique key stops a retry.
+ */
+export async function recordPrediction(d: LabDeps, uid: string, body: any) {
+  const mission = getMission(String(body?.mission_id || ''));
+  if (!mission || missionMode(mission) !== 'predict' || !mission.predict) throw new LabError(400, 'This mission has no question.');
+  const choice = Number(body?.choice);
+  if (!Number.isInteger(choice) || choice < 0 || choice >= mission.predict.options.length) throw new LabError(400, 'Pick one of the answers.');
+  const correct = choice === mission.predict.answer;
+  // A guess after the agent has already run here is not a prediction: it is kept, but pays nothing.
+  const late = ((await d.store.getProgress(uid, mission.id))?.runs || 0) > 0;
+  const pays = correct && !late;
+  const first = await d.store.addXp(`predict:${mission.id}`, uid, pays ? XP_RULES.predict : 0, pays ? 'predict' : late ? 'predict-late' : 'predict-miss');
+  const guessed = await predictions(d, uid);
+  const newBadges = first ? await awardBadges(d, uid, await stats(d, uid, await d.store.progressList(uid), guessed)) : [];
+  const xp = await d.store.xpTotal(uid);
+  return { correct, answer: mission.predict.answer, first, first_correct: guessed[mission.id] === true, xp_gained: first && pays ? XP_RULES.predict : 0, xp, level: levelFromXp(xp), new_badges: newBadges };
 }
 
 /** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */

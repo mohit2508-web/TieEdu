@@ -11,6 +11,7 @@ import {
   labStore,
   mergeDeviceStars,
   recordLabRun,
+  recordPrediction,
   requestConsent,
   sendConsentMail,
   setProfile,
@@ -22,6 +23,7 @@ import {
  *   PUT  /api/agentlab/me/profile              { band?, display_name?, avatar? }
  *   POST /api/agentlab/me/consent              { guardian_email } → emails the guardian a link
  *   POST /api/agentlab/me/runs                 { mission_id, spec, work? } → scored here, pays XP once
+ *   POST /api/agentlab/me/predict              { mission_id, choice } → only the first guess counts
  *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
  *   GET  /api/agentlab/names                   six safe display names to choose from
  *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
@@ -75,6 +77,7 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.put('/me/profile', auth, lim(30), route(async (req, res) => res.json(await setProfile(deps(), uid(req), req.body))));
   router.post('/me/consent', auth, lim(5), route(async (req, res) => res.json(await requestConsent(deps(), uid(req), req.body, site()))));
   router.post('/me/runs', auth, lim(90), route(async (req, res) => res.json(await recordLabRun(deps(), uid(req), req.body))));
+  router.post('/me/predict', auth, lim(30), route(async (req, res) => res.json(await recordPrediction(deps(), uid(req), req.body))));
   router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));
   router.get('/consent/:token', lim(30), route(async (req, res) => res.json(await consentInfo(deps(), req.params.token))));
   router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token))));

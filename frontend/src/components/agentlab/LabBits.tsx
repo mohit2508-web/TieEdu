@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, Bot, Flag, Flame, Home, Lock, Route, Shield, Soup, Star, Zap } from 'lucide-react';
+import { BookOpen, Bot, Bug, Eye, Flag, Flame, Home, Lock, Route, Shield, Soup, Star, Zap } from 'lucide-react';
 import type { BadgeDef } from '@/lib/agentkit';
 import { askGuardian, TINT_BG, type LabMe, type LabQuestView } from '@/lib/agentlab/account';
 import { cn } from '@/lib/cn';
@@ -55,8 +55,8 @@ export function QuestRow({ q, label, lang = 'en' }: { q: LabQuestView; label: st
   );
 }
 
-const BADGE_ICON = { star: Star, shield: Shield, bolt: Zap, home: Home, road: Route, book: BookOpen, bowl: Soup, flame: Flame, flag: Flag, bot: Bot } as const;
-const BADGE_TINT: Record<BadgeDef['icon'], string> = { star: '#FFA41B', shield: '#5B3F9E', bolt: '#2B3FB3', home: '#B5482A', road: '#0B4F4A', book: '#2C3A85', bowl: '#8A5A10', flame: '#D2380F', flag: '#146C45', bot: '#5B3F9E' };
+const BADGE_ICON = { star: Star, shield: Shield, bolt: Zap, home: Home, road: Route, book: BookOpen, bowl: Soup, flame: Flame, flag: Flag, bot: Bot, bug: Bug, eye: Eye } as const;
+const BADGE_TINT: Record<BadgeDef['icon'], string> = { star: '#FFA41B', shield: '#5B3F9E', bolt: '#2B3FB3', home: '#B5482A', road: '#0B4F4A', book: '#2C3A85', bowl: '#8A5A10', flame: '#D2380F', flag: '#146C45', bot: '#5B3F9E', bug: '#9A2A12', eye: '#3E2A70' };
 
 export function BadgeTile({ b, earned, fresh }: { b: BadgeDef; earned: boolean; fresh?: boolean }) {
   const Icon = BADGE_ICON[b.icon] || Star;

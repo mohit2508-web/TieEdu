@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
-import { AgentRun, MISSIONS, getSandbox, grade, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, MISSIONS, getSandbox, grade, missionMode, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
@@ -16,7 +16,7 @@ import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
 import { useAuth } from '@/context/AuthContext';
-import { reportLabRun, type LabRunResult } from '@/lib/agentlab/account';
+import { reportLabRun, sendPrediction, type LabRunResult } from '@/lib/agentlab/account';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -50,6 +50,18 @@ const W = {
     rename: 'Rename',
     sharedBy: 'You are looking at a shared agent. Save a copy to change it.',
     saveCopy: 'Save a copy',
+    debugTag: 'Find the Glitch',
+    predictTag: 'Guess first',
+    guessTitle: 'Guess first!',
+    guessSub: 'Read the blocks. Do not run yet. What will Tiko do?',
+    guessRun: 'Run and check',
+    guessLook: 'Read the blocks first',
+    guessLocked: 'Your guess',
+    youGuessed: 'You guessed',
+    tikoDid: 'Tiko did',
+    rightGuess: 'You read the agent right!',
+    wrongGuess: 'Not quite. Read the blocks again with what you saw.',
+    guessXp: (n: number) => `+${n} XP for a good guess`,
   },
   hi: {
     stepOf: (n: number, of: number) => `कदम ${n} / ${of}`,
@@ -71,6 +83,18 @@ const W = {
     rename: 'नाम बदलो',
     sharedBy: 'यह किसी का शेयर किया एजेंट है। बदलने के लिए अपनी कॉपी सेव करो।',
     saveCopy: 'कॉपी सेव करो',
+    debugTag: 'गड़बड़ ढूँढो',
+    predictTag: 'पहले अंदाज़ा',
+    guessTitle: 'पहले अंदाज़ा लगाओ!',
+    guessSub: 'ब्लॉक पढ़ो। अभी मत चलाओ। टिको क्या करेगा?',
+    guessRun: 'चलाओ और जाँचो',
+    guessLook: 'पहले ब्लॉक पढ़ो',
+    guessLocked: 'तुम्हारा अंदाज़ा',
+    youGuessed: 'तुम्हारा अंदाज़ा',
+    tikoDid: 'टिको ने किया',
+    rightGuess: 'तुमने एजेंट को सही पढ़ा!',
+    wrongGuess: 'पूरा सही नहीं। जो देखा उसे ध्यान में रखकर ब्लॉक फिर पढ़ो।',
+    guessXp: (n: number) => `सही अंदाज़े के लिए +${n} XP`,
   },
 };
 const INTRO_KEY = 'tieedu.pg.v1.intro';
@@ -259,6 +283,34 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   // What the account earned for this run (signed in, not in a class): scored again on the server.
   const [gain, setGain] = useState<LabRunResult | null>(null);
   const { user } = useAuth();
+  // Debug and Predict missions (§21.4). A Predict mission asks for a guess before the first run.
+  const mode = missionMode(mission);
+  const predictQ = !isFree && !shared && mode === 'predict' && mission.predict ? mission.predict : null;
+  const guessKey = `tieedu.pg.v1.guess.${mission.id}`;
+  const [guess, setGuess] = useState<number | null>(null);
+  const [guessOpen, setGuessOpen] = useState(false);
+  const [guessPick, setGuessPick] = useState<number | null>(null);
+  const [guessXp, setGuessXp] = useState(0);
+  const [didOutcome, setDidOutcome] = useState<number | null>(null);
+  const [runAfterGuess, setRunAfterGuess] = useState(false);
+  useEffect(() => {
+    if (!predictQ) return;
+    try {
+      const raw = localStorage.getItem(guessKey);
+      setGuess(raw === null ? null : Number(raw));
+    } catch {
+      setGuess(null);
+    }
+  }, [predictQ, guessKey]);
+  const lockGuess = (i: number) => {
+    setGuess(i);
+    try {
+      localStorage.setItem(guessKey, String(i));
+    } catch {
+      /* storage off: the guess lives in this page */
+    }
+    if (user && !classSession) void sendPrediction(mission.id, i).then((r) => r && setGuessXp(r.xp_gained));
+  };
   const [asking, setAsking] = useState<AgentRun['pending']>(null);
   const [pane, setPane] = useState<Pane>('build');
   const [hints, setHints] = useState(0);
@@ -325,6 +377,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         worst = Math.min(worst, other);
       }
       const stars = g.goalMet ? worst : 0;
+      if (predictQ) setDidOutcome(predictQ.outcome(run.trace, run.state));
       if (!shared) recordStars(mission.id, stars);
       setResult({ grade: g, stars, weakDays });
       playSound(stars === 3 ? 'win' : stars > 0 ? 'good' : 'oops');
@@ -334,7 +387,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       setGain(null);
       if (user && !classSession && !shared) void reportLabRun(mission.id, spec, ws).then(setGain);
     },
-    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user],
+    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user, predictQ],
   );
 
   const ensureRun = useCallback(() => {
@@ -368,6 +421,10 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       setNotice(t.noRun);
       return;
     }
+    if (predictQ && guess === null) {
+      setGuessOpen(true);
+      return;
+    }
     ensureRun();
     playing.current = true;
     setIsPlaying(true);
@@ -380,7 +437,14 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
     }
     playing.current = false;
     setIsPlaying(false);
-  }, [advance, compiled.spec.rules.length, ensureRun, t.noRun]);
+  }, [advance, compiled.spec.rules.length, ensureRun, t.noRun, predictQ, guess]);
+
+  // "Run and check": run as soon as the guess is in.
+  useEffect(() => {
+    if (!runAfterGuess || guess === null) return;
+    setRunAfterGuess(false);
+    void play();
+  }, [runAfterGuess, guess, play]);
 
   const pause = () => {
     playing.current = false;
@@ -389,6 +453,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const stepOnce = async () => {
     if (!compiled.spec.rules.length) return setNotice(t.noRun);
+    if (predictQ && guess === null) return setGuessOpen(true);
     ensureRun();
     await advance();
   };
@@ -672,7 +737,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -797,6 +862,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <p className="text-xs font-bold uppercase tracking-wide text-muted">
                 {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
               </p>
+              {mode !== 'build' && (
+                <span className={cn('self-start rounded-full px-3 py-1 text-sm font-extrabold', mode === 'debug' ? 'bg-[#FFE3DA] text-[#9A2A12]' : 'bg-[#E4DBFA] text-[#3E2A70]')} data-testid="intro-mode">
+                  {mode === 'debug' ? `🐞 ${w.debugTag}` : `🔮 ${w.predictTag}`}
+                </span>
+              )}
               <h2 id="pg-intro-title" className="text-2xl font-extrabold text-heading">
                 {title}
               </h2>
@@ -817,6 +887,49 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 {w.letsBuild} →
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Predict: guess before the first run */}
+      {guessOpen && predictQ && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-heading/30 p-3 sm:place-items-center sm:bg-heading/50 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pg-guess-title" data-testid="guess-card">
+          <div className="pg-pop flex w-full max-w-md flex-col gap-3 rounded-[28px] bg-card p-5 shadow-2xl sm:gap-4 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#E4DBFA] text-3xl" aria-hidden>
+                🔮
+              </span>
+              <div>
+                <h2 id="pg-guess-title" className="text-xl font-extrabold text-heading">
+                  {w.guessTitle}
+                </h2>
+                <p className="text-sm text-body">{w.guessSub}</p>
+              </div>
+            </div>
+            <p className="text-lg font-bold leading-snug text-heading">{predictQ.question[lang]}</p>
+            <div role="radiogroup" aria-labelledby="pg-guess-title" className="flex flex-col gap-2">
+              {predictQ.options.map((o, i) => (
+                <button key={i} type="button" role="radio" aria-checked={guessPick === i} onClick={() => setGuessPick(i)} className={cn('min-h-[52px] rounded-2xl border-[3px] px-4 text-left text-[16px] font-bold text-heading transition', guessPick === i ? 'border-[#5B3F9E] bg-[#F4F0FC]' : 'border-line bg-[#FFFFFF] hover:border-[#CBB9E8]')}>
+                  {o[lang]}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={guessPick === null}
+              onClick={() => {
+                if (guessPick === null) return;
+                lockGuess(guessPick);
+                setGuessOpen(false);
+                setRunAfterGuess(true);
+              }}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-signal px-6 text-lg font-extrabold text-on-primary shadow-[0_4px_0_rgb(var(--rgb-signal-hover))] disabled:opacity-50"
+            >
+              {w.guessRun}
+            </button>
+            <button type="button" onClick={() => setGuessOpen(false)} className="text-sm font-bold text-[#5B3F9E] underline underline-offset-4">
+              {w.guessLook}
+            </button>
           </div>
         </div>
       )}
@@ -885,6 +998,16 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <li>{result.grade.efficient ? '✅' : '⏱'} {result.grade.efficient ? t.efficient(result.grade.steps, result.grade.par) : t.slowSteps(result.grade.steps, result.grade.par)}</li>
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
+            {predictQ && guess !== null && didOutcome !== null && (
+              <div className={cn('w-full rounded-2xl p-3 text-left text-sm', guess === didOutcome ? 'bg-[#EEF8E8]' : 'bg-[#FFF1D6]')} data-testid="guess-reveal">
+                <p className="font-extrabold text-heading">{guess === didOutcome ? `🔮 ${w.rightGuess}` : `🔮 ${w.wrongGuess}`}</p>
+                <p className="mt-1 text-heading">
+                  {w.youGuessed}: <b>{predictQ.options[guess]?.[lang]}</b> · {w.tikoDid}: <b>{predictQ.options[didOutcome]?.[lang]}</b>
+                </p>
+                <p className="mt-1 text-body">{predictQ.why[lang]}</p>
+                {guessXp > 0 && <p className="mt-1 font-bold text-[#5B3F9E]">{w.guessXp(guessXp)}</p>}
+              </div>
+            )}
             {gain && (gain.xp_gained > 0 || gain.new_badges.length > 0) && (
               <div className="flex flex-wrap items-center justify-center gap-2" data-testid="pg-gain" aria-live="polite">
                 {gain.xp_gained > 0 && (

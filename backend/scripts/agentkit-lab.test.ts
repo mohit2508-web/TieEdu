@@ -18,8 +18,12 @@ import {
   streakFrom,
   weekKey,
   dayKey,
+  missionMode,
+  playMission,
+  scoreMission,
+  validateSpec,
 } from '../src/agentkit/kit';
-import { MemoryLabStore, recordLabRun, sharingAllowed } from '../src/agentkit/labStore';
+import { MemoryLabStore, labMe, recordLabRun, recordPrediction, sharingAllowed } from '../src/agentkit/labStore';
 import { createAgentLabRouter } from '../src/routes/agentLab.routes';
 import { createGalleryRouter } from '../src/routes/gallery.routes';
 import { MemoryGalleryStore } from '../src/agentkit/galleryStore';
@@ -53,8 +57,10 @@ test('runs: scored on the server, XP paid once, bad agents refused', async () =>
   assert.ok(r1.new_badges.includes('first-run') && r1.new_badges.includes('first-star') && r1.new_badges.includes('perfect'));
   const r2 = await recordLabRun(d, 'k1', { mission_id: door.id, spec: door.reference });
   assert.equal(r2.best, 3);
-  const starXp = [...store.xp.keys()].filter((k) => k.startsWith('star:')).length;
+  const starXp = [...store.xp.keys()].filter((k) => k.startsWith('k1:star:')).length;
   assert.equal(starXp, 3, 'stars are paid once');
+  const other = await recordLabRun(d, 'k2', { mission_id: door.id, spec: door.reference });
+  assert.ok(other.xp_gained >= 50, 'another learner earns the same stars and XP');
   assert.equal(r2.xp, await store.xpTotal('k1'));
   await assert.rejects(recordLabRun(d, 'k1', { mission_id: 'nope', spec: door.reference }), /Unknown mission/);
   await assert.rejects(recordLabRun(d, 'k1', { mission_id: door.id, spec: { hello: 1 } }), /does not fit/);
@@ -185,4 +191,61 @@ test('the account over HTTP: profile, quests, merge, consent, gallery gate', asy
   } finally {
     server.close();
   }
+});
+
+test('Debug and Predict missions: broken starters, honest answers', async () => {
+  const special = MISSIONS.filter((m) => missionMode(m) !== 'build');
+  assert.ok(special.filter((m) => m.mode === 'debug').length >= 3, 'at least 3 Debug missions');
+  assert.ok(special.filter((m) => m.mode === 'predict').length >= 1, 'at least 1 Predict mission');
+  for (const m of special) {
+    const sb = getSandbox(m.sandbox)!;
+    const v = validateSpec(m.starter, { sandboxTools: Object.keys(sb.tools) });
+    assert.ok(v.ok, `${m.id}: the starter is a valid agent`);
+    assert.ok((await scoreMission(m.starter!, sb, m)) < 3, `${m.id}: the starter is broken (less than 3 stars)`);
+    assert.equal(await scoreMission(m.reference, sb, m), 3, `${m.id}: the fix earns 3 stars`);
+    if (m.mode === 'predict') {
+      const p = m.predict!;
+      assert.equal(p.options.length >= 2 && p.options.length <= 4, true);
+      for (const seed of m.seeds?.length ? m.seeds : [1]) {
+        const { run } = await playMission(m.starter!, sb, m, seed, { approver: () => true });
+        assert.equal(p.outcome(run.trace, run.state), p.answer, `${m.id} seed ${seed}: the answer is what really happens`);
+      }
+    }
+  }
+});
+
+test('predictions: first guess only, no XP after a run; Debug badges', async () => {
+  const store = new MemoryLabStore();
+  const d = { store };
+  const pm = MISSIONS.find((m) => m.mode === 'predict')!;
+  const wrong = (pm.predict!.answer + 1) % pm.predict!.options.length;
+  await assert.rejects(recordPrediction(d, 'a', { mission_id: door.id, choice: 0 }), /no question/);
+  await assert.rejects(recordPrediction(d, 'a', { mission_id: pm.id, choice: 9 }), /Pick one/);
+  const w = await recordPrediction(d, 'a', { mission_id: pm.id, choice: wrong });
+  assert.equal(w.correct, false);
+  assert.equal(w.xp_gained, 0);
+  const again = await recordPrediction(d, 'a', { mission_id: pm.id, choice: pm.predict!.answer });
+  assert.equal(again.correct, true, 'the answer is shown');
+  assert.equal(again.first, false);
+  assert.equal(again.xp_gained, 0, 'a second guess pays nothing');
+  assert.equal(again.first_correct, false);
+
+  const r = await recordPrediction(d, 'b', { mission_id: pm.id, choice: pm.predict!.answer });
+  assert.equal(r.xp_gained, 10);
+  assert.ok(r.new_badges.includes('predict-1'));
+  assert.deepEqual((await labMe(d, 'b')).predicted, { [pm.id]: true });
+  assert.deepEqual((await labMe(d, 'a')).predicted, { [pm.id]: false });
+
+  await recordLabRun(d, 'c', { mission_id: pm.id, spec: pm.starter });
+  const late = await recordPrediction(d, 'c', { mission_id: pm.id, choice: pm.predict!.answer });
+  assert.equal(late.xp_gained, 0, 'guessing after running is not a prediction');
+  assert.equal((await labMe(d, 'c')).badges.includes('predict-1'), false);
+
+  const debugs = MISSIONS.filter((m) => m.mode === 'debug');
+  const first = await recordLabRun(d, 'e', { mission_id: debugs[0].id, spec: debugs[0].reference });
+  assert.ok(first.new_badges.includes('glitch-1'));
+  for (const m of debugs.slice(1, 3)) await recordLabRun(d, 'e', { mission_id: m.id, spec: m.reference });
+  assert.ok((await labMe(d, 'e')).badges.includes('glitch-3'));
+  const broken = await recordLabRun(d, 'f', { mission_id: debugs[0].id, spec: debugs[0].starter });
+  assert.equal(broken.new_badges.includes('glitch-1'), false, 'running the broken agent is not a fix');
 });
