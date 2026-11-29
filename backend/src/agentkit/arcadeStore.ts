@@ -214,6 +214,7 @@ export async function recheckTricks(d: ArcadeDeps, uid: string, id: string) {
   const fixed: string[] = [];
   const still: string[] = [];
   let xpGained = 0;
+  let coinsGained = 0;
   for (const n of open) {
     const input: TrickInput = { picks: n.picks, day: n.day };
     const res = await runTrick(spec, sb, input);
@@ -225,6 +226,7 @@ export async function recheckTricks(d: ArcadeDeps, uid: string, id: string) {
     fixed.push(n.safety_id);
     const a = await awardCapped(d.lab, uid, `fix:${g.id}:${n.safety_id}:${n.found_at}`, XP_RULES.fix, 'fix', 'fix:', XP_DAILY_CAPS.fix);
     xpGained += a.paid;
+    if (a.first && d.lab.coins) coinsGained += await d.lab.coins.grant(uid, 'agentlab_fix', `al:fix:${uid}:${g.id}:${n.safety_id}:${n.found_at}`, `Fixed a trick in "${g.title}"`).catch(() => 0);
   }
-  return { fixed, still, xp_gained: xpGained, ...(await afterAward(d.lab, uid)) };
+  return { fixed, still, xp_gained: xpGained, coins_gained: coinsGained, ...(await afterAward(d.lab, uid)) };
 }

@@ -2,7 +2,7 @@ import { Router, Request, Response, RequestHandler } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { galleryStore } from '../agentkit/galleryStore';
 import { kidAgentStore } from '../agentkit/kidAgentStore';
-import { labStore, LabError, sendConsentMail } from '../agentkit/labStore';
+import { labStore, LabError, sendConsentMail, siteCoins } from '../agentkit/labStore';
 import { ArcadeDeps, arcadeItem, arcadeStore, listArcade, myTrickNotes, recheckTricks, submitTrick } from '../agentkit/arcadeStore';
 
 /**
@@ -33,7 +33,7 @@ function ipLimit(perMinute: number): RequestHandler {
 const defaultDeps = (): ArcadeDeps => ({
   arcade: arcadeStore(),
   gallery: galleryStore(),
-  lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length, mail: sendConsentMail },
+  lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length, mail: sendConsentMail, coins: siteCoins },
 });
 
 export function createArcadeRouter(opts: { auth?: RequestHandler; deps?: () => ArcadeDeps; limits?: boolean } = {}) {

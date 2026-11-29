@@ -25,7 +25,7 @@ import {
   workspaceToSpec,
   AgentRun,
 } from '../src/agentkit/kit';
-import { MemoryLabStore, labMe, recordLabRun, recordPrediction, sharingAllowed } from '../src/agentkit/labStore';
+import { LabError, MemoryLabStore, buyBotPart, labMe, recordLabRun, recordPrediction, setBot, sharingAllowed } from '../src/agentkit/labStore';
 import { createAgentLabRouter } from '../src/routes/agentLab.routes';
 import { createGalleryRouter } from '../src/routes/gallery.routes';
 import { MemoryGalleryStore } from '../src/agentkit/galleryStore';
@@ -279,4 +279,66 @@ test('blocks light up: each run step names the block that made it', async () => 
   assert.ok(acts.length >= 3);
   assert.ok(acts.every((e) => e.src && ids.has(e.src)), 'every action points at a real block');
   assert.ok(run.trace.filter((e) => e.t === 'event').every((e) => !e.src), 'events belong to the world, not a block');
+});
+
+test('My Bot: parts, unlocks, buying with earned coins; coins for Agent Lab wins', async () => {
+  const kit = await import('../src/agentkit/kit');
+  const { BOT_PARTS, BOT_KINDS, DEFAULT_BOT, BADGES, cleanBotLook, partsOpenedBy } = kit;
+  const ids = new Set(BOT_PARTS.map((p) => p.id));
+  assert.equal(ids.size, BOT_PARTS.length, 'part ids are unique');
+  for (const { kind } of BOT_KINDS) {
+    assert.ok(BOT_PARTS.filter((p) => p.kind === kind && p.unlock.by === 'free').length >= 2, `${kind}: at least two free parts`);
+    assert.equal(kit.botPart(DEFAULT_BOT[kind])!.unlock.by, 'free', `${kind}: the default is free`);
+  }
+  for (const p of BOT_PARTS) {
+    if (p.unlock.by === 'badge') assert.ok(BADGES.some((b) => b.id === (p.unlock as any).badge), `${p.id}: unlock badge exists`);
+    if (p.unlock.by === 'coins') assert.ok(p.unlock.coins >= 20 && p.unlock.coins <= 200, `${p.id}: priced 20-200`);
+    assert.ok(p.name.hi, `${p.id}: Hindi`);
+  }
+  const none = { badges: [], level: 1, owned: [] };
+  assert.ok(cleanBotLook({}, none).look, 'the default look is open to everyone');
+  assert.match(cleanBotLook({ eyes: 'eyes-visor' }, none).error!, /locked/);
+  assert.match(cleanBotLook({ eyes: 'head-pot' }, none).error!, /does not fit/);
+  assert.ok(cleanBotLook({ eyes: 'eyes-visor' }, { ...none, badges: ['glitch-1'] }).look);
+  assert.ok(cleanBotLook({ head: 'head-box' }, { ...none, level: 2 }).look);
+  assert.deepEqual(partsOpenedBy(['glitch-1']).map((p) => p.id), ['eyes-visor']);
+
+  const store = new MemoryLabStore();
+  let balance = 0;
+  const ledger = new Map<string, number>();
+  const coins = {
+    grant: async (_uid: string, rule: string, key: string) => {
+      if (ledger.has(key)) return 0;
+      const n = rule === 'agentlab_perfect' ? 10 : rule === 'agentlab_quest' ? 5 : 25;
+      ledger.set(key, n);
+      balance += n;
+      return n;
+    },
+    balance: async () => balance,
+    spend: async (_uid: string, key: string, n: number) => {
+      if (ledger.has(key)) return;
+      if (balance < n) throw new LabError(402, 'Not enough TiE Coins yet.');
+      ledger.set(key, -n);
+      balance -= n;
+    },
+  };
+  const d = { store, coins };
+  const r = await recordLabRun(d, 'kid', { mission_id: door.id, spec: door.reference });
+  assert.ok(r.coins_gained >= 10, 'first 3-star clear pays coins');
+  const again = await recordLabRun(d, 'kid', { mission_id: door.id, spec: door.reference });
+  assert.equal(again.coins_gained, 0, 'once only');
+  assert.equal((await labMe(d, 'kid')).coins, balance);
+
+  await assert.rejects(setBot(d, 'kid', { look: { eyes: 'eyes-visor' } }), /locked/);
+  const worn = await setBot(d, 'kid', { look: { antenna: 'ant-star' } }); // the Perfect agent badge is earned
+  assert.equal(worn.bot.antenna, 'ant-star');
+  await assert.rejects(buyBotPart(d, 'kid', { part: 'eyes-dots' }), /not for sale/);
+  await assert.rejects(buyBotPart(d, 'kid', { part: 'x-jetpack' }), /Not enough/);
+  balance += 100;
+  const bought = await buyBotPart(d, 'kid', { part: 'eyes-heart' });
+  assert.deepEqual(bought.bot_owned, ['eyes-heart']);
+  const left = balance;
+  await buyBotPart(d, 'kid', { part: 'eyes-heart' });
+  assert.equal(balance, left, 'buying twice never pays twice');
+  assert.equal((await setBot(d, 'kid', { look: { eyes: 'eyes-heart', antenna: 'ant-star' } })).bot.eyes, 'eyes-heart');
 });

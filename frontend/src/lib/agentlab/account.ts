@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { getStars } from '@/lib/playground/progress';
-import type { AgentSpec, LabBand } from '@/lib/agentkit';
+import type { AgentSpec, LabBand, MyBotLook } from '@/lib/agentkit';
 
 export type Consent = 'not_needed' | 'none' | 'pending' | 'granted';
 export interface LabQuestView {
@@ -35,6 +35,9 @@ export interface LabMe {
   name_choices: string[];
   /** Predict missions already guessed: mission id → right on the first try. */
   predicted: Record<string, boolean>;
+  bot: MyBotLook;
+  bot_owned: string[];
+  coins: number;
 }
 export interface LabRunResult {
   stars: number;
@@ -44,6 +47,7 @@ export interface LabRunResult {
   level: { level: number; into: number; need: number };
   quests_done: string[];
   new_badges: string[];
+  coins_gained?: number;
 }
 
 const BASE = `${API_BASE_URL}/agentlab`;
@@ -74,6 +78,16 @@ export const fetchLabMe = async () => {
 };
 export const saveLabProfile = async (body: { band?: LabBand; display_name?: string; avatar?: { emoji: string; tint: string } }) => {
   const me = await call<LabMe>('/me/profile', { method: 'PUT', body: JSON.stringify(body) });
+  announce(me);
+  return me;
+};
+export const saveBotLook = async (look: MyBotLook) => {
+  const me = await call<LabMe>('/me/bot', { method: 'PUT', body: JSON.stringify({ look }) });
+  announce(me);
+  return me;
+};
+export const buyBotPart = async (part: string) => {
+  const me = await call<LabMe>('/me/bot/buy', { method: 'POST', body: JSON.stringify({ part }) });
   announce(me);
   return me;
 };

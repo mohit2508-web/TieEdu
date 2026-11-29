@@ -370,3 +370,20 @@
 @media (prefers-reduced-motion: reduce) {
   .pg-blockly .blocklyHighlighted > .blocklyPath { animation: none; }
 }
+
+/* My Bot waves hello (W2). */
+.mybot-wave .mybot-arm-right {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: mybot-wave 1.6s ease-in-out infinite;
+}
+.mybot-visor { animation: mybot-scan 2.4s ease-in-out infinite alternate; }
+@keyframes mybot-wave {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-150deg); }
+  40% { transform: rotate(-120deg); }
+}
+@keyframes mybot-scan { from { opacity: 0.65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .mybot-wave .mybot-arm-right, .mybot-visor { animation: none; }
+}

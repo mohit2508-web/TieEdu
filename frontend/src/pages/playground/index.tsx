@@ -15,7 +15,8 @@ import { getStars } from '@/lib/playground/progress';
 import { bestStars, useLabAccount, type LabMe } from '@/lib/agentlab/account';
 import { isFtueDone, markFtueDone } from '@/lib/agentlab/ftue';
 import { useRouter } from 'next/router';
-import { Avatar, LevelBar } from '@/components/agentlab/LabBits';
+import { LevelBar } from '@/components/agentlab/LabBits';
+import { MyBot } from '@/components/agentlab/MyBot';
 import { WORLDS, missionArt } from '@/lib/playground/art';
 import { cn } from '@/lib/cn';
 
@@ -180,7 +181,7 @@ function PassportStrip({ me, lang }: { me: LabMe; lang: Lang }) {
   return (
     <section className="grid gap-4 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-5 sm:grid-cols-[auto_1fr_1fr] sm:items-center sm:gap-6" aria-label={hi ? 'तुम्हारा पासपोर्ट' : 'Your Passport'} data-testid="pg-passport">
       <Link href="/agent-lab" className="flex items-center gap-3">
-        <Avatar avatar={me.profile.avatar} size={60} />
+        <MyBot look={me.bot} size={64} title={me.profile.display_name || 'My Bot'} />
         <span>
           <b className="block text-[20px] font-extrabold leading-tight text-[#2A1E14]">{me.profile.display_name}</b>
           <span className="text-[14px] font-bold text-[#5B3F9E] underline-offset-4 hover:underline">{hi ? 'पासपोर्ट खोलो' : 'Open Passport'} →</span>

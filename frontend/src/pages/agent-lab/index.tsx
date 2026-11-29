@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Flame, Pencil, Play, Share2, ShieldCheck, Star, Trophy, Zap } from 'lucide-react';
+import { Coins, Flame, Pencil, Play, Share2, ShieldCheck, Star, Trophy, Zap } from 'lucide-react';
 import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { Avatar, BadgeTile, GuardianForm, LevelBar, QuestRow } from '@/components/agentlab/LabBits';
 import { BADGES, BANDS, isMinorBand } from '@/lib/agentkit';
 import { useLabAccount } from '@/lib/agentlab/account';
 import { TrickNotes } from '@/components/agentlab/TrickNotes';
+import { MyBot } from '@/components/agentlab/MyBot';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
 
@@ -118,7 +119,10 @@ export default function LabPassport() {
           <>
             {/* the passport card */}
             <section className="al-dots relative flex flex-wrap items-center gap-6 overflow-hidden rounded-[36px] bg-[#4B2F8F] p-6 text-white shadow-[0_30px_60px_-30px_rgba(52,30,110,.6)] sm:p-10" data-testid="passport-card">
-              <Avatar avatar={me.profile.avatar} size={112} />
+              <Link href="/agent-lab/bot" className="group relative grid place-items-center rounded-[28px] bg-white/10 px-2 pt-1" aria-label="Edit My Bot" data-testid="passport-bot">
+                <MyBot look={me.bot} size={120} title={me.profile.display_name || 'My Bot'} />
+                <span className="absolute -bottom-2 rounded-full bg-[#FFA41B] px-2.5 py-0.5 text-[12px] font-extrabold text-[#2A1E14] shadow">{lang === 'hi' ? 'बॉट बदलो' : 'Edit bot'}</span>
+              </Link>
               <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-3">
                 <span className="self-start rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold tracking-wide">
                   {t.kicker} · {band ? `${band.label} · ${lang === 'hi' ? band.hi : band.who}` : ''}
@@ -139,12 +143,13 @@ export default function LabPassport() {
             </section>
 
             {/* stats */}
-            <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Your numbers">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="Your numbers">
               {[
                 { icon: Star, n: me.stats.stars, l: t.stars, c: '#C77700', bg: '#FFF1D6' },
                 { icon: Trophy, n: me.stats.perfect, l: t.perfect, c: '#5B3F9E', bg: '#F4F0FC' },
                 { icon: Zap, n: me.stats.runs, l: t.runs, c: '#2B3FB3', bg: '#EEF5FF' },
                 { icon: Flame, n: me.stats.streak, l: t.streak, c: '#D2380F', bg: '#FFEDE6' },
+                { icon: Coins, n: me.coins, l: lang === 'hi' ? 'TiE कॉइन' : 'TiE Coins', c: '#8A5A10', bg: '#FFF1D6' },
               ].map((s) => (
                 <div key={s.l} className="flex items-center gap-3 rounded-[24px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-4">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={{ background: s.bg, color: s.c }} aria-hidden>

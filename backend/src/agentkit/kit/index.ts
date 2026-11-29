@@ -57,3 +57,4 @@ export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];
 export const getMission = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 export * from './game';
 export * from './arcade';
+export * from './mybot';

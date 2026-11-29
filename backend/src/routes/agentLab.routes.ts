@@ -15,6 +15,9 @@ import {
   requestConsent,
   sendConsentMail,
   setProfile,
+  setBot,
+  buyBotPart,
+  siteCoins,
 } from '../agentkit/labStore';
 
 /**
@@ -24,6 +27,8 @@ import {
  *   POST /api/agentlab/me/consent              { guardian_email } → emails the guardian a link
  *   POST /api/agentlab/me/runs                 { mission_id, spec, work? } → scored here, pays XP once
  *   POST /api/agentlab/me/predict              { mission_id, choice } → only the first guess counts
+ *   PUT  /api/agentlab/me/bot                  { look } → wear My Bot parts that are open
+ *   POST /api/agentlab/me/bot/buy              { part } → buy a coin part with earned TiE Coins
  *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
  *   GET  /api/agentlab/names                   six safe display names to choose from
  *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
@@ -50,6 +55,7 @@ const defaultDeps = (): LabDeps => ({
   store: labStore(),
   agentCount: async (uid) => (await kidAgentStore().list(uid)).length,
   mail: sendConsentMail,
+  coins: siteCoins,
 });
 
 export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () => LabDeps; limits?: boolean; siteBase?: string } = {}) {
@@ -78,6 +84,8 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.post('/me/consent', auth, lim(5), route(async (req, res) => res.json(await requestConsent(deps(), uid(req), req.body, site()))));
   router.post('/me/runs', auth, lim(90), route(async (req, res) => res.json(await recordLabRun(deps(), uid(req), req.body))));
   router.post('/me/predict', auth, lim(30), route(async (req, res) => res.json(await recordPrediction(deps(), uid(req), req.body))));
+  router.put('/me/bot', auth, lim(60), route(async (req, res) => res.json(await setBot(deps(), uid(req), req.body))));
+  router.post('/me/bot/buy', auth, lim(20), route(async (req, res) => res.json(await buyBotPart(deps(), uid(req), req.body))));
   router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));
   router.get('/consent/:token', lim(30), route(async (req, res) => res.json(await consentInfo(deps(), req.params.token))));
   router.post('/consent/:token/approve', lim(10), route(async (req, res) => res.json(await approveConsent(deps(), req.params.token))));

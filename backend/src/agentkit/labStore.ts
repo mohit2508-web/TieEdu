@@ -28,6 +28,10 @@ import {
   isMinorBand,
   isSafeDisplayName,
   missionMode,
+  BOT_PARTS,
+  DEFAULT_BOT,
+  botPart,
+  cleanBotLook,
   levelFromXp,
   questFor,
   scoreMission,
@@ -35,7 +39,7 @@ import {
   validateSpec,
   weekKey,
 } from './kit';
-import type { LabBand, LabStats, QuestDef } from './kit';
+import type { LabBand, LabStats, MyBotLook, QuestDef } from './kit';
 
 export class LabError extends Error {
   constructor(public status: number, message: string) {
@@ -54,6 +58,9 @@ export interface LabProfile {
   consent_token_hash: string | null;
   consent_sent_at: string | null;
   consent_at: string | null;
+  /** My Bot: the parts the learner wears, and the coin parts they bought. */
+  bot?: MyBotLook | null;
+  bot_owned?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -188,6 +195,8 @@ export class PgLabStore implements LabStore {
     consent_token_hash: r.consent_token_hash,
     consent_sent_at: iso(r.consent_sent_at),
     consent_at: iso(r.consent_at),
+    bot: r.bot || null,
+    bot_owned: Array.isArray(r.bot_owned) ? r.bot_owned : [],
     created_at: iso(r.created_at)!,
     updated_at: iso(r.updated_at)!,
   });
@@ -197,12 +206,12 @@ export class PgLabStore implements LabStore {
   }
   async saveProfile(p: LabProfile) {
     await this.q(
-      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      `INSERT INTO pg_al_profile (user_id, band, display_name, avatar, consent, guardian_email, consent_token_hash, consent_sent_at, consent_at, bot, bot_owned, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
        ON CONFLICT (user_id) DO UPDATE SET band = EXCLUDED.band, display_name = EXCLUDED.display_name, avatar = EXCLUDED.avatar, consent = EXCLUDED.consent,
          guardian_email = EXCLUDED.guardian_email, consent_token_hash = EXCLUDED.consent_token_hash, consent_sent_at = EXCLUDED.consent_sent_at,
-         consent_at = EXCLUDED.consent_at, updated_at = EXCLUDED.updated_at`,
-      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.created_at, p.updated_at]
+         consent_at = EXCLUDED.consent_at, bot = EXCLUDED.bot, bot_owned = EXCLUDED.bot_owned, updated_at = EXCLUDED.updated_at`,
+      [p.user_id, p.band, p.display_name, p.avatar ? JSON.stringify(p.avatar) : null, p.consent, p.guardian_email, p.consent_token_hash, p.consent_sent_at, p.consent_at, p.bot ? JSON.stringify(p.bot) : null, JSON.stringify(p.bot_owned || []), p.created_at, p.updated_at]
     );
   }
   async profileByToken(hash: string) {
@@ -281,6 +290,8 @@ export async function runLabMigrations(): Promise<boolean> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS pg_al_profile_token ON pg_al_profile (consent_token_hash);
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS bot JSONB;
+    ALTER TABLE pg_al_profile ADD COLUMN IF NOT EXISTS bot_owned JSONB NOT NULL DEFAULT '[]'::jsonb;
     CREATE TABLE IF NOT EXISTS pg_al_progress (
       user_id TEXT NOT NULL, mission_id TEXT NOT NULL, stars INT NOT NULL DEFAULT 0, runs INT NOT NULL DEFAULT 0, work JSONB,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (user_id, mission_id)
@@ -312,6 +323,15 @@ export interface LabDeps {
   agentCount?: (uid: string) => Promise<number>;
   /** Sends the guardian's email; returns true when it went out. */
   mail?: (to: string, link: string, childName: string) => Promise<boolean>;
+  /** TiE Coins (the site's ledger). Absent in tests that do not need them. */
+  coins?: LabCoins;
+}
+export interface LabCoins {
+  /** Pays a rule once for `key`; returns the coins paid (0 when paid before, off or capped). */
+  grant(uid: string, rule: 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix', key: string, note: string): Promise<number>;
+  balance(uid: string): Promise<number>;
+  /** Spends once for `key`; throws a LabError(402) when the balance is short. */
+  spend(uid: string, key: string, coins: number, note: string): Promise<void>;
 }
 
 const blankProfile = (uid: string): LabProfile => {
@@ -402,6 +422,9 @@ export async function labMe(d: LabDeps, uid: string) {
     name_choices: profile.display_name ? [] : displayNameChoices(uid),
     /** Predict missions already guessed: mission id → right on the first try. */
     predicted: guessed,
+    bot: profile.bot || DEFAULT_BOT,
+    bot_owned: profile.bot_owned || [],
+    coins: d.coins ? await d.coins.balance(uid).catch(() => 0) : 0,
   };
 }
 
@@ -490,6 +513,11 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
   const perfectNew = old.stars < 3 && stars === 3;
   if (perfectNew && (await d.store.addXp(`perfect:${mission.id}`, uid, XP_RULES.perfect, 'perfect'))) xpGained += XP_RULES.perfect;
 
+  let coinsGained = 0;
+  const payCoins = async (rule: Parameters<LabCoins['grant']>[1], key: string, note: string) => {
+    if (d.coins) coinsGained += await d.coins.grant(uid, rule, key, note).catch(() => 0);
+  };
+  if (perfectNew) await payCoins('agentlab_perfect', `al:perfect:${uid}:${mission.id}`, `3 stars on "${mission.title}"`);
   const delta = { runs: 1, newStars: Math.max(0, stars - old.stars), perfect: perfectNew ? 1 : 0 };
   const k = questKeys(uid, at);
   const questsDone: string[] = [];
@@ -504,13 +532,14 @@ export async function recordLabRun(d: LabDeps, uid: string, body: any, at = Date
       const pay = qkey.startsWith('d:') ? XP_RULES.dailyQuest : XP_RULES.weeklyQuest;
       if (await d.store.addXp(`quest:${qkey}`, uid, pay, 'quest')) xpGained += pay;
       questsDone.push(def.id);
+      await payCoins(qkey.startsWith('d:') ? 'agentlab_quest' : 'agentlab_week', `al:quest:${uid}:${qkey}`, `Quest: ${def.text}`);
     }
     await d.store.saveQuest(q);
   }
   const st = await stats(d, uid, await d.store.progressList(uid));
   const newBadges = await awardBadges(d, uid, st);
   const xp = await d.store.xpTotal(uid);
-  return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges };
+  return { stars, best, xp_gained: xpGained, xp, level: levelFromXp(xp), quests_done: questsDone, new_badges: newBadges, coins_gained: coinsGained };
 }
 
 /**
@@ -553,6 +582,63 @@ export async function afterAward(d: LabDeps, uid: string) {
   const xp = await d.store.xpTotal(uid);
   return { new_badges: newBadges, xp, level: levelFromXp(xp) };
 }
+
+/** Wear My Bot parts: each must be open (badge, level, or bought). */
+export async function setBot(d: LabDeps, uid: string, body: any) {
+  const p = (await d.store.getProfile(uid)) || blankProfile(uid);
+  const ctx = { badges: await d.store.badges(uid), level: levelFromXp(await d.store.xpTotal(uid)).level, owned: p.bot_owned || [] };
+  const c = cleanBotLook(body?.look, ctx);
+  if (!c.look) throw new LabError(400, c.error || 'That look does not work.');
+  p.bot = c.look;
+  p.updated_at = now();
+  await d.store.saveProfile(p);
+  return labMe(d, uid);
+}
+
+/** Buy a coin part with earned TiE Coins (cosmetic only). Buying twice never pays twice. */
+export async function buyBotPart(d: LabDeps, uid: string, body: any) {
+  const part = botPart(String(body?.part || ''));
+  if (!part || part.unlock.by !== 'coins') throw new LabError(400, 'That part is not for sale.');
+  if (!d.coins) throw new LabError(503, 'Coins are not available right now.');
+  const p = (await d.store.getProfile(uid)) || blankProfile(uid);
+  const owned = p.bot_owned || [];
+  if (!owned.includes(part.id)) {
+    await d.coins.spend(uid, `al:bot:${uid}:${part.id}`, part.unlock.coins, `My Bot: ${part.name.en}`);
+    p.bot_owned = [...owned, part.id].filter((id) => BOT_PARTS.some((x) => x.id === id));
+    p.updated_at = now();
+    await d.store.saveProfile(p);
+  }
+  return labMe(d, uid);
+}
+
+/** TiE Coins on the site's ledger (the JSON db): Agent Lab pays and spends only on rare events. */
+export const siteCoins: LabCoins = {
+  async grant(uid, rule, key, note) {
+    const { loadDb, saveDb } = await import('../data/db');
+    const { grant } = await import('../lib/coins');
+    const db = loadDb();
+    const ev = grant(db, uid, rule, key, (await import('../lib/coins')).ruleOf(db, rule).coins, note);
+    if (ev) saveDb(db);
+    return ev ? ev.coins : 0;
+  },
+  async balance(uid) {
+    const { loadDb } = await import('../data/db');
+    const { balanceOf } = await import('../lib/coins');
+    return balanceOf(loadDb(), uid);
+  },
+  async spend(uid, key, coins, note) {
+    const { loadDb, saveDb } = await import('../data/db');
+    const { spend, CoinError } = await import('../lib/coins');
+    const db = loadDb();
+    try {
+      spend(db, uid, key, coins, note);
+    } catch (e) {
+      if (e instanceof CoinError) throw new LabError(e.status, e.status === 402 ? 'Not enough TiE Coins yet. Earn more by playing!' : e.message);
+      throw e;
+    }
+    saveDb(db);
+  },
+};
 
 /** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */
 export async function mergeDeviceStars(d: LabDeps, uid: string, body: any) {

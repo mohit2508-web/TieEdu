@@ -19,7 +19,8 @@ import { unlockOpportunities } from './opportunities';
 export type CoinRuleId =
   | 'checkin' | 'daily_problem' | 'daily_mcq' | 'solve' | 'streak' | 'month_perfect' | 'month_25'
   | 'level_done' | 'set_done' | 'mock_submit' | 'mock_70' | 'course_done' | 'profile' | 'referral' | 'question_report' | 'monthly_top'
-  | 'aiq_streak' | 'aiq_warmup' | 'aiq_test' | 'aiq_friend' | 'aiq_ambassador';
+  | 'aiq_streak' | 'aiq_warmup' | 'aiq_test' | 'aiq_friend' | 'aiq_ambassador'
+  | 'agentlab_perfect' | 'agentlab_quest' | 'agentlab_week' | 'agentlab_fix';
 
 export interface CoinRule {
   id: CoinRuleId;
@@ -59,6 +60,11 @@ export const DEFAULT_RULES: CoinRule[] = [
   { id: 'aiq_test', label: 'AIQ: finish the AIQ India 2026 test', coins: 25, on: false },
   { id: 'aiq_friend', label: 'AIQ: a friend you invited finishes the test', coins: 10, on: false },
   { id: 'aiq_ambassador', label: 'AIQ: become a Campus Ambassador', coins: 100, on: false },
+  // Agent Lab (AGENTIC_PLAYGROUND_PLAN.md §21.9). Earned only; spent on My Bot parts.
+  { id: 'agentlab_perfect', label: 'Agent Lab: 3 stars on a mission for the first time', coins: 10, on: true },
+  { id: 'agentlab_quest', label: 'Agent Lab: finish a daily quest', coins: 5, on: true, cap_day: 5 },
+  { id: 'agentlab_week', label: 'Agent Lab: finish a weekly quest', coins: 25, on: true },
+  { id: 'agentlab_fix', label: 'Agent Lab: fix a trick a player found in your agent', coins: 5, on: true, cap_day: 25 },
 ];
 
 export interface CoinEvent {

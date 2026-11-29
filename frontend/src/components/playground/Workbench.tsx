@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
-import { AgentRun, MISSIONS, getSandbox, grade, missionMode, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
@@ -1028,17 +1028,23 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 {guessXp > 0 && <p className="mt-1 font-bold text-[#5B3F9E]">{w.guessXp(guessXp)}</p>}
               </div>
             )}
-            {gain && (gain.xp_gained > 0 || gain.new_badges.length > 0) && (
+            {gain && (gain.xp_gained > 0 || gain.new_badges.length > 0 || (gain.coins_gained || 0) > 0) && (
               <div className="flex flex-wrap items-center justify-center gap-2" data-testid="pg-gain" aria-live="polite">
                 {gain.xp_gained > 0 && (
                   <span className="rounded-full bg-[#5B3F9E] px-3 py-1 text-sm font-extrabold text-white">
                     +{gain.xp_gained} XP · {lang === 'hi' ? 'लेवल' : 'Level'} {gain.level.level}
                   </span>
                 )}
+                {(gain.coins_gained || 0) > 0 && <span className="rounded-full bg-[#FFF1D6] px-3 py-1 text-sm font-extrabold text-[#8A5A10]">🪙 +{gain.coins_gained}</span>}
                 {gain.new_badges.map((b) => (
                   <span key={b} className="rounded-full border border-[#EADFCC] bg-[#FFF1D6] px-3 py-1 text-sm font-bold text-[#2A1E14]">
                     🏅 {badgeById(b)?.name || b}
                   </span>
+                ))}
+                {partsOpenedBy(gain.new_badges).map((p) => (
+                  <Link key={p.id} href="/agent-lab/bot" className="rounded-full bg-[#4B2F8F] px-3 py-1 text-sm font-bold text-white" data-testid="gain-part">
+                    🤖 {lang === 'hi' ? 'नया बॉट पार्ट' : 'New bot part'}: {p.name[lang]}
+                  </Link>
                 ))}
               </div>
             )}
