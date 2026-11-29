@@ -115,6 +115,9 @@ export default function GalleryItemPage() {
             {t.tryIt}
           </h2>
           <AgentPlayer sandbox={sb} workspace={g.workspace} name={g.title} lang={lang} />
+          <Link href={`/playground/arcade/${g.id}`} className="inline-flex items-center gap-2 self-start rounded-2xl bg-[#B5482A] px-5 py-3 font-extrabold text-white" data-testid="gallery-trick">
+            🕹️ {lang === 'hi' ? 'आर्केड में इसे चकमा दो' : 'Trick it in the Arcade'}
+          </Link>
         </section>
 
         <section className="flex flex-col gap-3 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-6" aria-labelledby="gi-how">

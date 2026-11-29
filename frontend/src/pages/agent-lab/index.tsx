@@ -7,6 +7,7 @@ import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { Avatar, BadgeTile, GuardianForm, LevelBar, QuestRow } from '@/components/agentlab/LabBits';
 import { BADGES, BANDS, isMinorBand } from '@/lib/agentkit';
 import { useLabAccount } from '@/lib/agentlab/account';
+import { TrickNotes } from '@/components/agentlab/TrickNotes';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
 
@@ -183,6 +184,8 @@ export default function LabPassport() {
                 </div>
               </section>
             </div>
+
+            <TrickNotes lang={lang} onChange={() => void refresh()} />
 
             {/* badges */}
             <section className="flex flex-col gap-4" aria-labelledby="pp-badges">

@@ -98,6 +98,8 @@ import { galleryRouter } from './routes/gallery.routes';
 import { runGalleryBoot } from './agentkit/galleryStore';
 import { agentLabRouter } from './routes/agentLab.routes';
 import { runLabBoot } from './agentkit/labStore';
+import { arcadeRouter } from './routes/arcade.routes';
+import { runArcadeBoot } from './agentkit/arcadeStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -254,6 +256,8 @@ app.use('/api/playground/agents', playgroundAgentsRouter);
 app.use('/api/gallery', galleryRouter);
 // Agent Lab account: progress, XP, badges, quests and guardian consent (AGENT_LAB_MASTER_PLAN.md W1).
 app.use('/api/agentlab', agentLabRouter);
+// Agent Arcade: "Trick the agent" on published agents (W2).
+app.use('/api/arcade', arcadeRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -615,6 +619,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runKidAgentBoot();
     await runGalleryBoot();
     await runLabBoot();
+    await runArcadeBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {

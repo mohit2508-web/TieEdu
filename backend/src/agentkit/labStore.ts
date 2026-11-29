@@ -85,6 +85,8 @@ export interface LabStore {
   xpTotal(uid: string): Promise<number>;
   /** XP rows whose key starts with `prefix` (e.g. every first Predict guess). */
   xpRows(uid: string, prefix: string): Promise<{ key: string; reason: string }[]>;
+  /** Paid XP rows (xp > 0) whose key starts with `prefix`, since a moment (for daily caps). */
+  paidSince(uid: string, prefix: string, sinceIso: string): Promise<number>;
   badges(uid: string): Promise<string[]>;
   addBadge(uid: string, id: string): Promise<boolean>;
   getQuest(uid: string, qkey: string): Promise<LabQuest | null>;
@@ -140,6 +142,10 @@ export class MemoryLabStore implements LabStore {
   async xpRows(uid: string, prefix: string) {
     const p = xpKey(uid, prefix);
     return [...this.xp.entries()].filter(([k]) => k.startsWith(p)).map(([k, r]) => ({ key: k.slice(uid.length + 1), reason: r.reason }));
+  }
+  async paidSince(uid: string, prefix: string, sinceIso: string) {
+    const p = xpKey(uid, prefix);
+    return [...this.xp.entries()].filter(([k, r]) => k.startsWith(p) && r.xp > 0 && r.at >= sinceIso).length;
   }
   async badges(uid: string) {
     return [...this.badgeRows.keys()].filter((k) => k.startsWith(`${uid}|`)).map((k) => k.slice(uid.length + 1));
@@ -230,6 +236,10 @@ export class PgLabStore implements LabStore {
   async xpRows(uid: string, prefix: string) {
     const r = await this.q("SELECT key, reason FROM pg_al_xp WHERE user_id = $1 AND starts_with(key, $2)", [uid, xpKey(uid, prefix)]);
     return r.rows.map((x: any) => ({ key: String(x.key).slice(uid.length + 1), reason: x.reason }));
+  }
+  async paidSince(uid: string, prefix: string, sinceIso: string) {
+    const r = await this.q('SELECT COUNT(*)::int AS n FROM pg_al_xp WHERE user_id = $1 AND starts_with(key, $2) AND xp > 0 AND at >= $3', [uid, xpKey(uid, prefix), sinceIso]);
+    return Number(r.rows[0]?.n || 0);
   }
   async badges(uid: string) {
     return (await this.q('SELECT badge FROM pg_al_badge WHERE user_id = $1 ORDER BY at', [uid])).rows.map((r: any) => r.badge);
@@ -348,6 +358,8 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     agents: d.agentCount ? await d.agentCount(uid).catch(() => 0) : 0,
     debugDone: prog.filter((r) => r.stars > 0 && debugIds.has(r.mission_id)).length,
     predictRight: Object.values(g).filter(Boolean).length,
+    tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
+    fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
   };
 }
 
@@ -519,6 +531,27 @@ export async function recordPrediction(d: LabDeps, uid: string, body: any) {
   const newBadges = first ? await awardBadges(d, uid, await stats(d, uid, await d.store.progressList(uid), guessed)) : [];
   const xp = await d.store.xpTotal(uid);
   return { correct, answer: mission.predict.answer, first, first_correct: guessed[mission.id] === true, xp_gained: first && pays ? XP_RULES.predict : 0, xp, level: levelFromXp(xp), new_badges: newBadges };
+}
+
+/** Start of today in India, as an ISO time (daily caps reset at IST midnight). */
+const istDayStart = (at = Date.now()) => new Date(Date.parse(`${dayKey(at)}T00:00:00+05:30`)).toISOString();
+
+/**
+ * Records an earned event once (its key) and pays XP unless today's cap for
+ * that kind is reached; past the cap it is still recorded (so it counts for
+ * badges and cannot be earned again) but pays nothing.
+ */
+export async function awardCapped(d: LabDeps, uid: string, key: string, xp: number, reason: string, capPrefix: string, cap: number) {
+  const capped = (await d.store.paidSince(uid, capPrefix, istDayStart())) >= cap;
+  const first = await d.store.addXp(key, uid, capped ? 0 : xp, reason);
+  return { first, paid: first && !capped ? xp : 0, capped: first && capped };
+}
+
+/** New badges, XP and level after an award (Arcade tricks, fixes). */
+export async function afterAward(d: LabDeps, uid: string) {
+  const newBadges = await awardBadges(d, uid, await stats(d, uid, await d.store.progressList(uid)));
+  const xp = await d.store.xpTotal(uid);
+  return { new_badges: newBadges, xp, level: levelFromXp(xp) };
 }
 
 /** First sign-in on a device: bring its stars along. No XP for merged stars (they were not scored here). */

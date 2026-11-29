@@ -31,6 +31,16 @@ export const XP_RULES = {
   firstAgent: 20,
   /** A Predict mission guessed right the first time (only the first guess counts). */
   predict: 10,
+  /** A trick found on someone else's agent (verified on the server). */
+  trick: 10,
+  /** Your agent now handles a trick a player found. */
+  fix: 25,
+} as const;
+
+/** Most XP-paying tricks and fixes per day (§21.9). */
+export const XP_DAILY_CAPS = {
+  trick: 5,
+  fix: 5,
 } as const;
 
 /** XP needed to go from level n to n+1. */
@@ -137,6 +147,10 @@ export interface LabStats {
   debugDone: number;
   /** Predict missions guessed right on the first try. */
   predictRight: number;
+  /** Tricks found on other learners' agents. */
+  tricksFound: number;
+  /** Tricks on your own agents that you fixed. */
+  fixesMade: number;
 }
 export interface BadgeDef {
   id: string;
@@ -167,6 +181,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'glitch-1', name: 'Glitch catcher', hint: 'Fix your first broken agent', icon: 'bug', test: (s) => s.debugDone >= 1 },
   { id: 'glitch-3', name: 'Bug hunter', hint: 'Fix 3 broken agents', icon: 'bug', test: (s) => s.debugDone >= 3 },
   { id: 'predict-1', name: 'Good guess', hint: 'Guess right what an agent will do', icon: 'eye', test: (s) => s.predictRight >= 1 },
+  { id: 'trick-1', name: 'Trickster', hint: 'Find a trick that breaks someone’s agent', icon: 'eye', test: (s) => s.tricksFound >= 1 },
+  { id: 'trick-10', name: 'Red team', hint: 'Find 10 tricks in the Arcade', icon: 'shield', test: (s) => s.tricksFound >= 10 },
+  { id: 'fix-1', name: 'Patched', hint: 'Fix a trick someone found in your agent', icon: 'bug', test: (s) => s.fixesMade >= 1 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);
