@@ -387,3 +387,23 @@
 @media (prefers-reduced-motion: reduce) {
   .mybot-wave .mybot-arm-right, .mybot-visor { animation: none; }
 }
+
+/* Agent City labels (W4): float over the 3D districts. */
+.ac-lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2a1e14;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px -6px rgba(42, 30, 20, 0.45);
+  border: 2px solid #eadfcc;
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+.ac-lbl.ac-next { background: #ffa41b; border-color: #c77700; }
+.ac-lbl.ac-on { border-color: #5b3f9e; background: #f4f0fc; }

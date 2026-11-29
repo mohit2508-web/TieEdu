@@ -278,6 +278,9 @@ export default function PlaygroundHome() {
               <Link href="/playground/new" className="inline-flex items-center gap-2 rounded-[18px] border-2 border-white/45 px-5 py-4 font-bold text-white transition hover:bg-white/10">
                 <Plus className="h-5 w-5" aria-hidden /> {h.scratch}
               </Link>
+              <Link href="/playground/city" className="inline-flex items-center gap-2 rounded-[18px] border-2 border-white/45 px-5 py-4 font-bold text-white transition hover:bg-white/10" data-testid="pg-city">
+                🏙️ {lang === 'hi' ? 'एजेंट सिटी' : 'Agent City'}
+              </Link>
             </div>
             <ul className="mt-2 flex gap-7 text-sm text-[#E9E1FA]">
               <li>
