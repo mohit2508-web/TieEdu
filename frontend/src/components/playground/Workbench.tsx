@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
-import { AgentRun, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, DEFAULT_BOT, FREE_WORLD_TEXT, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
@@ -18,6 +18,7 @@ import { Tiko } from './Tiko';
 import { useAuth } from '@/context/AuthContext';
 import { reportLabRun, sendPrediction, useLabAccount, type LabRunResult } from '@/lib/agentlab/account';
 import { useRouter } from 'next/router';
+import { ReplayCard } from './ReplayCard';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -303,6 +304,9 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   // Opened from the first five minutes (/playground/start).
   const firstTime = query.first === '1';
   const [saveDismissed, setSaveDismissed] = useState(false);
+  // The winning run, for a replay card (W2).
+  const [winTrace, setWinTrace] = useState<Trace | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
   // Debug and Predict missions (§21.4). A Predict mission asks for a guess before the first run.
   const mode = missionMode(mission);
   const predictQ = !isFree && !shared && mode === 'predict' && mission.predict ? mission.predict : null;
@@ -400,6 +404,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       if (predictQ) setDidOutcome(predictQ.outcome(run.trace, run.state));
       if (!shared) recordStars(mission.id, stars);
       setResult({ grade: g, stars, weakDays });
+      setWinTrace(stars === 3 ? [...run.trace] : null);
       playSound(stars === 3 ? 'win' : stars > 0 ? 'good' : 'oops');
       // The class server scores the run itself; the teacher sees it.
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
@@ -911,6 +916,21 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         </div>
       )}
 
+      {replayOpen && winTrace && (
+        <ReplayCard
+          trace={winTrace}
+          sandbox={sandbox}
+          missionTitle={title}
+          worldTitle={FREE_WORLD_TEXT[sandbox.id]?.title?.[lang] || sandbox.title}
+          stars={3}
+          name={me?.profile.display_name || null}
+          bot={me?.bot || DEFAULT_BOT}
+          lang={lang}
+          fileStem={`tieedu-${mission.id}`}
+          onClose={() => setReplayOpen(false)}
+        />
+      )}
+
       {/* Predict: guess before the first run */}
       {guessOpen && predictQ && (
         <div className="fixed inset-0 z-50 grid place-items-end bg-heading/30 p-3 sm:place-items-center sm:bg-heading/50 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pg-guess-title" data-testid="guess-card">
@@ -1074,6 +1094,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <Link href={`/login?next=${encodeURIComponent(`/playground/m/${mission.id}`)}`} className="text-sm font-semibold text-[#5B3F9E] underline underline-offset-4">
                 {lang === 'hi' ? 'साइन इन करो और अपने स्टार और XP सेव करो' : 'Sign in to keep your stars and earn XP'}
               </Link>
+            )}
+            {result.stars === 3 && winTrace && !shared && (
+              <button type="button" onClick={() => setReplayOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#4B2F8F] px-4 py-2 text-sm font-extrabold text-white" data-testid="make-replay">
+                🎬 {lang === 'hi' ? 'रीप्ले कार्ड बनाओ' : 'Make a replay card'}
+              </button>
             )}
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus onClick={() => setResult(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
