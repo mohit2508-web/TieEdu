@@ -13,6 +13,8 @@ import { listGallery, type GalleryItem } from '@/lib/playground/gallery';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
 import { bestStars, useLabAccount, type LabMe } from '@/lib/agentlab/account';
+import { isFtueDone, markFtueDone } from '@/lib/agentlab/ftue';
+import { useRouter } from 'next/router';
 import { Avatar, LevelBar } from '@/components/agentlab/LabBits';
 import { WORLDS, missionArt } from '@/lib/playground/art';
 import { cn } from '@/lib/cn';
@@ -203,7 +205,15 @@ export default function PlaygroundHome() {
   const [lang, setLang] = useState<Lang>('en');
   const [stars, setStars] = useState<Record<string, number>>({});
   const { session, home } = useClassHome();
-  const { me } = useLabAccount();
+  const { me, state: labState } = useLabAccount();
+  const router = useRouter();
+  // First visit on this device, nothing played yet: meet Tiko first (§21.3).
+  useEffect(() => {
+    // Search engines and link previews see the real page, never the welcome.
+    if (session || labState === 'loading' || isFtueDone() || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return;
+    if (Object.keys(getStars()).length || (me && me.stats.runs > 0)) return markFtueDone();
+    router.replace('/playground/start');
+  }, [session, labState, me, router]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   useEffect(() => {
     listGallery({ sort: 'popular' }).then(setGallery, () => setGallery([]));

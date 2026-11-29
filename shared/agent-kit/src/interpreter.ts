@@ -188,9 +188,12 @@ export class AgentRun {
     return true;
   }
 
+  /** The block now running (from `src`), stamped on every entry it makes. */
+  private curSrc: string | undefined;
   private push(e: TraceEntry) {
     const entry = { ...e, seq: this.seq++, step: this.steps } as Trace[number];
     if (this.opts.agentLabel) entry.agent = this.opts.agentLabel;
+    if (this.curSrc) entry.src = this.curSrc;
     this.trace.push(entry);
   }
 
@@ -251,6 +254,7 @@ export class AgentRun {
   private handle(ev: SandboxEvent) {
     this.event = ev;
     this.sandbox.onEvent?.(this.state, ev);
+    this.curSrc = undefined;
     if (ev.type !== 'start') this.push({ t: 'event', event: ev });
     if (!this.spec.memory.short) for (const k of Object.keys(this.memory)) if (!this.spec.memory.long.includes(k)) delete this.memory[k];
     if (!this.matches(ev)) {
@@ -274,12 +278,14 @@ export class AgentRun {
       if (!silent && this.event?.type !== 'start') this.push({ t: 'think', text: 'No rule matches, so I wait.' });
       return;
     }
+    this.curSrc = this.spec.rules.find((r) => r.id === fired[0])?.src;
     this.push({ t: 'think', text: `${fired.join(', ')} ${fired.length > 1 ? 'match' : 'matches'}.` });
     this.work.push(...actions.map((action) => ({ action })));
   }
 
   private async execute(w: WorkItem): Promise<void> {
     const a = w.action;
+    this.curSrc = a.src;
     const sc = this.scope(w.item);
     switch (a.kind) {
       case 'if': {

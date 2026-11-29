@@ -38,7 +38,12 @@ export type ExprOp = (typeof EXPR_OPS)[number];
 /** Roots an expression may read. `slots` are what the toy brain pulled out of a message. */
 export const EXPR_ROOTS = ['event', 'state', 'memory', 'last', 'step', 'slots', 'item'] as const;
 
-export type Action =
+/**
+ * `src` is the id of the block an action came from (only when the editor asks
+ * for it), so the editor can light that block up while it runs.
+ */
+export type Action = ActionBody & { src?: string };
+type ActionBody =
   | { kind: 'tool'; tool: string; args?: Record<string, Expr> }
   | { kind: 'say'; text: string }
   | { kind: 'ask'; text: string }
@@ -53,6 +58,8 @@ export interface Rule {
   id?: string;
   when: Expr;
   do: Action[];
+  /** The id of the When block this rule came from (editor only). */
+  src?: string;
 }
 
 export type Trigger =

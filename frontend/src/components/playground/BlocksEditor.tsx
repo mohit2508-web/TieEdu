@@ -17,6 +17,8 @@ export interface BlocksEditorProps {
   /** Blocks to show. A new `nonce` forces a reload (Show me, Start over, shared link). */
   load: { ws: BWorkspace | null; nonce: number };
   onChange: (ws: BWorkspace) => void;
+  /** The block that is running now (from the trace), lit up while the agent runs. */
+  lit?: string | null;
 }
 
 let cssInjected = false;
@@ -34,7 +36,7 @@ function showTopLeft(w: Blockly.WorkspaceSvg) {
   w.scroll(24 - box.left * s, 24 - box.top * s);
 }
 
-export default function BlocksEditor({ sandbox, mission, lang, dark, load, onChange }: BlocksEditorProps) {
+export default function BlocksEditor({ sandbox, mission, lang, dark, load, onChange, lit = null }: BlocksEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
   const latest = useRef<BWorkspace | null>(load.ws);
@@ -115,6 +117,18 @@ export default function BlocksEditor({ sandbox, mission, lang, dark, load, onCha
     change.current(json);
     showTopLeft(w);
   }, [load.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Light up the running block (Blockly's own highlight; cleared when nothing runs).
+  useEffect(() => {
+    const w = ws.current;
+    if (!w) return;
+    try {
+      w.highlightBlock(lit && w.getBlockById(lit) ? lit : null);
+    } catch {
+      /* a block removed mid-run: nothing to light */
+    }
+    host.current?.setAttribute('data-lit', lit || '');
+  }, [lit]);
 
   return <div ref={host} className={`pg-blockly ${dark ? 'pg-blockly-dark' : 'pg-blockly-light'}`} />;
 }

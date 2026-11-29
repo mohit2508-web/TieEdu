@@ -16,7 +16,8 @@ import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
 import { useAuth } from '@/context/AuthContext';
-import { reportLabRun, sendPrediction, type LabRunResult } from '@/lib/agentlab/account';
+import { reportLabRun, sendPrediction, useLabAccount, type LabRunResult } from '@/lib/agentlab/account';
+import { useRouter } from 'next/router';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -62,6 +63,12 @@ const W = {
     rightGuess: 'You read the agent right!',
     wrongGuess: 'Not quite. Read the blocks again with what you saw.',
     guessXp: (n: number) => `+${n} XP for a good guess`,
+    firstWin: 'You built your first agent!',
+    saveTitle: 'Save your stars',
+    saveSub: 'Make a Lab Passport to keep your stars on any phone or computer, and earn XP and badges.',
+    saveBtn: 'Save my progress',
+    passportBtn: 'Make my Passport',
+    later: 'Later',
   },
   hi: {
     stepOf: (n: number, of: number) => `कदम ${n} / ${of}`,
@@ -95,6 +102,12 @@ const W = {
     rightGuess: 'तुमने एजेंट को सही पढ़ा!',
     wrongGuess: 'पूरा सही नहीं। जो देखा उसे ध्यान में रखकर ब्लॉक फिर पढ़ो।',
     guessXp: (n: number) => `सही अंदाज़े के लिए +${n} XP`,
+    firstWin: 'तुमने अपना पहला एजेंट बना लिया!',
+    saveTitle: 'अपने स्टार सेव करो',
+    saveSub: 'लैब पासपोर्ट बनाओ ताकि तुम्हारे स्टार हर फ़ोन पर साथ रहें, और XP और बैज कमाओ।',
+    saveBtn: 'मेरी प्रगति सेव करो',
+    passportBtn: 'मेरा पासपोर्ट बनाओ',
+    later: 'बाद में',
   },
 };
 const INTRO_KEY = 'tieedu.pg.v1.intro';
@@ -253,6 +266,8 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   }, [mission, sandbox, initialWs, classSession, isFree]);
 
   const compiled = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band }), [ws, sandbox, mission]);
+  // The same agent with each block's id kept, so the running block can light up.
+  const runSpec = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band, withSrc: true }).spec, [ws, sandbox, mission]);
   const spec = compiled.spec;
 
   // Autosave (not for someone else's shared agent).
@@ -283,6 +298,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   // What the account earned for this run (signed in, not in a class): scored again on the server.
   const [gain, setGain] = useState<LabRunResult | null>(null);
   const { user } = useAuth();
+  const { me } = useLabAccount();
+  const { query } = useRouter();
+  // Opened from the first five minutes (/playground/start).
+  const firstTime = query.first === '1';
+  const [saveDismissed, setSaveDismissed] = useState(false);
   // Debug and Predict missions (§21.4). A Predict mission asks for a guess before the first run.
   const mode = missionMode(mission);
   const predictQ = !isFree && !shared && mode === 'predict' && mission.predict ? mission.predict : null;
@@ -392,11 +412,11 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const ensureRun = useCallback(() => {
     if (runRef.current && (!runRef.current.done || (isFree && runRef.current.status === 'idle'))) return runRef.current;
-    const r = new AgentRun({ spec, sandbox, mission, seed, keepSnapshots: true });
+    const r = new AgentRun({ spec: runSpec, sandbox, mission, seed, keepSnapshots: true });
     runRef.current = r;
     setResult(null);
     return r;
-  }, [spec, sandbox, mission, seed, isFree]);
+  }, [runSpec, sandbox, mission, seed, isFree]);
 
   const advance = useCallback(async (): Promise<'more' | 'wait' | 'done'> => {
     const r = runRef.current;
@@ -836,7 +856,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         {/* right: the step strip and the blocks */}
         <section className={cn('min-h-0 min-w-0 flex-col md:flex', pane === 'build' ? 'flex' : 'hidden')} aria-label={t.build}>
           {stepStrip}
-          <div className="relative isolate z-0 min-h-[320px] flex-1" onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}</div>
+          <div className="relative isolate z-0 min-h-[320px] flex-1" onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} lit={trace.length ? trace[at]?.src ?? null : null} />}</div>
         </section>
       </main>
 
@@ -1022,7 +1042,29 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 ))}
               </div>
             )}
-            {!user && !classSession && !shared && result.stars > 0 && (
+            {firstTime && !classSession && !shared && result.stars > 0 && !saveDismissed && (!user || (me && !me.profile.display_name)) && (
+              <div className="flex w-full flex-col gap-2 rounded-2xl bg-[#4B2F8F] p-4 text-left text-white" data-testid="ftue-save">
+                <b className="text-[13px] font-extrabold uppercase tracking-wide text-[#FFD27A]">🎉 {w.firstWin}</b>
+                <b className="text-lg font-extrabold">{w.saveTitle}</b>
+                <span className="text-sm text-[#E9E1FA]">{w.saveSub}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={
+                      user
+                        ? `/agent-lab/start?next=${encodeURIComponent(next ? `/playground/m/${next.id}` : '/playground')}`
+                        : `/login?next=${encodeURIComponent(`/agent-lab/start?next=${encodeURIComponent(next ? `/playground/m/${next.id}` : '/playground')}`)}`
+                    }
+                    className="rounded-xl bg-[#FFA41B] px-4 py-2.5 font-extrabold text-[#2A1E14]"
+                  >
+                    {user ? w.passportBtn : w.saveBtn}
+                  </Link>
+                  <button type="button" onClick={() => setSaveDismissed(true)} className="text-sm font-semibold text-[#E9E1FA] underline underline-offset-4">
+                    {w.later}
+                  </button>
+                </div>
+              </div>
+            )}
+            {!user && !classSession && !shared && result.stars > 0 && !firstTime && (
               <Link href={`/login?next=${encodeURIComponent(`/playground/m/${mission.id}`)}`} className="text-sm font-semibold text-[#5B3F9E] underline underline-offset-4">
                 {lang === 'hi' ? 'साइन इन करो और अपने स्टार और XP सेव करो' : 'Sign in to keep your stars and earn XP'}
               </Link>

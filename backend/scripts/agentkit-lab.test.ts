@@ -22,6 +22,8 @@ import {
   playMission,
   scoreMission,
   validateSpec,
+  workspaceToSpec,
+  AgentRun,
 } from '../src/agentkit/kit';
 import { MemoryLabStore, labMe, recordLabRun, recordPrediction, sharingAllowed } from '../src/agentkit/labStore';
 import { createAgentLabRouter } from '../src/routes/agentLab.routes';
@@ -248,4 +250,33 @@ test('predictions: first guess only, no XP after a run; Debug badges', async () 
   assert.ok((await labMe(d, 'e')).badges.includes('glitch-3'));
   const broken = await recordLabRun(d, 'f', { mission_id: debugs[0].id, spec: debugs[0].starter });
   assert.equal(broken.new_badges.includes('glitch-1'), false, 'running the broken agent is not a fix');
+});
+
+test('blocks light up: each run step names the block that made it', async () => {
+  const sb = getSandbox('home')!;
+  const ws = specToWorkspace(door.reference, sb);
+  const ids = new Set<string>();
+  const walk = (b: any) => {
+    for (let x = b; x; x = x.next?.block) {
+      if (x.id) ids.add(x.id);
+      for (const i of Object.values(x.inputs || {}) as any[]) [i.block, i.shadow].filter(Boolean).forEach(walk);
+    }
+  };
+  ws.blocks.blocks.forEach(walk);
+  assert.ok(ids.size > 3, 'blocks carry ids');
+  const plain = workspaceToSpec(ws, { sandbox: sb, name: 'x' }).spec!;
+  assert.ok(!JSON.stringify(plain).includes('"src"'), 'no block ids unless asked (share links stay short)');
+  const lit = workspaceToSpec(ws, { sandbox: sb, name: 'x', withSrc: true }).spec!;
+  assert.ok(lit.rules.every((r) => r.src && ids.has(r.src)), 'rules know their When block');
+  assert.ok(validateSpec(lit, { sandboxTools: Object.keys(sb.tools) }).ok, 'ids do not upset validation');
+  assert.equal(await scoreMission(lit, sb, door), 3, 'ids do not change the score');
+  const run = new AgentRun({ spec: lit, sandbox: sb, mission: door, seed: 1 });
+  while (!run.done) {
+    if (run.pending && !run.autoAnswer()) break;
+    await run.step();
+  }
+  const acts = run.trace.filter((e) => e.t === 'tool' || e.t === 'say');
+  assert.ok(acts.length >= 3);
+  assert.ok(acts.every((e) => e.src && ids.has(e.src)), 'every action points at a real block');
+  assert.ok(run.trace.filter((e) => e.t === 'event').every((e) => !e.src), 'events belong to the world, not a block');
 });

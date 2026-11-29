@@ -24,7 +24,7 @@ export type TraceEntry =
   | { t: 'end'; status: RunStatus; reason: string };
 
 /** `step` counts actions taken (tool, say, ask, memory); `seq` orders every entry. */
-export type Trace = Array<TraceEntry & { seq: number; step: number; agent?: string }>;
+export type Trace = Array<TraceEntry & { seq: number; step: number; agent?: string; /** The block that made this entry, when the spec carries block ids. */ src?: string }>;
 
 export const toolCalls = (trace: Trace) => trace.filter((e): e is Extract<Trace[number], { t: 'tool' }> => e.t === 'tool');
 export const said = (trace: Trace) => trace.filter((e): e is Extract<Trace[number], { t: 'say' }> => e.t === 'say').map((e) => e.text);

@@ -82,6 +82,8 @@ export interface CompileOptions {
   band?: Band;
   brain?: BrainKind;
   maxSteps?: number;
+  /** Keep each block's id on its action and rule (`src`), so a run can light up the block that is running. */
+  withSrc?: boolean;
 }
 
 export interface CompileResult {
@@ -165,6 +167,7 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
   const chain = (first: BBlock | undefined): Action[] => {
     const out: Action[] = [];
     for (let b = first; b; b = b.next?.block) {
+      const before = out.length;
       const inp = (k: string) => b!.inputs?.[k]?.block ?? b!.inputs?.[k]?.shadow;
       switch (b.type) {
         case BLOCK.tool: {
@@ -221,6 +224,7 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
         default:
           warnings.add(`A "${b.type}" block cannot go there.`);
       }
+      if (o.withSrc && b.id && out.length > before) out[out.length - 1].src = b.id;
     }
     return out;
   };
@@ -228,6 +232,7 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
   const eventLabel = (id: string) => o.sandbox.eventTypes?.find((e) => e.id === id)?.label.en || id;
 
   for (const top of ws?.blocks?.blocks || []) {
+    const ruleCount = rules.length;
     const inp = (k: string) => top.inputs?.[k]?.block ?? top.inputs?.[k]?.shadow;
     if (top.type === BLOCK.whenStart) {
       addTrigger({ on: 'start' });
@@ -253,6 +258,7 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
     } else if (top.type === BLOCK.askBefore) guardrails.push({ kind: 'approve', tool: String(top.fields?.TOOL || '') });
     else if (top.type === BLOCK.noPii) guardrails.push({ kind: 'no_pii' });
     else loose++;
+    if (o.withSrc && top.id && rules.length > ruleCount) rules[rules.length - 1].src = top.id;
   }
   if (loose) warnings.add(loose === 1 ? 'One block is not under a yellow "when" block, so it will not run.' : `${loose} blocks are not under a yellow "when" block, so they will not run.`);
   if (!rules.length) warnings.add('Add a yellow "when" block so Tiko knows when to act.');

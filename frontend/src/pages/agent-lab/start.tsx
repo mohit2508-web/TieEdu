@@ -8,6 +8,7 @@ import { Avatar, GuardianForm } from '@/components/agentlab/LabBits';
 import { BANDS, isMinorBand, type LabBand } from '@/lib/agentkit';
 import { AVATARS, AVATAR_TINTS, TINT_BG, moreNames, saveLabProfile, useLabAccount } from '@/lib/agentlab/account';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
+import { readLocalBand } from '@/lib/agentlab/ftue';
 import { cn } from '@/lib/cn';
 
 /**
@@ -74,8 +75,14 @@ export default function LabStart() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const t = T[lang];
+  // Where to go afterwards (only our own pages), e.g. the next mission after a first win.
+  const nextPath = typeof router.query.next === 'string' && /^\/(playground|agent-lab)(\/|$|\?)/.test(router.query.next) ? router.query.next : null;
 
   useEffect(() => setLang(readLang()), []);
+  useEffect(() => {
+    const b = readLocalBand();
+    if (b) setBand((x) => x ?? b);
+  }, []);
   // Fill in what the learner already has (editing).
   useEffect(() => {
     if (!me) return;
@@ -116,7 +123,7 @@ export default function LabStart() {
     setErr('');
     try {
       const fresh = await saveLabProfile({ band, display_name: name, avatar: { emoji, tint } });
-      if (!isMinorBand(band) || fresh.can_share) router.push('/agent-lab');
+      if (!isMinorBand(band) || fresh.can_share) router.push(nextPath || '/agent-lab');
       else setStep(3);
     } catch (e) {
       setErr((e as Error).message);
@@ -146,7 +153,7 @@ export default function LabStart() {
         </span>
         <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.5px] text-[#2A1E14]">{t.signIn}</h1>
         <p className="max-w-[440px] text-[16px] text-[#5A4A3B]">{t.signInSub}</p>
-        <Link href={`/login?next=${encodeURIComponent('/agent-lab/start')}`} className="rounded-2xl bg-[#FFA41B] px-6 py-3.5 text-[17px] font-extrabold text-[#2A1E14] shadow-[0_4px_0_#C77700]">
+        <Link href={`/login?next=${encodeURIComponent(router.asPath || '/agent-lab/start')}`} className="rounded-2xl bg-[#FFA41B] px-6 py-3.5 text-[17px] font-extrabold text-[#2A1E14] shadow-[0_4px_0_#C77700]">
           {lang === 'hi' ? 'साइन इन' : 'Sign in'}
         </Link>
       </section>
@@ -261,7 +268,7 @@ export default function LabStart() {
           </h1>
           <p className="text-[16px] leading-relaxed text-[#5A4A3B]">{t.s3sub}</p>
           <GuardianForm me={me} lang={lang} />
-          <Link href="/playground" className="self-center text-[15px] font-bold text-[#5B3F9E] underline underline-offset-4">
+          <Link href={nextPath || '/playground'} className="self-center text-[15px] font-bold text-[#5B3F9E] underline underline-offset-4">
             {t.skip}
           </Link>
         </section>
