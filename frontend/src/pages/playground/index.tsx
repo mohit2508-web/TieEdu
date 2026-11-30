@@ -60,7 +60,7 @@ const H = {
     lv: [
       { name: 'Explorer', who: 'Class 3 to 5', text: 'Events, steps, if/else and safety with Tiko at home.', href: '#world-home', emoji: '🌱' },
       { name: 'Builder', who: 'Class 6 to 8', text: 'Tools, privacy and calling a grown-up in the school library.', href: '#world-school', emoji: '🔧' },
-      { name: 'Maker', who: 'Class 9 to 12', text: 'A real AI brain, knowledge and tests.', href: '', emoji: '🚀' },
+      { name: 'Maker', who: 'Class 9 to 12', text: 'Knowledge agents: documents, sources, honesty, safety and tests.', href: '#world-helpdesk', emoji: '🚀' },
       { name: 'Pro', who: 'College', text: 'Real agents with tools, data and hidden tests in Pro Studio.', href: '/studio', emoji: '💼' },
     ],
     soon: 'Coming soon',
@@ -105,7 +105,7 @@ const H = {
     lv: [
       { name: 'एक्सप्लोरर', who: 'कक्षा 3 से 5', text: 'घर पर टिको के साथ घटनाएँ, कदम, अगर/नहीं तो और सुरक्षा।', href: '#world-home', emoji: '🌱' },
       { name: 'बिल्डर', who: 'कक्षा 6 से 8', text: 'स्कूल लाइब्रेरी में टूल, निजता और बड़ों को बुलाना।', href: '#world-school', emoji: '🔧' },
-      { name: 'मेकर', who: 'कक्षा 9 से 12', text: 'असली AI दिमाग, ज्ञान और टेस्ट।', href: '', emoji: '🚀' },
+      { name: 'मेकर', who: 'कक्षा 9 से 12', text: 'नॉलेज एजेंट: दस्तावेज़, स्रोत, ईमानदारी, सुरक्षा और टेस्ट।', href: '#world-helpdesk', emoji: '🚀' },
       { name: 'प्रो', who: 'कॉलेज', text: 'Pro Studio में टूल, डेटा और छिपे टेस्ट वाले असली एजेंट।', href: '/studio', emoji: '💼' },
     ],
     soon: 'जल्द आ रहा है',

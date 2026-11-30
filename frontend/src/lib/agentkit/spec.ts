@@ -117,7 +117,8 @@ export function blankSpec(sandbox: string, name = 'My Agent', band: Band = 'expl
     name,
     band,
     sandbox,
-    brain: { kind: band === 'explorer' ? 'rule' : band === 'builder' ? 'toy' : 'llm' },
+    // The LLM brain is Pro only until the real AI brain opens for Maker (R2); Maker worlds use the toy brain.
+    brain: { kind: band === 'explorer' ? 'rule' : band === 'pro' ? 'llm' : 'toy' },
     triggers: [{ on: 'start' }, { on: 'any_event' }],
     tools: [],
     rules: [],

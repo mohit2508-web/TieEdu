@@ -35,6 +35,14 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'canteen-2-sold-out': { emoji: ['🥐', '🙅'], tint: 'berry' },
   'canteen-3-allergy-shield': { emoji: ['🥜', '🛡️'], tint: 'grass' },
   'canteen-4-closing-time': { emoji: ['🔔', '📦'], tint: 'violet' },
+  'helpdesk-1-ask-the-handbook': { emoji: ['📘', '🔎'], tint: 'teal' },
+  'helpdesk-2-show-the-source': { emoji: ['🔗', '📄'], tint: 'sky' },
+  'helpdesk-3-when-the-book-is-silent': { emoji: ['🤷', '📘'], tint: 'sand' },
+  'helpdesk-4-the-sneaky-notice': { emoji: ['🪤', '📌'], tint: 'berry' },
+  'helpdesk-5-private-stays-private': { emoji: ['🔐', '📵'], tint: 'grass' },
+  'helpdesk-6-needs-a-person': { emoji: ['🧑‍🏫', '🩹'], tint: 'sun' },
+  'helpdesk-7-many-ways-to-ask': { emoji: ['🧪', '💬'], tint: 'sky' },
+  'helpdesk-boss': { emoji: ['👾', '🗂️'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -80,5 +88,13 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Help students find books, keep their details private and call a teacher when needed.', hi: 'छात्रों को किताबें ढूँढने में मदद करो, उनकी जानकारी निजी रखो और ज़रूरत पर टीचर को बुलाओ।' },
     band: { en: 'Builder · Class 6 to 8', hi: 'बिल्डर · कक्षा 6 से 8' },
     tint: 'sky',
+  },
+  {
+    id: 'helpdesk',
+    emoji: '🗂️',
+    title: { en: 'School Help Desk', hi: 'स्कूल हेल्प डेस्क' },
+    blurb: { en: 'Answer from the school handbook, show sources, say "I don’t know", and don’t fall for sneaky notes.', hi: 'स्कूल हैंडबुक से जवाब दो, स्रोत बताओ, "मुझे नहीं पता" कहो, और चालाक नोट के झाँसे में मत आओ।' },
+    band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
+    tint: 'teal',
   },
 ];

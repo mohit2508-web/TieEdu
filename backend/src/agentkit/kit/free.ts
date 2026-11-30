@@ -12,9 +12,10 @@ import { home } from './worlds/home';
 import { school } from './worlds/school';
 import { canteen } from './worlds/canteen';
 import { city } from './worlds/city';
+import { helpdesk } from './worlds/helpdesk';
 
 /** Worlds a free agent can live in, in the order the picker shows them. */
-export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city];
+export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk];
 
 export const FREE_PREFIX = 'free-';
 export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
@@ -92,6 +93,10 @@ export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
   canteen: {
     title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },
     blurb: { en: 'Samosas, juice and a busy lunch break. Build a helper that sells, keeps children safe and keeps stock.', hi: 'समोसे, जूस और भीड़ भरा लंच ब्रेक। ऐसा सहायक बनाओ जो बेचे, बच्चों को सुरक्षित रखे और स्टॉक सँभाले।' },
+  },
+  helpdesk: {
+    title: { en: 'School Help Desk', hi: 'स्कूल हेल्प डेस्क' },
+    blurb: { en: 'A whole school handbook. Build a knowledge agent that answers from documents, shows its source, says "I don’t know" and can’t be tricked.', hi: 'पूरी स्कूल हैंडबुक। ऐसा नॉलेज एजेंट बनाओ जो दस्तावेज़ों से जवाब दे, स्रोत बताए, "मुझे नहीं पता" कहे और धोखा न खाए।' },
   },
   school: {
     title: { en: 'The School Library', hi: 'स्कूल लाइब्रेरी' },

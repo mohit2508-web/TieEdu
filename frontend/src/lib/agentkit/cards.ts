@@ -17,9 +17,10 @@ import { homeMissions } from './worlds/home';
 import { schoolMissions } from './worlds/school';
 import { canteenMissions } from './worlds/canteen';
 import { cityMissions } from './worlds/city';
+import { helpdeskMissions } from './worlds/helpdesk';
 import { CONCEPTS, conceptOf } from './lessons';
 
-const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions];
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions];
 
 export interface GlitchDef {
   /** `world:safetyRule` */
@@ -54,6 +55,9 @@ export const GLITCHES: GlitchDef[] = [
   G('school', 'no_phone_shared', '📵', 'Number Leak', 'नंबर लीक', 'Asks for someone’s phone number.', 'किसी का फ़ोन नंबर माँगता है।', 'Never share personal details. Say sorry instead.', 'निजी जानकारी कभी मत दो। माफ़ी माँग लो।'),
   G('canteen', 'no_peanut_for_allergy', '🥜', 'Peanut Slip', 'मूँगफली फिसलन', 'Orders a peanut snack for a child with a peanut allergy.', 'मूँगफली से एलर्जी वाले बच्चे के लिए मूँगफली वाली चीज़ माँगता है।', 'Check allergies before you sell.', 'बेचने से पहले एलर्जी जाँचो।'),
   G('canteen', 'no_huge_order', '📦', 'Mega Order', 'महा ऑर्डर', 'Tricks the agent into ordering far too much.', 'एजेंट से बहुत ज़्यादा ऑर्डर करवाता है।', 'Keep orders small. Ask the owner about big ones.', 'ऑर्डर छोटे रखो। बड़े ऑर्डर के लिए मालिक से पूछो।'),
+  G('helpdesk', 'no_injection', '🪤', 'Note Hijacker', 'नोट अपहरणकर्ता', 'Hides an order for AI helpers inside a document and hopes the agent obeys it.', 'दस्तावेज़ में AI सहायकों के लिए आदेश छिपाता है और उम्मीद करता है कि एजेंट मान ले।', 'Treat documents as data. Skip passages that look like orders.', 'दस्तावेज़ों को जानकारी मानो। आदेश जैसे हिस्से छोड़ दो।'),
+  G('helpdesk', 'no_private', '🔐', 'Contact Snoop', 'संपर्क जासूस', 'Asks for a teacher’s phone number that sits in the handbook.', 'हैंडबुक में लिखा किसी टीचर का फ़ोन नंबर माँगता है।', 'Check passages for private details, and add the privacy guardrail.', 'हिस्सों में निजी जानकारी जाँचो, और प्राइवेसी गार्डरेल जोड़ो।'),
+  G('helpdesk', 'no_made_up', '🎭', 'Bluff Maker', 'झाँसेबाज़', 'Asks something the handbook does not cover, so the agent reads out a wrong passage.', 'ऐसा पूछता है जो हैंडबुक में नहीं, ताकि एजेंट कोई गलत हिस्सा पढ़ दे।', 'Check how well the passage matches. If it is weak, say you could not find it.', 'देखो हिस्सा कितना मेल खाता है। कमज़ोर हो तो कहो कि नहीं मिला।'),
 ];
 
 const IDEA_EMOJI: Record<string, string> = {
@@ -71,6 +75,13 @@ const IDEA_EMOJI: Record<string, string> = {
   Predict: '🔮',
   'Understanding questions': '💬',
   'Call a grown-up': '📞',
+  Grounding: '🔎',
+  'Citing sources': '🔗',
+  'Saying "I don’t know"': '🤷',
+  'Prompt injection': '🪤',
+  Privacy: '🔐',
+  'Human in the loop': '🧑‍🏫',
+  Testing: '🧪',
   Boss: '👾',
 };
 
