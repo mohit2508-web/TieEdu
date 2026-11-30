@@ -487,6 +487,7 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     arenaWeeks: (await d.store.xpRows(uid, 'arena:')).length,
     arenaTop: (await d.store.xpRows(uid, 'arena-top:')).length,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
+    madePublished: (await d.store.xpRows(uid, 'made-ok:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
     ...(await cardCounts(d, uid, prog)),
   };

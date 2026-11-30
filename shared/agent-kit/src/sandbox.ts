@@ -188,7 +188,7 @@ export interface TeamMissionSetup {
   starters: Array<{ name: string; emoji: string; role: Text; spec: import('./spec').AgentSpec }>;
   routes: Array<{ on: string; to: string }>;
 }
-export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena' | 'team';
+export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena' | 'team' | 'made';
 export interface PredictQuestion {
   question: Text;
   options: Text[];

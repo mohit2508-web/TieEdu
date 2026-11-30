@@ -63,3 +63,4 @@ export * from './teams';
 export * from './seasons';
 export * from './squads';
 export * from './teamups';
+export * from './made';

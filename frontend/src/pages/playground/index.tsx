@@ -411,6 +411,16 @@ export default function PlaygroundHome() {
           </span>
           <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'शुरू करो' : 'Start'}</span>
         </Link>
+        <Link href="/playground/made" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#4B2F8F] p-5 text-white sm:p-6" data-testid="pg-made">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🧩
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'मिशन मेकर: अपना मिशन बनाओ' : 'Mission Maker: make your own mission'}</b>
+            <span className="text-[15px] text-[#E4DBFA]">{lang === 'hi' ? 'कहानी लिखो, क्या होगा चुनो, लक्ष्य रखो। दूसरे खेलें, तुम्हें XP मिले।' : 'Write a story, pick what happens, set the goals. Others play it, you earn XP.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
         <Link href="/playground/arcade" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#7A2E12] p-5 text-white sm:p-6" data-testid="pg-arcade">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🕹️

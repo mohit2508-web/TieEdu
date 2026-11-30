@@ -20,6 +20,7 @@ import { reportLabRun, sendPrediction, useLabAccount, type LabRunResult } from '
 import { useRouter } from 'next/router';
 import { ReplayCard } from './ReplayCard';
 import { enterArena, type ArenaEntryResult } from '@/lib/playground/arena';
+import { playMade, type MadePlayResult } from '@/lib/playground/made';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -56,6 +57,12 @@ const W = {
     debugTag: 'Find the Glitch',
     bossTag: 'Boss level',
     arenaTag: 'Weekly Arena',
+    madeTag: 'Community mission',
+    madeXp: (n: number) => `+${n} XP for your first win!`,
+    madeOwn: 'This is your own mission. Others earn XP when they win it.',
+    madeDone: 'Won before. XP comes once per mission.',
+    madeSignIn: 'Sign in to earn XP for community missions',
+    madeBy: (n: string) => `Made by ${n}`,
     arenaSubmit: 'Submit to the Arena',
     arenaNote: 'Practice days only. The Arena scores your agent on 5 secret days.',
     arenaScore: (s: number, r: number, t: number) => `Arena score ${s} / 1000 · #${r} of ${t}`,
@@ -106,6 +113,12 @@ const W = {
     debugTag: 'गड़बड़ ढूँढो',
     bossTag: 'बॉस लेवल',
     arenaTag: 'वीकली एरीना',
+    madeTag: 'कम्युनिटी मिशन',
+    madeXp: (n: number) => `पहली जीत के लिए +${n} XP!`,
+    madeOwn: 'यह तुम्हारा अपना मिशन है। दूसरे जीतेंगे तो उन्हें XP मिलेगा।',
+    madeDone: 'पहले जीत चुके हो। XP हर मिशन पर एक बार मिलता है।',
+    madeSignIn: 'कम्युनिटी मिशन पर XP के लिए साइन इन करो',
+    madeBy: (n: string) => `${n} ने बनाया`,
     arenaSubmit: 'एरीना में भेजो',
     arenaNote: 'ये सिर्फ़ अभ्यास के दिन हैं। एरीना तुम्हारे एजेंट को 5 गुप्त दिनों पर जाँचता है।',
     arenaScore: (s: number, r: number, t: number) => `एरीना स्कोर ${s} / 1000 · ${t} में #${r}`,
@@ -232,7 +245,7 @@ export interface FreeAgentProps {
   onPublish?: (ws: BWorkspace | null) => void;
 }
 
-export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgentProps }) {
+export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: FreeAgentProps; madeBy?: string }) {
   const sandbox = getSandbox(mission.sandbox)!;
   // The Agent Lab is light only (.al-light), so the blocks stay light too.
   const dark = useDarkTheme() && false;
@@ -240,7 +253,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const t = UI[lang];
   const order = useMemo(() => MISSIONS.filter((m) => m.band === mission.band && m.sandbox === mission.sandbox), [mission]);
   const index = order.indexOf(mission);
-  const next = mission.mode === 'arena' ? undefined : order[index + 1];
+  const next = mission.mode === 'arena' || mission.mode === 'made' || index < 0 ? undefined : order[index + 1];
   const seed = mission.seeds?.[0] ?? 1;
 
   // ---- blocks and spec ----
@@ -331,6 +344,8 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const [arenaRes, setArenaRes] = useState<ArenaEntryResult | null>(null);
   const [arenaBusy, setArenaBusy] = useState(false);
   const [arenaErr, setArenaErr] = useState('');
+  // Community missions (W4): scored on the server, XP for the first win.
+  const [madeRes, setMadeRes] = useState<MadePlayResult | null>(null);
   // The winning run, for a replay card (W2).
   const [winTrace, setWinTrace] = useState<Trace | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -437,7 +452,9 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
       // A signed-in learner's run counts on their account: stars, XP, quests and badges.
       setGain(null);
-      if (user && !classSession && !shared && mode !== 'arena') void reportLabRun(mission.id, spec, ws).then(setGain);
+      if (user && !classSession && !shared && mode !== 'arena' && mode !== 'made') void reportLabRun(mission.id, spec, ws).then(setGain);
+      setMadeRes(null);
+      if (user && !shared && mode === 'made') void playMade(mission.id.replace(/^made-/, ''), spec).then(setMadeRes, () => {});
       setArenaRes(null);
       setArenaErr('');
     },
@@ -659,7 +676,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
             </button>
           )}
-          {hints >= 2 && mode !== 'arena' && mode !== 'boss' && (
+          {hints >= 2 && mode !== 'arena' && mode !== 'boss' && mode !== 'made' && (
             <button type="button" onClick={() => setConfirm('showMe')} className="rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               {t.showMe}
             </button>
@@ -791,7 +808,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${mode === 'arena' ? `🏟 ${w.arenaTag}` : `${t.mission} ${index + 1}`} · ${mode === 'arena' ? mission.title : mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${mode === 'arena' ? `🏟 ${w.arenaTag}` : mode === 'made' ? `🧩 ${w.madeTag}` : `${t.mission} ${index + 1}`} · ${mode === 'arena' || mode === 'made' ? mission.title : mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -914,9 +931,9 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
             </div>
             <div className="flex flex-col gap-3 p-6">
               <p className="text-xs font-bold uppercase tracking-wide text-muted">
-                {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
+                {mode === 'made' ? `🧩 ${w.madeTag}${madeBy ? ` · ${w.madeBy(madeBy)}` : ''}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}
               </p>
-              {mode !== 'build' && (
+              {mode !== 'build' && mode !== 'made' && (
                 <span className={cn('self-start rounded-full px-3 py-1 text-sm font-extrabold', mode === 'debug' ? 'bg-[#FFE3DA] text-[#9A2A12]' : mode === 'boss' ? 'bg-[#2A1E14] text-[#FFD36B]' : 'bg-[#E4DBFA] text-[#3E2A70]')} data-testid="intro-mode">
                   {mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : `🔮 ${w.predictTag}`}
                 </span>
@@ -1104,6 +1121,24 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 )}
                 {arenaErr && <span className="font-semibold text-[#B42318]">{arenaErr}</span>}
               </div>
+            )}
+            {mode === 'made' && result.stars > 0 && (
+              <p className="w-full rounded-2xl bg-[#EEF1FF] p-3 text-sm font-bold text-[#1F2A5C]" data-testid="made-panel">
+                🧩{' '}
+                {!user ? (
+                  <Link href={`/login?next=${encodeURIComponent(`/playground/made/${mission.id.replace(/^made-/, '')}`)}`} className="underline underline-offset-4">
+                    {w.madeSignIn}
+                  </Link>
+                ) : !madeRes ? (
+                  '…'
+                ) : madeRes.own ? (
+                  w.madeOwn
+                ) : madeRes.xp_gained > 0 ? (
+                  w.madeXp(madeRes.xp_gained)
+                ) : madeRes.stars === 3 ? (
+                  w.madeDone
+                ) : null}
+              </p>
             )}
             {mode === 'boss' && (gain?.boss ? (
               <p className={cn('w-full rounded-2xl p-3 text-sm font-bold', gain.boss.passed ? 'bg-[#EEF8E8] text-[#146C45]' : 'bg-[#FFF1D6] text-[#2A1E14]')} data-testid="boss-verdict">

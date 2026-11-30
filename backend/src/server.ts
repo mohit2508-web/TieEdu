@@ -104,6 +104,8 @@ import { arenaRouter } from './routes/arena.routes';
 import { runArenaBoot } from './agentkit/arenaStore';
 import { squadsRouter } from './routes/squads.routes';
 import { runSquadBoot } from './agentkit/squadStore';
+import { madeRouter } from './routes/made.routes';
+import { runMadeBoot } from './agentkit/madeStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -266,6 +268,8 @@ app.use('/api/arcade', arcadeRouter);
 app.use('/api/arena', arenaRouter);
 // Squads: invite code only, children with children, preset messages (W4).
 app.use('/api/squads', squadsRouter);
+// Mission Maker: learner-made missions, fair-checked and reviewed (W4).
+app.use('/api/missions', madeRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -632,6 +636,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runArcadeBoot();
     await runArenaBoot();
     await runSquadBoot();
+    await runMadeBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {

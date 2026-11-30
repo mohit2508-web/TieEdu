@@ -741,7 +741,7 @@ export const isShellExcluded = (pathname: string): boolean =>
   || /^\/studio\/lab\/[^/]+$/.test(pathname)
   // The Agent Lab (Playground home, Gallery, Agent Store, Pro Studio home) has its
   // own top bar and phone tabs (AgentLabBar), so it feels like one app.
-  || /^\/playground(\/(new|start|gallery(\/[^/]+)?|arcade(\/[^/]+)?|arena(\/build)?|team(\/[^/]+)?|city|season|squad))?$/.test(pathname)
+  || /^\/playground(\/(new|start|gallery(\/[^/]+)?|arcade(\/[^/]+)?|arena(\/build)?|team(\/[^/]+)?|city|season|squad|maker|made(\/[^/]+)?))?$/.test(pathname)
   || /^\/agent-store(\/[^/]+)?$/.test(pathname)
   // The Lab Passport, making one, and the guardian's consent page.
   || /^\/agent-lab(\/(start|consent|bot|cards|summary))?$/.test(pathname)
