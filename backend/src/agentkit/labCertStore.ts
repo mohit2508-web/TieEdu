@@ -9,12 +9,9 @@
  */
 
 import crypto from 'crypto';
-import QRCode from 'qrcode';
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from 'pdf-lib';
 import { getPool, isDbReachable } from '../db/client';
 import { SignedCertificateFields, signCertificate, verificationUrlFor, verifySignedFields } from '../lib/certificate';
-import { TIEEDU_LOGO_PNG_B64 } from '../aiq/logoPng';
-import { ascii } from '../aiq/certificate';
+import { buildAgentLabCertificatePdf } from './labCertPdf';
 import { MAKER_CERT, MAKER_CHECK, XP_RULES, cleanCertName, isMinorBand, publicName, scoreMakerCheck } from './kit';
 import { LabDeps, LabError, afterAward, canShare } from './labStore';
 
@@ -237,81 +234,20 @@ export async function verifyLabSerial(certs: LabCertStore, serialInput: string):
 }
 
 // ---------------------------------------------------------------- PDF
-const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const PAPER = hex('#FFF8EE');
-const INK = hex('#2A1E14');
-const MUTED = hex('#6B5B4B');
-const TEAL = hex('#0E5A6B');
-const GOLD = hex('#FFA41B');
-function centered(page: PDFPage, text: string, y: number, font: PDFFont, size: number, color = INK) {
-  page.drawText(text, { x: (page.getWidth() - font.widthOfTextAtSize(text, size)) / 2, y, size, font, color });
-}
-function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const word of ascii(text).split(' ')) {
-    const next = line ? `${line} ${word}` : word;
-    if (font.widthOfTextAtSize(next, size) <= maxWidth || !line) line = next;
-    else {
-      lines.push(line);
-      line = word;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-/** A4 landscape, from the stored row. */
+/** The certificate as a PDF, from the stored row (design in labCertPdf.ts). */
 export async function buildLabCertPdf(c: LabCert): Promise<Buffer> {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(`${MAKER_CERT.title} - TiEEdu Agent Lab - ${ascii(c.recipient_name)}`);
-  pdf.setAuthor('TiEEdu');
-  pdf.setSubject(`TiEEdu Agent Lab certificate ${c.serial}`);
-  const page = pdf.addPage([841.89, 595.28]);
-  const W = page.getWidth();
-  const H = page.getHeight();
-  const sans = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const nameFont = await pdf.embedFont(StandardFonts.TimesRomanBoldItalic);
-  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: PAPER });
-  page.drawRectangle({ x: 22, y: 22, width: W - 44, height: H - 44, borderColor: TEAL, borderWidth: 2 });
-  page.drawRectangle({ x: 30, y: H - 34, width: W - 60, height: 4, color: GOLD });
-  const logo = await pdf.embedPng(Buffer.from(TIEEDU_LOGO_PNG_B64, 'base64'));
-  page.drawImage(logo, { x: 62, y: H - 110, width: (logo.width / logo.height) * 48, height: 48 });
-  const lab = 'AGENT LAB';
-  page.drawText(lab, { x: W - 62 - bold.widthOfTextAtSize(lab, 13), y: H - 90, size: 13, font: bold, color: TEAL });
-
-  centered(page, 'MAKER BAND  |  CLASS 9 TO 12', H - 150, bold, 11, TEAL);
-  centered(page, 'MAKER CERTIFICATE', H - 192, bold, 32);
-  centered(page, 'This certifies that', H - 228, sans, 12, MUTED);
-  const name = ascii(c.recipient_name) || 'Agent Lab Maker';
-  let size = 40;
-  while (size > 22 && nameFont.widthOfTextAtSize(name, size) > W - 220) size -= 2;
-  centered(page, name, H - 274, nameFont, size);
-  page.drawLine({ start: { x: W / 2 - 190, y: H - 286 }, end: { x: W / 2 + 190, y: H - 286 }, thickness: 1, color: GOLD });
-  const body = `built a knowledge agent for a school help desk that answers from documents and shows its sources, says "I could not find that" when it does not know, refuses orders hidden in documents, keeps private details private and calls a person when it should. They tested it with their own test cases and passed the Maker Check of the TiEEdu Agent Lab.`;
-  wrap(body, sans, 12.5, 620).slice(0, 5).forEach((l, i) => centered(page, l, H - 316 - i * 19, sans, 12.5));
-
-  const footY = 104;
-  page.drawLine({ start: { x: 110, y: footY }, end: { x: 300, y: footY }, thickness: 0.8, color: INK });
-  page.drawText('TiEEdu', { x: 205 - bold.widthOfTextAtSize('TiEEdu', 10.5) / 2, y: footY - 15, size: 10.5, font: bold, color: INK });
-  page.drawText('Founder', { x: 205 - sans.widthOfTextAtSize('Founder', 9) / 2, y: footY - 28, size: 9, font: sans, color: MUTED });
-  const date = new Date(c.issued_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
-  page.drawText(`Issued ${date}`, { x: W / 2 - sans.widthOfTextAtSize(`Issued ${date}`, 10) / 2, y: footY - 15, size: 10, font: sans, color: INK });
-
-  const url = verificationUrlFor(c.serial);
-  const qr = 68;
-  const qx = W - 62 - qr;
-  const qy = footY - 30;
-  try {
-    const png = await QRCode.toBuffer(url, { type: 'png', margin: 0, width: 280, errorCorrectionLevel: 'M', color: { dark: '#2A1E14', light: '#FFF8EE' } });
-    page.drawImage(await pdf.embedPng(png), { x: qx, y: qy, width: qr, height: qr });
-  } catch {
-    page.drawRectangle({ x: qx, y: qy, width: qr, height: qr, borderColor: MUTED, borderWidth: 1 });
-  }
-  page.drawText('SCAN TO VERIFY', { x: qx + (qr - bold.widthOfTextAtSize('SCAN TO VERIFY', 6.5)) / 2, y: qy - 10, size: 6.5, font: bold, color: TEAL });
-  centered(page, `Certificate ID ${c.serial}  |  Verify at ${url.replace(/^https?:\/\//, '')}`, 44, sans, 8, MUTED);
-  return Buffer.from(await pdf.save());
+  const sigB64 = process.env.CERT_FOUNDER_SIGNATURE_PNG_B64 || '';
+  return buildAgentLabCertificatePdf({
+    serial: c.serial,
+    name: c.recipient_name,
+    issuedAt: c.issued_at,
+    verifyUrl: verificationUrlFor(c.serial),
+    bandLine: 'MAKER BAND',
+    gradeLine: 'CLASS 9 TO 12',
+    title: 'MAKER CERTIFICATE',
+    body: 'built a knowledge agent for a school help desk that answers from documents and shows its sources, says “I could not find that” when it does not know, refuses orders hidden in documents, keeps private details private and calls a person when it should. They tested it with their own test cases and passed the Maker Check of the TiEEdu Agent Lab.',
+    signaturePng: sigB64 ? Buffer.from(sigB64, 'base64') : null,
+  });
 }
 
 export async function myMakerCertPdf(d: CertDeps, uid: string) {
