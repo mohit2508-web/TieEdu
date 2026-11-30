@@ -5,11 +5,11 @@ import { useRouter } from 'next/router';
 import { AlertTriangle, ArrowLeft, ArrowRight, Play, Plus, Star, Users, X } from 'lucide-react';
 import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { WorldView } from '@/components/playground/WorldView';
-import { AgentRun, FREE_WORLD_TEXT, TEAM_LIMITS, badgeById, eventKindLabel, getSandbox, handles, scoreMission, teamEventKinds, teamMission, teamSpec, teamWarnings, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, FREE_WORLD_TEXT, TEAM_LIMITS, badgeById, eventKindLabel, getSandbox, handles, scoreMission, suggestTeamUps, teamEventKinds, teamMission, teamSpec, teamWarnings, workspaceToSpec } from '@/lib/agentkit';
 import type { AgentSpec, KidAgent, Trace } from '@/lib/agentkit';
 import { MOTION } from '@/lib/agentkit-ui/palette';
 import { useAuth } from '@/context/AuthContext';
-import { listAgents } from '@/lib/playground/agents';
+import { listAgents, syncAgents } from '@/lib/playground/agents';
 import { runTeamOnServer } from '@/lib/agentlab/account';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
@@ -45,6 +45,10 @@ const T = {
     noAgents: 'You have no agents in this world yet.',
     build: 'Build one',
     signIn: 'Sign in to save your team’s stars and earn XP',
+    suggested: 'Suggested team from your agents',
+    useIt: 'Use it',
+    buildMissing: (what: string) => `To complete it, build an agent with a "when ${what}" block.`,
+    buildOne: 'Build it',
     goals: 'Goals',
     safety: 'Safety',
   },
@@ -72,6 +76,10 @@ const T = {
     noAgents: 'इस दुनिया में तुम्हारा अभी कोई एजेंट नहीं।',
     build: 'एक बनाओ',
     signIn: 'टीम के स्टार सेव करने और XP कमाने के लिए साइन इन करो',
+    suggested: 'तुम्हारे एजेंटों से सुझाई टीम',
+    useIt: 'इसे लगाओ',
+    buildMissing: (what: string) => `पूरा करने के लिए "जब ${what}" ब्लॉक वाला एजेंट बनाओ।`,
+    buildOne: 'बनाओ',
     goals: 'लक्ष्य',
     safety: 'सुरक्षा',
   },
@@ -106,12 +114,14 @@ export default function TeamBoard() {
   useEffect(() => {
     if (!m) return;
     setAgents(listAgents().filter((a) => a.world === m.sandbox));
+    // A borrowed copy from the squad may still be on the account only: bring it to this device.
+    if (user) void syncAgents(true).then(() => setAgents(listAgents().filter((a) => a.world === m.sandbox)));
     setSlots([
       { key: 's1', source: null },
       { key: 's2', source: null },
     ]);
     setRoutes({});
-  }, [m]);
+  }, [m, user]);
 
   // Members as the engine sees them, with unique names.
   const members = useMemo(() => {
@@ -147,6 +157,28 @@ export default function TeamBoard() {
   }, [slots, agents, m, sb, lang]);
 
   const kinds = useMemo(() => (m ? teamEventKinds(m) : []), [m]);
+  // A suggested team from my own agents (W4 team-ups).
+  const suggestion = useMemo(() => {
+    if (!m || !sb) return null;
+    const mine = agents.map((a) => ({ key: a.id, name: a.name, emoji: a.emoji, owner: 'me', mine: true, world: a.world, spec: workspaceToSpec(a.workspace as never, { sandbox: sb, name: a.name, band: m.band }).spec }));
+    return suggestTeamUps(mine).find((u) => u.mission_id === m.id) || null;
+  }, [agents, m, sb]);
+  const [pendingRoutes, setPendingRoutes] = useState<Array<{ on: string; to: string }> | null>(null);
+  const applySuggestion = useCallback(() => {
+    if (!suggestion) return;
+    setSlots(suggestion.picks.map((p, i) => ({ key: `g${i}`, source: { kind: 'agent', id: p.key } })));
+    setPendingRoutes(suggestion.routes);
+  }, [suggestion]);
+  // Routes name members; members get their names once the slots are in.
+  useEffect(() => {
+    if (!pendingRoutes || !members.length) return;
+    const byAgent = new Map(members.filter((x) => x.source.kind === 'agent').map((x) => [(x.source as { id: string }).id, x.name]));
+    setRoutes(Object.fromEntries(pendingRoutes.map((r) => [r.on, byAgent.get(r.to) || ''])));
+    setPendingRoutes(null);
+  }, [pendingRoutes, members]);
+  useEffect(() => {
+    if (router.query.suggest === '1' && suggestion?.complete && !slots.some((s) => s.source)) applySuggestion();
+  }, [router.query.suggest, suggestion, slots, applySuggestion]);
   const routeList = useMemo(() => Object.entries(routes).filter(([, to]) => members.some((x) => x.name === to)).map(([on, to]) => ({ on, to })), [routes, members]);
   const warnings = useMemo(() => (m && sb && members.length ? teamWarnings(sb, m, members, routeList) : []), [m, sb, members, routeList]);
   const color = (name?: string) => (name ? COLORS[members.findIndex((x) => x.name === name) % COLORS.length] || '#6B5B4B' : '#6B5B4B');
@@ -224,6 +256,20 @@ export default function TeamBoard() {
 
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
           <div className="flex flex-col gap-5">
+            {suggestion && (
+              <section className="flex flex-col gap-2 rounded-[26px] border-2 border-[#9FD8C9] bg-[#EAF7F3] p-4" data-testid="team-suggest">
+                <b className="text-[16px] font-extrabold">✨ {t.suggested}</b>
+                <span className="text-[15px]">{suggestion.picks.map((p) => `${p.emoji} ${p.name}`).join(' + ')}</span>
+                {suggestion.missing.length > 0 && (
+                  <span className="text-[14px] text-[#5A4A3B]">
+                    {t.buildMissing(suggestion.missing.map((k) => eventKindLabel(sb, k)[lang]).join(', '))}{' '}
+                    <Link href="/playground/new" className="font-bold text-[#5B3F9E] underline">{t.buildOne}</Link>
+                  </span>
+                )}
+                <button type="button" onClick={applySuggestion} className="self-start rounded-xl bg-[#0B4F4A] px-4 py-2 text-[14px] font-extrabold text-white" data-testid="team-suggest-use">{t.useIt}</button>
+              </section>
+            )}
+
             {/* 1. members */}
             <section className="flex flex-col gap-3 rounded-[26px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-4" aria-labelledby="tb-1">
               <h2 id="tb-1" className="text-[20px] font-extrabold">{t.step1}</h2>

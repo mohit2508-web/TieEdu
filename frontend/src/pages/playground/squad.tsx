@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { Copy, LogOut, RefreshCw, Share2, ShieldCheck, Users } from 'lucide-react';
 import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { MyBot } from '@/components/agentlab/MyBot';
-import { SQUAD_EMOJI, SQUAD_MESSAGES } from '@/lib/agentkit';
+import { SQUAD_EMOJI, SQUAD_MESSAGES, eventKindLabel, getSandbox, type TeamUp } from '@/lib/agentkit';
+import { syncAgents } from '@/lib/playground/agents';
 import { useLabAccount } from '@/lib/agentlab/account';
-import { joinSquad, leaveSquad, makeSquad, mySquad, newSquadCode, squadMessage, type SquadResponse } from '@/lib/playground/squads';
+import { borrowAgent, joinSquad, leaveSquad, makeSquad, mySquad, newSquadCode, squadMessage, squadTeamUps, type SquadResponse } from '@/lib/playground/squads';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
 
@@ -51,6 +52,14 @@ const T = {
     signIn: 'Sign in to make or join a squad',
     teamGo: 'Do a team mission together',
     empty: 'No messages yet. Say hi!',
+    ideas: 'Team-up ideas',
+    ideasSub: 'Your agent and a friend’s could win a team mission together.',
+    noIdeas: 'No team-ups yet. Build agents in the same world as your friends (save them while signed in).',
+    borrow: (n: string) => `Borrow a copy of ${n}`,
+    borrowed: 'Copied to My Agents!',
+    tryIt: 'Try it on the Team Board',
+    ready: 'Ready to win',
+    needs: (w: string) => `Still needs: when ${w}`,
   },
   hi: {
     kicker: 'स्क्वॉड',
@@ -86,6 +95,14 @@ const T = {
     signIn: 'स्क्वॉड बनाने या जुड़ने के लिए साइन इन करो',
     teamGo: 'साथ में टीम मिशन करो',
     empty: 'अभी कोई संदेश नहीं। हाय बोलो!',
+    ideas: 'टीम-अप के आइडिया',
+    ideasSub: 'तुम्हारा और दोस्त का एजेंट मिलकर टीम मिशन जीत सकते हैं।',
+    noIdeas: 'अभी कोई टीम-अप नहीं। दोस्तों वाली दुनिया में एजेंट बनाओ (साइन इन करके सेव करो)।',
+    borrow: (n: string) => `${n} की कॉपी लो`,
+    borrowed: 'मेरे एजेंट में कॉपी हो गया!',
+    tryIt: 'टीम बोर्ड पर आज़माओ',
+    ready: 'जीतने को तैयार',
+    needs: (w: string) => `अभी चाहिए: जब ${w}`,
   },
 };
 
@@ -101,6 +118,11 @@ export default function SquadPage() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [ideas, setIdeas] = useState<TeamUp[] | null>(null);
+  const [borrowedKeys, setBorrowedKeys] = useState<string[]>([]);
+  useEffect(() => {
+    if (data?.squad) squadTeamUps().then(setIdeas, () => setIdeas([]));
+  }, [data?.squad?.size, data?.squad]);
   useEffect(() => setLang(readLang()), []);
   useEffect(() => {
     if (state === 'ready' && me?.profile.display_name && me.can_share) mySquad().then(setData, (e) => setErr(e.message));
@@ -261,6 +283,38 @@ export default function SquadPage() {
                   </button>
                 )}
               </div>
+
+              <section className="flex flex-col gap-3 rounded-[24px] border-2 border-[#9FD8C9] bg-[#EAF7F3] p-4 lg:col-span-2" aria-labelledby="sq-ideas" data-testid="squad-ideas">
+                <h2 id="sq-ideas" className="text-[20px] font-extrabold">🤝 {t.ideas}</h2>
+                <p className="-mt-2 text-[14px] text-[#5A4A3B]">{t.ideasSub}</p>
+                {ideas && !ideas.length && <p className="text-[14px]">{t.noIdeas}</p>}
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {(ideas || []).map((u) => {
+                    const sbx = getSandbox(u.world)!;
+                    return (
+                      <li key={u.mission_id} className="flex flex-col gap-2 rounded-2xl bg-[#FFFFFF] p-3" data-testid="squad-idea">
+                        <b className="text-[16px]">{u.title[lang]} {u.complete ? <span className="ml-1 rounded-full bg-[#146C45] px-2 py-0.5 text-[11px] text-white">{t.ready}</span> : null}</b>
+                        <ul className="flex flex-col gap-1 text-[14px]">
+                          {u.picks.map((p) => (
+                            <li key={p.key} className="flex flex-wrap items-center gap-2">
+                              <span>{p.emoji} <b>{p.name}</b> · {p.mine ? t.you : p.owner} · {p.handles.map((k) => eventKindLabel(sbx, k)[lang]).join(', ')}</span>
+                              {!p.mine && (borrowedKeys.includes(p.key) ? (
+                                <span className="text-[13px] font-bold text-[#146C45]">{t.borrowed}</span>
+                              ) : (
+                                <button type="button" onClick={() => void borrowAgent(p.key).then(() => syncAgents(true)).then(() => setBorrowedKeys((k) => [...k, p.key]), (e) => setErr((e as Error).message))} className="rounded-lg border-2 border-[#9FD8C9] px-2 py-0.5 text-[12px] font-bold" data-testid="squad-borrow">
+                                  {t.borrow(p.name)}
+                                </button>
+                              ))}
+                            </li>
+                          ))}
+                        </ul>
+                        {u.missing.length > 0 && <span className="text-[13px] text-[#8A5A10]">{t.needs(u.missing.map((k) => eventKindLabel(sbx, k)[lang]).join(', '))}</span>}
+                        <Link href={`/playground/team/${u.mission_id}?suggest=1`} className="self-start rounded-xl bg-[#0B4F4A] px-3 py-1.5 text-[13px] font-extrabold text-white">{t.tryIt}</Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
 
               <section className="flex flex-col gap-3 rounded-[24px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-4" aria-labelledby="sq-board">
                 <h2 id="sq-board" className="text-[20px] font-extrabold">{t.board}</h2>

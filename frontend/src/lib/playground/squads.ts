@@ -1,7 +1,7 @@
 /** Squads in the browser (W4). Every rule is checked on the server. */
 
 import { apiFetch, API_BASE_URL } from '@/lib/api';
-import type { MyBotLook, Text } from '@/lib/agentkit';
+import type { KidAgent, MyBotLook, TeamUp, Text } from '@/lib/agentkit';
 
 const BASE = `${API_BASE_URL}/squads`;
 
@@ -35,3 +35,5 @@ export const joinSquad = (code: string) => post('/join', { code });
 export const leaveSquad = () => post('/mine/leave');
 export const squadMessage = (msg: string) => post('/mine/message', { msg });
 export const newSquadCode = () => post('/mine/code');
+export const squadTeamUps = () => apiFetch(`${BASE}/mine/teamups`).then((r) => json<{ teamups: TeamUp[] }>(r)).then((b) => b.teamups);
+export const borrowAgent = (key: string) => apiFetch(`${BASE}/mine/borrow`, { method: 'POST', body: JSON.stringify({ key }) }).then((r) => json<{ agent: KidAgent }>(r)).then((b) => b.agent);

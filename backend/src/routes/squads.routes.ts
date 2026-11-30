@@ -2,7 +2,8 @@ import { Router, Request, Response, RequestHandler } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { kidAgentStore } from '../agentkit/kidAgentStore';
 import { labStore, LabError } from '../agentkit/labStore';
-import { SquadDeps, createSquad, joinSquad, leaveSquad, mySquad, newSquadCode, sendSquadMessage, squadStore } from '../agentkit/squadStore';
+import { kidAgentStore as agentsStore } from '../agentkit/kidAgentStore';
+import { SquadDeps, borrowAgent, squadTeamUps, createSquad, joinSquad, leaveSquad, mySquad, newSquadCode, sendSquadMessage, squadStore } from '../agentkit/squadStore';
 
 /**
  * Squads (W4), signed in only.
@@ -12,6 +13,8 @@ import { SquadDeps, createSquad, joinSquad, leaveSquad, mySquad, newSquadCode, s
  *   POST /api/squads/mine/leave
  *   POST /api/squads/mine/message    { msg } a preset message
  *   POST /api/squads/mine/code       a new invite code (the maker only)
+ *   GET  /api/squads/mine/teamups    team missions my agent and a friend's could win together
+ *   POST /api/squads/mine/borrow     { key } a copy of a squad-mate's agent into My Agents
  */
 
 function ipLimit(perMinute: number): RequestHandler {
@@ -30,7 +33,7 @@ function ipLimit(perMinute: number): RequestHandler {
   };
 }
 
-const defaultDeps = (): SquadDeps => ({ squads: squadStore(), lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length } });
+const defaultDeps = (): SquadDeps => ({ squads: squadStore(), lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length }, agents: agentsStore() });
 
 export function createSquadsRouter(opts: { auth?: RequestHandler; deps?: () => SquadDeps; limits?: boolean } = {}) {
   const router = Router();
@@ -53,6 +56,8 @@ export function createSquadsRouter(opts: { auth?: RequestHandler; deps?: () => S
   router.post('/join', lim(6), route(async (req, res) => res.json(await joinSquad(deps(), uid(req), req.body))));
   router.post('/mine/leave', lim(10), route(async (req, res) => res.json(await leaveSquad(deps(), uid(req)))));
   router.post('/mine/message', lim(20), route(async (req, res) => res.json(await sendSquadMessage(deps(), uid(req), req.body))));
+  router.get('/mine/teamups', route(async (req, res) => res.json(await squadTeamUps(deps(), uid(req)))));
+  router.post('/mine/borrow', lim(10), route(async (req, res) => res.json(await borrowAgent(deps(), uid(req), req.body))));
   router.post('/mine/code', lim(5), route(async (req, res) => res.json(await newSquadCode(deps(), uid(req)))));
   return router;
 }

@@ -6,8 +6,11 @@
 
 import crypto from 'crypto';
 import { getPool, isDbReachable } from '../db/client';
-import { DEFAULT_BOT, SQUAD_CODE_CHARS, SQUAD_EMOJI, SQUAD_LIMITS, isMinorBand, isSafeSquadName, isSquadCode, roleFor, squadMessage, squadNameChoices, weekKey } from './kit';
+import { FREE_WORLDS, moderationFlags, suggestTeamUps, workspaceTexts, workspaceToSpec, DEFAULT_BOT, SQUAD_CODE_CHARS, SQUAD_EMOJI, SQUAD_LIMITS, isMinorBand, isSafeSquadName, isSquadCode, roleFor, squadMessage, squadNameChoices, weekKey } from './kit';
+import type { AgentForTeam } from './kit';
 import { LabDeps, LabError, canShare } from './labStore';
+import type { KidAgentStore } from './kidAgentStore';
+import { saveKidAgent } from './kidAgentStore';
 
 export interface Squad {
   id: string;
@@ -167,6 +170,8 @@ export async function runSquadBoot() {
 export interface SquadDeps {
   squads: SquadStore;
   lab: LabDeps;
+  /** Learners' saved agents (My Agents on the account), for team-ups. */
+  agents?: KidAgentStore;
 }
 
 const now = () => new Date().toISOString();
@@ -271,4 +276,54 @@ export async function newSquadCode(d: SquadDeps, uid: string) {
   if (!s || s.created_by !== uid) throw new LabError(403, 'Only the squad’s maker can change the code.');
   await d.squads.save({ ...s, code: newCode() });
   return mySquad(d, uid);
+}
+
+// ---------------------------------------------------------------- team-ups
+
+/**
+ * Agents of everyone in my squad that may be shown to the squad: saved on
+ * the account, in a kids' world, and with no personal details or links in
+ * their text (the same check the Gallery uses).
+ */
+async function squadAgents(d: SquadDeps, uid: string) {
+  if (!d.agents) throw new LabError(503, 'Team-ups are not available right now.');
+  const m = await d.squads.memberOf(uid);
+  if (!m) throw new LabError(404, 'You are not in a squad.');
+  const members = await d.squads.members(m.squad_id);
+  const out: Array<AgentForTeam & { owner_uid: string; agent_id: string }> = [];
+  for (const [i, mem] of members.entries()) {
+    const p = await d.lab.store.getProfile(mem.user_id);
+    for (const a of await d.agents.list(mem.user_id)) {
+      const sb = FREE_WORLDS.find((w) => w.id === a.world);
+      if (!sb || !a.workspace) continue;
+      if (moderationFlags(workspaceTexts(a.workspace)).length) continue;
+      const spec = workspaceToSpec(a.workspace as never, { sandbox: sb, name: a.name, band: sb.band }).spec;
+      if (!spec?.rules.length) continue;
+      out.push({ key: `${i}:${a.id}`, name: a.name, emoji: a.emoji, owner: p?.display_name || 'A learner', mine: mem.user_id === uid, world: a.world, spec, owner_uid: mem.user_id, agent_id: a.id });
+    }
+  }
+  return out;
+}
+
+/** Team-ups across my squad: my agent plus a friend's, for each team mission. */
+export async function squadTeamUps(d: SquadDeps, uid: string) {
+  const agents = await squadAgents(d, uid);
+  return { teamups: suggestTeamUps(agents, { needFriend: true }) };
+}
+
+/** Borrow a copy of a squad-mate's agent into My Agents (like a remix: the friend's agent is not changed). */
+export async function borrowAgent(d: SquadDeps, uid: string, body: any) {
+  const agents = await squadAgents(d, uid);
+  const a = agents.find((x) => x.key === String(body?.key || ''));
+  if (!a || a.mine) throw new LabError(404, 'That agent is not in your squad.');
+  const orig = (await d.agents!.list(a.owner_uid)).find((x) => x.id === a.agent_id)!;
+  const id = `ag-${crypto.randomBytes(8).toString('hex')}`;
+  const t = new Date().toISOString();
+  const copy = { ...orig, id, name: `${orig.name} (from ${a.owner})`.slice(0, 40), created_at: t, updated_at: t };
+  try {
+    const saved = await saveKidAgent(d.agents!, uid, id, copy);
+    return { agent: saved.agent };
+  } catch (e: any) {
+    throw new LabError(e?.status || 400, e?.message || 'That agent could not be copied.');
+  }
 }
