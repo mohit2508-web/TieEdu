@@ -54,6 +54,8 @@ export const XP_RULES = {
   jamTop: 120,
   /** Agent Town (W5): your agent does its town job perfectly today (once a day). */
   townDay: 10,
+  /** Test Bench (Maker): a good set of your own tests, all passing (once per mission). */
+  bench: 20,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */
@@ -182,6 +184,7 @@ export interface LabStats {
   /** Community missions you made that were published. */
   madePublished?: number;
   jamsEntered?: number;
+  benchesPassed?: number;
   /** Season tiers reached, by season id. */
   seasonTiers?: Record<string, number>;
   /** Weeks entered in the Arena, and weeks finished in its top 10%. */
@@ -233,6 +236,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'team-all', name: 'Dream team', hint: 'Win every team mission', icon: 'star', test: (s) => !!s.teamsTotal && (s.teamsDone || 0) >= s.teamsTotal },
   { id: 'season-1', name: 'Parade Captain', hint: 'Reach tier 30 of Season 1: Republic Day Parade', icon: 'flag', test: (s) => (s.seasonTiers?.s1 || 0) >= 30 },
   { id: 'jam-1', name: 'Jammer', hint: 'Enter an Agent Jam with your squad', icon: 'flame', test: (s) => (s.jamsEntered || 0) >= 1 },
+  { id: 'tester-1', name: 'Test pilot', hint: 'Write 5 tests your agent passes, including one it should not know', icon: 'eye', test: (s) => (s.benchesPassed || 0) >= 1 },
   { id: 'maker-1', name: 'Mission maker', hint: 'Make a mission that others can play', icon: 'flag', test: (s) => (s.madePublished || 0) >= 1 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];

@@ -103,6 +103,12 @@ export const fetchCards = () => call<{ ideas: IdeaCard[]; glitches: GlitchCard[]
 /** A Team Board run, scored on the server (stars, XP, badges). */
 export const runTeamOnServer = (mission_id: string, members: Array<{ name: string; starter?: string; workspace?: unknown }>, routes: Array<{ on: string; to: string }>) =>
   call<{ stars: number; best: number; xp_gained: number; new_badges: string[] }>('/me/team-runs', { method: 'POST', body: JSON.stringify({ mission_id, members, routes }) });
+/** Maker Test Bench: the server runs the learner's tests on their agent; a good set pays XP once. */
+export const runBenchOnServer = (mission_id: string, workspace: unknown, cases: unknown[]) =>
+  call<{ results: Array<{ id: string; pass: boolean; reply: string }>; passed: number; total: number; earns: boolean; why: { en: string; hi: string } | null; xp_gained: number; new_badges: string[] }>('/me/bench', {
+    method: 'POST',
+    body: JSON.stringify({ mission_id, workspace, cases }),
+  });
 export interface SeasonView {
   id: string;
   title: Text;

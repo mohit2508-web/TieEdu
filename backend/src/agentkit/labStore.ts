@@ -52,6 +52,9 @@ import {
   streakFrom,
   validateSpec,
   weekKey,
+  benchEarns,
+  cleanBench,
+  runBench,
 } from './kit';
 import type { LabBand, LabStats, Mission, MyBotLook, QuestDef, Season } from './kit';
 
@@ -489,6 +492,7 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
     madePublished: (await d.store.xpRows(uid, 'made-ok:')).length,
     jamsEntered: (await d.store.xpRows(uid, 'jam:')).length,
+    benchesPassed: (await d.store.xpRows(uid, 'bench:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
     ...(await cardCounts(d, uid, prog)),
   };
@@ -752,6 +756,29 @@ export async function recordPrediction(d: LabDeps, uid: string, body: any) {
   const newBadges = first ? await awardBadges(d, uid, await stats(d, uid, await d.store.progressList(uid), guessed)) : [];
   const xp = await d.store.xpTotal(uid);
   return { correct, answer: mission.predict.answer, first, first_correct: guessed[mission.id] === true, xp_gained: first && pays ? XP_RULES.predict : 0, xp, level: levelFromXp(xp), new_badges: newBadges };
+}
+
+/**
+ * Test Bench (Maker): the learner's own tests are run here on their agent.
+ * A good set (5+ different questions, one it should not know, all passing)
+ * pays XP once per mission. The tests are not stored.
+ */
+export async function recordBench(d: LabDeps, uid: string, body: any) {
+  const mission = getMission(String(body?.mission_id || ''));
+  if (!mission) throw new LabError(400, 'Unknown mission.');
+  const sb = getSandbox(mission.sandbox)!;
+  if (sb.band !== 'maker') throw new LabError(400, 'The Test Bench is for Maker missions.');
+  const ws = body?.workspace;
+  if (!ws || typeof ws !== 'object' || JSON.stringify(ws).length > WORK_MAX) throw new LabError(400, 'These blocks could not be read.');
+  const spec = workspaceToSpec(ws, { sandbox: sb, name: 'My agent', band: mission.band }).spec;
+  if (!validateSpec(spec, { sandboxTools: mission.tools }).ok) throw new LabError(400, 'Your agent uses blocks this mission does not have.');
+  const cases = cleanBench(body?.cases);
+  if (!cases.length) throw new LabError(400, 'Write at least one test.');
+  const { results, passed, total } = await runBench(spec, sb, mission, cases);
+  const earns = benchEarns(cases, passed);
+  let xpGained = 0;
+  if (earns.ok && (await d.store.addXp(`bench:${mission.id}`, uid, XP_RULES.bench, 'bench'))) xpGained = XP_RULES.bench;
+  return { results, passed, total, earns: earns.ok, why: earns.why || null, xp_gained: xpGained, ...(await afterAward(d, uid)) };
 }
 
 /** Start of today in India, as an ISO time (daily caps reset at IST midnight). */

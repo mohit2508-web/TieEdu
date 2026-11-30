@@ -15,6 +15,7 @@ import {
   mergeDeviceStars,
   recordLabRun,
   recordPrediction,
+  recordBench,
   recordTeamRun,
   requestConsent,
   sendConsentMail,
@@ -35,6 +36,7 @@ import {
  *   POST /api/agentlab/me/consent              { guardian_email } → emails the guardian a link
  *   POST /api/agentlab/me/runs                 { mission_id, spec, work? } → scored here, pays XP once
  *   POST /api/agentlab/me/predict              { mission_id, choice } → only the first guess counts
+ *   POST /api/agentlab/me/bench                { mission_id, workspace, cases } → Maker Test Bench, run here; XP once for a good set
  *   PUT  /api/agentlab/me/bot                  { look } → wear My Bot parts that are open
  *   POST /api/agentlab/me/bot/buy              { part } → buy a coin part with earned TiE Coins
  *   GET  /api/agentlab/me/cards                the card album (ideas, Glitches, my agents)
@@ -102,6 +104,7 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.post('/me/consent', auth, lim(5), route(async (req, res) => res.json(await requestConsent(deps(), uid(req), req.body, site()))));
   router.post('/me/runs', auth, lim(90), route(async (req, res) => res.json(await recordLabRun(deps(), uid(req), req.body))));
   router.post('/me/predict', auth, lim(30), route(async (req, res) => res.json(await recordPrediction(deps(), uid(req), req.body))));
+  router.post('/me/bench', auth, lim(20), route(async (req, res) => res.json(await recordBench(deps(), uid(req), req.body))));
   router.put('/me/bot', auth, lim(60), route(async (req, res) => res.json(await setBot(deps(), uid(req), req.body))));
   router.post('/me/bot/buy', auth, lim(20), route(async (req, res) => res.json(await buyBotPart(deps(), uid(req), req.body))));
   router.get('/season', route(async (req, res) => res.json({ season: await seasonView(deps(), null) })));

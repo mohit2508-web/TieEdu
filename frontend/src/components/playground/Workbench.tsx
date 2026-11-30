@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Eraser, FlaskConical, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
 import { AgentRun, DEFAULT_BOT, FREE_WORLD_TEXT, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
@@ -21,6 +21,7 @@ import { useRouter } from 'next/router';
 import { ReplayCard } from './ReplayCard';
 import { enterArena, type ArenaEntryResult } from '@/lib/playground/arena';
 import { playMade, type MadePlayResult } from '@/lib/playground/made';
+import { TestBench } from './TestBench';
 import { badgeById } from '@/lib/agentkit';
 
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
@@ -346,6 +347,8 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
   const [arenaErr, setArenaErr] = useState('');
   // Community missions (W4): scored on the server, XP for the first win.
   const [madeRes, setMadeRes] = useState<MadePlayResult | null>(null);
+  // Test Bench (Maker worlds): the learner's own tests.
+  const [benchOpen, setBenchOpen] = useState(false);
   // The winning run, for a replay card (W2).
   const [winTrace, setWinTrace] = useState<Trace | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -671,6 +674,11 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
+          {sandbox.band === 'maker' && !shared && (
+            <button type="button" onClick={() => setBenchOpen(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#9FD8C9] bg-[#E6F4F6] px-3.5 py-2 text-sm font-bold text-[#0E5A6B] hover:border-[#0E5A6B]" data-testid="open-bench">
+              <FlaskConical className="h-4 w-4" aria-hidden /> {lang === 'hi' ? 'टेस्ट बेंच' : 'Test Bench'}
+            </button>
+          )}
           {(guide.length ? step && current !== -1 : true) && (
             <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
@@ -962,6 +970,9 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
         </div>
       )}
 
+      {sandbox.band === 'maker' && (
+        <TestBench open={benchOpen} onClose={() => setBenchOpen(false)} spec={spec} sandbox={sandbox} mission={mission} workspace={ws} signedIn={!!user} canEarn={!isFree && !shared} lang={lang} />
+      )}
       {replayOpen && winTrace && (
         <ReplayCard
           trace={winTrace}
