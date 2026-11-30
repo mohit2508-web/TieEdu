@@ -411,6 +411,16 @@ export default function PlaygroundHome() {
           </span>
           <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'शुरू करो' : 'Start'}</span>
         </Link>
+        <Link href="/playground/town" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#0E5A6B] p-5 text-white sm:p-6" data-testid="pg-town">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🏙️
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'एजेंट टाउन: स्क्वॉड का अपना शहर' : 'Agent Town: your squad’s own town'}</b>
+            <span className="text-[15px] text-[#D5F1F5]">{lang === 'hi' ? 'चार काम, तुम्हारे एजेंट। हर दिन नया दिन, और एजेंट जितने अच्छे, शहर उतना बढ़ता है।' : 'Four jobs for your agents. A new day every day, and the town grows as your agents get better.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
         <div className="grid gap-4 sm:grid-cols-2">
           <Link href="/playground/team-arena" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#1F2A5C] p-5 text-white" data-testid="pg-team-arena">
             <span className="text-4xl" aria-hidden>🏟</span>

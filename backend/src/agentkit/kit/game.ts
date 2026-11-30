@@ -53,6 +53,8 @@ export const XP_RULES = {
   teamArenaTop: 80,
   jam: 40,
   jamTop: 120,
+  /** Agent Town (W5): your agent does its town job perfectly today (once a day). */
+  townDay: 10,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */

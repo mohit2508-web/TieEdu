@@ -65,3 +65,4 @@ export * from './squads';
 export * from './teamups';
 export * from './made';
 export * from './teamcontest';
+export * from './town';

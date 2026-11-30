@@ -108,6 +108,8 @@ import { madeRouter } from './routes/made.routes';
 import { runMadeBoot } from './agentkit/madeStore';
 import { contestsRouter } from './routes/contests.routes';
 import { runContestBoot } from './agentkit/contestStore';
+import { townRouter } from './routes/town.routes';
+import { runTownBoot } from './agentkit/townStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -274,6 +276,8 @@ app.use('/api/squads', squadsRouter);
 app.use('/api/missions', madeRouter);
 // Team Arena and Agent Jam: squads enter teams of agents (W5).
 app.use('/api/contests', contestsRouter);
+// Agent Town: a squad's town with four jobs for its agents (W5).
+app.use('/api/town', townRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -642,6 +646,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runSquadBoot();
     await runMadeBoot();
     await runContestBoot();
+    await runTownBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {
