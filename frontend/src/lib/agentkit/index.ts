@@ -62,3 +62,4 @@ export * from './cards';
 export * from './arenaweek';
 export * from './teams';
 export * from './seasons';
+export * from './squads';

@@ -393,6 +393,14 @@ export default function PlaygroundHome() {
           </span>
           <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खेलो' : 'Enter'}</span>
         </Link>
+        <Link href="/playground/squad" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#2C3A85] p-5 text-white" data-testid="pg-squad">
+          <span className="text-4xl" aria-hidden>👫</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'स्क्वॉड: दोस्तों के साथ बनाओ' : 'Squads: build with your friends'}</b>
+            <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'दोस्त के कोड से जुड़ो। बच्चे सिर्फ़ बच्चों के साथ, संदेश सिर्फ़ सूची से।' : 'Join with a friend’s code. Children only with children, messages from a list.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
         <Link href="/playground/team" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#0B4F4A] p-5 text-white sm:p-6" data-testid="pg-team">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🤝
