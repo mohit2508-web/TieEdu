@@ -48,6 +48,11 @@ export const XP_RULES = {
   madeApproved: 80,
   /** First win of someone else's community mission (5 a day pay). */
   madeClear: 15,
+  /** Team contests (W5): entering for your squad, and every member of a top-3 squad. */
+  teamArena: 30,
+  teamArenaTop: 80,
+  jam: 40,
+  jamTop: 120,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */
@@ -175,6 +180,7 @@ export interface LabStats {
   bossesTotal?: number;
   /** Community missions you made that were published. */
   madePublished?: number;
+  jamsEntered?: number;
   /** Season tiers reached, by season id. */
   seasonTiers?: Record<string, number>;
   /** Weeks entered in the Arena, and weeks finished in its top 10%. */
@@ -225,6 +231,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'team-1', name: 'Team player', hint: 'Win a team mission with your agents', icon: 'bot', test: (s) => (s.teamsDone || 0) >= 1 },
   { id: 'team-all', name: 'Dream team', hint: 'Win every team mission', icon: 'star', test: (s) => !!s.teamsTotal && (s.teamsDone || 0) >= s.teamsTotal },
   { id: 'season-1', name: 'Parade Captain', hint: 'Reach tier 30 of Season 1: Republic Day Parade', icon: 'flag', test: (s) => (s.seasonTiers?.s1 || 0) >= 30 },
+  { id: 'jam-1', name: 'Jammer', hint: 'Enter an Agent Jam with your squad', icon: 'flame', test: (s) => (s.jamsEntered || 0) >= 1 },
   { id: 'maker-1', name: 'Mission maker', hint: 'Make a mission that others can play', icon: 'flag', test: (s) => (s.madePublished || 0) >= 1 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];

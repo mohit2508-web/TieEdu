@@ -5,12 +5,13 @@ import { useRouter } from 'next/router';
 import { AlertTriangle, ArrowLeft, ArrowRight, Play, Plus, Star, Users, X } from 'lucide-react';
 import { AgentLabBar } from '@/components/agentlab/AgentLabBar';
 import { WorldView } from '@/components/playground/WorldView';
-import { AgentRun, FREE_WORLD_TEXT, TEAM_LIMITS, badgeById, eventKindLabel, getSandbox, handles, scoreMission, suggestTeamUps, teamEventKinds, teamMission, teamSpec, teamWarnings, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, FREE_WORLD_TEXT, TEAM_LIMITS, badgeById, contestKindOf, contestScenario, eventKindLabel, getSandbox, handles, scoreMission, suggestTeamUps, teamEventKinds, teamMission, teamSpec, teamWarnings, workspaceToSpec } from '@/lib/agentkit';
 import type { AgentSpec, KidAgent, Trace } from '@/lib/agentkit';
 import { MOTION } from '@/lib/agentkit-ui/palette';
 import { useAuth } from '@/context/AuthContext';
 import { listAgents, syncAgents } from '@/lib/playground/agents';
 import { runTeamOnServer } from '@/lib/agentlab/account';
+import { enterContest, type ContestEntryResult } from '@/lib/playground/contests';
 import { readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { cn } from '@/lib/cn';
 
@@ -51,6 +52,15 @@ const T = {
     buildOne: 'Build it',
     goals: 'Goals',
     safety: 'Safety',
+    contestBack: { tarena: 'Team Arena', jam: 'Agent Jam' },
+    contestTag: { tarena: 'Team Arena', jam: 'Agent Jam' },
+    contestStep1: 'Use agents your squad built. Ready-made starters are not allowed in contests.',
+    contestNote: (n: number) => `Practice runs use the open days. Your squad’s entry is scored on ${n} secret days.`,
+    contestSubmit: 'Enter for my squad',
+    contestScore: (s: number, r: number, t: number) => `Score ${s} / 1000 · #${r} of ${t} squads`,
+    contestKept: (b: number) => `Your squad’s best (${b}) still counts.`,
+    contestLeft: (n: number) => `${n} entries left for your squad`,
+    contestSignIn: 'Sign in to enter with your squad',
   },
   hi: {
     back: 'टीम मिशन',
@@ -82,6 +92,15 @@ const T = {
     buildOne: 'बनाओ',
     goals: 'लक्ष्य',
     safety: 'सुरक्षा',
+    contestBack: { tarena: 'टीम एरीना', jam: 'एजेंट जैम' },
+    contestTag: { tarena: 'टीम एरीना', jam: 'एजेंट जैम' },
+    contestStep1: 'अपने स्क्वॉड के बनाए एजेंट लो। मुकाबले में तैयार स्टार्टर एजेंट नहीं चलते।',
+    contestNote: (n: number) => `अभ्यास खुले दिनों पर होता है। स्क्वॉड की एंट्री ${n} गुप्त दिनों पर जाँची जाती है।`,
+    contestSubmit: 'स्क्वॉड की तरफ़ से भेजो',
+    contestScore: (s: number, r: number, t: number) => `स्कोर ${s} / 1000 · ${t} स्क्वॉड में #${r}`,
+    contestKept: (b: number) => `स्क्वॉड का सबसे अच्छा (${b}) ही गिना जाएगा।`,
+    contestLeft: (n: number) => `स्क्वॉड की ${n} एंट्री बाकी`,
+    contestSignIn: 'स्क्वॉड के साथ भेजने के लिए साइन इन करो',
   },
 };
 
@@ -96,7 +115,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export default function TeamBoard() {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
-  const m = id ? teamMission(id) : undefined;
+  const m = id ? teamMission(id) || contestScenario(id) : undefined;
+  // Team Arena and Agent Jam (W5): own agents only, the squad's entry is scored on the server.
+  const contest = m ? contestKindOf(m.id) : null;
   const sb = m ? getSandbox(m.sandbox) : undefined;
   const { user } = useAuth();
   const [lang, setLang] = useState<Lang>('en');
@@ -109,6 +130,9 @@ export default function TeamBoard() {
   const [busy, setBusy] = useState(false);
   const [stars, setStars] = useState<number | null>(null);
   const [gain, setGain] = useState<{ xp_gained: number; new_badges: string[] } | null>(null);
+  const [entry, setEntry] = useState<ContestEntryResult | null>(null);
+  const [entryErr, setEntryErr] = useState('');
+  const [entryBusy, setEntryBusy] = useState(false);
 
   useEffect(() => setLang(readLang()), []);
   useEffect(() => {
@@ -199,14 +223,34 @@ export default function TeamBoard() {
       await sleep(MOTION.stepMs * 0.45);
     }
     setStars(await scoreMission(spec, sb, m));
-    if (user)
+    setEntry(null);
+    setEntryErr('');
+    if (user && !contest)
       runTeamOnServer(
         m.id,
         members.map((x) => (x.source.kind === 'starter' ? { name: x.name, starter: x.source.name } : { name: x.name, workspace: agents.find((a) => a.id === (x.source as { id: string }).id)?.workspace })),
         routeList
       ).then(setGain, () => {});
     setBusy(false);
-  }, [m, sb, members, routeList, busy, user, agents]);
+  }, [m, sb, members, routeList, busy, user, agents, contest]);
+  const enter = useCallback(async () => {
+    if (!m || !contest) return;
+    setEntryBusy(true);
+    setEntryErr('');
+    try {
+      setEntry(
+        await enterContest(contest, {
+          scenario: m.id,
+          members: members.map((x) => ({ name: x.name, workspace: agents.find((a) => a.id === (x.source as { id: string }).id)?.workspace })),
+          routes: routeList,
+        })
+      );
+    } catch (e) {
+      setEntryErr((e as Error).message);
+    } finally {
+      setEntryBusy(false);
+    }
+  }, [m, contest, members, agents, routeList]);
 
   if (!router.isReady) return null;
   if (!m || !sb) return <p className="p-10 text-center">This team mission does not exist.</p>;
@@ -235,12 +279,12 @@ export default function TeamBoard() {
       </Head>
       <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} />
       <main id="al-main" className="pg2 mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-4 py-6 sm:px-6">
-        <Link href="/playground/team" className="inline-flex items-center gap-1.5 self-start text-[15px] font-bold text-[#5B3F9E]">
-          <ArrowLeft className="h-4 w-4" aria-hidden /> {t.back}
+        <Link href={contest ? (contest === 'jam' ? '/playground/jam' : '/playground/team-arena') : '/playground/team'} className="inline-flex items-center gap-1.5 self-start text-[15px] font-bold text-[#5B3F9E]">
+          <ArrowLeft className="h-4 w-4" aria-hidden /> {contest ? t.contestBack[contest] : t.back}
         </Link>
         <section className="flex flex-col gap-2 rounded-[28px] bg-[#0B4F4A] p-6 text-white">
           <span className="inline-flex items-center gap-2 self-start rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold">
-            <Users className="h-4 w-4" aria-hidden /> Team Board · {FREE_WORLD_TEXT[m.sandbox]?.title?.[lang]}
+            <Users className="h-4 w-4" aria-hidden /> {contest ? t.contestTag[contest] : 'Team Board'} · {FREE_WORLD_TEXT[m.sandbox]?.title?.[lang]}
           </span>
           <h1 className="text-[34px] font-extrabold leading-tight tracking-[-1px] text-white sm:text-[44px]" data-testid="team-title">
             {lang === 'hi' && m.hi ? m.hi.title : m.title}
@@ -273,7 +317,7 @@ export default function TeamBoard() {
             {/* 1. members */}
             <section className="flex flex-col gap-3 rounded-[26px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-4" aria-labelledby="tb-1">
               <h2 id="tb-1" className="text-[20px] font-extrabold">{t.step1}</h2>
-              <p className="-mt-2 text-[14px] text-[#5A4A3B]">{t.step1sub}</p>
+              <p className="-mt-2 text-[14px] text-[#5A4A3B]">{contest ? t.contestStep1 : t.step1sub}</p>
               {!agents.length && (
                 <p className="rounded-2xl bg-[#FFF1D6] px-3 py-2 text-[14px]">
                   {t.noAgents}{' '}
@@ -297,11 +341,13 @@ export default function TeamBoard() {
                               ))}
                             </optgroup>
                           )}
-                          <optgroup label={t.starters}>
-                            {m.team!.starters.map((st) => (
-                              <option key={st.name} value={`starter:${st.name}`}>{`${st.emoji} ${st.name}`}</option>
-                            ))}
-                          </optgroup>
+                          {!contest && (
+                            <optgroup label={t.starters}>
+                              {m.team!.starters.map((st) => (
+                                <option key={st.name} value={`starter:${st.name}`}>{`${st.emoji} ${st.name}`}</option>
+                              ))}
+                            </optgroup>
+                          )}
                         </select>
                         {slots.length > TEAM_LIMITS.minMembers && (
                           <button type="button" onClick={() => setSlots((ss) => ss.filter((x) => x.key !== s.key))} className="grid h-11 w-11 place-items-center rounded-xl border-2 border-[#EADFCC]" aria-label="Remove this member">
@@ -379,7 +425,28 @@ export default function TeamBoard() {
                     {gain.new_badges.map((b) => <span key={b} className="rounded-full bg-[#FFF1D6] px-3 py-1 font-bold">🏅 {badgeById(b)?.name || b}</span>)}
                   </span>
                 )}
-                {!user && <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="text-[14px] font-bold text-[#5B3F9E] underline">{t.signIn}</Link>}
+                {!user && !contest && <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="text-[14px] font-bold text-[#5B3F9E] underline">{t.signIn}</Link>}
+              </div>
+            )}
+            {contest && (
+              <div className="flex flex-col items-start gap-2 rounded-2xl bg-[#EEF1FF] p-4 text-[14px] text-[#1F2A5C]" data-testid="contest-panel">
+                <span>🏟 {t.contestNote(5)}</span>
+                {entry && (
+                  <span className="flex flex-col gap-0.5 font-bold" data-testid="contest-result">
+                    <span className="text-[16px]">{t.contestScore(entry.score, entry.rank, entry.total)}</span>
+                    {!entry.improved && <span className="font-semibold">{t.contestKept(entry.best)}</span>}
+                    <span className="font-semibold">{t.contestLeft(entry.tries_left)}</span>
+                    {entry.xp_gained > 0 && <span className="self-start rounded-full bg-[#5B3F9E] px-3 py-0.5 text-white">+{entry.xp_gained} XP</span>}
+                  </span>
+                )}
+                {user ? (
+                  <button type="button" onClick={() => void enter()} disabled={entryBusy || members.length < TEAM_LIMITS.minMembers || !routeList.length} className="rounded-xl bg-[#1F2A5C] px-4 py-2.5 font-extrabold text-white disabled:opacity-50" data-testid="contest-submit">
+                    {entryBusy ? '…' : t.contestSubmit}
+                  </button>
+                ) : (
+                  <Link href={`/login?next=${encodeURIComponent(router.asPath)}`} className="font-bold underline underline-offset-4">{t.contestSignIn}</Link>
+                )}
+                {entryErr && <span role="alert" className="font-semibold text-[#B42318]" data-testid="contest-error">{entryErr}</span>}
               </div>
             )}
             <div className="flex min-h-[140px] flex-col gap-1.5 rounded-2xl border border-[#EADFCC] bg-[#FFFFFF] p-3">

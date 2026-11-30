@@ -1,7 +1,7 @@
 import { Router, Request, Response, RequestHandler } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { kidAgentStore } from '../agentkit/kidAgentStore';
-import { labStore, LabError } from '../agentkit/labStore';
+import { labStore, LabError, siteCoins } from '../agentkit/labStore';
 import { MadeDeps, getMade, listMade, madeQueue, madeStore, myMade, playMade, removeMade, reviewMade, submitMade } from '../agentkit/madeStore';
 
 /**
@@ -32,7 +32,7 @@ function ipLimit(perMinute: number): RequestHandler {
   };
 }
 
-const defaultDeps = (): MadeDeps => ({ made: madeStore(), lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length }, agents: kidAgentStore() });
+const defaultDeps = (): MadeDeps => ({ made: madeStore(), lab: { store: labStore(), agentCount: async (uid) => (await kidAgentStore().list(uid)).length, coins: siteCoins }, agents: kidAgentStore() });
 
 export function createMadeRouter(opts: { auth?: RequestHandler; admin?: RequestHandler[]; deps?: () => MadeDeps; limits?: boolean } = {}) {
   const router = Router();

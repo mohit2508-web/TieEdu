@@ -411,6 +411,22 @@ export default function PlaygroundHome() {
           </span>
           <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'शुरू करो' : 'Start'}</span>
         </Link>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link href="/playground/team-arena" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#1F2A5C] p-5 text-white" data-testid="pg-team-arena">
+            <span className="text-4xl" aria-hidden>🏟</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'टीम एरीना: स्क्वॉड का हफ़्ता' : 'Team Arena: a squad challenge every week'}</b>
+              <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'स्क्वॉड मिलकर एजेंटों की टीम बनाता है। टॉप 3 को XP।' : 'Your squad builds a team of agents together. XP for the top 3.'}</span>
+            </span>
+          </Link>
+          <Link href="/playground/jam" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#8A2A0E] p-5 text-white" data-testid="pg-jam">
+            <span className="text-4xl" aria-hidden>🔥</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'एजेंट जैम: हर महीने का सरप्राइज़' : 'Agent Jam: a monthly surprise'}</b>
+              <span className="text-[15px] text-[#FFE3D6]">{lang === 'hi' ? 'महीने का पहला वीकेंड, एक गुप्त चैलेंज, सबसे अच्छी टीमें शोकेस में।' : 'First weekend of the month, a secret challenge, the best teams in the showcase.'}</span>
+            </span>
+          </Link>
+        </div>
         <Link href="/playground/made" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#4B2F8F] p-5 text-white sm:p-6" data-testid="pg-made">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🧩

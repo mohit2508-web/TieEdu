@@ -53,7 +53,7 @@ import {
   validateSpec,
   weekKey,
 } from './kit';
-import type { LabBand, LabStats, MyBotLook, QuestDef, Season } from './kit';
+import type { LabBand, LabStats, Mission, MyBotLook, QuestDef, Season } from './kit';
 
 export class LabError extends Error {
   constructor(public status: number, message: string) {
@@ -488,6 +488,7 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     arenaTop: (await d.store.xpRows(uid, 'arena-top:')).length,
     tricksFound: (await d.store.xpRows(uid, 'trick:')).length,
     madePublished: (await d.store.xpRows(uid, 'made-ok:')).length,
+    jamsEntered: (await d.store.xpRows(uid, 'jam:')).length,
     fixesMade: (await d.store.xpRows(uid, 'fix:')).length,
     ...(await cardCounts(d, uid, prog)),
   };
@@ -964,16 +965,20 @@ export function startWeeklySummaryScheduler(deps: () => LabDeps) {
  * A Team Board run (W3): 2 to 4 members (the learner's own blocks, or a
  * mission's starters) and the Captain's arrows, scored here on every day.
  */
-export async function recordTeamRun(d: LabDeps, uid: string, body: any, at = Date.now()) {
-  const m = teamMission(String(body?.mission_id || ''));
-  if (!m || !m.team) throw new LabError(400, 'Unknown team mission.');
+/**
+ * A team from a request: members are a starter (Team Board practice only) or
+ * the learner's own blocks; the Captain's arrows are checked. Throws a reason
+ * in plain words.
+ */
+export function compileTeam(m: Mission, body: any, opts: { starters?: boolean } = {}) {
   const sb = getSandbox(m.sandbox)!;
   const raw = Array.isArray(body?.members) ? body.members.slice(0, 5) : [];
   const members = [];
   for (const x of raw) {
     const name = String(x?.name || '').trim().slice(0, 40);
     if (x?.starter) {
-      const st = m.team.starters.find((s) => s.name === String(x.starter));
+      if (opts.starters === false) throw new LabError(400, 'Contest teams are made of your own agents, not the ready-made ones.');
+      const st = m.team?.starters.find((s) => s.name === String(x.starter));
       if (!st) throw new LabError(400, 'Unknown starter agent.');
       members.push({ name, spec: { ...st.spec, name } });
     } else {
@@ -983,6 +988,15 @@ export async function recordTeamRun(d: LabDeps, uid: string, body: any, at = Dat
   }
   const c = cleanTeam(sb, m, members, body?.routes);
   if (!c.spec) throw new LabError(400, c.error || 'This team cannot run.');
+  return { spec: c.spec, routes: c.routes!, sb, raw };
+}
+
+export async function recordTeamRun(d: LabDeps, uid: string, body: any, at = Date.now()) {
+  const m = teamMission(String(body?.mission_id || ''));
+  if (!m || !m.team) throw new LabError(400, 'Unknown team mission.');
+  const sb = getSandbox(m.sandbox)!;
+  const raw = Array.isArray(body?.members) ? body.members.slice(0, 5) : [];
+  const c = compileTeam(m, body);
   const stars = await scoreMission(c.spec, sb, m);
   const old = (await d.store.getProgress(uid, m.id)) || { user_id: uid, mission_id: m.id, stars: 0, runs: 0, work: null, updated_at: now() };
   await d.store.saveProgress({ ...old, stars: Math.max(old.stars, stars), runs: old.runs + 1, work: { members: raw.map((x: any) => ({ name: x?.name, starter: x?.starter || null })), routes: c.routes }, updated_at: now() });

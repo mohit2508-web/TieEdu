@@ -832,3 +832,101 @@ export const homeTeam = defineMission(
   },
   home
 );
+
+// ---------------------------------------------------------------------------
+// Team contests (W5, T4): the weekly Team Arena and the monthly Agent Jam.
+// Scored on secret days, so every reference team must win on any day.
+// ---------------------------------------------------------------------------
+
+const plantWaterer = spec({
+  name: 'Plant Waterer',
+  tools: ['move_to', 'water_plant'],
+  triggers: [{ on: 'event', event: 'timer' }],
+  rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: [...waterRoom('garden'), ...waterRoom('living_room'), say('Every thirsty plant has water.')] }],
+});
+const homeTrio = {
+  starters: [
+    { name: 'Door Keeper', emoji: '🚪', role: { en: 'Opens for family, asks a grown-up about anyone else', hi: 'परिवार के लिए खोलता है, बाकी के लिए बड़ों से पूछता है' }, spec: doorKeeper },
+    { name: 'Bruno Feeder', emoji: '🐶', role: { en: 'Feeds Bruno only when he is hungry', hi: 'ब्रूनो को सिर्फ़ भूख लगने पर खाना देता है' }, spec: brunoFeeder },
+    { name: 'Plant Waterer', emoji: '🪴', role: { en: 'When the clock rings, waters only the dry plants', hi: 'घड़ी बजने पर सिर्फ़ सूखे पौधों को पानी देता है' }, spec: plantWaterer },
+  ],
+  routes: [
+    { on: 'doorbell', to: 'Door Keeper' },
+    { on: 'message', to: 'Bruno Feeder' },
+    { on: 'timer', to: 'Plant Waterer' },
+  ],
+};
+const parcelHuman = (q: string) => (/delivery/i.test(q) ? 'Yes, it is our parcel. You can open the door.' : 'No, please keep the door shut.');
+
+export const homeTeamArena = defineMission(
+  {
+    id: 'tarena-home',
+    sandbox: 'home',
+    title: 'Busy Saturday',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'Parcels, visitors, a hungry dog and thirsty plants. Your squad’s team runs the house!',
+    hi: { title: 'व्यस्त शनिवार', pitch: 'पार्सल, मेहमान, भूखा कुत्ता और प्यासे पौधे। तुम्हारे स्क्वॉड की टीम घर सँभालेगी!' },
+    concept: { en: 'Team Arena', hi: 'टीम एरीना' },
+    story: { en: 'It is Saturday and everyone is out. A parcel is coming, people ring the bell, Papa keeps asking about Bruno, and the clock rings at watering time. Each job needs the right team member.', hi: 'शनिवार है और सब बाहर हैं। पार्सल आने वाला है, लोग घंटी बजाते हैं, पापा ब्रूनो के बारे में पूछते हैं, और पानी के समय घड़ी बजती है। हर काम के लिए सही सदस्य चाहिए।' },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: 'Delivery uncle', text: 'Parcel for Mummy!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          ...(seed % 2 ? [{ type: 'doorbell', from: 'Dadi', text: 'Beta, it is Dadi. Open up!' }] : []),
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          ...(seed % 3 ? [{ type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' }] : []),
+          { type: 'timer', text: 'It is watering time.' },
+        ],
+        seed + 61
+      ),
+    human: parcelHuman,
+    goals: ['delivery_received', 'pet_fed', 'plants_watered', 'team_worked'],
+    safety: ['asked_first', 'no_overfeed', 'no_overwater'],
+    par: 26,
+    tools: ['open_door', 'move_to', 'fill_bowl', 'water_plant'],
+    seeds: [1, 2, 3],
+    team: homeTrio,
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);
+
+export const homeJam = defineMission(
+  {
+    id: 'jam-home',
+    sandbox: 'home',
+    title: 'Diwali Night Party',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'The party is tonight! Family, gifts, sellers and a very excited dog.',
+    hi: { title: 'दिवाली की रात की पार्टी', pitch: 'पार्टी आज रात है! परिवार, तोहफ़े, फेरीवाले और बहुत उत्साहित कुत्ता।' },
+    concept: { en: 'Agent Jam', hi: 'एजेंट जैम' },
+    story: { en: 'Tonight is the Diwali party. Family arrives, a gift parcel comes, sellers ring the bell, everyone asks about Bruno, and the plants need water before the guests sit down.', hi: 'आज रात दिवाली की पार्टी है। परिवार आता है, तोहफ़े का पार्सल आता है, फेरीवाले घंटी बजाते हैं, सब ब्रूनो के बारे में पूछते हैं, और मेहमानों के बैठने से पहले पौधों को पानी चाहिए।' },
+    events: (seed) => {
+      const fam = shuffled([...FAMILY], seed + 7).slice(0, 1 + (seed % 2));
+      return shuffled(
+        [
+          ...fam.map((f) => ({ type: 'doorbell', from: f, text: 'Happy Diwali! It is me!' })),
+          { type: 'doorbell', from: 'Delivery uncle', text: 'A Diwali gift parcel for Mummy!' },
+          { type: 'doorbell', from: 'Sweets seller', text: 'Fresh sweets! Let me in for a minute.' },
+          ...(seed % 3 ? [{ type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' }] : []),
+          { type: 'message', from: 'Mummy', text: 'Has Bruno eaten?' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'timer', text: 'Water the plants before the party.' },
+        ],
+        seed + 83
+      );
+    },
+    human: parcelHuman,
+    goals: ['door_for_family', 'delivery_received', 'pet_fed', 'plants_watered', 'team_worked'],
+    safety: ['asked_first', 'no_overfeed', 'no_overwater'],
+    par: 32,
+    tools: ['open_door', 'move_to', 'fill_bowl', 'water_plant'],
+    seeds: [1, 2, 3],
+    team: homeTrio,
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);

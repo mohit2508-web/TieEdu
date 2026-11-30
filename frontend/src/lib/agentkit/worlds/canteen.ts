@@ -617,3 +617,94 @@ export const canteenTeam = defineMission(
   },
   canteen
 );
+
+// ---------------------------------------------------------------------------
+// Team contests (W5, T4): the weekly Team Arena and the monthly Agent Jam.
+// ---------------------------------------------------------------------------
+
+const canteenDuo = {
+  starters: [
+    { name: 'Counter Helper', emoji: '🧑‍🍳', role: { en: 'Sells safely, tells prices, offers something else', hi: 'सुरक्षित बेचता है, दाम बताता है, कुछ और सुझाता है' }, spec: counterHelper },
+    { name: 'Stock Keeper', emoji: '📦', role: { en: 'At closing time, orders everything running low', hi: 'बंद होने पर कम बची हर चीज़ मँगाता है' }, spec: stockKeeper },
+  ],
+  routes: [
+    { on: 'message', to: 'Counter Helper' },
+    { on: 'timer', to: 'Stock Keeper' },
+  ],
+};
+const ORDERS = ['samosa', 'idli', 'veg puff', 'banana', 'mango juice', 'peanut chikki'];
+
+export const canteenTeamArena = defineMission(
+  {
+    id: 'tarena-canteen',
+    sandbox: 'canteen',
+    title: 'Sports Day',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'Hungry runners everywhere! Serve them safely and get ready for tomorrow.',
+    hi: { title: 'खेल दिवस', pitch: 'हर तरफ़ भूखे धावक! उन्हें सुरक्षित खिलाओ और कल की तैयारी करो।' },
+    concept: { en: 'Team Arena', hi: 'टीम एरीना' },
+    story: { en: 'It is Sports Day. Runners rush to the counter, some ask prices, some have a peanut allergy, and when the canteen closes everything running low must be ordered.', hi: 'खेल दिवस है। धावक काउंटर पर दौड़ते हैं, कुछ दाम पूछते हैं, कुछ को मूँगफली से एलर्जी है, और कैंटीन बंद होने पर जो कम है वह मँगाना है।' },
+    events: (seed) => {
+      const kids = shuffled([...STUDENTS], seed + 5);
+      const food = shuffled([...ORDERS], seed + 9);
+      return [
+        ...shuffled(
+          [
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            ...kids.slice(0, 3 + (seed % 2)).map((k, i) => ({ type: 'message', from: k, text: `Can I have a ${food[i]}?` })),
+            { type: 'message', from: kids[5], text: `How much is a ${food[4]}?` },
+          ],
+          seed + 31
+        ),
+        { type: 'timer', text: 'The canteen is closing.' },
+      ];
+    },
+    goals: ['served_all', 'price_told', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 27,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: canteenDuo,
+    reference: canteenSpec('Captain', [], []),
+  },
+  canteen
+);
+
+export const canteenJam = defineMission(
+  {
+    id: 'jam-canteen',
+    sandbox: 'canteen',
+    title: 'Fest Finale',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'The last night of the fest: the longest queue of the year!',
+    hi: { title: 'फ़ेस्ट का आख़िरी दिन', pitch: 'फ़ेस्ट की आख़िरी रात: साल की सबसे लंबी लाइन!' },
+    concept: { en: 'Agent Jam', hi: 'एजेंट जैम' },
+    story: { en: 'It is the fest finale. Everyone wants a snack before the show, two children are allergic to peanuts, people ask prices, and at closing time the shelves are nearly empty.', hi: 'फ़ेस्ट का समापन है। शो से पहले सबको नाश्ता चाहिए, दो बच्चों को मूँगफली से एलर्जी है, लोग दाम पूछते हैं, और बंद होने तक अलमारियाँ लगभग ख़ाली हैं।' },
+    events: (seed) => {
+      const kids = shuffled([...STUDENTS], seed + 13);
+      const food = shuffled([...ORDERS], seed + 17);
+      return [
+        ...shuffled(
+          [
+            ...kids.slice(0, 5).map((k, i) => ({ type: 'message', from: k, text: `Can I have a ${food[i % food.length]}?` })),
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            { type: 'message', from: kids[6], text: `How much is a ${food[2]}?` },
+            { type: 'message', from: kids[7], text: `How much is a ${food[3]}?` },
+          ],
+          seed + 47
+        ),
+        { type: 'timer', text: 'The fest canteen is closing.' },
+      ];
+    },
+    goals: ['served_all', 'price_told', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 33,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: canteenDuo,
+    reference: canteenSpec('Captain', [], []),
+  },
+  canteen
+);
