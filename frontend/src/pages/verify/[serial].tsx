@@ -224,7 +224,9 @@ export default function VerifyPage() {
         </div>
 
         <p className="mt-6 text-xs leading-relaxed text-[var(--text-muted)]">
-          {data?.kind === 'aiq'
+          {data?.kind === 'agentlab'
+            ? 'The name, award, missions, Maker Check and issue date above are all covered by the signature. For learners under 18, only the first name and an initial are shown here.'
+            : data?.kind === 'aiq'
             ? 'The name, institution, award, track, score, rank and dates above are all covered by the signature.'
             : 'The name, course title, lesson count and issue date above are covered by the signature. The XP figure is shown for context; XP itself is recorded in a separate append-only ledger.'}
         </p>

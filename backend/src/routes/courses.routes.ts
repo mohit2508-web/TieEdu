@@ -86,6 +86,7 @@ import {
 } from '../lib/certificate';
 import { isAiqSerial } from '../aiq/certificate';
 import { verifyAiqSerial } from '../aiq/service';
+import { isLabSerial, labCertStore, verifyLabSerial } from '../agentkit/labCertStore';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
 import { grant, recordStudyDay, ruleOf } from '../lib/coins';
 
@@ -671,6 +672,16 @@ coursesRouter.get('/verify/key', (_req: Request, res: Response) => {
 
 // GET /api/courses/verify/:serial — public. No auth. Proves a certificate is ours.
 coursesRouter.get('/verify/:serial', rateLimit(60), (req: Request, res: Response) => {
+  // Agent Lab band certificates (Maker) live in PostgreSQL and use the same key and page.
+  if (isLabSerial(req.params.serial)) {
+    verifyLabSerial(labCertStore(), req.params.serial)
+      .then((r) => res.status(r.status).json(r.body))
+      .catch((e: any) => {
+        console.error(`❌ [labcert] verify ${req.params.serial} -> 503`, e?.message || e);
+        res.status(503).json({ status: 'unavailable', error: 'Certificate verification is temporarily unavailable' });
+      });
+    return;
+  }
   // AIQ India certificates live in PostgreSQL but use the same key and page.
   if (isAiqSerial(req.params.serial)) {
     verifyAiqSerial(req.params.serial)

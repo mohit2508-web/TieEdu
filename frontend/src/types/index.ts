@@ -1358,7 +1358,7 @@ export interface CertificateVerifyResponse {
     };
   } | null;
   /** 'aiq' for AIQ India certificates, which carry their own labelled rows. */
-  kind?: 'aiq';
+  kind?: 'aiq' | 'agentlab';
   details?: { label: string; value: string }[];
 }
 

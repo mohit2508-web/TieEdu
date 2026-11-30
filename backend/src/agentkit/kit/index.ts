@@ -69,3 +69,4 @@ export * from './made';
 export * from './teamcontest';
 export * from './town';
 export * from './testbench';
+export * from './bandcert';

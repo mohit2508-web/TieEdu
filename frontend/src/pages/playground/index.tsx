@@ -487,6 +487,17 @@ export default function PlaygroundHome() {
                   </div>
                 </div>
               </div>
+              {w.id === 'helpdesk' && (
+                <Link href="/agent-lab/certificate" className="al-lift flex flex-wrap items-center gap-3 rounded-[22px] border-2 border-[#FFA41B] bg-[#FFF1D6] px-4 py-3" data-testid="pg-maker-cert">
+                  <span className="text-2xl" aria-hidden>🎓</span>
+                  <span className="min-w-0 flex-1 text-[15px]">
+                    <b>{lang === 'hi' ? 'मेकर सर्टिफ़िकेट' : 'Maker Certificate'}</b>
+                    {' · '}
+                    {lang === 'hi' ? 'सारे मिशन, टेस्ट बेंच और मेकर चेक पूरे करो, और साइन किया हुआ सर्टिफ़िकेट पाओ।' : 'Finish every mission, a Test Bench and the Maker Check to earn a signed certificate.'}
+                  </span>
+                  <span className="font-extrabold text-[#0E5A6B]">{lang === 'hi' ? 'देखो →' : 'See how →'}</span>
+                </Link>
+              )}
               <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {missions.map((m, i) => (
                   <li key={m.id}>

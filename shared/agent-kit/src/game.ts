@@ -56,6 +56,9 @@ export const XP_RULES = {
   townDay: 10,
   /** Test Bench (Maker): a good set of your own tests, all passing (once per mission). */
   bench: 20,
+  /** Band certificates: passing the Maker Check, and the certificate itself. */
+  makerCheck: 30,
+  makerCert: 100,
 } as const;
 
 /** Most XP-paying tricks and fixes per day (§21.9). */
