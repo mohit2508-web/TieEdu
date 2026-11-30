@@ -63,7 +63,7 @@ export default function BotEditor() {
   useEffect(() => {
     if (me && !look) setLook(me.bot);
   }, [me, look]);
-  const ctx = useMemo(() => ({ badges: me?.badges || [], level: me?.level.level || 1, owned: me?.bot_owned || [] }), [me]);
+  const ctx = useMemo(() => ({ badges: me?.badges || [], level: me?.level.level || 1, owned: me?.bot_owned || [], seasons: me?.seasons || {} }), [me]);
   const toggle = () => {
     const l: Lang = lang === 'en' ? 'hi' : 'en';
     setLang(l);
@@ -73,6 +73,7 @@ export default function BotEditor() {
   const why = (p: BotPart) => {
     if (p.unlock.by === 'badge') return t.badge(badgeById(p.unlock.badge)?.name || p.unlock.badge);
     if (p.unlock.by === 'level') return t.level(p.unlock.level);
+    if (p.unlock.by === 'season') return lang === 'hi' ? `सीज़न 1 का टियर ${p.unlock.tier}` : `Season 1, tier ${p.unlock.tier}`;
     if (p.unlock.by === 'coins') return (me?.coins || 0) >= p.unlock.coins ? t.buy(p.unlock.coins) : t.short(p.unlock.coins);
     return '';
   };

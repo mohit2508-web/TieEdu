@@ -23,6 +23,7 @@ import {
   buyBotPart,
   siteCoins,
   labCards,
+  seasonView,
   summaryByToken,
   startWeeklySummaryScheduler,
 } from '../agentkit/labStore';
@@ -38,6 +39,7 @@ import {
  *   POST /api/agentlab/me/bot/buy              { part } → buy a coin part with earned TiE Coins
  *   GET  /api/agentlab/me/cards                the card album (ideas, Glitches, my agents)
  *   POST /api/agentlab/me/team-runs           { mission_id, members, routes } → a Team Board run, scored here
+ *   GET  /api/agentlab/season                   this season (or the next one); my tier when signed in
  *   POST /api/agentlab/me/merge                { stars: { missionId: n } } → this device's stars (no XP)
  *   GET  /api/agentlab/names                   six safe display names to choose from
  *   GET  /api/agentlab/consent/:token          what the guardian is saying yes to (anyone with the link)
@@ -102,6 +104,7 @@ export function createAgentLabRouter(opts: { auth?: RequestHandler; deps?: () =>
   router.post('/me/predict', auth, lim(30), route(async (req, res) => res.json(await recordPrediction(deps(), uid(req), req.body))));
   router.put('/me/bot', auth, lim(60), route(async (req, res) => res.json(await setBot(deps(), uid(req), req.body))));
   router.post('/me/bot/buy', auth, lim(20), route(async (req, res) => res.json(await buyBotPart(deps(), uid(req), req.body))));
+  router.get('/season', route(async (req, res) => res.json({ season: await seasonView(deps(), null) })));
   router.get('/me/cards', auth, route(async (req, res) => res.json(await labCards(deps(), uid(req)))));
   router.post('/me/team-runs', auth, lim(40), route(async (req, res) => res.json(await recordTeamRun(deps(), uid(req), req.body))));
   router.post('/me/merge', auth, lim(10), route(async (req, res) => res.json(await mergeDeviceStars(deps(), uid(req), req.body))));

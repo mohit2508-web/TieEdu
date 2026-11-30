@@ -60,3 +60,4 @@ export * from './mybot';
 export * from './cards';
 export * from './arenaweek';
 export * from './teams';
+export * from './seasons';

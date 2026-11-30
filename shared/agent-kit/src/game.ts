@@ -168,6 +168,8 @@ export interface LabStats {
   /** Boss levels beaten, and how many there are. */
   bossesBeaten?: number;
   bossesTotal?: number;
+  /** Season tiers reached, by season id. */
+  seasonTiers?: Record<string, number>;
   /** Weeks entered in the Arena, and weeks finished in its top 10%. */
   arenaWeeks?: number;
   arenaTop?: number;
@@ -215,6 +217,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'arena-top', name: 'Arena star', hint: 'Finish a Weekly Arena in the top 10%', icon: 'star', test: (s) => (s.arenaTop || 0) >= 1 },
   { id: 'team-1', name: 'Team player', hint: 'Win a team mission with your agents', icon: 'bot', test: (s) => (s.teamsDone || 0) >= 1 },
   { id: 'team-all', name: 'Dream team', hint: 'Win every team mission', icon: 'star', test: (s) => !!s.teamsTotal && (s.teamsDone || 0) >= s.teamsTotal },
+  { id: 'season-1', name: 'Parade Captain', hint: 'Reach tier 30 of Season 1: Republic Day Parade', icon: 'flag', test: (s) => (s.seasonTiers?.s1 || 0) >= 30 },
   { id: 'agents-5', name: 'Agent studio', hint: 'Save 5 of your own agents', icon: 'bot', test: (s) => s.agents >= 5 },
 ];
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id);

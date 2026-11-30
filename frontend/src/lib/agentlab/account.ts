@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiFetch, API_BASE_URL } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { getStars } from '@/lib/playground/progress';
-import type { AgentSpec, GlitchCard, IdeaCard, LabBand, MyBotLook } from '@/lib/agentkit';
+import type { AgentSpec, GlitchCard, IdeaCard, LabBand, MyBotLook, SeasonReward, Text } from '@/lib/agentkit';
 
 export type Consent = 'not_needed' | 'none' | 'pending' | 'granted';
 export interface LabQuestView {
@@ -36,6 +36,9 @@ export interface LabMe {
   /** Predict missions already guessed: mission id → right on the first try. */
   predicted: Record<string, boolean>;
   summary_on: boolean;
+  /** This season (or the next one), and tiers reached per season. */
+  season: SeasonView | null;
+  seasons: Record<string, number>;
   board_hidden: boolean;
   bot: MyBotLook;
   bot_owned: string[];
@@ -100,6 +103,27 @@ export const fetchCards = () => call<{ ideas: IdeaCard[]; glitches: GlitchCard[]
 /** A Team Board run, scored on the server (stars, XP, badges). */
 export const runTeamOnServer = (mission_id: string, members: Array<{ name: string; starter?: string; workspace?: unknown }>, routes: Array<{ on: string; to: string }>) =>
   call<{ stars: number; best: number; xp_gained: number; new_badges: string[] }>('/me/team-runs', { method: 'POST', body: JSON.stringify({ mission_id, members, routes }) });
+export interface SeasonView {
+  id: string;
+  title: Text;
+  blurb: Text;
+  emoji: string;
+  start: string;
+  end: string;
+  starts_at: string;
+  ends_at: string;
+  live: boolean;
+  tiers: number;
+  xp_per_tier: number;
+  xp: number;
+  tier: number;
+  into: number;
+  title_now: string | null;
+  rewards: SeasonReward[];
+  episodes_open: number;
+  episodes: Array<{ title: Text; story: Text }>;
+}
+export const fetchSeason = () => call<{ season: SeasonView | null }>('/season').then((r) => r.season);
 export const askGuardian = (guardian_email: string) => call<{ consent: Consent; sent: boolean }>('/me/consent', { method: 'POST', body: JSON.stringify({ guardian_email }) });
 export const moreNames = (shuffle: number) => call<{ names: string[] }>(`/names?shuffle=${shuffle}`).then((r) => r.names);
 export const consentInfo = (token: string) => call<{ display_name: string | null; band: LabBand | null }>(`/consent/${encodeURIComponent(token)}`);

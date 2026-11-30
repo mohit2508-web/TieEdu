@@ -371,6 +371,18 @@ export default function PlaygroundHome() {
           </ol>
         </section>
 
+        <Link href="/playground/season" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(90deg, #E2843A, #B5482A)' }} data-testid="pg-season">
+          <span className="text-4xl" aria-hidden>🎺</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'सीज़न 1: गणतंत्र दिवस परेड' : 'Season 1: Republic Day Parade'}</b>
+            <span className="text-[15px] text-[#FFE9D6]">
+              {me?.season?.live
+                ? lang === 'hi' ? `तुम टियर ${me.season.tier} पर हो। मुफ़्त पास में ऊपर चढ़ो।` : `You are on tier ${me.season.tier}. Climb the free pass.`
+                : lang === 'hi' ? '4 जनवरी से। मुफ़्त सीज़न पास, परेड वाले बॉट पार्ट्स।' : 'From 4 January. A free season pass and parade parts for your bot.'}
+            </span>
+          </span>
+          <span className="rounded-2xl bg-[#FFFFFF] px-5 py-3 font-extrabold text-[#B5482A]">{lang === 'hi' ? 'देखो' : 'See it'}</span>
+        </Link>
         <Link href="/playground/arena" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#1F2A5C] p-5 text-white sm:p-6" data-testid="pg-arena">
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
             🏟️

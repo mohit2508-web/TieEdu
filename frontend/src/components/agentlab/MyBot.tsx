@@ -141,6 +141,22 @@ export function MyBot({ look = DEFAULT_BOT, size = 160, title = 'My Bot', wave =
           <circle cx="101" cy={top - 30} r="3" fill={c.trim} />
         </g>
       )}
+      {look.antenna === 'ant-plume' && (
+        <g>
+          <path d={`M100 ${top - 16} C 86 ${top - 30}, 92 ${top - 52}, 106 ${top - 58} C 100 ${top - 44}, 112 ${top - 32}, 100 ${top - 16} Z`} fill="#E0603A" {...stroke} />
+          <path d={`M101 ${top - 22} C 96 ${top - 34}, 99 ${top - 46}, 105 ${top - 52}`} stroke="#FFD36B" strokeWidth={2} fill="none" />
+        </g>
+      )}
+      {look.antenna === 'ant-peacock' && (
+        <g>
+          {[-34, -12, 12, 34].map((a) => (
+            <g key={a} transform={`rotate(${a} 100 ${top - 16})`}>
+              <path d={`M100 ${top - 16} Q 94 ${top - 40} 100 ${top - 58} Q 106 ${top - 40} 100 ${top - 16} Z`} fill="#1F8A70" stroke={INK} strokeWidth={2} />
+              <circle cx="100" cy={top - 50} r="5" fill="#2B3FB3" stroke="#FFD36B" strokeWidth={2} />
+            </g>
+          ))}
+        </g>
+      )}
       {look.antenna === 'ant-crown' && <path d={`M76 ${top + 2} L80 ${top - 22} L90 ${top - 8} L100 ${top - 28} L110 ${top - 8} L120 ${top - 22} L124 ${top + 2} Z`} fill="#F6C945" {...stroke} />}
 
       {/* in front */}
@@ -153,6 +169,21 @@ export function MyBot({ look = DEFAULT_BOT, size = 160, title = 'My Bot', wave =
       {look.extra === 'x-bowtie' && <path d="M100 124 L82 114 V134 Z M100 124 L118 114 V134 Z" fill="#5B3F9E" {...stroke} />}
       {look.extra === 'x-shield' && (
         <path d="M146 150 L166 144 L186 150 Q186 176 166 188 Q146 176 146 150 Z" fill="#146C45" {...stroke} />
+      )}
+      {look.extra === 'x-drum' && (
+        <g>
+          <path d="M150 140 L58 190" stroke="#B5482A" strokeWidth={4} />
+          <ellipse cx="148" cy="176" rx="20" ry="8" fill="#FFFFFF" {...stroke} />
+          <path d="M128 176 V196 A20 8 0 0 0 168 196 V176" fill="#E0603A" {...stroke} />
+          <path d="M132 182 L144 196 M156 182 L144 196 M156 182 L164 194" stroke="#FFD36B" strokeWidth={2.5} fill="none" />
+        </g>
+      )}
+      {look.extra === 'x-medal' && (
+        <g>
+          <path d="M92 122 L100 146 L108 122" fill="none" stroke="#2B3FB3" strokeWidth={6} />
+          <circle cx="100" cy="156" r="11" fill="#F6C945" {...stroke} />
+          <path d="M100 150 l2.5 5 5.5 0.8 -4 3.9 1 5.5 -5 -2.6 -5 2.6 1 -5.5 -4 -3.9 5.5 -0.8 Z" fill="#C99A2E" />
+        </g>
       )}
       {look.extra === 'x-flower' && (
         <g transform={`translate(${look.head === 'head-tall' ? 132 : 140} ${top + 14})`}>

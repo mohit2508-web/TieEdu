@@ -27,6 +27,13 @@ import {
   isMinorBand,
   isSafeDisplayName,
   missionMode,
+  SEASONS,
+  seasonAt,
+  seasonTier,
+  seasonTitle,
+  episodesOpen,
+  seasonStartMs,
+  seasonEndMs,
   TEAM_MISSIONS,
   cleanTeam,
   teamMission,
@@ -46,7 +53,7 @@ import {
   validateSpec,
   weekKey,
 } from './kit';
-import type { LabBand, LabStats, MyBotLook, QuestDef } from './kit';
+import type { LabBand, LabStats, MyBotLook, QuestDef, Season } from './kit';
 
 export class LabError extends Error {
   constructor(public status: number, message: string) {
@@ -106,6 +113,8 @@ export interface LabStore {
   xpTotal(uid: string): Promise<number>;
   /** XP rows whose key starts with `prefix` (e.g. every first Predict guess). */
   xpRows(uid: string, prefix: string): Promise<{ key: string; reason: string }[]>;
+  /** XP earned between two moments (a season window). */
+  xpBetween(uid: string, fromIso: string, toIso: string): Promise<number>;
   /** Paid XP rows (xp > 0) whose key starts with `prefix`, since a moment (for daily caps). */
   paidSince(uid: string, prefix: string, sinceIso: string): Promise<number>;
   badges(uid: string): Promise<string[]>;
@@ -168,6 +177,9 @@ export class MemoryLabStore implements LabStore {
   async xpRows(uid: string, prefix: string) {
     const p = xpKey(uid, prefix);
     return [...this.xp.entries()].filter(([k]) => k.startsWith(p)).map(([k, r]) => ({ key: k.slice(uid.length + 1), reason: r.reason }));
+  }
+  async xpBetween(uid: string, fromIso: string, toIso: string) {
+    return [...this.xp.values()].filter((r) => r.user_id === uid && r.at >= fromIso && r.at < toIso).reduce((s, r) => s + r.xp, 0);
   }
   async paidSince(uid: string, prefix: string, sinceIso: string) {
     const p = xpKey(uid, prefix);
@@ -283,6 +295,10 @@ export class PgLabStore implements LabStore {
     const r = await this.q("SELECT key, reason FROM pg_al_xp WHERE user_id = $1 AND starts_with(key, $2)", [uid, xpKey(uid, prefix)]);
     return r.rows.map((x: any) => ({ key: String(x.key).slice(uid.length + 1), reason: x.reason }));
   }
+  async xpBetween(uid: string, fromIso: string, toIso: string) {
+    const r = await this.q('SELECT COALESCE(SUM(xp), 0)::int AS t FROM pg_al_xp WHERE user_id = $1 AND at >= $2 AND at < $3', [uid, fromIso, toIso]);
+    return Number(r.rows[0]?.t || 0);
+  }
   async paidSince(uid: string, prefix: string, sinceIso: string) {
     const r = await this.q('SELECT COUNT(*)::int AS n FROM pg_al_xp WHERE user_id = $1 AND starts_with(key, $2) AND xp > 0 AND at >= $3', [uid, xpKey(uid, prefix), sinceIso]);
     return Number(r.rows[0]?.n || 0);
@@ -355,6 +371,7 @@ export async function runLabMigrations(): Promise<boolean> {
       key TEXT PRIMARY KEY, user_id TEXT NOT NULL, xp INT NOT NULL, reason TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS pg_al_xp_user ON pg_al_xp (user_id);
+    CREATE INDEX IF NOT EXISTS pg_al_xp_user_at ON pg_al_xp (user_id, at);
     CREATE TABLE IF NOT EXISTS pg_al_badge (user_id TEXT NOT NULL, badge TEXT NOT NULL, at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (user_id, badge));
     CREATE TABLE IF NOT EXISTS pg_al_quest (
       user_id TEXT NOT NULL, qkey TEXT NOT NULL, progress INT NOT NULL DEFAULT 0, goal INT NOT NULL, done_at TIMESTAMPTZ, PRIMARY KEY (user_id, qkey)
@@ -464,6 +481,7 @@ async function stats(d: LabDeps, uid: string, prog: LabProgress[], guessed?: Rec
     predictRight: Object.values(g).filter(Boolean).length,
     bossesBeaten: prog.filter((r) => r.stars >= 3 && bossIds.has(r.mission_id)).length,
     bossesTotal: bossIds.size,
+    seasonTiers: await seasonTiers(d, uid),
     teamsDone: prog.filter((r) => r.stars >= 3 && teamIds.has(r.mission_id)).length,
     teamsTotal: teamIds.size,
     arenaWeeks: (await d.store.xpRows(uid, 'arena:')).length,
@@ -497,6 +515,45 @@ export async function labCards(d: LabDeps, uid: string) {
     ideas: ideaCards(stars),
     glitches: glitchCards(stars, h.tricked, h.fixed),
     agents: d.agentCards ? await d.agentCards(uid).catch(() => []) : [],
+  };
+}
+
+/** Tiers reached in every season that has started (XP earned inside each window). */
+export async function seasonTiers(d: LabDeps, uid: string, at = Date.now()): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  for (const s of SEASONS) {
+    if (at < seasonStartMs(s)) continue;
+    out[s.id] = seasonTier(s, await d.store.xpBetween(uid, new Date(seasonStartMs(s)).toISOString(), new Date(seasonEndMs(s)).toISOString())).tier;
+  }
+  return out;
+}
+
+/** This season (or the next one) for the Passport and the season page. */
+export async function seasonView(d: LabDeps, uid: string | null, at = Date.now(), season?: Season) {
+  const now = season ? { season, live: at >= seasonStartMs(season) && at < seasonEndMs(season) } : seasonAt(at);
+  if (!now) return null;
+  const s = now.season;
+  const xp = uid && now.live ? await d.store.xpBetween(uid, new Date(seasonStartMs(s)).toISOString(), new Date(Math.min(at + 1, seasonEndMs(s))).toISOString()) : 0;
+  const tr = seasonTier(s, xp);
+  return {
+    id: s.id,
+    title: s.title,
+    blurb: s.blurb,
+    emoji: s.emoji,
+    start: s.start,
+    end: s.end,
+    starts_at: new Date(seasonStartMs(s)).toISOString(),
+    ends_at: new Date(seasonEndMs(s)).toISOString(),
+    live: now.live,
+    tiers: s.tiers,
+    xp_per_tier: s.xpPerTier,
+    xp,
+    tier: tr.tier,
+    into: tr.into,
+    title_now: seasonTitle(s, tr.tier),
+    rewards: s.rewards,
+    episodes_open: episodesOpen(s, at),
+    episodes: s.episodes,
   };
 }
 
@@ -542,6 +599,8 @@ export async function labMe(d: LabDeps, uid: string) {
     /** The learner sees that their grown-up gets a weekly summary. */
     summary_on: !!profile.summary_on && profile.consent === 'granted',
     board_hidden: !!profile.board_hidden,
+    season: await seasonView(d, uid),
+    seasons: await seasonTiers(d, uid),
     bot: profile.bot || DEFAULT_BOT,
     bot_owned: profile.bot_owned || [],
     coins: d.coins ? await d.coins.balance(uid).catch(() => 0) : 0,
@@ -717,7 +776,7 @@ export async function afterAward(d: LabDeps, uid: string) {
 /** Wear My Bot parts: each must be open (badge, level, or bought). */
 export async function setBot(d: LabDeps, uid: string, body: any) {
   const p = (await d.store.getProfile(uid)) || blankProfile(uid);
-  const ctx = { badges: await d.store.badges(uid), level: levelFromXp(await d.store.xpTotal(uid)).level, owned: p.bot_owned || [] };
+  const ctx = { badges: await d.store.badges(uid), level: levelFromXp(await d.store.xpTotal(uid)).level, owned: p.bot_owned || [], seasons: await seasonTiers(d, uid) };
   const c = cleanBotLook(body?.look, ctx);
   if (!c.look) throw new LabError(400, c.error || 'That look does not work.');
   p.bot = c.look;
