@@ -25,6 +25,14 @@
 import { Course, CourseFeedback, CourseProgress } from '../data/db';
 import { courseStats } from './courses';
 import { courseCategoryKey, courseCategoryLabel } from './courseCategory';
+import { AUDIENCE_LABELS, COURSE_TYPE_LABELS } from '../data/library';
+import {
+  courseAuthorIds,
+  courseCategoryIds,
+  courseSubjectIds,
+  isPublicAuthor,
+  type LibraryLookup,
+} from './library';
 
 // ---------------------------------------------------------------------------
 // Public filter / sort vocabulary
@@ -47,7 +55,26 @@ export function isCatalogSort(value: unknown): value is CatalogSort {
 export const CATALOG_PAGE_SIZE = 20;
 
 /** The filter dimensions the catalogue actually has data for. */
-export type CatalogFilterKey = 'branch' | 'bucket' | 'category' | 'tag' | 'type' | 'level';
+export type CatalogFilterKey =
+  | 'branch'
+  | 'bucket'
+  | 'category'
+  | 'tag'
+  | 'type'
+  | 'level'
+  // Course Library dimensions (COURSE_LIBRARY_PLAN.md §1.2).
+  | 'cat'
+  | 'subject'
+  | 'ctype'
+  | 'audience'
+  | 'author'
+  | 'lang'
+  | 'duration'
+  | 'cert';
+
+/** The library dimensions, in rail order. Values are ids/keys, matched lower-cased. */
+export const LIBRARY_FILTER_KEYS = ['cat', 'subject', 'ctype', 'audience', 'author', 'lang', 'duration', 'cert'] as const;
+type LibraryFilterKey = (typeof LIBRARY_FILTER_KEYS)[number];
 
 export const CATALOG_FILTER_GROUPS = [
   { key: 'branch', label: 'Branch', param: 'branch' },
@@ -56,6 +83,14 @@ export const CATALOG_FILTER_GROUPS = [
   { key: 'tag', label: 'Topic', param: 'tag' },
   { key: 'type', label: 'Course type', param: 'type' },
   { key: 'level', label: 'Course level', param: 'level' },
+  { key: 'cat', label: 'Category', param: 'cat' },
+  { key: 'subject', label: 'Subject', param: 'subject' },
+  { key: 'ctype', label: 'Kind of course', param: 'ctype' },
+  { key: 'audience', label: 'Made for', param: 'audience' },
+  { key: 'author', label: 'Author', param: 'author' },
+  { key: 'lang', label: 'Language', param: 'lang' },
+  { key: 'duration', label: 'Length', param: 'duration' },
+  { key: 'cert', label: 'Certificate', param: 'cert' },
 ] as const;
 
 export interface CatalogQuery {
@@ -66,9 +101,22 @@ export interface CatalogQuery {
   tag: string[];
   type: string[];
   level: string[];
+  cat: string[];
+  subject: string[];
+  ctype: string[];
+  audience: string[];
+  author: string[];
+  lang: string[];
+  duration: string[];
+  cert: string[];
   sort: CatalogSort;
   page: number;
   pageSize: number;
+  /**
+   * Category/subject/author names for search and facet labels. Set by the route
+   * after parsing (never from the query string); absent means ids only.
+   */
+  lib?: LibraryLookup;
 }
 
 function toList(value: unknown): string[] {
@@ -105,6 +153,14 @@ export function parseCatalogQuery(query: Record<string, unknown>): CatalogQuery 
       // an unknown `level` already behaves, so all four groups answer alike.
       type: toList(query.type),
     level: toList(query.level),
+    cat: toList(query.cat),
+    subject: toList(query.subject),
+    ctype: toList(query.ctype),
+    audience: toList(query.audience),
+    author: toList(query.author),
+    lang: toList(query.lang),
+    duration: toList(query.duration),
+    cert: toList(query.cert),
     sort: isCatalogSort(sortRaw) ? sortRaw : 'popular',
     page: Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.floor(pageRaw) : 1,
     // Capped so a hand-typed `page_size=100000` cannot ask for the whole table.
@@ -253,7 +309,59 @@ export function isFreeCourse(course: Course): boolean {
   return course.is_free === true || (Number(course.price_inr) || 0) === 0;
 }
 
-function matchesQuery(course: Course, needle: string): boolean {
+/** Length band from the course's real lesson minutes. */
+export function durationBand(course: Course): 'short' | 'medium' | 'long' | '' {
+  const mins = courseStats(course).total_minutes;
+  if (!mins) return '';
+  if (mins < 120) return 'short';
+  if (mins <= 600) return 'medium';
+  return 'long';
+}
+
+const DURATION_LABELS: Record<string, string> = {
+  short: 'Under 2 hours',
+  medium: '2-10 hours',
+  long: 'More than 10 hours',
+};
+
+/** The values one course has on a library dimension, lower-cased. */
+function libraryValues(course: Course, key: LibraryFilterKey, lib?: LibraryLookup): string[] {
+  switch (key) {
+    case 'cat':
+      return lib ? courseCategoryIds(course, lib) : course.category_id ? [course.category_id] : [];
+    case 'subject':
+      return courseSubjectIds(course);
+    case 'ctype':
+      return course.course_type ? [course.course_type] : [];
+    case 'audience':
+      return course.audiences || [];
+    case 'author':
+      return courseAuthorIds(course).filter((id) => !lib || isPublicAuthor(lib.authorsById.get(id)));
+    case 'lang':
+      return course.audio_language ? [course.audio_language.trim().toLowerCase()] : [];
+    case 'duration': {
+      const b = durationBand(course);
+      return b ? [b] : [];
+    }
+    case 'cert':
+      return [course.certificate_eligible ? 'yes' : 'no'];
+  }
+}
+
+/** Names that make a course findable by its place in the library and its authors. */
+function libraryHaystack(course: Course, lib?: LibraryLookup): string[] {
+  if (!lib) return [];
+  const out: string[] = [];
+  for (const id of courseCategoryIds(course, lib)) out.push(lib.catById.get(id)?.name || '');
+  for (const id of courseSubjectIds(course)) out.push(lib.subById.get(id)?.name || '');
+  for (const id of courseAuthorIds(course)) {
+    const a = lib.authorsById.get(id);
+    if (isPublicAuthor(a)) out.push(a.name);
+  }
+  return out;
+}
+
+function matchesQuery(course: Course, needle: string, lib?: LibraryLookup): boolean {
   // Lowercased here as well as in `parseCatalogQuery`. `filterCourses` is
   // exported and callable with a hand-built query, and a case-sensitive
   // haystack comparison against an un-normalised needle would silently return
@@ -266,6 +374,7 @@ function matchesQuery(course: Course, needle: string): boolean {
     course.description || '',
     courseCategoryLabel(course.category),
     ...(course.tags || []),
+    ...libraryHaystack(course, lib),
   ]
     .join(' ')
     .toLowerCase()
@@ -279,7 +388,11 @@ function matchesQuery(course: Course, needle: string): boolean {
  */
 export function filterCourses(courses: Course[], query: CatalogQuery): Course[] {
   return courses.filter((course) => {
-    if (!matchesQuery(course, query.q)) return false;
+    if (!matchesQuery(course, query.q, query.lib)) return false;
+    for (const key of LIBRARY_FILTER_KEYS) {
+      const want = query[key] || [];
+      if (want.length && !libraryValues(course, key, query.lib).some((v) => want.includes(v))) return false;
+    }
     if (query.branch.length && !query.branch.includes(String(course.branch || '').toLowerCase())) return false;
     if (query.bucket.length && !query.bucket.includes(String(course.bucket || '').toLowerCase())) return false;
     if (query.category.length && !query.category.map(courseCategoryKey).includes(courseCategoryKey(course.category))) return false;
@@ -370,6 +483,14 @@ export interface CatalogFacets {
   tag: FacetOption[];
   type: FacetOption[];
   level: FacetOption[];
+  cat: FacetOption[];
+  subject: FacetOption[];
+  ctype: FacetOption[];
+  audience: FacetOption[];
+  author: FacetOption[];
+  lang: FacetOption[];
+  duration: FacetOption[];
+  cert: FacetOption[];
 }
 
 const LEVEL_LABELS: Record<string, string> = {
@@ -442,6 +563,7 @@ export function buildFacets(courses: Course[], query: CatalogQuery): CatalogFace
     if (skip === 'tag') narrowed.tag = [];
     if (skip === 'type') narrowed.type = [];
     if (skip === 'level') narrowed.level = [];
+    if ((LIBRARY_FILTER_KEYS as readonly string[]).includes(skip)) (narrowed as any)[skip] = [];
     return filterCourses(courses, narrowed);
   };
 
@@ -472,7 +594,52 @@ export function buildFacets(courses: Course[], query: CatalogQuery): CatalogFace
     level: Array.from(levelCounts.entries())
       .map(([key, count]) => ({ key, label: LEVEL_LABELS[key] || key, count }))
       .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
+    ...libraryFacets(),
   };
+
+  function libraryFacets() {
+    const lib = query.lib;
+    const label = (key: LibraryFilterKey, id: string): string => {
+      switch (key) {
+        case 'cat':
+          return lib?.catById.get(id)?.name || id;
+        case 'subject':
+          return lib?.subById.get(id)?.name || id;
+        case 'ctype':
+          return (COURSE_TYPE_LABELS as Record<string, string>)[id] || id;
+        case 'audience':
+          return (AUDIENCE_LABELS as Record<string, string>)[id] || id;
+        case 'author':
+          return lib?.authorsById.get(id)?.name || id;
+        case 'lang':
+          return id.charAt(0).toUpperCase() + id.slice(1);
+        case 'duration':
+          return DURATION_LABELS[id] || id;
+        case 'cert':
+          return id === 'yes' ? 'With certificate' : 'No certificate';
+      }
+    };
+    const out = {} as Pick<CatalogFacets, LibraryFilterKey>;
+    for (const key of LIBRARY_FILTER_KEYS) {
+      const counted = countBy(othersApplied(key), (c) => libraryValues(c, key, lib)).map((o) => ({
+        ...o,
+        label: label(key, o.key),
+      }));
+      // Category and subject keep the library's own order, not count order.
+      if (key === 'cat' && lib) {
+        counted.sort((a, b) => (lib.catById.get(a.key)?.order ?? 99) - (lib.catById.get(b.key)?.order ?? 99));
+      }
+      if (key === 'subject' && lib) {
+        counted.sort(
+          (a, b) =>
+            (lib.subById.get(a.key)?.order ?? 99) - (lib.subById.get(b.key)?.order ?? 99) ||
+            a.label.localeCompare(b.label)
+        );
+      }
+      out[key] = counted;
+    }
+    return out;
+  }
 }
 
 // ---------------------------------------------------------------------------
