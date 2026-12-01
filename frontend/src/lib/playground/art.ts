@@ -59,6 +59,14 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'schemes-6-no-promises': { emoji: ['🧭', '🤞'], tint: 'teal' },
   'schemes-7-every-family': { emoji: ['🌏', '👨‍👩‍👧'], tint: 'grass' },
   'schemes-boss': { emoji: ['👾', '🏕️'], tint: 'violet' },
+  'planner-1-plan-every-subject': { emoji: ['🔁', '📘'], tint: 'sky' },
+  'planner-2-hard-subjects-first': { emoji: ['⭐', '➗'], tint: 'sun' },
+  'planner-3-dont-cram': { emoji: ['📆', '🌙'], tint: 'teal' },
+  'planner-4-check-your-work': { emoji: ['✅', '📋'], tint: 'grass' },
+  'planner-5-ask-the-student': { emoji: ['🙋', '💬'], tint: 'sky' },
+  'planner-6-when-it-wont-fit': { emoji: ['🧱', '😰'], tint: 'sand' },
+  'planner-7-rest-matters': { emoji: ['😴', '🛌'], tint: 'berry' },
+  'planner-boss': { emoji: ['👾', '📅'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -128,5 +136,13 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Help families find student schemes in pretend Sunpur: read facts, explain rules, ask only what you need, never promise.', hi: 'काल्पनिक सुनपुर में परिवारों को छात्र योजनाएँ खोजने में मदद करो: जानकारी पढ़ो, नियम समझाओ, सिर्फ़ ज़रूरी पूछो, वादा मत करो।' },
     band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
     tint: 'grass',
+  },
+  {
+    id: 'planner',
+    emoji: '📅',
+    title: { en: 'Study Planner', hi: 'स्टडी प्लानर' },
+    blurb: { en: 'Plan exam week: every subject, more time for hard ones, no cramming, check your plan, and never more than 3 hours a day.', hi: 'परीक्षा का हफ़्ता प्लान करो: हर विषय, कठिन को ज़्यादा समय, ठूँसना नहीं, योजना जाँचो, और दिन में 3 घंटे से ज़्यादा नहीं।' },
+    band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
+    tint: 'sun',
   },
 ];

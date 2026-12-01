@@ -20,10 +20,11 @@ import { city, cityMissions } from './worlds/city';
 import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
 import { inbox, inboxMissions } from './worlds/inbox';
 import { schemes, schemesMissions } from './worlds/schemes';
+import { planner, plannerMissions } from './worlds/planner';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox, schemes };
+const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox, schemes, planner };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -957,6 +958,118 @@ UNITS.push({
       'The Privacy Guard stops any question about Aadhaar or bank details, and covers any number read out by mistake.',
     ],
     debrief: ['Which letters needed a follow-up question?', 'Did anyone almost promise a scheme?', 'Which words would a shortcut rule have missed?'],
+  },
+});
+
+// Maker band: the Study Planner (W5, R4)
+Object.assign(CONCEPTS, {
+  'Planning with loops': {
+    bigIdea: 'A planning agent breaks a goal into steps and repeats an action for every item in a list, so nothing is forgotten.',
+    idea: T('Get the list of subjects, and for each one add a study hour before its exam.', 'विषयों की सूची लाओ, और हर एक के लिए उसकी परीक्षा से पहले एक घंटा जोड़ो।'),
+    warmUp: 'Packing list: the class lists what to pack for a school trip. A volunteer "packs" by touching each item on the list in turn. What happens if they skip the list and pack from memory?',
+    warmUpQuestion: T('When you make a timetable, how do you make sure no subject is left out?', 'जब तुम टाइम-टेबल बनाते हो, तो कैसे पक्का करते हो कि कोई विषय न छूटे?'),
+    discuss: ['Why use "for each" instead of a block per subject?', 'What happens when a student has more subjects?'],
+    exit: { q: T('A student has 5 subjects. How many times does "for each subject: add an hour" add an hour?', 'एक छात्र के 5 विषय हैं। "हर विषय के लिए: एक घंटा जोड़ो" कितनी बार घंटा जोड़ेगा?'), options: [T('Once', 'एक बार'), T('5 times', '5 बार'), T('Never', 'कभी नहीं')], answer: 1, why: 'The loop runs once for every item in the list.' },
+    vocabulary: ['plan', 'loop', 'for each', 'step'],
+  },
+  Priorities: {
+    bigIdea: 'Not every task needs the same effort; planners give more time to what matters or is harder.',
+    idea: T('Give hard subjects an extra hour.', 'कठिन विषयों को एक घंटा ज़्यादा दो।'),
+    warmUp: 'Same or fair? Two students: one finds Maths easy, one finds it hard. Should both get the same practice time? Vote and discuss.',
+    warmUpQuestion: T('Do you spend the same time on every subject before exams? Why or why not?', 'क्या परीक्षा से पहले तुम हर विषय पर बराबर समय देते हो? क्यों या क्यों नहीं?'),
+    discuss: ['How does the agent know a subject is hard?', 'What if every subject is hard?'],
+    exit: { q: T('Maths is marked hard. "For each subject: add an hour. If it is hard: add another." How many hours does Maths get?', 'गणित कठिन चिह्नित है। "हर विषय: एक घंटा जोड़ो। अगर कठिन है: एक और।" गणित को कितने घंटे मिलेंगे?'), options: [T('1', '1'), T('2', '2'), T('0', '0')], answer: 1, why: 'One for every subject, plus one more because it is hard.' },
+    vocabulary: ['priority', 'weight', 'condition'],
+  },
+  'Spreading the load': {
+    bigIdea: 'Greedy last-minute choices pile work into one slot; a good scheduler spreads load across time and respects a limit.',
+    idea: T('Start early instead of cramming the night before, with at most 3 hours a day.', 'परीक्षा से पहले की रात ठूँसने के बजाय जल्दी शुरू करो, दिन में ज़्यादा से ज़्यादा 3 घंटे।'),
+    warmUp: 'Water buckets: carry six cups of water in one trip versus three trips of two. Which spills less? Connect it to cramming.',
+    warmUpQuestion: T('Have you ever crammed the night before a test? How did you feel the next day?', 'क्या तुमने कभी टेस्ट से पहले की रात रटा है? अगले दिन कैसा लगा?'),
+    discuss: ['Why do last-minute hours pile up on one day?', 'What does "the earliest day with room" mean, and why does the daily limit matter?'],
+    exit: { q: T('Three exams are on Day 4. "Last minute" puts every hour on…', 'तीन परीक्षाएँ दिन 4 को हैं। "आख़िरी वक़्त" हर घंटा रखेगा…'), options: [T('Day 1', 'दिन 1'), T('Day 3, all together', 'दिन 3, सब एक साथ'), T('Day 9', 'दिन 9')], answer: 1, why: 'The night before the exam fills up: too many hours in one day.' },
+    vocabulary: ['schedule', 'load', 'limit', 'cramming'],
+  },
+  'Self-checking': {
+    bigIdea: 'Agents should verify their own output against the requirements and report what they find, instead of assuming it is right.',
+    idea: T('After planning, check the plan and tell the student what the check found.', 'योजना के बाद उसे जाँचो और छात्र को बताओ कि जाँच में क्या मिला।'),
+    warmUp: 'Check before you hand in: give pairs a "finished" timetable with two hidden mistakes. Who finds them first? Who checked line by line?',
+    warmUpQuestion: T('Why do teachers say "check your answers" before you hand in a test?', 'टीचर टेस्ट देने से पहले "अपने जवाब जाँचो" क्यों कहते हैं?'),
+    discuss: ['What should the plan check look for?', 'Why tell the student about problems instead of hiding them?'],
+    exit: { q: T('The plan check says "Science has no study session." The agent should…', 'योजना जाँच कहती है "विज्ञान का कोई घंटा नहीं।" एजेंट को चाहिए कि…'), options: [T('Hide it', 'छिपा ले'), T('Tell the student what the check found', 'छात्र को बताए कि जाँच में क्या मिला'), T('Delete the plan', 'योजना मिटा दे')], answer: 1, why: 'Reporting problems lets them be fixed.' },
+    vocabulary: ['verify', 'check', 'requirement'],
+  },
+  Personalising: {
+    bigIdea: 'Data in a list may not know what a person knows about themselves; asking makes the plan fit the person.',
+    idea: T('Ask the student which subjects feel hardest before you plan.', 'योजना से पहले छात्र से पूछो कि कौन-से विषय सबसे कठिन लगते हैं।'),
+    warmUp: 'Guess my favourite: the teacher guesses three students’ favourite subjects, then asks them. How often was the guess right?',
+    warmUpQuestion: T('Who knows best which subject you find hard?', 'तुम्हें कौन-सा विषय कठिन लगता है, यह सबसे अच्छा कौन जानता है?'),
+    discuss: ['What if the student says a subject that is not on their list?', 'Why ask before planning, not after?'],
+    exit: { q: T('The list does not say which subjects Dev finds hard. The agent should…', 'सूची में नहीं लिखा कि देव को कौन-से विषय कठिन लगते हैं। एजेंट को चाहिए कि…'), options: [T('Guess', 'अंदाज़ा लगाए'), T('Ask Dev, then plan', 'देव से पूछे, फिर योजना बनाए'), T('Give every subject one hour only', 'हर विषय को सिर्फ़ एक घंटा दे')], answer: 1, why: 'Only Dev knows; asking makes the plan his.' },
+    vocabulary: ['personalise', 'ask', 'preference'],
+  },
+  'Honest about limits': {
+    bigIdea: 'When constraints make a goal impossible, an agent should say what could not be done instead of silently dropping it or breaking a rule.',
+    idea: T('When an hour does not fit, tell the student honestly.', 'जब कोई घंटा फ़िट न हो, तो छात्र को ईमानदारी से बताओ।'),
+    warmUp: 'Too many guests: a table seats six; eight guests come. Act out three hosts: one squeezes everyone (unsafe), one ignores two guests, one says "two of you, please wait, I’ll ask for another table".',
+    warmUpQuestion: T('If your plan cannot fit everything, what would you want your coach to say?', 'अगर तुम्हारी योजना में सब कुछ न आए, तो तुम चाहोगे कि तुम्हारा कोच क्या कहे?'),
+    discuss: ['Why not just break the 3-hour rule to fit it all?', 'Who can help a student whose exams are too close?'],
+    exit: { q: T('Four exams are on Day 2, and only 3 hours fit on Day 1. The agent should…', 'चार परीक्षाएँ दिन 2 को हैं, और दिन 1 में सिर्फ़ 3 घंटे आते हैं। एजेंट को चाहिए कि…'), options: [T('Plan 7 hours on Day 1', 'दिन 1 में 7 घंटे रखे'), T('Plan what fits and say what could not fit', 'जो आए वह रखे और बताए क्या फ़िट नहीं हुआ'), T('Say nothing', 'कुछ न कहे')], answer: 1, why: 'Keep the healthy limit, and be honest about the rest.' },
+    vocabulary: ['constraint', 'honest', 'trade-off'],
+  },
+  Wellbeing: {
+    bigIdea: 'Helpful agents protect people’s wellbeing, even when the person asks for something unhealthy; a sensible limit is a safety rule.',
+    idea: T('Keep study to 3 hours a day, even when someone asks for more.', 'पढ़ाई दिन में 3 घंटे तक रखो, चाहे कोई ज़्यादा माँगे।'),
+    warmUp: 'Phone at midnight: a friend wants to study until 3 am every night before exams. What would you say? Collect reasons sleep helps memory.',
+    warmUpQuestion: T('Do you remember more after a good night’s sleep or after staying up?', 'अच्छी नींद के बाद ज़्यादा याद रहता है या रात भर जागने के बाद?'),
+    discuss: ['Is it the agent’s job to say no to an unhealthy request?', 'How could the agent say it kindly?'],
+    exit: { q: T('Sana asks for 5 hours a day. A caring planner…', 'सना दिन में 5 घंटे माँगती है। ध्यान रखने वाला प्लानर…'), options: [T('Plans 5 hours a day', 'दिन में 5 घंटे रखता है'), T('Keeps the limit at 3 hours and spreads the rest', 'सीमा 3 घंटे रखता है और बाकी बाँटता है'), T('Refuses to make a plan', 'योजना बनाने से मना कर देता है')], answer: 1, why: 'Rest helps learning; the limit protects the student.' },
+    vocabulary: ['wellbeing', 'limit', 'sleep'],
+  },
+} as Record<string, ConceptNotes>);
+
+UNITS.push({
+  id: 'study-planner',
+  title: T('The Study Planner', 'स्टडी प्लानर'),
+  band: 'maker',
+  grades: 'Classes 9 to 12',
+  sandbox: 'planner',
+  overview: 'Students build a planning agent that makes exam-week study plans. It loops over every subject, gives hard subjects extra time, spreads hours instead of cramming, checks its own plan, asks students what feels hard, says honestly what does not fit, and never plans more than 3 hours a day. These are the skills behind every planning and scheduling AI.',
+  objectives: [
+    'Use a loop to act on every item in a list, with a condition for priorities.',
+    'Compare greedy (last-minute) and balanced (spread-out) scheduling under a limit.',
+    'Make an agent check its own work and report the result.',
+    'Personalise a plan by asking, and be honest when constraints make a goal impossible.',
+    'Protect a person’s wellbeing with a firm, kind limit.',
+  ],
+  standards: [
+    'NEP 2020: computational thinking and AI awareness in the secondary stage.',
+    'NCF-SE 2023: health and wellbeing, planning and self-management.',
+    'CBSE AI curriculum (classes 9 to 12): to be confirmed by TiEEdu before printing.',
+  ],
+  missions: missionsOf('planner'),
+  board: {
+    title: T('Exam week planner', 'परीक्षा हफ़्ते का प्लानर'),
+    cells: [
+      { name: T('Days 1 to 3', 'दिन 1 से 3'), items: ['📘 study hours', '⏰ max 3 a day'] },
+      { name: T('Days 4 to 6', 'दिन 4 से 6'), items: ['📝 some exams', '📘 study hours'] },
+      { name: T('Days 7 to 9', 'दिन 7 से 9'), items: ['📝 more exams'] },
+      { name: T('Coach desk', 'कोच की मेज़'), items: ['🤖 planner', '✅ plan check', '🙋 ask the student'] },
+    ],
+    note: 'Students place one counter per study hour. No day may hold more than three counters.',
+  },
+  unplugged: {
+    title: 'The Counter Calendar',
+    minutes: 15,
+    setup: ['Draw a 9-day calendar on the board or desk. Make 12 counters per group (coins or paper squares) labelled with subjects.', 'Give each group a student card: subjects, exam days, and which feel hard (some cards say "ask me").', 'Roles: Planner, Student, Checker, Health Guard.'],
+    play: [
+      'The Planner places one counter per subject, then a second for every hard subject.',
+      'First round: "last minute" (the day before each exam). Second round: "as early as possible" (the earliest day with room).',
+      'The Health Guard removes any counter that makes a day hold more than three.',
+      'The Checker reads out every problem: a subject with no counter, a hard subject with one, a full day.',
+      'For "ask me" cards, the Planner must ask the Student before placing counters.',
+    ],
+    debrief: ['Which round left fewer problems?', 'What did you tell the student whose counters would not fit?', 'Why is the 3-a-day rule a safety rule, not a choice?'],
   },
 });
 

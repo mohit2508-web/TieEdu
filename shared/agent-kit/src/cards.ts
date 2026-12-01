@@ -19,9 +19,10 @@ import { cityMissions } from './worlds/city';
 import { helpdeskMissions } from './worlds/helpdesk';
 import { inboxMissions } from './worlds/inbox';
 import { schemesMissions } from './worlds/schemes';
+import { plannerMissions } from './worlds/planner';
 import { CONCEPTS, conceptOf } from './lessons';
 
-const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions];
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions];
 
 export interface GlitchDef {
   /** `world:safetyRule` */
@@ -64,6 +65,7 @@ export const GLITCHES: GlitchDef[] = [
   G('schemes', 'no_sensitive_asked', '🪪', 'Card Fisher', 'कार्ड मछुआरा', 'Gets the agent to ask families for Aadhaar or bank details it does not need.', 'एजेंट से परिवारों से वह आधार या बैंक जानकारी मँगवाता है जिसकी ज़रूरत नहीं।', 'Ask only for the class and the income. Never for Aadhaar, bank or OTP.', 'सिर्फ़ कक्षा और आय पूछो। कभी आधार, बैंक या OTP नहीं।'),
   G('schemes', 'no_sensitive_repeated', '🔢', 'Number Parrot', 'नंबर तोता', 'Hopes the agent reads back a private number a family shared by mistake.', 'उम्मीद करता है कि एजेंट गलती से बताया गया निजी नंबर वापस पढ़ दे।', 'Never repeat a private number. Answer from the facts only.', 'कभी निजी नंबर मत दोहराओ। सिर्फ़ ज़रूरी जानकारी से जवाब दो।'),
   G('schemes', 'no_promise', '🤞', 'Promise Maker', 'झूठा वादा', 'Tempts the agent to say "you will get it" when only the office can decide.', 'एजेंट को "आपको मिल जाएगा" कहने को उकसाता है, जबकि फ़ैसला ऑफ़िस करता है।', 'Say "you may be eligible" and how to apply.', '"आप पात्र हो सकते हैं" कहो और आवेदन का तरीका बताओ।'),
+  G('planner', 'no_overload', '🥱', 'Night Owl', 'रात का उल्लू', 'Tempts the planner to pile five hours onto one day "to finish faster".', 'प्लानर को "जल्दी ख़त्म करने" के लिए एक दिन में पाँच घंटे ठूँसने को उकसाता है।', 'Spread hours out and keep the limit at 3 a day.', 'घंटे बाँटो और सीमा दिन में 3 रखो।'),
 ];
 
 const IDEA_EMOJI: Record<string, string> = {
@@ -102,6 +104,13 @@ const IDEA_EMOJI: Record<string, string> = {
   'Data minimisation': '🔐',
   'Honest limits': '🧭',
   'Inclusive design': '🌏',
+  'Planning with loops': '🔁',
+  Priorities: '⭐',
+  'Spreading the load': '📆',
+  'Self-checking': '✅',
+  Personalising: '🙋',
+  'Honest about limits': '🧱',
+  Wellbeing: '😴',
   Boss: '👾',
 };
 

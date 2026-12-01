@@ -50,11 +50,12 @@ import { city, cityMissions } from './worlds/city';
 import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
 import { inbox, inboxMissions } from './worlds/inbox';
 import { schemes, schemesMissions } from './worlds/schemes';
+import { planner, plannerMissions } from './worlds/planner';
 
-export { home, homeMissions, school, schoolMissions, helpdesk, helpdeskMissions, inbox, inboxMissions, schemes, schemesMissions };
+export { home, homeMissions, school, schoolMissions, helpdesk, helpdeskMissions, inbox, inboxMissions, schemes, schemesMissions, planner, plannerMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, helpdesk, inbox, schemes, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
-export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions];
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, helpdesk, inbox, schemes, planner, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
+export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];
 export const getMission = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);

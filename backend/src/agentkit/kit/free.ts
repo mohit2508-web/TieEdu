@@ -15,9 +15,10 @@ import { city } from './worlds/city';
 import { helpdesk } from './worlds/helpdesk';
 import { inbox } from './worlds/inbox';
 import { schemes } from './worlds/schemes';
+import { planner } from './worlds/planner';
 
 /** Worlds a free agent can live in, in the order the picker shows them. */
-export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox, schemes];
+export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox, schemes, planner];
 
 export const FREE_PREFIX = 'free-';
 export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
@@ -95,6 +96,10 @@ export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
   canteen: {
     title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },
     blurb: { en: 'Samosas, juice and a busy lunch break. Build a helper that sells, keeps children safe and keeps stock.', hi: 'समोसे, जूस और भीड़ भरा लंच ब्रेक। ऐसा सहायक बनाओ जो बेचे, बच्चों को सुरक्षित रखे और स्टॉक सँभाले।' },
+  },
+  planner: {
+    title: { en: 'Study Planner', hi: 'स्टडी प्लानर' },
+    blurb: { en: 'Exam week is coming. Plan every subject, give hard ones more time, never cram, check your plan and keep it healthy.', hi: 'परीक्षा का हफ़्ता आ रहा है। हर विषय की योजना बनाओ, कठिन को ज़्यादा समय दो, ठूँसो मत, योजना जाँचो और सेहत का ध्यान रखो।' },
   },
   schemes: {
     title: { en: 'Scheme Finder', hi: 'योजना खोजक' },

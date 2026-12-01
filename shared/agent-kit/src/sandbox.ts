@@ -95,6 +95,8 @@ export interface SandboxDef<S = any> {
   title: string;
   band: Band;
   version: number;
+  /** Step limit for agents built from blocks in this world (default 30). Planning worlds need more. */
+  maxSteps?: number;
   create: (seed: number) => S;
   observe: (state: S) => unknown;
   /** The world reacts to an event before the agent does (a light turns red, a child arrives). */

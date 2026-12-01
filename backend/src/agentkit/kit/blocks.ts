@@ -287,7 +287,7 @@ export function workspaceToSpec(ws: BWorkspace | null | undefined, o: CompileOpt
       tools,
       rules,
       memory: { short: true, long: [] },
-      loop: { maxSteps: o.maxSteps || 30, until },
+      loop: { maxSteps: o.maxSteps || o.sandbox.maxSteps || 30, until },
       guardrails,
       team: [],
     },
