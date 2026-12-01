@@ -24,6 +24,7 @@
 
 import { Course, CourseFeedback, CourseProgress } from '../data/db';
 import { courseStats } from './courses';
+import { courseCategoryKey, courseCategoryLabel } from './courseCategory';
 
 // ---------------------------------------------------------------------------
 // Public filter / sort vocabulary
@@ -263,7 +264,7 @@ function matchesQuery(course: Course, needle: string): boolean {
     course.title,
     course.subtitle,
     course.description || '',
-    course.category,
+    courseCategoryLabel(course.category),
     ...(course.tags || []),
   ]
     .join(' ')
@@ -281,7 +282,7 @@ export function filterCourses(courses: Course[], query: CatalogQuery): Course[] 
     if (!matchesQuery(course, query.q)) return false;
     if (query.branch.length && !query.branch.includes(String(course.branch || '').toLowerCase())) return false;
     if (query.bucket.length && !query.bucket.includes(String(course.bucket || '').toLowerCase())) return false;
-    if (query.category.length && !query.category.includes((course.category || '').toLowerCase())) return false;
+    if (query.category.length && !query.category.map(courseCategoryKey).includes(courseCategoryKey(course.category))) return false;
     if (query.level.length && !query.level.includes((course.level || '').toLowerCase())) return false;
     if (query.type.length) {
       const kind: 'free' | 'paid' = isFreeCourse(course) ? 'free' : 'paid';
@@ -462,7 +463,7 @@ export function buildFacets(courses: Course[], query: CatalogQuery): CatalogFace
     bucket: countBy(othersApplied('bucket'), (c) => [c.bucket || ''])
       .map((o) => ({ ...o, label: BUCKET_LABELS[o.key] || o.label }))
       .sort((a, b) => a.key.localeCompare(b.key)),
-    category: countBy(othersApplied('category'), (c) => [c.category || '']),
+    category: countBy(othersApplied('category'), (c) => [courseCategoryLabel(c.category)]),
     tag: countBy(othersApplied('tag'), (c) => c.tags || []),
     type: [
       { key: 'free', label: 'Free', count: typeCounts.free },
@@ -584,7 +585,7 @@ export function relatedCourses(source: Course, all: Course[], limit = 4): Course
       // recommending one after the other is worse than recommending nothing.
       // Category is accepted as a second, weaker signal because TiEEdu
       // legitimately keeps several courses inside one broad category.
-      const sameCategory = course.category === source.category;
+      const sameCategory = courseCategoryKey(course.category) === courseCategoryKey(source.category);
       if (shared === 0 && !sameCategory) return null;
 
       let score = shared * 3;

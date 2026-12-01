@@ -14,7 +14,7 @@ import { cn } from '@/lib/cn';
  * title is set in the display face on top. No images to upload, nothing to load.
  */
 
-export type CoverPattern = 'circuit' | 'grid' | 'brackets' | 'gears' | 'layers' | 'lines';
+export type CoverPattern = 'circuit' | 'grid' | 'brackets' | 'gears' | 'layers' | 'lines' | 'nodes';
 
 /** Deep grounds that all keep white type ≥ 7:1. */
 const GROUNDS = [
@@ -35,6 +35,32 @@ const RULES: Array<[RegExp, CoverPattern]> = [
 ];
 
 export const coverPatternFor = (subject: string): CoverPattern => RULES.find(([re]) => re.test(subject))?.[1] ?? 'lines';
+
+/**
+ * Category themes (COURSE_LIBRARY_PLAN.md, quick wins).
+ *
+ * When the subject is a known course category, the category — not the title —
+ * picks the colour and the pattern, so every course in one category shares a
+ * look and a list of mixed courses reads as a library of families. The title
+ * still shifts and tilts the pattern, so two covers in one category differ.
+ * Matched against the category label only (never the title), so "Python for
+ * AI" stays an AI cover and is not pulled into programming by its title.
+ * Every ground keeps white type at 7:1 or better, like GROUNDS.
+ */
+const CATEGORY_THEMES: Array<[RegExp, { ground: readonly [string, string]; pattern: CoverPattern }]> = [
+  [/\b(ai\b|artificial intelligence|data science|machine learning|neural)/i, { ground: ['#2A1A4A', '#4B2A80'], pattern: 'nodes' }],
+  [/\bcomputer science\b/i, { ground: ['#0E2A44', '#1B4A73'], pattern: 'brackets' }],
+  [/\b(software|programming|web development|databases?)\b/i, { ground: ['#0B3B33', '#11665A'], pattern: 'brackets' }],
+  [/\belectronic/i, { ground: ['#1F2E12', '#3F5E21'], pattern: 'circuit' }],
+  [/\belectrical/i, { ground: ['#33240A', '#6B4E0E'], pattern: 'circuit' }],
+  [/\b(mechanical|civil)\b/i, { ground: ['#3B1F0B', '#7A3410'], pattern: 'gears' }],
+  [/\bmath/i, { ground: ['#3A0F1E', '#7A1F3A'], pattern: 'grid' }],
+  [/\b(tools?|design & cad)\b/i, { ground: ['#1E2430', '#3A4558'], pattern: 'layers' }],
+  [/\b(career|placement|professional)/i, { ground: ['#0F2F3A', '#1D5466'], pattern: 'lines' }],
+];
+
+const categoryTheme = (subject: string | undefined) =>
+  subject ? CATEGORY_THEMES.find(([re]) => re.test(subject))?.[1] : undefined;
 
 const hash = (s: string) => {
   let h = 2166136261;
@@ -92,6 +118,20 @@ const TILE: Record<CoverPattern, { size: number; body: React.ReactNode }> = {
     size: 20,
     body: <path d="M0 19.5h20" fill="none" strokeWidth="1" />,
   },
+  // A small neural-network motif: two layers of nodes joined by edges.
+  nodes: {
+    size: 64,
+    body: (
+      <>
+        <path d="M12 12L44 20M12 12L44 44M12 36L44 20M12 36L44 44M12 56L44 44M12 56L44 20" fill="none" strokeWidth="1" />
+        <circle cx="12" cy="12" r="3" />
+        <circle cx="12" cy="36" r="3" />
+        <circle cx="12" cy="56" r="3" />
+        <circle cx="44" cy="20" r="3.5" />
+        <circle cx="44" cy="44" r="3.5" />
+      </>
+    ),
+  },
 };
 
 export interface CoverProps {
@@ -102,6 +142,8 @@ export interface CoverProps {
   pattern?: CoverPattern;
   /** Small line above the title ("Course · 24 lessons"). */
   kicker?: string;
+  /** Small label pinned to the top-left corner, shown even when `bare` (e.g. the course category). */
+  tag?: string;
   /** Hide the title (when the card shows it below the cover). */
   bare?: boolean;
   /** Tailwind aspect class; 16:9 by default. */
@@ -109,10 +151,11 @@ export interface CoverProps {
   className?: string;
 }
 
-export const Cover: React.FC<CoverProps> = ({ title, subject, pattern, kicker, bare, aspect = 'aspect-video', className }) => {
+export const Cover: React.FC<CoverProps> = ({ title, subject, pattern, kicker, tag, bare, aspect = 'aspect-video', className }) => {
   const h = hash(title);
-  const [from, to] = GROUNDS[h % GROUNDS.length];
-  const kind = pattern ?? coverPatternFor(`${subject ?? ''} ${title}`);
+  const theme = categoryTheme(subject);
+  const [from, to] = theme?.ground ?? GROUNDS[h % GROUNDS.length];
+  const kind = pattern ?? theme?.pattern ?? coverPatternFor(`${subject ?? ''} ${title}`);
   const tile = TILE[kind];
   const id = `cover-${kind}-${h.toString(36)}`;
   // A per-title offset and tilt, so two covers with the same pattern still differ.
@@ -144,6 +187,14 @@ export const Cover: React.FC<CoverProps> = ({ title, subject, pattern, kicker, b
       </svg>
       {/* Logo-orange edge: the one brand mark on every cover. */}
       <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-logo" />
+      {tag ? (
+        <span
+          aria-hidden
+          className="absolute left-3 top-2.5 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/90 ring-1 ring-white/15 sm:left-4 sm:top-3 sm:text-[11px]"
+        >
+          {tag}
+        </span>
+      ) : null}
       {!bare && (
         <div className="absolute inset-0 flex flex-col justify-end p-4 sm:p-5">
           {kicker ? <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-white/75">{kicker}</p> : null}

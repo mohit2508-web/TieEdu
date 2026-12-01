@@ -88,6 +88,7 @@ import { isAiqSerial } from '../aiq/certificate';
 import { verifyAiqSerial } from '../aiq/service';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
 import { grant, recordStudyDay, ruleOf } from '../lib/coins';
+import { courseCategoryLabel } from '../lib/courseCategory';
 
 export const coursesRouter = Router();
 
@@ -237,6 +238,7 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
 
     const view: any = {
       ...sanitizeCourse(course),
+      category: courseCategoryLabel(course.category),
       outcomes: course.outcomes || [],
       thumbnail_url: course.thumbnail_url,
       created_at: course.created_at,
@@ -465,7 +467,7 @@ function catalogCard(
     title: course.title,
     subtitle: course.subtitle,
     description: course.description || '',
-    category: course.category,
+    category: courseCategoryLabel(course.category),
     level: course.level,
     is_free: course.is_free,
     price_inr: course.price_inr,
@@ -546,7 +548,7 @@ coursesRouter.get('/', optionalAuth, (req: Request, res: Response) => {
     status: 'success',
     courses: result.rows,
     // Retained for older clients: the flat category list the old UI expected.
-    categories: Array.from(new Set(publishedCourses(db).map((c) => c.category).filter(Boolean))).sort(),
+    categories: Array.from(new Set(publishedCourses(db).map((c) => courseCategoryLabel(c.category)).filter(Boolean))).sort(),
     facets: result.facets,
     sorts: CATALOG_SORTS,
     filter_groups: CATALOG_FILTER_GROUPS,
@@ -572,7 +574,7 @@ coursesRouter.get('/my', requireAuth, (req: Request, res: Response) => {
         slug: course.slug,
         title: course.title,
         subtitle: course.subtitle,
-        category: course.category,
+        category: courseCategoryLabel(course.category),
         level: course.level,
         branch: course.branch || null,
     certificate_tier: course.certificate_tier || null,
@@ -812,7 +814,7 @@ coursesRouter.get('/:slug/related', optionalAuth, (req: Request, res: Response) 
         slug: c.slug,
         title: c.title,
         subtitle: c.subtitle,
-        category: c.category,
+        category: courseCategoryLabel(c.category),
         level: c.level,
         is_free: c.is_free,
         price_inr: c.price_inr,
@@ -2017,7 +2019,7 @@ coursesRouter.post('/:slug/feedback', requireAuth, (req: Request, res: Response)
           slug: c.slug,
           title: c.title,
           subtitle: c.subtitle,
-          category: c.category,
+          category: courseCategoryLabel(c.category),
           is_free: c.is_free,
           lessons: s.total,
           progress: s,

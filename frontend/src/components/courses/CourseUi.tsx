@@ -364,7 +364,7 @@ export const CourseCover: React.FC<{
       <div
         className={[
           'relative shrink-0 overflow-hidden bg-[var(--bg-surface-hover)]',
-          className || 'h-[76px] w-[168px] rounded-xl',
+          className || 'aspect-video w-[168px] rounded-xl',
         ].join(' ')}
       >
         {!loaded && (
@@ -433,8 +433,8 @@ export const CourseCover: React.FC<{
   }
 
   return (
-    <div aria-hidden="true" className={['relative shrink-0 overflow-hidden rounded-xl', className || 'h-[76px] w-[168px]'].join(' ')}>
-      <Cover bare title={title} subject={subject} aspect="" className="absolute inset-0 h-full w-full" />
+    <div aria-hidden="true" className={['relative shrink-0 overflow-hidden rounded-xl', className || 'aspect-video w-[168px]'].join(' ')}>
+      <Cover bare title={title} subject={subject} tag={subject} aspect="" className="absolute inset-0 h-full w-full" />
     </div>
   );
 };
@@ -481,9 +481,9 @@ export const CourseRowCard: React.FC<{ course: CourseCard }> = ({ course }) => {
           subject={course.category}
           thumbnailUrl={course.thumbnail_url}
           alt={course.thumbnail_alt || ''}
-          className="h-20 w-20 rounded-[var(--radius-md)] sm:h-[76px] sm:w-[168px]"
-          /* Exact: `w-20` is 80px on a phone, `sm:w-[168px]` above it. */
-          sizes="(min-width: 640px) 168px, 80px"
+          className="aspect-video w-36 rounded-[var(--radius-md)] sm:w-[200px]"
+          /* Exact: `w-36` is 144px on a phone, `sm:w-[200px]` above it; 16:9 like every cover. */
+          sizes="(min-width: 640px) 200px, 144px"
         />
 
         <div className="min-w-0 flex-1">
@@ -591,7 +591,7 @@ export const CourseRowSkeleton: React.FC = () => (
     className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
   >
     <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
-      <div className="h-20 w-20 shrink-0 animate-pulse rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)] sm:h-[76px] sm:w-[168px]" />
+      <div className="aspect-video w-36 shrink-0 animate-pulse rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)] sm:w-[200px]" />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
         <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
@@ -613,8 +613,8 @@ export const CourseRowSkeleton: React.FC = () => (
  * before the data lands: cover first, then title, then the module and lesson
  * count.
  *
- * Two covers, not one, because the real page has two: `aspect-[4/3]` beside the
- * copy on desktop and `aspect-[16/9]` above it on mobile. A single responsive
+ * Two covers, not one, because the real page has two: one beside the copy on
+ * desktop and one above it on mobile (both 16:9, the one cover shape). A single responsive
  * skeleton would be square-ish on one breakpoint and wrong on the other, and the
  * correction is a visible jump at exactly the moment the page is meant to feel
  * finished.
@@ -638,7 +638,7 @@ export const CourseDetailSkeleton: React.FC = () => (
           <Skeleton className="h-4 w-16" />
         </div>
       </div>
-      <Skeleton className="aspect-[4/3] w-full rounded-[var(--radius-lg)]" />
+      <Skeleton className="aspect-video w-full rounded-[var(--radius-lg)]" />
     </div>
 
     {/* Mobile: cover above the copy. */}

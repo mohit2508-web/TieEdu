@@ -926,7 +926,7 @@ export default function CoursePage({
                       subject={course.category}
                       thumbnailUrl={course.thumbnail_url}
                       priority
-                      className="aspect-[4/3] w-full overflow-hidden rounded-2xl"
+                      className="aspect-video w-full overflow-hidden rounded-2xl"
                       sizes="(min-width: 1440px) 404px, 344px"
                     />
                   </div>
