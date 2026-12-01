@@ -11,6 +11,7 @@ import {
   createInstructor,
   updateInstructor,
   deleteInstructor,
+  isQualityBarRefusal,
 } from '@/lib/coursesApi';
 import { Btn, Panel, Field, TextInput, TextArea, Select, Toggle, ErrorNote, OkNote, Loading, Empty, Pill } from './CourseAdminUi';
 import { AdminCourseEditor } from './AdminCourseEditor';
@@ -116,6 +117,23 @@ const CourseMetaForm: React.FC<{
     setOk(false);
   };
 
+  /**
+   * Runs a write; when the library quality bar refuses a publish, asks the admin
+   * for the reason (saved on the course and audited) and retries once with it.
+   */
+  const publishWithOverride = async (run: (override: { publish_override_reason?: string }) => Promise<unknown>) => {
+    try {
+      return await run({});
+    } catch (e) {
+      if (!isQualityBarRefusal(e)) throw e;
+      const reason = window.prompt(
+        `${e.message}\n\nSee the Course library tab -> Quality for what is missing. To publish anyway, write why (at least 10 characters; it is saved and audited):`
+      );
+      if (!reason || reason.trim().length < 10) throw e;
+      return run({ publish_override_reason: reason.trim() });
+    }
+  };
+
   const save = async () => {
     if (form.title.trim().length < 3) {
       setError('Title needs at least 3 characters.');
@@ -124,7 +142,8 @@ const CourseMetaForm: React.FC<{
     setBusy(true);
     setError(null);
     try {
-      await updateAdminCourse(course.id, {
+      await publishWithOverride((override) => updateAdminCourse(course.id, {
+        ...override,
         title: form.title.trim(),
         slug: form.slug.trim(),
         subtitle: form.subtitle,
@@ -153,7 +172,7 @@ const CourseMetaForm: React.FC<{
         instructor_id: form.instructor_id || null,
         thumbnail_alt: form.thumbnail_alt.trim(),
         offer_badge_enabled: form.offer_badge_enabled,
-      });
+      }));
       setOk(true);
       await onSaved();
     } catch (e) {
@@ -173,7 +192,7 @@ const CourseMetaForm: React.FC<{
     setPublishing(true);
     setError(null);
     try {
-      await updateAdminCourse(course.id, { published: true });
+      await publishWithOverride((override) => updateAdminCourse(course.id, { published: true, ...override }));
       const res = await fetchAdminCourse(course.id);
       setPanelHealth(res.health);
       await onSaved();

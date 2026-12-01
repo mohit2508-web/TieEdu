@@ -579,7 +579,13 @@ export const createAdminCourse = async (payload: CourseDraft) => {
   return res.json();
 };
 
-export const updateAdminCourse = async (courseId: string, payload: CourseDraft) => {
+/**
+ * The library quality bar (COURSE_LIBRARY_PLAN.md §7) refuses draft -> published
+ * below 70/100 unless a reason is sent. True when an error is that refusal.
+ */
+export const isQualityBarRefusal = (e: unknown): e is Error => e instanceof Error && /^Quality score \d+\/100/.test(e.message);
+
+export const updateAdminCourse = async (courseId: string, payload: CourseDraft & { publish_override_reason?: string }) => {
   const res = await apiFetch(`${COURSE_ADMIN}/courses/${encodeURIComponent(courseId)}`, {
     method: 'PUT',
     body: JSON.stringify(payload),

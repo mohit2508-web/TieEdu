@@ -121,6 +121,8 @@ export interface AdminAuthor {
   intro_video_url?: string | null;
   photo_focus?: { x: number; y: number } | null;
   legacy_grandfathered?: boolean;
+  /** The sign-in account linked to this author (Q&A "Author" mark). */
+  user_email?: string;
   course_ids: string[];
   reviewed_course_ids: string[];
 }
