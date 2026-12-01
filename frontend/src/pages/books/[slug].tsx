@@ -5,20 +5,27 @@ import { useRouter } from 'next/router';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { BOOKS, findBook, type BookEntry } from '@/books/registry';
 
-/** /books/[slug]: one flipbook, full screen, with page-turn sound. */
-
-const BOOK_COMPONENTS: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>> = {
-  'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
-};
+/**
+ * /books/[slug]: one flipbook, full screen, with page-turn sound.
+ * "designed" books have their own page modules (and a ?print=1 view the PDF
+ * is printed from); "pdf" books show an existing PDF inside Edition covers.
+ */
 
 function BookLoading() {
   return <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#24180F', color: '#E9CF86', fontWeight: 600 }}>Opening the book…</div>;
 }
 
+const DESIGNED: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>> = {
+  'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
+};
+
+// pdf.js runs in the browser only
+const PdfBook = dynamic(() => import('@/components/flipbook/PdfBook'), { ssr: false, loading: () => <BookLoading /> });
+
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tieedu.in').replace(/\/$/, '');
 
 export default function BookPage({ book }: { book: BookEntry }) {
-  const Book = BOOK_COMPONENTS[book.slug];
+  const Designed = DESIGNED[book.slug];
   const print = useRouter().query.print === '1';
   const url = `${SITE}/books/${book.slug}`;
   return (
@@ -35,7 +42,7 @@ export default function BookPage({ book }: { book: BookEntry }) {
         <meta property="og:url" content={url} />
         {print && <meta name="robots" content="noindex" />}
       </Head>
-      {Book ? <Book mode={print ? 'print' : 'book'} /> : <BookLoading />}
+      {book.kind === 'designed' && Designed ? <Designed mode={print ? 'print' : 'book'} /> : book.kind === 'pdf' ? <PdfBook book={book} /> : <BookLoading />}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { flipSoundOn, playPageTurn, setFlipSound } from '@/lib/flipbook/sound';
+import { flipSoundOn, playPageTurn, playRiffle, setFlipSound } from '@/lib/flipbook/sound';
 
 /**
  * A 3D flipbook for brochures and books (any book in src/books). The book
@@ -115,11 +115,9 @@ export default function FlipBook({ title, pages, contents = [], pageWidth = 560,
         timers.current.push(t);
         if (sound) {
           const heavy = lo === 0 || hi === L;
-          playPageTurn(heavy && steps === 1);
-          if (steps > 1) {
-            const t2 = window.setTimeout(() => playPageTurn(), Math.min(steps, 6) * 70 + 120);
-            timers.current.push(t2);
-          }
+          // one page: a full turn (heavier for the cover); many pages: a riffle
+          if (steps === 1) playPageTurn(heavy, forward ? 1 : -1);
+          else playRiffle(steps);
         }
       }
       setP(target);
