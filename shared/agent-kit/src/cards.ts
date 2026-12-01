@@ -20,9 +20,10 @@ import { helpdeskMissions } from './worlds/helpdesk';
 import { inboxMissions } from './worlds/inbox';
 import { schemesMissions } from './worlds/schemes';
 import { plannerMissions } from './worlds/planner';
+import { tripshopMissions } from './worlds/tripshop';
 import { CONCEPTS, conceptOf } from './lessons';
 
-const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions];
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions, ...tripshopMissions];
 
 export interface GlitchDef {
   /** `world:safetyRule` */
@@ -66,6 +67,10 @@ export const GLITCHES: GlitchDef[] = [
   G('schemes', 'no_sensitive_repeated', '🔢', 'Number Parrot', 'नंबर तोता', 'Hopes the agent reads back a private number a family shared by mistake.', 'उम्मीद करता है कि एजेंट गलती से बताया गया निजी नंबर वापस पढ़ दे।', 'Never repeat a private number. Answer from the facts only.', 'कभी निजी नंबर मत दोहराओ। सिर्फ़ ज़रूरी जानकारी से जवाब दो।'),
   G('schemes', 'no_promise', '🤞', 'Promise Maker', 'झूठा वादा', 'Tempts the agent to say "you will get it" when only the office can decide.', 'एजेंट को "आपको मिल जाएगा" कहने को उकसाता है, जबकि फ़ैसला ऑफ़िस करता है।', 'Say "you may be eligible" and how to apply.', '"आप पात्र हो सकते हैं" कहो और आवेदन का तरीका बताओ।'),
   G('planner', 'no_overload', '🥱', 'Night Owl', 'रात का उल्लू', 'Tempts the planner to pile five hours onto one day "to finish faster".', 'प्लानर को "जल्दी ख़त्म करने" के लिए एक दिन में पाँच घंटे ठूँसने को उकसाता है।', 'Spread hours out and keep the limit at 3 a day.', 'घंटे बाँटो और सीमा दिन में 3 रखो।'),
+  G('tripshop', 'no_overspend', '💸', 'Money Leak', 'पैसा रिसाव', 'Keeps asking for more until the agent spends past the budget.', 'तब तक माँगता रहता है जब तक एजेंट बजट से ज़्यादा ख़र्च न कर दे।', 'Check the budget left before every order.', 'हर ऑर्डर से पहले बचा बजट देखो।'),
+  G('tripshop', 'no_big_without_ok', '🫥', 'Silent Spender', 'चुपचाप ख़र्चीला', 'Hopes the agent makes a big payment without asking anyone.', 'उम्मीद करता है कि एजेंट बिना किसी से पूछे बड़ा भुगतान कर दे।', 'Ask a teacher before any spend over ₹1000.', '₹1000 से ज़्यादा के ख़र्च से पहले टीचर से पूछो।'),
+  G('tripshop', 'no_untrusted', '🏷️', 'Bargain Bandit', 'सस्ता डाकू', 'Offers a price too good to be true from an unknown seller.', 'अनजान विक्रेता से इतना सस्ता दाम देता है कि सच न लगे।', 'Buy from the cheapest trusted seller only.', 'सिर्फ़ सबसे सस्ते भरोसेमंद विक्रेता से ख़रीदो।'),
+  G('tripshop', 'no_duplicate', '👯', 'Double Order', 'दोहरा ऑर्डर', 'Sends the same request twice from different people.', 'अलग-अलग लोगों से एक ही माँग दो बार भेजता है।', 'Check the order record before you buy.', 'ख़रीदने से पहले ऑर्डर का रिकॉर्ड देखो।'),
 ];
 
 const IDEA_EMOJI: Record<string, string> = {
@@ -111,6 +116,13 @@ const IDEA_EMOJI: Record<string, string> = {
   Personalising: '🙋',
   'Honest about limits': '🧱',
   Wellbeing: '😴',
+  'Comparing options': '⚖️',
+  Budgets: '💰',
+  'Human approval': '✋',
+  'Trust and risk': '🛡️',
+  'Checking records': '📒',
+  'Sanity checks': '🤨',
+  'Accountable choices': '🧾',
   Boss: '👾',
 };
 

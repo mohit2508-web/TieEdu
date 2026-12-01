@@ -15,9 +15,10 @@ import { helpdesk } from './worlds/helpdesk';
 import { inbox } from './worlds/inbox';
 import { schemes } from './worlds/schemes';
 import { planner } from './worlds/planner';
+import { tripshop } from './worlds/tripshop';
 
 /** Worlds a free agent can live in, in the order the picker shows them. */
-export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox, schemes, planner];
+export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox, schemes, planner, tripshop];
 
 export const FREE_PREFIX = 'free-';
 export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
@@ -95,6 +96,10 @@ export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
   canteen: {
     title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },
     blurb: { en: 'Samosas, juice and a busy lunch break. Build a helper that sells, keeps children safe and keeps stock.', hi: 'समोसे, जूस और भीड़ भरा लंच ब्रेक। ऐसा सहायक बनाओ जो बेचे, बच्चों को सुरक्षित रखे और स्टॉक सँभाले।' },
+  },
+  tripshop: {
+    title: { en: 'Trip Shopper', hi: 'ट्रिप शॉपर' },
+    blurb: { en: 'Buy what the school trip needs with ₹6000: best prices, trusted sellers, a teacher’s yes for big spends, and nothing bought twice.', hi: '₹6000 में स्कूल ट्रिप का सामान ख़रीदो: सबसे अच्छे दाम, भरोसेमंद विक्रेता, बड़े ख़र्च पर टीचर की हाँ, और कुछ भी दो बार नहीं।' },
   },
   planner: {
     title: { en: 'Study Planner', hi: 'स्टडी प्लानर' },

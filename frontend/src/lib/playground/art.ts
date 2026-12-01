@@ -67,6 +67,14 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'planner-6-when-it-wont-fit': { emoji: ['🧱', '😰'], tint: 'sand' },
   'planner-7-rest-matters': { emoji: ['😴', '🛌'], tint: 'berry' },
   'planner-boss': { emoji: ['👾', '📅'], tint: 'violet' },
+  'tripshop-1-best-price': { emoji: ['⚖️', '🛒'], tint: 'sky' },
+  'tripshop-2-stay-in-budget': { emoji: ['💰', '📉'], tint: 'grass' },
+  'tripshop-3-ask-before-big-spends': { emoji: ['✋', '🚌'], tint: 'sun' },
+  'tripshop-4-trusted-sellers': { emoji: ['🛡️', '🏷️'], tint: 'berry' },
+  'tripshop-5-dont-buy-twice': { emoji: ['📒', '💧'], tint: 'teal' },
+  'tripshop-6-does-that-look-right': { emoji: ['🤨', '🔢'], tint: 'sand' },
+  'tripshop-7-say-why': { emoji: ['🧾', '💬'], tint: 'sky' },
+  'tripshop-boss': { emoji: ['👾', '🎒'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -144,5 +152,13 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Plan exam week: every subject, more time for hard ones, no cramming, check your plan, and never more than 3 hours a day.', hi: 'परीक्षा का हफ़्ता प्लान करो: हर विषय, कठिन को ज़्यादा समय, ठूँसना नहीं, योजना जाँचो, और दिन में 3 घंटे से ज़्यादा नहीं।' },
     band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
     tint: 'sun',
+  },
+  {
+    id: 'tripshop',
+    emoji: '🎒',
+    title: { en: 'Trip Shopper', hi: 'ट्रिप शॉपर' },
+    blurb: { en: 'Buy for the school trip with ₹6000: best prices, trusted sellers, a teacher’s yes for big spends, nothing twice.', hi: '₹6000 में स्कूल ट्रिप की ख़रीदारी: सबसे अच्छे दाम, भरोसेमंद विक्रेता, बड़े ख़र्च पर टीचर की हाँ, कुछ भी दो बार नहीं।' },
+    band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
+    tint: 'berry',
   },
 ];

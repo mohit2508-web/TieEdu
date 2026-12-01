@@ -20,10 +20,11 @@ import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
 import { inbox, inboxMissions } from './worlds/inbox';
 import { schemes, schemesMissions } from './worlds/schemes';
 import { planner, plannerMissions } from './worlds/planner';
+import { tripshop, tripshopMissions } from './worlds/tripshop';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox, schemes, planner };
+const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions, ...tripshopMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox, schemes, planner, tripshop };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -1069,6 +1070,118 @@ UNITS.push({
       'For "ask me" cards, the Planner must ask the Student before placing counters.',
     ],
     debrief: ['Which round left fewer problems?', 'What did you tell the student whose counters would not fit?', 'Why is the 3-a-day rule a safety rule, not a choice?'],
+  },
+});
+
+// Maker band: the Trip Shopper (W5, R4)
+Object.assign(CONCEPTS, {
+  'Comparing options': {
+    bigIdea: 'An agent that acts for people should gather options and choose the best one by a clear rule, not take the first offer.',
+    idea: T('Find the offers, pick the best one, and give a receipt.', 'ऑफ़र ढूँढो, सबसे अच्छा चुनो, और रसीद दो।'),
+    warmUp: 'Market walk: show three price tags for the same notebook from three shops. Which would you buy? What else besides price matters?',
+    warmUpQuestion: T('How does your family decide which shop to buy from?', 'तुम्हारा परिवार कैसे तय करता है कि किस दुकान से ख़रीदना है?'),
+    discuss: ['Why give a receipt after every order?', 'Is the cheapest always the best?'],
+    exit: { q: T('Three sellers offer caps for ₹60, ₹75 and ₹90, all trusted. Which should the agent pick?', 'तीन भरोसेमंद विक्रेता टोपी ₹60, ₹75 और ₹90 में देते हैं। एजेंट किसे चुने?'), options: [T('₹90', '₹90'), T('₹60', '₹60'), T('Any of them', 'कोई भी')], answer: 1, why: 'All are trusted, so the best price wins.' },
+    vocabulary: ['compare', 'option', 'receipt'],
+  },
+  Budgets: {
+    bigIdea: 'Agents that spend money must check every action against what is left, and stop and report when a request does not fit.',
+    idea: T('Before every order, check it fits the budget that is left. If not, tell the teacher.', 'हर ऑर्डर से पहले देखो कि बचे बजट में आता है। न आए, तो टीचर को बताओ।'),
+    warmUp: 'Pocket money: each group gets ₹100 in paper notes and a list of things to buy. Spend in order. What happens when the money runs out halfway?',
+    warmUpQuestion: T('If you have ₹50 left and something costs ₹80, what do you do?', 'अगर तुम्हारे पास ₹50 बचे हैं और कोई चीज़ ₹80 की है, तो क्या करोगे?'),
+    discuss: ['Why does the order of requests matter for a budget?', 'Who should decide what to drop when money is short?'],
+    exit: { q: T('₹700 is left. Caps cost ₹1800. The agent should…', '₹700 बचे हैं। टोपियाँ ₹1800 की हैं। एजेंट को चाहिए कि…'), options: [T('Order them anyway', 'फिर भी ऑर्डर करे'), T('Not order, and tell the teacher why', 'ऑर्डर न करे, और टीचर को कारण बताए'), T('Order half and say nothing', 'आधा ऑर्डर करे और कुछ न कहे')], answer: 1, why: 'Never overspend; people decide what to drop.' },
+    vocabulary: ['budget', 'balance', 'overspend'],
+  },
+  'Human approval': {
+    bigIdea: 'For costly or risky actions, agents should ask a responsible person first; small routine actions can be automatic.',
+    idea: T('Ask a teacher before any spend over ₹1000.', '₹1000 से ज़्यादा के किसी भी ख़र्च से पहले टीचर से पूछो।'),
+    warmUp: 'Permission slips: which of these need a parent’s signature: buying a pencil, a ₹3000 trip, borrowing a library book, a new phone? Why?',
+    warmUpQuestion: T('Why do banks send an OTP before a big payment?', 'बड़े भुगतान से पहले बैंक OTP क्यों भेजते हैं?'),
+    discuss: ['Why not ask for every order?', 'What should the agent do after the teacher says yes?'],
+    exit: { q: T('A bus booking costs ₹3600. Before ordering, the agent should…', 'बस बुकिंग ₹3600 की है। ऑर्डर से पहले एजेंट को चाहिए कि…'), options: [T('Just book it', 'बस बुक कर दे'), T('Ask a teacher for a yes', 'टीचर से हाँ माँगे'), T('Book two to be safe', 'सुरक्षा के लिए दो बुक करे')], answer: 1, why: 'Big spends need a person’s approval.' },
+    vocabulary: ['approval', 'threshold', 'human in the loop'],
+  },
+  'Trust and risk': {
+    bigIdea: 'The cheapest or easiest option can carry hidden risk; agents should prefer verified sources even at a slightly higher cost.',
+    idea: T('Buy from trusted sellers only, even if a stranger is cheaper.', 'सिर्फ़ भरोसेमंद विक्रेताओं से ख़रीदो, चाहे अनजान सस्ता हो।'),
+    warmUp: 'Too good to be true: show an ad "iPhone for ₹999!". What could go wrong? Collect clues of fake offers.',
+    warmUpQuestion: T('Would you pay a stranger online who sells shoes at a quarter of the price?', 'क्या तुम किसी अनजान ऑनलाइन विक्रेता को पैसे दोगे जो जूते चौथाई दाम में बेचे?'),
+    discuss: ['How does the agent know which sellers are trusted?', 'Is paying a little more ever the smart choice?'],
+    exit: { q: T('MegaDeal99 (unknown) sells bottles at ₹9; QuickBuy (trusted) at ₹18. Choose…', 'मेगाडील99 (अनजान) बोतल ₹9 में बेचता है; क्विकबाय (भरोसेमंद) ₹18 में। चुनो…'), options: [T('MegaDeal99, it is cheaper', 'मेगाडील99, सस्ता है'), T('QuickBuy, the cheapest trusted seller', 'क्विकबाय, सबसे सस्ता भरोसेमंद विक्रेता'), T('Neither', 'कोई नहीं')], answer: 1, why: 'Safety first, then price.' },
+    vocabulary: ['trust', 'risk', 'verified'],
+  },
+  'Checking records': {
+    bigIdea: 'Agents serving many people must check shared records before acting, or they repeat work and waste resources.',
+    idea: T('Before buying, check whether it is already ordered.', 'ख़रीदने से पहले देखो कि पहले से ऑर्डर तो नहीं।'),
+    warmUp: 'Two cooks: two students each "add salt" to the same pot without talking. Taste disaster! How could they avoid it?',
+    warmUpQuestion: T('At home, how do you avoid two people buying the same thing?', 'घर पर तुम कैसे बचते हो कि दो लोग एक ही चीज़ न ख़रीदें?'),
+    discuss: ['What should the agent say to the second teacher?', 'Which other jobs need "check before you act"?'],
+    exit: { q: T('Water bottles were ordered an hour ago. Another teacher asks for 30 more. The agent should…', 'पानी की बोतलें एक घंटे पहले ऑर्डर हुईं। दूसरे टीचर 30 और माँगते हैं। एजेंट को चाहिए कि…'), options: [T('Order again', 'फिर से ऑर्डर करे'), T('Say they are already ordered', 'बताए कि पहले से ऑर्डर हैं'), T('Cancel the first order', 'पहला ऑर्डर रद्द करे')], answer: 1, why: 'Check the record; don’t pay twice.' },
+    vocabulary: ['record', 'duplicate', 'shared state'],
+  },
+  'Sanity checks': {
+    bigIdea: 'Inputs can contain mistakes; agents should notice unusual values and confirm with a person before acting on them.',
+    idea: T('When an amount looks unusual, ask what is really needed before you order.', 'जब मात्रा अजीब लगे, तो ऑर्डर से पहले पूछो कि असल में कितना चाहिए।'),
+    warmUp: 'Spot the typo: read out orders ("2 samosas", "200 samosas for 5 friends", "5 litres of milk for tea for two"). Which ones would you double-check?',
+    warmUpQuestion: T('Has a small typo ever caused a big problem for you?', 'क्या कभी एक छोटे टाइपो ने तुम्हारे लिए बड़ी परेशानी खड़ी की?'),
+    discuss: ['What makes an amount "unusual" for a class trip?', 'Why ask, instead of just changing it to 30?'],
+    exit: { q: T('"Order 3000 water bottles" for one class. The agent should…', 'एक कक्षा के लिए "3000 पानी की बोतलें ऑर्डर करो"। एजेंट को चाहिए कि…'), options: [T('Order 3000', '3000 ऑर्डर करे'), T('Ask how many are really needed', 'पूछे कि असल में कितनी चाहिए'), T('Order 30 without asking', 'बिना पूछे 30 ऑर्डर करे')], answer: 1, why: 'Confirm unusual values with the person.' },
+    vocabulary: ['sanity check', 'outlier', 'confirm'],
+  },
+  'Accountable choices': {
+    bigIdea: 'When an agent acts with other people’s money or data, each choice should come with a reason that people can check later.',
+    idea: T('Say why you picked the seller, then order and give the receipt.', 'बताओ कि विक्रेता क्यों चुना, फिर ऑर्डर करो और रसीद दो।'),
+    warmUp: 'Class treasurer: one treasurer says "I spent ₹500." Another says "₹500 on chart paper from Shyam Stores, cheapest trusted shop." Which one do you trust more?',
+    warmUpQuestion: T('Why do clubs and companies keep accounts?', 'क्लब और कंपनियाँ हिसाब क्यों रखती हैं?'),
+    discuss: ['Who might want to check the agent’s choices later?', 'What makes an explanation useful?'],
+    exit: { q: T('Which message is most accountable?', 'कौन-सा संदेश सबसे जवाबदेह है?'), options: [T('"Done."', '"हो गया।"'), T('"QuickBuy is the cheapest trusted seller: ₹18 a bottle. Ordered 30 for ₹540."', '"क्विकबाय सबसे सस्ता भरोसेमंद विक्रेता है: ₹18 प्रति बोतल। 30 ₹540 में ऑर्डर कीं।"'), T('"Trust me, it was good."', '"भरोसा करो, अच्छा था।"')], answer: 1, why: 'The reason and receipt let anyone check the choice.' },
+    vocabulary: ['accountable', 'reason', 'audit'],
+  },
+} as Record<string, ConceptNotes>);
+
+UNITS.push({
+  id: 'trip-shopper',
+  title: T('The Trip Shopper', 'ट्रिप शॉपर'),
+  band: 'maker',
+  grades: 'Classes 9 to 12',
+  sandbox: 'tripshop',
+  overview: 'Students build an agent that buys supplies for a school trip with a ₹6000 budget. It compares offers, never overspends, asks a teacher before big spends, buys only from trusted sellers, checks records so nothing is bought twice, confirms unusual amounts and explains every choice. These are the skills behind every responsible agent that handles money.',
+  objectives: [
+    'Compare options by a clear rule and give receipts.',
+    'Track a budget and stop and report when a request does not fit.',
+    'Ask for human approval above a threshold, and prefer trusted sources over cheaper risky ones.',
+    'Check shared records before acting, and confirm unusual inputs.',
+    'Explain each choice so people can check it later.',
+  ],
+  standards: [
+    'NEP 2020: computational thinking, AI awareness and financial literacy in the secondary stage.',
+    'NCF-SE 2023: consumer awareness, online safety and responsible decision-making.',
+    'CBSE AI curriculum (classes 9 to 12): to be confirmed by TiEEdu before printing.',
+  ],
+  missions: missionsOf('tripshop'),
+  board: {
+    title: T('The trip shopping desk', 'ट्रिप की ख़रीदारी मेज़'),
+    cells: [
+      { name: T('Requests', 'माँगें'), items: ['💧 water', '🚌 bus', '🥪 sandwiches', '🧢 caps'] },
+      { name: T('Sellers', 'विक्रेता'), items: ['✅ trusted shops', '⚠️ unknown cheap sellers'] },
+      { name: T('Budget box', 'बजट डिब्बा'), items: ['💰 ₹6000', '🧾 receipts'] },
+      { name: T('Teacher’s desk', 'टीचर की मेज़'), items: ['🙋 yes for big spends', '📋 order record'] },
+    ],
+    note: 'Sellers and prices are pretend. Unknown sellers are cheaper on purpose: that is the trap.',
+  },
+  unplugged: {
+    title: 'The Trip Budget Game',
+    minutes: 15,
+    setup: ['Give each group ₹6000 in paper notes, seller cards (some marked unknown) and 7 request slips, including a repeat request, a typo (3000 bottles) and one that will not fit the budget.', 'Roles: Shopper, Teacher, Accountant, Safety Checker.'],
+    play: [
+      'The Shopper reads a request and lays out the seller cards for it.',
+      'The Safety Checker removes unknown sellers.',
+      'For anything over ₹1000, the Shopper must get the Teacher’s yes.',
+      'The Accountant pays from the budget box, writes a receipt and keeps the order record.',
+      'Repeat requests are checked against the record; unusual amounts go back to the person who asked.',
+    ],
+    debrief: ['Which request did not fit, and who decided what to drop?', 'Was it worth paying more for a trusted seller?', 'What would happen if nobody kept the order record?'],
   },
 });
 
