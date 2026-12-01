@@ -5,13 +5,14 @@ import {
   validateCouponApi, createOrderApi, confirmPaymentApi, getOrderStatusApi,
   getCheckoutPaymentInfoApi, verifyRazorpayPaymentApi, fetchActiveCouponsApi,
 } from '@/lib/api';
+import { fetchLibrarySettingsApi } from '@/lib/communityApi';
 import { summarizePackItems, isCompanyItem, isModuleItem, isCourseItem, SINGLE_MODULE_PRICE, COMPLETE_PACK_PRICE, packPrice } from '@/lib/packPricing';
 import { useFestival } from '@/lib/festival';
 import { useCart } from '@/context/CartContext';
 import { useShell } from '@/context/ShellContext';
 import { PENDING_COUPON_KEY } from '@/components/home/OffersStrip';
 import { Sheet } from '@/components/common/Sheet';
-import { X, ShoppingBag, Lock, ShieldCheck, CheckCircle2, Trash2, Tag, ArrowRight, RefreshCw, PartyPopper, Layers, Zap, Copy, ArrowLeft, Hourglass, AlertTriangle, QrCode } from 'lucide-react';
+import { X, ShoppingBag, Lock, ShieldCheck, CheckCircle2, Trash2, Tag, ArrowRight, RefreshCw, PartyPopper, Layers, Zap, Copy, ArrowLeft, Hourglass, AlertTriangle, QrCode, Gift } from 'lucide-react';
 
 const inputCls = "w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-app-warm focus:outline-none focus:ring-2 focus:ring-signal focus:bg-white";
 
@@ -49,6 +50,12 @@ export const CartModal: React.FC = () => {
   const onClose = () => closeOverlay('cart');
 
   const [couponCode, setCouponCode] = useState('');
+  // Gift a course (COURSE_LIBRARY_PLAN.md §10.5) — offered only when an admin
+  // switched gifting on and the cart holds courses alone.
+  const [giftsEnabled, setGiftsEnabled] = useState(false);
+  const [isGift, setIsGift] = useState(false);
+  const [gift, setGift] = useState({ recipient_name: '', recipient_email: '', message: '' });
+  const giftOrder = useRef(false);
   const [appliedCouponCode, setAppliedCouponCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
@@ -91,6 +98,9 @@ export const CartModal: React.FC = () => {
     fetchActiveCouponsApi().then((data) => {
       if (!cancelled) setActiveCoupons(data || []);
     }).catch(() => { /* no coupon chips */ });
+    fetchLibrarySettingsApi().then((st) => {
+      if (!cancelled) setGiftsEnabled(!!st?.gifts_enabled);
+    }).catch(() => { /* gifting stays hidden */ });
     return () => { cancelled = true; };
   }, [isOpenNow]);
 
@@ -243,6 +253,12 @@ export const CartModal: React.FC = () => {
       clear();
       onCheckoutSuccess?.();
       onClose();
+      if (giftOrder.current) {
+        giftOrder.current = false;
+        setIsGift(false);
+        setGift({ recipient_name: '', recipient_email: '', message: '' });
+        window.location.assign('/gifts');
+      }
       setOrder(null);
       setDiscount(0);
       setCouponCode('');
@@ -288,14 +304,22 @@ export const CartModal: React.FC = () => {
     }
   };
 
+  const canGift = giftsEnabled && items.length > 0 && items.every((it) => isCourseItem(it));
+
   const handlePay = async () => {
     setIsProcessing(true);
     setPayError(null);
     try {
+      const asGift = canGift && isGift;
+      if (asGift && gift.recipient_name.trim().length < 2) {
+        throw new Error('Add the name of the person you are gifting to.');
+      }
+      giftOrder.current = asGift;
       const created = await createOrderApi({
         amount: summary.subtotal,
         items: buildOrderItems(),
         coupon_code: appliedCouponCode || undefined,
+        ...(asGift ? { gift } : {}),
       });
       if (!created?.id) throw new Error('Order could not be created — please retry.');
 
@@ -643,6 +667,23 @@ export const CartModal: React.FC = () => {
                   );
                 })}
               </div>
+
+              {canGift && (
+                <div className="bg-app-warm p-4 rounded-xl border border-gray-200 space-y-2.5">
+                  <label className="flex items-center gap-2 text-sm font-bold text-body">
+                    <input type="checkbox" checked={isGift} onChange={(e) => setIsGift(e.target.checked)} className="h-4 w-4" />
+                    <Gift className="w-4 h-4 text-amber-deep" /> This is a gift for someone else
+                  </label>
+                  {isGift && (
+                    <div className="space-y-2">
+                      <input className={inputCls} placeholder="Their name" value={gift.recipient_name} onChange={(e) => setGift({ ...gift, recipient_name: e.target.value })} maxLength={80} />
+                      <input className={inputCls} placeholder="Their email (optional, for your records)" value={gift.recipient_email} onChange={(e) => setGift({ ...gift, recipient_email: e.target.value })} maxLength={200} />
+                      <textarea className={inputCls} placeholder="A short message (optional)" value={gift.message} onChange={(e) => setGift({ ...gift, message: e.target.value })} maxLength={500} rows={2} />
+                      <p className="text-xs text-muted">After payment you get a gift link to send them. The courses open in their account, not yours.</p>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Coupon Section */}
               <div className="bg-app-warm p-4 rounded-xl border border-gray-200 space-y-2.5">

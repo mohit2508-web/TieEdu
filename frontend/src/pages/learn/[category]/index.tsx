@@ -7,6 +7,7 @@ import { ArrowRight, BookOpen, Layers } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { CourseGridCard } from '@/components/courses/CourseUi';
 import { AuthorCard, LibraryBreadcrumbs, LibraryIcon, SectionHeading } from '@/components/library/LibraryUi';
+import { CredentialsRail } from '@/components/library/CredentialsAndBadges';
 import { serverApiBase } from '@/lib/companyPagesApi';
 import type { CategoryPageResponse } from '@/lib/libraryApi';
 
@@ -142,6 +143,8 @@ export default function CategoryPage({ data }: { data: CategoryPageResponse }) {
               </div>
             </section>
           )}
+
+          <CredentialsRail categorySlug={category.slug} title={`Credentials in ${category.name}`} />
 
           {authors.length > 0 && (
             <section aria-labelledby="cat-authors" className="mt-16">

@@ -384,6 +384,24 @@ checkoutRouter.post('/create-order', async (req: Request, res: Response) => {
   const { amount, items = [], coupon_code } = req.body;
   const user_id = req.user!.id;
 
+  // Gift a course (COURSE_LIBRARY_PLAN.md §10.5): off unless an admin turned it on.
+  const giftIn = req.body?.gift;
+  let gift: { recipient_name: string; recipient_email: string; message: string; from_name: string } | null = null;
+  if (giftIn && typeof giftIn === 'object') {
+    if (db.settings?.gifts_enabled !== true) return res.status(400).json({ error: 'Gifting is not available yet.' });
+    if (!(Array.isArray(items) ? items : []).every((it: CartItem) => it && it.kind === 'course')) {
+      return res.status(400).json({ error: 'Only courses can be bought as a gift. Remove other items first.' });
+    }
+    const recipient_name = String(giftIn.recipient_name || '').trim().slice(0, 80);
+    if (recipient_name.length < 2) return res.status(400).json({ error: 'Add the name of the person you are gifting to.' });
+    gift = {
+      recipient_name,
+      recipient_email: String(giftIn.recipient_email || '').trim().slice(0, 200),
+      message: String(giftIn.message || '').trim().slice(0, 500),
+      from_name: String(giftIn.from_name || req.user!.name || '').trim().slice(0, 80),
+    };
+  }
+
   // "Plan" lines carried their price from the client and fulfilment granted
   // nothing for them, so a plan could be bought at any price for nothing. No
   // screen sells one; refuse them outright rather than bill a client figure.
@@ -398,7 +416,8 @@ checkoutRouter.post('/create-order', async (req: Request, res: Response) => {
   const ownedCourseIds = new Set(ownedCourseIdsFor(db, user_id));
   const unowned: CartItem[] = (items as CartItem[] || []).filter((it: CartItem) => {
     if (it.kind === 'plan') return true;
-    if (it.kind === 'course') return !ownedCourseIds.has(it.course_id || it.id || '');
+    // A gift is for someone else, so the buyer already owning it does not matter.
+    if (it.kind === 'course') return !!gift || !ownedCourseIds.has(it.course_id || it.id || '');
     const companyId = it.id || it.company_id || it.slug || '';
     if (ownedCompanyIds.has(companyId)) return false;
     if (Array.isArray(it.module_ids) && it.module_ids.length > 0) {
@@ -428,7 +447,8 @@ checkoutRouter.post('/create-order', async (req: Request, res: Response) => {
   const fest = activeFestival(db);
   const priceCart = (sale: (p: number) => number) => {
     const pack = summarizePack(unowned as CartItem[], (companyId) => companyPackCap(db, companyId), sale);
-    const courses = summarizeCourseLines(db, unowned as CartItem[], user_id, sale);
+    // A gift is priced at list price, not the buyer's own personalised path.
+    const courses = summarizeCourseLines(db, unowned as CartItem[], gift ? null : user_id, sale);
     const subtotal = hasLadderableItems || hasCourseLines
       ? pack.subtotal + courses.subtotal
       : Number(amount) || pack.subtotal;
@@ -510,7 +530,8 @@ checkoutRouter.post('/create-order', async (req: Request, res: Response) => {
     list_total: pack.listTotal,
     pack_savings: pack.savingsTotal,
     ...(saleApplied && fest ? { sale: fest.id } : {}),
-    created_at: new Date().toISOString()
+    created_at: new Date().toISOString(),
+    ...(gift ? { gift } : {}),
   };
 
   // Gateway round-trip for razorpay BEFORE persisting (no phantom orders).

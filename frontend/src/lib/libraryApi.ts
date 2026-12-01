@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { API_BASE_URL, apiFetch } from './api';
+import { PENDING_COUPON_KEY } from '@/components/home/OffersStrip';
 import type { CourseCard, CatalogFacets } from '@/types';
 import type { AuthorChip, AuthorProfile, CategoryNode, LibraryHomeResponse, LibrarySearchResponse, SubjectNode, UniversityMapping } from '@/types/library';
 
@@ -235,3 +236,63 @@ export interface LibraryAnalytics {
 export const fetchLibraryAnalytics = () => getJson<LibraryAnalytics>(`${ADMIN}/analytics`, 'Could not load analytics');
 
 export type { AuthorChip };
+
+// --- credentials, bundles, badges (COURSE_LIBRARY_PLAN.md §10.2) ------------
+
+const CREDENTIALS = `${API_BASE_URL}/credentials`;
+
+export interface CredentialView {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category: { id: string; slug: string; name: string; accent: string } | null;
+  courses: { id: string; slug: string; title: string; level: string; is_free: boolean; price_inr: number; complete: boolean; percent: number }[];
+  complete_count: number;
+  total: number;
+  available: boolean;
+  bundle: { list_total_inr: number; coupon: { code: string; discount_percent: number; discount_flat: number } | null } | null;
+  certificate: { serial: string; issued_at: string; verification_url: string; download_path: string } | null;
+}
+
+export const fetchCredentials = (cat?: string) =>
+  getJson<{ credentials: CredentialView[] }>(`${CREDENTIALS}${cat ? `?cat=${encodeURIComponent(cat)}` : ''}`, 'Could not load credentials');
+export const fetchCredential = (slug: string) => getJson<{ credential: CredentialView }>(`${CREDENTIALS}/${encodeURIComponent(slug)}`, 'Credential not found');
+export const claimCredential = (slug: string) =>
+  sendJson<{ already_issued: boolean; credential: CredentialView }>(`${CREDENTIALS}/${encodeURIComponent(slug)}/claim`, 'POST', {}, 'Could not claim');
+
+export interface SubjectBadge {
+  subject: { id: string; slug: string; name: string };
+  category: { id: string; slug: string; name: string; accent: string; icon: string };
+  courses: string[];
+  earned_at: string;
+}
+export const fetchMyBadges = () => getJson<{ badges: SubjectBadge[] }>(`${CREDENTIALS}/badges/me`, 'Could not load badges');
+
+export interface AdminCredential {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  category_id: string | null;
+  course_ids: string[];
+  bundle_coupon_code: string | null;
+  published: boolean;
+}
+export const fetchAdminCredentials = () => getJson<{ credentials: AdminCredential[] }>(`${ADMIN}/credentials`, 'Could not load');
+export const createAdminCredential = (body: Record<string, unknown>) => sendJson(`${ADMIN}/credentials`, 'POST', body, 'Could not save');
+export const updateAdminCredential = (id: string, body: Record<string, unknown>) =>
+  sendJson(`${ADMIN}/credentials/${encodeURIComponent(id)}`, 'PUT', body, 'Could not save');
+export const deleteAdminCredential = (id: string) => sendJson(`${ADMIN}/credentials/${encodeURIComponent(id)}`, 'DELETE', undefined, 'Could not delete');
+
+/**
+ * Stages a coupon for the cart drawer, which applies it the next time it opens
+ * (the same hand-off the offers strip uses).
+ */
+export function setPendingCoupon(code: string) {
+  try {
+    window.localStorage.setItem(PENDING_COUPON_KEY, code);
+  } catch {
+    /* storage blocked: the buyer can type the code shown on the page */
+  }
+}

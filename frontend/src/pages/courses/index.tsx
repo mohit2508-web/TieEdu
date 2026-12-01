@@ -7,7 +7,8 @@ import { SlidersHorizontal, X, ChevronDown, Compass, Route, GraduationCap, Brief
 import { Footer } from '@/components/layout/Footer';
 import { CourseGridCard, CourseGridSkeleton, Pill } from '@/components/courses/CourseUi';
 import { CourseFilterRail } from '@/components/courses/CourseFilterRail';
-import { CourseWizard, MobileFilterChips, dismissWizard } from '@/components/courses/CatalogHelpers';
+import { MobileFilterChips } from '@/components/courses/CatalogHelpers';
+import { FindMyCourse } from '@/components/library/FindMyCourse';
 import { AuthorCard, CategoryTile, SectionHeading } from '@/components/library/LibraryUi';
 import { LibrarySearchBox } from '@/components/library/LibrarySearchBox';
 import type { LibraryHomeResponse } from '@/types/library';
@@ -316,6 +317,13 @@ export default function CoursesPage({
               />
             </div>
             <nav aria-label="Start from your goal" className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setWizardOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--brand-sky)] px-4 text-sm font-bold text-white focus-ring"
+              >
+                <Compass size={16} aria-hidden /> Find my course in 3 questions
+              </button>
               {doorsFor(library).map((door) => (
                 <Link
                   key={door.label}
@@ -405,7 +413,7 @@ export default function CoursesPage({
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[var(--brand-sky)]/50 bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-bold text-link"
             >
               <Compass size={15} />
-              Help me choose
+              Find my course
             </button>
             <button
               type="button"
@@ -579,13 +587,7 @@ export default function CoursesPage({
         />
       )}
 
-      <CourseWizard
-        open={wizardOpen}
-        onClose={(dismiss) => {
-          if (dismiss) dismissWizard();
-          setWizardOpen(false);
-        }}
-      />
+      <FindMyCourse open={wizardOpen} onClose={() => setWizardOpen(false)} categories={library?.categories || []} />
 
       <Footer />
     </>

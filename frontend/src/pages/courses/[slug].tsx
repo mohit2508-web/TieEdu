@@ -28,6 +28,7 @@ import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
 import { CertificatePreview } from '@/components/courses/CertificatePreview';
 import { AuthorByline, LibraryBreadcrumbs } from '@/components/library/LibraryUi';
 import { VideoFacade } from '@/components/library/VideoFacade';
+import { ApproxPrice } from '@/components/library/ApproxPrice';
 import {
   CourseAuthorsSection,
   CourseTrustSection,
@@ -882,6 +883,7 @@ export default function CoursePage({
                     <span className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-chip capitalize font-semibold text-[var(--accent-ink)]">
                       {course.is_free ? 'Free' : <SalePrice list={course.price_inr} own={course.access?.price_inr} badge />}
                     </span>
+                    {!course.is_free && <ApproxPrice inr={course.access?.price_inr ?? course.price_inr} className="rounded-full bg-white/10 px-3 py-1 text-chip font-semibold text-white/90 ring-1 ring-white/20" />}
                     <span className="rounded-full bg-white/10 px-3 py-1 text-chip capitalize font-semibold text-white/90 ring-1 ring-white/20">
                       {formatLevel(course.level)}
                     </span>

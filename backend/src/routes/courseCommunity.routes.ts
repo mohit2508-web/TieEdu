@@ -361,3 +361,93 @@ courseCommunityRouter.get('/teach/mine', requireAuth, (req: Request, res: Respon
     .map((p) => ({ id: p.id, title: p.title, stage: p.stage, created_at: p.created_at, updated_at: p.updated_at }));
   res.json({ status: 'success', applications: mine });
 });
+
+// ---------------------------------------------------------------------------
+// Public library settings: gifting switch and approximate prices abroad
+// ---------------------------------------------------------------------------
+
+courseCommunityRouter.get('/settings', (_req: Request, res: Response) => {
+  const db = loadDb();
+  const fx = db.settings?.library_fx;
+  res.json({
+    status: 'success',
+    gifts_enabled: db.settings?.gifts_enabled === true,
+    // Admin-entered rates (1 INR = rate units), shown only as "approx." — never charged.
+    fx: fx && typeof fx === 'object' && fx.rates && Object.keys(fx.rates).length ? fx : null,
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Course gifts (COURSE_LIBRARY_PLAN.md §10.5)
+// ---------------------------------------------------------------------------
+
+const gifts = (db: any): any[] => (Array.isArray(db.course_gifts) ? db.course_gifts : []);
+
+function giftView(db: any, g: any) {
+  return {
+    code: g.code,
+    from_name: g.from_name,
+    recipient_name: g.recipient_name,
+    message: g.message,
+    status: g.status,
+    created_at: g.created_at,
+    redeemed_at: g.redeemed_at,
+    courses: (g.course_ids as string[])
+      .map((id) => ((db.courses || []) as Course[]).find((c) => c.id === id))
+      .filter((c): c is Course => !!c)
+      .map((c) => ({ slug: c.slug, title: c.title, subtitle: c.subtitle })),
+  };
+}
+
+courseCommunityRouter.get('/gifts/mine', requireAuth, (req: Request, res: Response) => {
+  const db = loadDb();
+  const rows = gifts(db)
+    .filter((g) => g.buyer_user_id === req.user!.id)
+    .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+    .map((g) => ({ ...giftView(db, g), recipient_email: g.recipient_email }));
+  res.json({ status: 'success', gifts: rows });
+});
+
+courseCommunityRouter.get('/gifts/:code', rateLimit(30), (req: Request, res: Response) => {
+  const db = loadDb();
+  const g = gifts(db).find((x) => x.code === String(req.params.code).trim().toUpperCase());
+  if (!g) return res.status(404).json({ error: 'That gift code was not found.' });
+  res.json({ status: 'success', gift: giftView(db, g) });
+});
+
+courseCommunityRouter.post('/gifts/:code/redeem', requireAuth, rateLimit(10), (req: Request, res: Response) => {
+  const db = loadDb();
+  const g = gifts(db).find((x) => x.code === String(req.params.code).trim().toUpperCase());
+  if (!g) return res.status(404).json({ error: 'That gift code was not found.' });
+  if (g.status === 'redeemed') {
+    return res.status(409).json({ error: g.redeemed_by === req.user!.id ? 'You already opened this gift.' : 'This gift has already been opened.' });
+  }
+  // The recipient owns the courses through an ordinary paid order of ₹0 in
+  // their own name, so every existing access check keeps working unchanged.
+  const now = new Date().toISOString();
+  const order = {
+    id: `order_gift_${Date.now()}`,
+    entity: 'order',
+    amount_paisa: 0,
+    base_amount_paisa: 0,
+    discount_paisa: 0,
+    currency: 'INR',
+    status: 'paid',
+    user_id: req.user!.id,
+    coupon_code: null,
+    items: (g.course_ids as string[]).map((id) => {
+      const c = ((db.courses || []) as Course[]).find((x) => x.id === id);
+      return { kind: 'course', id, course_id: id, slug: c?.slug || '', title: c?.title || '', price: 0 };
+    }),
+    gift_redemption_of: g.id,
+    created_at: now,
+    paid_at: now,
+  };
+  if (!Array.isArray(db.orders)) db.orders = [];
+  db.orders.push(order);
+  g.status = 'redeemed';
+  g.redeemed_by = req.user!.id;
+  g.redeemed_at = now;
+  saveDb(db);
+  res.json({ status: 'success', gift: giftView(db, g) });
+});

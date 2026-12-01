@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CertificateLinkedInStep } from '@/components/courses/CertificateLinkedInStep';
 import { downloadCertificatePdf, certificateDownloadPath, fetchMyCertificates } from '@/lib/coursesApi';
 import type { CertificateSummary } from '@/types';
+import { CredentialsRail, SubjectBadges } from '@/components/library/CredentialsAndBadges';
 
 function formatDate(s: string) {
   try {
@@ -230,6 +231,8 @@ export default function MyCertificatesPage() {
             ))}
           </div>
         )}
+        {user && <SubjectBadges />}
+        {user && <CredentialsRail title="Credentials you can earn" />}
       </div>
     </>
   );

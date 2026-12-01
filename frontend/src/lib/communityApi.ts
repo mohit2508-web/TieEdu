@@ -160,3 +160,41 @@ export const createPipelineItem = (body: Record<string, unknown>) => call<{ item
 export const updatePipelineItem = (id: string, body: Record<string, unknown>) =>
   call<{ item: PipelineItem }>(`${ADMIN}/pipeline/${encodeURIComponent(id)}`, json('PUT', body), 'Could not save');
 export const deletePipelineItem = (id: string) => call(`${ADMIN}/pipeline/${encodeURIComponent(id)}`, json('DELETE'), 'Could not delete');
+
+// --- settings, gifts --------------------------------------------------------
+
+export interface LibraryPublicSettings {
+  gifts_enabled: boolean;
+  fx: { rates: Record<string, number>; updated_at: string | null } | null;
+}
+let settingsPromise: Promise<LibraryPublicSettings> | null = null;
+/** Cached per page load: the switch and rates change rarely. */
+export const fetchLibrarySettingsApi = () => {
+  if (!settingsPromise) {
+    settingsPromise = call<LibraryPublicSettings>(`${COMMUNITY}/settings`, undefined, 'Could not load settings').catch((e) => {
+      settingsPromise = null;
+      throw e;
+    });
+  }
+  return settingsPromise;
+};
+
+export interface GiftView {
+  code: string;
+  from_name: string;
+  recipient_name: string;
+  recipient_email?: string;
+  message: string;
+  status: 'pending' | 'redeemed';
+  created_at: string;
+  redeemed_at: string | null;
+  courses: { slug: string; title: string; subtitle: string }[];
+}
+export const fetchMyGifts = () => call<{ gifts: GiftView[] }>(`${COMMUNITY}/gifts/mine`, undefined, 'Could not load your gifts');
+export const fetchGift = (code: string) => call<{ gift: GiftView }>(`${COMMUNITY}/gifts/${encodeURIComponent(code)}`, undefined, 'Gift not found');
+export const redeemGift = (code: string) => call<{ gift: GiftView }>(`${COMMUNITY}/gifts/${encodeURIComponent(code)}/redeem`, json('POST', {}), 'Could not open the gift');
+
+export const fetchAdminLibrarySettings = () =>
+  call<{ gifts_enabled: boolean; fx: { rates: Record<string, number>; updated_at: string | null } }>(`${ADMIN}/settings`, undefined, 'Could not load');
+export const saveAdminLibrarySettings = (body: { gifts_enabled?: boolean; fx_rates?: Record<string, number> }) =>
+  call<{ gifts_enabled: boolean; fx: { rates: Record<string, number>; updated_at: string | null } }>(`${ADMIN}/settings`, json('PUT', body), 'Could not save');

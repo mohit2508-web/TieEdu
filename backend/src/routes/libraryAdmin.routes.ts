@@ -32,6 +32,7 @@ import {
 } from '../lib/library';
 import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../lib/courseQuality';
 import { courseStats } from '../lib/courses';
+import type { LibraryCredential } from './credentials.routes';
 import { PIPELINE_STAGES, type ContentReport, type LessonQuestion, type PipelineItem } from './courseCommunity.routes';
 
 export const libraryAdminRouter = Router();
@@ -805,4 +806,106 @@ libraryAdminRouter.delete('/pipeline/:id', async (req: Request, res: Response) =
   if (db.author_pipeline.length === before) return res.status(404).json({ error: 'Item not found' });
   saveDb(db);
   res.json({ status: 'success' });
+});
+
+// ---------------------------------------------------------------------------
+// Credentials + bundles (Phase 9)
+// ---------------------------------------------------------------------------
+
+libraryAdminRouter.get('/credentials', (_req: Request, res: Response) => {
+  const db = loadDb();
+  res.json({ status: 'success', credentials: (db.library_credentials || []) as LibraryCredential[] });
+});
+
+function credentialFromBody(db: any, b: any, prev?: LibraryCredential): LibraryCredential | string {
+  const title = str(b.title ?? prev?.title, 120);
+  if (title.length < 3) return 'Give the credential a title';
+  const slug = slugify(b.slug ?? prev?.slug ?? title);
+  if (!slug) return 'Slug is required';
+  if (((db.library_credentials || []) as LibraryCredential[]).some((c) => c.slug === slug && c.id !== prev?.id)) return 'Another credential uses that slug';
+  const ids = (Array.isArray(b.course_ids) ? b.course_ids : prev?.course_ids || []).map((x: any) => String(x));
+  const known = new Set(((db.courses || []) as Course[]).map((c) => c.id));
+  const course_ids = Array.from(new Set<string>(ids.filter((x: string) => known.has(x))));
+  if (course_ids.length < 2) return 'A credential needs at least two courses';
+  const code = str(b.bundle_coupon_code ?? prev?.bundle_coupon_code ?? '', 40).toUpperCase();
+  if (code && !((db.coupons || []) as any[]).some((c) => c.code === code)) return 'No coupon with that code';
+  const now = new Date().toISOString();
+  return {
+    id: prev?.id || `cred-${slug}`,
+    slug,
+    title,
+    description: str(b.description ?? prev?.description, 1000),
+    category_id: categories(db).some((c) => c.id === (b.category_id ?? prev?.category_id)) ? (b.category_id ?? prev?.category_id) : null,
+    course_ids,
+    bundle_coupon_code: code || null,
+    published: b.published !== undefined ? !!b.published : prev?.published ?? false,
+    created_at: prev?.created_at || now,
+    updated_at: now,
+  };
+}
+
+libraryAdminRouter.post('/credentials', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const made = credentialFromBody(db, req.body || {});
+  if (typeof made === 'string') return res.status(400).json({ error: made });
+  if (!Array.isArray(db.library_credentials)) db.library_credentials = [];
+  db.library_credentials.push(made);
+  await appendAudit(db, { actor: req.user?.email, action: 'library.credential.create', detail: `Created credential "${made.title}"` });
+  saveDb(db);
+  res.status(201).json({ status: 'success', credential: made });
+});
+
+libraryAdminRouter.put('/credentials/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const list = (db.library_credentials || []) as LibraryCredential[];
+  const i = list.findIndex((c) => c.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'Credential not found' });
+  const made = credentialFromBody(db, req.body || {}, list[i]);
+  if (typeof made === 'string') return res.status(400).json({ error: made });
+  list[i] = made;
+  await appendAudit(db, { actor: req.user?.email, action: 'library.credential.update', detail: `Updated credential "${made.title}"` });
+  saveDb(db);
+  res.json({ status: 'success', credential: made });
+});
+
+libraryAdminRouter.delete('/credentials/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const list = (db.library_credentials || []) as LibraryCredential[];
+  const cred = list.find((c) => c.id === req.params.id);
+  if (!cred) return res.status(404).json({ error: 'Credential not found' });
+  // Issued certificates stay valid; they reference the credential id and title frozen at issue.
+  if (((db.certificates || []) as any[]).some((c) => c.course_id === cred.id)) {
+    return res.status(409).json({ error: 'Certificates were issued for this credential — unpublish it instead.' });
+  }
+  db.library_credentials = list.filter((c) => c.id !== cred.id);
+  saveDb(db);
+  res.json({ status: 'success' });
+});
+
+// ---------------------------------------------------------------------------
+// Library settings: gifting switch, approximate foreign prices (Phase 6.3 / 12)
+// ---------------------------------------------------------------------------
+
+libraryAdminRouter.get('/settings', (_req: Request, res: Response) => {
+  const db = loadDb();
+  res.json({ status: 'success', gifts_enabled: db.settings?.gifts_enabled === true, fx: db.settings?.library_fx || { rates: {}, updated_at: null } });
+});
+
+libraryAdminRouter.put('/settings', async (req: Request, res: Response) => {
+  const db = loadDb();
+  if (!db.settings) db.settings = {};
+  const b = req.body || {};
+  if (b.gifts_enabled !== undefined) db.settings.gifts_enabled = !!b.gifts_enabled;
+  if (b.fx_rates !== undefined) {
+    const rates: Record<string, number> = {};
+    for (const [k, v] of Object.entries(b.fx_rates || {})) {
+      const code = String(k).toUpperCase();
+      const n = Number(v);
+      if (/^[A-Z]{3}$/.test(code) && code !== 'INR' && Number.isFinite(n) && n > 0 && n < 10) rates[code] = n;
+    }
+    db.settings.library_fx = { rates, updated_at: new Date().toISOString() };
+  }
+  await appendAudit(db, { actor: req.user?.email, action: 'library.settings', detail: `gifts=${db.settings.gifts_enabled === true}; fx=${Object.keys(db.settings.library_fx?.rates || {}).join(',')}` });
+  saveDb(db);
+  res.json({ status: 'success', gifts_enabled: db.settings.gifts_enabled === true, fx: db.settings.library_fx || { rates: {}, updated_at: null } });
 });

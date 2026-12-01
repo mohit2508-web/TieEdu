@@ -56,6 +56,7 @@ import { createAutoDrop } from '../lib/autoDrops';
 import { autoDropTemplate } from '../lib/drops';
 import { syncUserXp, totalXpForUser, LEVELS, XP } from '../lib/xp';
 import { courseHealthFor } from '../lib/courseHealth';
+import { COVER_MIN, imageSizeOfFile } from '../lib/imageSize';
 import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../lib/courseQuality';
 import { libraryLookup } from '../lib/library';
 import {
@@ -375,6 +376,17 @@ courseAdminRouter.post('/courses/:id/thumbnail', (req: Request, res: Response) =
 
     const file = req.file as Express.Multer.File | undefined;
     if (!file) return res.status(400).json({ error: 'No file uploaded' });
+
+    // Cover spec (COURSE_LIBRARY_PLAN.md §5.2): one 16:9 box everywhere, so a
+    // small image would be stretched soft on the course hero. Unknown sizes
+    // (formats we cannot read) are allowed rather than refused.
+    const dims = imageSizeOfFile(path.join(THUMBNAIL_DIR, file.filename));
+    if (dims && (dims.width < COVER_MIN.width || dims.height < COVER_MIN.height)) {
+      fs.rm(path.join(THUMBNAIL_DIR, file.filename), { force: true }, () => {});
+      return res.status(400).json({
+        error: `COVER_TOO_SMALL: this image is ${dims.width}x${dims.height}. Covers must be at least ${COVER_MIN.width}x${COVER_MIN.height} (1600x900 recommended).`,
+      });
+    }
 
     const previous = String(course.thumbnail_url || '');
     course.thumbnail_url = thumbnailUrlFor(file.filename);

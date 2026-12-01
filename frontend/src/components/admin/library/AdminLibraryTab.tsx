@@ -8,12 +8,14 @@
 
 import React from 'react';
 import {
+  Award,
   BarChart3,
   BookOpenCheck,
   ClipboardList,
   Flag,
   FolderTree,
   MessageCircleQuestion,
+  Settings2,
   SlidersHorizontal,
   UserRoundCheck,
 } from 'lucide-react';
@@ -24,8 +26,10 @@ import { LibraryAuthors } from './LibraryAuthors';
 import { LibraryCourseSettings } from './LibraryCourseSettings';
 import { LibraryReports, LibraryQa } from './LibraryModeration';
 import { LibraryPipeline } from './LibraryPipeline';
+import { LibraryCredentials } from './LibraryCredentials';
+import { LibrarySettings } from './LibrarySettings';
 
-type Sub = 'overview' | 'quality' | 'taxonomy' | 'authors' | 'course' | 'reports' | 'qa' | 'pipeline';
+type Sub = 'overview' | 'quality' | 'taxonomy' | 'authors' | 'course' | 'credentials' | 'reports' | 'qa' | 'pipeline' | 'settings';
 
 const SUBS: { id: Sub; label: string; icon: typeof BarChart3 }[] = [
   { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -33,9 +37,11 @@ const SUBS: { id: Sub; label: string; icon: typeof BarChart3 }[] = [
   { id: 'taxonomy', label: 'Categories', icon: FolderTree },
   { id: 'authors', label: 'Authors', icon: UserRoundCheck },
   { id: 'course', label: 'Course settings', icon: SlidersHorizontal },
+  { id: 'credentials', label: 'Credentials', icon: Award },
   { id: 'reports', label: 'Reports', icon: Flag },
   { id: 'qa', label: 'Q&A', icon: MessageCircleQuestion },
   { id: 'pipeline', label: 'Pipeline', icon: ClipboardList },
+  { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
 
 export const AdminLibraryTab: React.FC = () => {
@@ -71,9 +77,11 @@ export const AdminLibraryTab: React.FC = () => {
       {sub === 'taxonomy' && <LibraryTaxonomy />}
       {sub === 'authors' && <LibraryAuthors />}
       {sub === 'course' && <LibraryCourseSettings courseId={courseId} onCourseChange={setCourseId} />}
+      {sub === 'credentials' && <LibraryCredentials />}
       {sub === 'reports' && <LibraryReports />}
       {sub === 'qa' && <LibraryQa />}
       {sub === 'pipeline' && <LibraryPipeline />}
+      {sub === 'settings' && <LibrarySettings />}
     </div>
   );
 };

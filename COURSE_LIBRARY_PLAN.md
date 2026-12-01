@@ -355,3 +355,27 @@ Each phase: own commits, `tsc` + `next lint` before commit, browser check on des
 - Current branch is `feat/agent-playground` with uncommitted changes from another session (including `frontend/src/pages/sitemap.xml.tsx` and `courses/[slug].tsx`). Build this on a fresh branch `feat/course-library` from `main`, and coordinate before touching those two files.
 - Keep the honesty rules already in the codebase: no invented authors, stats, ratings, or durations.
 - Site copy in English.
+
+---
+
+## 14. Build status (2026-12-01, branch `feat/course-library`, not pushed)
+
+| Phase | Status |
+|---|---|
+| Quick wins | Done — one 16:9 cover box, category-themed covers, clean category labels |
+| 0 Audit | Done — `backend/scripts/course-audit.ts`, first report in `COURSE_AUDIT.md` (run it against the live db.json for real enrolments) |
+| 1 Taxonomy | Done — 8 categories, 36 subjects, all 32 shipped courses placed; admin can edit everything |
+| 2 Authors | Done — `/authors`, `/authors/[slug]`, bylines, verify + consent gate. **No author added yet** (needs owner's details) |
+| 3 Catalogue | Done — library hero, smart search, Categories grid, `/learn/[category]`, `/learn/[category]/[subject]`, branch pages redirect |
+| 4 Course page | Done — breadcrumb, byline, trailer, author cards, university papers, trust block, more by author |
+| 5 Images | Done — focal point + crop preview, 1200x675 minimum on upload; lesson images already had zoom |
+| 6 Accessibility | Done — text size, contrast, easy font, read aloud, Lite mode, print/PDF, "In simple words", glossary, approx foreign prices (rates entered by admin) |
+| 7 Quality bar | Done — score /100, publish below 70 needs an audited reason |
+| 8 Analytics | Done — Admin → Course library → Overview |
+| 9 Discovery & credentials | Done — Find my course (3 questions), typo-tolerant search, prerequisite order, credentials (signed), bundles via scoped coupon, subject badges |
+| 10 Community & trust | Done — lesson Q&A + moderation, report a mistake, corrections log, `/how-we-make-courses`, editions |
+| 11 Author pipeline | Done — `/teach-on-tieedu`, pipeline board, content calendar |
+| 12 Anywhere | Done — Lite mode, print/PDF, trailers, gift a course (**off by default**, Admin → Course library → Settings) |
+| 13 New content | Waiting on owner (Design Thinking subject already exists under Professional Development) |
+
+Not built, by decision: email to gift recipients (the buyer gets a link to send — the email system is marketing-only); a new `term` block type (glossary is course-level instead); translated editions (owner to choose languages).

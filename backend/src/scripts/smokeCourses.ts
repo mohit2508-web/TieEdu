@@ -962,8 +962,21 @@ async function main() {
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
         'base64'
       );
+      // Covers under 1200x675 are refused (COURSE_LIBRARY_PLAN.md §5.2).
+      const tinyForm = new FormData();
+      tinyForm.append('file', new Blob([png1px], { type: 'image/png' }), 'tiny.png');
+      const tinyRes = await fetch(
+        `${BASE}/api/course-admin/courses/${encodeURIComponent(listing.id)}/thumbnail`,
+        { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` }, body: tinyForm }
+      );
+      const tinyBody: any = await tinyRes.json().catch(() => ({}));
+      check('a 1x1 cover is refused as too small', tinyRes.status === 400 && /COVER_TOO_SMALL/.test(String(tinyBody?.error)), `got ${tinyRes.status} ${JSON.stringify(tinyBody)}`);
+      // Same bytes with the header saying 1600x900: passes the size gate.
+      const pngCover = Buffer.from(png1px);
+      pngCover.writeUInt32BE(1600, 16);
+      pngCover.writeUInt32BE(900, 20);
       const coverForm = new FormData();
-      coverForm.append('file', new Blob([png1px], { type: 'image/png' }), 'smoke-cover.png');
+      coverForm.append('file', new Blob([pngCover], { type: 'image/png' }), 'smoke-cover.png');
       const uploadRes = await fetch(
         `${BASE}/api/course-admin/courses/${encodeURIComponent(listing.id)}/thumbnail`,
         { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` }, body: coverForm }

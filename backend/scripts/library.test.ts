@@ -23,6 +23,7 @@ import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../src/lib/courseQuality'
 import { logLibrarySearch, smartSearch } from '../src/lib/librarySearch';
 import { courseCategoryLabel } from '../src/lib/courseCategory';
 import { getSeedCourses } from '../src/data/seedCourses';
+import { createGiftForOrder, ownedCourseIdsFor } from '../src/payments/orders';
 
 let pass = 0;
 let fail = 0;
@@ -267,6 +268,18 @@ test('search log keeps only the query and counts, never a user', () => {
   assert.strictEqual(db.library_search_log.psychology.count, 2);
   assert.strictEqual(db.library_search_log.psychology.zero, 2);
   assert.deepStrictEqual(Object.keys(db.library_search_log.psychology).sort(), ['count', 'last_at', 'zero']);
+});
+
+test('a gift order gives the buyer nothing and becomes a single gift code', () => {
+  const db: any = { users: [{ id: 'buyer', name: 'Asha' }], orders: [] };
+  const order: any = { id: 'o1', status: 'paid', user_id: 'buyer', items: [{ kind: 'course', id: 'c1', course_id: 'c1' }], gift: { recipient_name: 'Dadi' } };
+  db.orders.push(order);
+  assert.deepStrictEqual(ownedCourseIdsFor(db, 'buyer'), []);
+  const g = createGiftForOrder(db, order, 'buyer');
+  assert.ok(g && /^GIFT-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(g.code));
+  assert.strictEqual(order.gift_id, g!.id);
+  assert.deepStrictEqual(g!.course_ids, ['c1']);
+  assert.strictEqual(g!.from_name, 'Asha');
 });
 
 console.log(`\nlibrary: ${pass} passed, ${fail} failed`);
