@@ -114,17 +114,24 @@ export function smartSearch(db: any, published: Course[], rawQ: string) {
 
   const lessons: any[] = [];
   for (const c of published) {
+    const glossary = (c.glossary || []).map((g) => `${g.term} ${g.meaning}`).join(' ');
     for (const m of c.modules || []) {
       for (const l of m.lessons || []) {
         const terms = (l.blocks || [])
           .filter((b: any) => b && b.block_type === 'term')
           .map((b: any) => `${b.payload?.term || ''} ${b.payload?.meaning || ''}`)
           .join(' ');
+        // A course glossary term counts for a lesson only when the lesson uses it.
+        const lessonText = `${l.title} ${l.summary || ''} ${JSON.stringify((l.blocks || []).map((b: any) => b?.payload ?? ''))}`.toLowerCase();
+        const usedTerms = (c.glossary || [])
+          .filter((g) => g.term && lessonText.includes(g.term.toLowerCase()))
+          .map((g) => `${g.term} ${g.meaning}`)
+          .join(' ');
         const score = scoreText(qWords, [
           [l.title, 3],
           [l.summary || '', 1],
           [l.simple_summary || '', 1],
-          [terms, 2],
+          [`${terms} ${usedTerms}`, 2],
         ]);
         if (score > 0) lessons.push({ score, course_slug: c.slug, course_title: c.title, lesson_id: l.id, title: l.title, module_title: m.title });
       }

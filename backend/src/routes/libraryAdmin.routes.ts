@@ -32,6 +32,7 @@ import {
 } from '../lib/library';
 import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../lib/courseQuality';
 import { courseStats } from '../lib/courses';
+import { PIPELINE_STAGES, type ContentReport, type LessonQuestion, type PipelineItem } from './courseCommunity.routes';
 
 export const libraryAdminRouter = Router();
 libraryAdminRouter.use(requireAdmin);
@@ -241,6 +242,7 @@ libraryAdminRouter.get('/authors', (_req: Request, res: Response) => {
     ...a,
     slug: authorSlug(a),
     public: isPublicAuthor(a),
+    user_email: a.user_id ? String(((db.users || []) as any[]).find((u) => u?.id === a.user_id)?.email || '') : '',
     course_ids: all.filter((c) => courseAuthorIds(c).includes(a.id)).map((c) => c.id),
     reviewed_course_ids: all.filter((c) => (c.reviewer_ids || []).includes(a.id)).map((c) => c.id),
   }));
@@ -280,6 +282,17 @@ libraryAdminRouter.put('/authors/:id', async (req: Request, res: Response) => {
     a.intro_video_url = v && isHttpUrl(v) ? v : null;
   }
   if (b.photo_focus !== undefined) a.photo_focus = focus(b.photo_focus);
+  if (b.user_email !== undefined) {
+    // Links the author to their sign-in account, so their Q&A answers carry
+    // the "Author" mark and they can pin answers. Empty unlinks.
+    const email = str(b.user_email, 200).toLowerCase();
+    if (!email) a.user_id = null;
+    else {
+      const u = ((db.users || []) as any[]).find((x) => String(x?.email || '').toLowerCase() === email);
+      if (!u) return res.status(400).json({ error: 'No account with that email' });
+      a.user_id = u.id;
+    }
+  }
   if (b.hidden !== undefined) a.hidden = !!b.hidden;
   if (b.consent_at !== undefined) {
     // Consent is a fact with a date; the admin records when it was given.
@@ -320,6 +333,7 @@ function courseLibrarySettings(db: any, course: Course) {
     trailer_url: course.trailer_url || null,
     edition: course.edition || null,
     changelog: course.changelog || [],
+    glossary: course.glossary || [],
     publish_override_reason: course.publish_override_reason || null,
     quality: courseQualityFor(course, lib),
     quality_min: QUALITY_PUBLISH_MIN,
@@ -393,6 +407,18 @@ libraryAdminRouter.put('/courses/:id', async (req: Request, res: Response) => {
     course.trailer_url = v && isHttpUrl(v) ? v : null;
   }
   if (b.edition !== undefined) course.edition = str(b.edition, 80) || null;
+  if (b.glossary !== undefined) {
+    const seen = new Set<string>();
+    course.glossary = (Array.isArray(b.glossary) ? b.glossary : [])
+      .map((g: any) => ({ term: str(g?.term, 80), meaning: str(g?.meaning, 300) }))
+      .filter((g: { term: string; meaning: string }) => {
+        const k = g.term.toLowerCase();
+        if (!g.term || !g.meaning || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .slice(0, 300);
+  }
   course.updated_at = new Date().toISOString();
   await appendAudit(db, { actor: req.user?.email, action: 'library.course.update', detail: `Updated library settings of "${course.title}"` });
   saveDb(db);
@@ -597,4 +623,186 @@ export function libraryAnalytics(db: any) {
 
 libraryAdminRouter.get('/analytics', (_req: Request, res: Response) => {
   res.json({ status: 'success', ...libraryAnalytics(loadDb()) });
+});
+
+// ---------------------------------------------------------------------------
+// Moderation: mistake reports and lesson Q&A (Phase 10)
+// ---------------------------------------------------------------------------
+
+const courseTitle = (db: any, id: string) => ((db.courses || []) as Course[]).find((c) => c.id === id)?.title || id;
+const lessonTitle = (db: any, courseId: string, lessonId: string | null) => {
+  if (!lessonId) return null;
+  const c = ((db.courses || []) as Course[]).find((x) => x.id === courseId);
+  for (const m of c?.modules || []) {
+    const l = (m.lessons || []).find((x) => x.id === lessonId);
+    if (l) return l.title;
+  }
+  return null;
+};
+
+libraryAdminRouter.get('/reports', (req: Request, res: Response) => {
+  const db = loadDb();
+  const status = String(req.query.status || 'open');
+  const rows = ((db.content_reports || []) as ContentReport[])
+    .filter((r) => status === 'all' || r.status === status)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 500)
+    .map((r) => ({ ...r, course_title: courseTitle(db, r.course_id), lesson_title: lessonTitle(db, r.course_id, r.lesson_id) }));
+  res.json({ status: 'success', reports: rows });
+});
+
+libraryAdminRouter.put('/reports/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const r = ((db.content_reports || []) as ContentReport[]).find((x) => x.id === req.params.id);
+  if (!r) return res.status(404).json({ error: 'Report not found' });
+  const status = req.body?.status;
+  if (!['open', 'fixed', 'dismissed'].includes(status)) return res.status(400).json({ error: 'Unknown status' });
+  r.status = status;
+  r.resolution_note = str(req.body?.resolution_note, 500) || null;
+  r.resolved_at = status === 'open' ? null : new Date().toISOString();
+  // A fix can be logged publicly in the course's corrections log in the same step.
+  const logNote = str(req.body?.changelog_note, 300);
+  if (status === 'fixed' && logNote.length >= 4) {
+    const course = findCourse(db, r.course_id);
+    if (course) course.changelog = [{ date: new Date().toISOString(), note: logNote }, ...(course.changelog || [])].slice(0, 100);
+  }
+  await appendAudit(db, { actor: req.user?.email, action: 'library.report.resolve', detail: `Report ${r.id} -> ${status}` });
+  saveDb(db);
+  res.json({ status: 'success', report: r });
+});
+
+libraryAdminRouter.get('/questions', (req: Request, res: Response) => {
+  const db = loadDb();
+  const filter = String(req.query.filter || 'reported');
+  const all = (db.lesson_questions || []) as LessonQuestion[];
+  const rows = all
+    .filter((q) => {
+      if (filter === 'all') return true;
+      if (filter === 'hidden') return q.hidden || q.answers.some((a) => a.hidden);
+      if (filter === 'unanswered') return !q.hidden && q.answers.filter((a) => !a.hidden).length === 0;
+      return q.reports.length > 0 || q.answers.some((a) => a.reports.length > 0);
+    })
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 300)
+    .map((q) => ({
+      ...q,
+      report_count: q.reports.length,
+      reports: undefined,
+      answers: q.answers.map((a) => ({ ...a, report_count: a.reports.length, reports: undefined })),
+      course_title: courseTitle(db, q.course_id),
+      lesson_title: lessonTitle(db, q.course_id, q.lesson_id),
+    }));
+  res.json({ status: 'success', questions: rows });
+});
+
+libraryAdminRouter.put('/questions/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const q = ((db.lesson_questions || []) as LessonQuestion[]).find((x) => x.id === req.params.id);
+  if (!q) return res.status(404).json({ error: 'Question not found' });
+  if (req.body?.hidden !== undefined) q.hidden = !!req.body.hidden;
+  if (req.body?.clear_reports) q.reports = [];
+  await appendAudit(db, { actor: req.user?.email, action: 'library.qa.moderate', detail: `Question ${q.id} hidden=${q.hidden}` });
+  saveDb(db);
+  res.json({ status: 'success' });
+});
+
+libraryAdminRouter.put('/answers/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  for (const q of (db.lesson_questions || []) as LessonQuestion[]) {
+    const a = q.answers.find((x) => x.id === req.params.id);
+    if (!a) continue;
+    if (req.body?.hidden !== undefined) a.hidden = !!req.body.hidden;
+    if (req.body?.pinned !== undefined) a.pinned = !!req.body.pinned;
+    if (req.body?.clear_reports) a.reports = [];
+    await appendAudit(db, { actor: req.user?.email, action: 'library.qa.moderate', detail: `Answer ${a.id} hidden=${a.hidden}` });
+    saveDb(db);
+    return res.json({ status: 'success' });
+  }
+  res.status(404).json({ error: 'Answer not found' });
+});
+
+libraryAdminRouter.delete('/questions/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const before = ((db.lesson_questions || []) as LessonQuestion[]).length;
+  db.lesson_questions = ((db.lesson_questions || []) as LessonQuestion[]).filter((q) => q.id !== req.params.id);
+  if (db.lesson_questions.length === before) return res.status(404).json({ error: 'Question not found' });
+  await appendAudit(db, { actor: req.user?.email, action: 'library.qa.delete', detail: `Deleted question ${req.params.id}` });
+  saveDb(db);
+  res.json({ status: 'success' });
+});
+
+// ---------------------------------------------------------------------------
+// Author pipeline + content calendar (Phase 11)
+// ---------------------------------------------------------------------------
+
+libraryAdminRouter.get('/pipeline', (_req: Request, res: Response) => {
+  const db = loadDb();
+  const items = ((db.author_pipeline || []) as PipelineItem[]).slice().sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  res.json({ status: 'success', stages: PIPELINE_STAGES, items });
+});
+
+libraryAdminRouter.post('/pipeline', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const b = req.body || {};
+  const title = str(b.title, 160);
+  if (title.length < 3) return res.status(400).json({ error: 'Give the planned course a title' });
+  const now = new Date().toISOString();
+  const item: PipelineItem = {
+    id: `plan-${Date.now().toString(36)}`,
+    type: 'planned_course',
+    stage: (PIPELINE_STAGES as readonly string[]).includes(b.stage) ? b.stage : 'writing',
+    title,
+    applicant_user_id: null,
+    applicant_name: '',
+    applicant_email: '',
+    category_id: categories(db).some((c) => c.id === b.category_id) ? b.category_id : null,
+    subject_area: str(b.subject_area, 160),
+    credentials: '',
+    proposal: str(b.proposal, 4000),
+    sample_url: '',
+    sample_text: '',
+    languages: '',
+    links: '',
+    author_id: ((db.instructors || []) as any[]).some((a) => a.id === b.author_id) ? b.author_id : null,
+    course_id: null,
+    due_date: b.due_date && !Number.isNaN(Date.parse(b.due_date)) ? new Date(b.due_date).toISOString().slice(0, 10) : null,
+    notes: str(b.notes, 4000),
+    created_at: now,
+    updated_at: now,
+  };
+  if (!Array.isArray(db.author_pipeline)) db.author_pipeline = [];
+  db.author_pipeline.push(item);
+  await appendAudit(db, { actor: req.user?.email, action: 'library.pipeline.create', detail: `Planned "${title}"` });
+  saveDb(db);
+  res.status(201).json({ status: 'success', item });
+});
+
+libraryAdminRouter.put('/pipeline/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const item = ((db.author_pipeline || []) as PipelineItem[]).find((p) => p.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Item not found' });
+  const b = req.body || {};
+  if (b.stage !== undefined) {
+    if (!(PIPELINE_STAGES as readonly string[]).includes(b.stage)) return res.status(400).json({ error: 'Unknown stage' });
+    item.stage = b.stage;
+  }
+  if (b.title !== undefined) item.title = str(b.title, 160) || item.title;
+  if (b.notes !== undefined) item.notes = str(b.notes, 4000);
+  if (b.category_id !== undefined) item.category_id = categories(db).some((c) => c.id === b.category_id) ? b.category_id : null;
+  if (b.author_id !== undefined) item.author_id = ((db.instructors || []) as any[]).some((a) => a.id === b.author_id) ? b.author_id : null;
+  if (b.course_id !== undefined) item.course_id = findCourse(db, String(b.course_id)) ? String(b.course_id) : null;
+  if (b.due_date !== undefined) item.due_date = b.due_date && !Number.isNaN(Date.parse(b.due_date)) ? new Date(b.due_date).toISOString().slice(0, 10) : null;
+  item.updated_at = new Date().toISOString();
+  await appendAudit(db, { actor: req.user?.email, action: 'library.pipeline.update', detail: `"${item.title}" -> ${item.stage}` });
+  saveDb(db);
+  res.json({ status: 'success', item });
+});
+
+libraryAdminRouter.delete('/pipeline/:id', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const before = ((db.author_pipeline || []) as PipelineItem[]).length;
+  db.author_pipeline = ((db.author_pipeline || []) as PipelineItem[]).filter((p) => p.id !== req.params.id);
+  if (db.author_pipeline.length === before) return res.status(404).json({ error: 'Item not found' });
+  saveDb(db);
+  res.json({ status: 'success' });
 });

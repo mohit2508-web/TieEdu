@@ -62,6 +62,15 @@ const CATEGORY_THEMES: Array<[RegExp, { ground: readonly [string, string]; patte
 const categoryTheme = (subject: string | undefined) =>
   subject ? CATEGORY_THEMES.find(([re]) => re.test(subject))?.[1] : undefined;
 
+/** A deep partner for an accent colour: the accent mixed 55% toward black. */
+const deepen = (hex: string): string => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * 0.45);
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+};
+
 const hash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i += 1) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -144,6 +153,8 @@ export interface CoverProps {
   kicker?: string;
   /** Small label pinned to the top-left corner, shown even when `bare` (e.g. the course category). */
   tag?: string;
+  /** Library category accent (hex). When set, it is the cover's colour; the subject still picks the pattern. */
+  accent?: string;
   /** Hide the title (when the card shows it below the cover). */
   bare?: boolean;
   /** Tailwind aspect class; 16:9 by default. */
@@ -151,10 +162,10 @@ export interface CoverProps {
   className?: string;
 }
 
-export const Cover: React.FC<CoverProps> = ({ title, subject, pattern, kicker, tag, bare, aspect = 'aspect-video', className }) => {
+export const Cover: React.FC<CoverProps> = ({ title, subject, pattern, kicker, tag, accent, bare, aspect = 'aspect-video', className }) => {
   const h = hash(title);
   const theme = categoryTheme(subject);
-  const [from, to] = theme?.ground ?? GROUNDS[h % GROUNDS.length];
+  const [from, to] = accent && /^#[0-9a-f]{6}$/i.test(accent) ? [deepen(accent), accent] : theme?.ground ?? GROUNDS[h % GROUNDS.length];
   const kind = pattern ?? theme?.pattern ?? coverPatternFor(`${subject ?? ''} ${title}`);
   const tile = TILE[kind];
   const id = `cover-${kind}-${h.toString(36)}`;

@@ -40,6 +40,7 @@ import { experimentsRouter, experimentsAdminRouter } from './routes/experiments.
 import { coursesRouter } from './routes/courses.routes';
 import { libraryRouter, authorsRouter } from './routes/library.routes';
 import { libraryAdminRouter } from './routes/libraryAdmin.routes';
+import { courseCommunityRouter } from './routes/courseCommunity.routes';
 import { courseAdminRouter } from './routes/courseAdmin.routes';
 import { tracksRouter } from './routes/tracks.routes';
 import { progressRouter } from './routes/progress.routes';
@@ -295,6 +296,7 @@ app.use('/api/experiments', experimentsRouter);
 app.use('/api/courses', coursesRouter);
 app.use('/api/library', libraryRouter);
 app.use('/api/authors', authorsRouter);
+app.use('/api/course-community', courseCommunityRouter);
 app.use('/api/course-admin/library', libraryAdminRouter);
 app.use('/api/course-admin', courseAdminRouter);
 // Learning tracks: public list/detail (optionalAuth inside), certificate claim

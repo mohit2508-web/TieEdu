@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Clock, FileText, Star } from 'lucide-react';
 import { Rail } from '@/components/home/Rail';
-import { CourseBadge, CourseCover } from '@/components/courses/CourseUi';
+import { CourseBadge, CourseCover, coverPropsFor } from '@/components/courses/CourseUi';
 import { fetchCourseCatalog } from '@/lib/coursesApi';
 import { formatDuration, formatLessonCount, formatLevel, formatRating } from '@/lib/courseFormat';
 import { CourseCard } from '@/types';
@@ -39,7 +39,7 @@ const CourseRailCard: React.FC<{ course: CourseCard }> = ({ course }) => {
         <CourseCover
           slug={course.slug}
           title={course.title}
-          subject={course.category}
+          {...coverPropsFor(course)}
           thumbnailUrl={course.thumbnail_url}
           className="aspect-video w-full"
           sizes="(min-width: 1024px) 390px, (min-width: 640px) 384px, 82vw"

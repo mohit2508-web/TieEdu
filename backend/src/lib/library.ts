@@ -180,6 +180,7 @@ export function courseLibraryDetail(course: Course, lib: LibraryLookup) {
     edition: course.edition || null,
     changelog: (course.changelog || []).slice(0, 20),
     trailer_url: course.trailer_url || null,
+    glossary: (course.glossary || []).filter((g) => g && g.term && g.meaning),
     secondary_subjects: (course.secondary_subject_ids || [])
       .map((id) => lib.subById.get(id))
       .filter((s): s is LibrarySubject => !!s)

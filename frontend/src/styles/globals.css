@@ -3076,3 +3076,49 @@ body {
   body.printing-admit-card .admit-card * { visibility: visible !important; }
   body.printing-admit-card .admit-card { position: absolute; left: 0; top: 0; width: 100%; background: #fff; }
 }
+
+/* ------------------------------------------------------------------------
+ * Reading comfort (COURSE_LIBRARY_PLAN.md §6.1) — see ReaderComfort.tsx.
+ * ---------------------------------------------------------------------- */
+.reader-scope[data-contrast='high'] {
+  --rgb-text-body: var(--rgb-text-heading);
+  --rgb-text-muted: var(--rgb-text-heading);
+  --rgb-text-light: var(--rgb-text-heading);
+  --text-body: rgb(var(--rgb-text-heading));
+  --text-muted: rgb(var(--rgb-text-heading));
+  --text-light: rgb(var(--rgb-text-heading));
+  --border-subtle: rgb(var(--rgb-text-heading) / 0.45);
+}
+.reader-scope[data-contrast='high'] .prose-article {
+  color: rgb(var(--rgb-text-heading));
+}
+.reader-scope[data-lite='on'] img,
+.reader-scope[data-lite='on'] video,
+.reader-scope[data-lite='on'] iframe {
+  display: none !important;
+}
+.reader-scope[data-lite='on'] figure::before {
+  content: 'Image hidden in Lite mode';
+  display: block;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--border-subtle);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+@media print {
+  body.print-lesson * {
+    visibility: hidden !important;
+  }
+  body.print-lesson .reader-scope,
+  body.print-lesson .reader-scope * {
+    visibility: visible !important;
+  }
+  body.print-lesson .reader-scope {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    zoom: 1 !important;
+  }
+}

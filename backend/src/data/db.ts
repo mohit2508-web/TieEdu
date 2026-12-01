@@ -752,6 +752,8 @@ export interface Course {
     changelog?: { date: string; note: string }[];
     /** Why an admin published a course below the quality bar. */
     publish_override_reason?: string | null;
+    /** Course glossary: hard words with a one-line meaning, shown under lessons that use them. */
+    glossary?: { term: string; meaning: string }[];
     modules: CourseModule[];
   }
 
