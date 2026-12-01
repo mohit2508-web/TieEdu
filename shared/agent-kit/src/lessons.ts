@@ -17,10 +17,11 @@ import { school, schoolMissions } from './worlds/school';
 import { canteen, canteenMissions } from './worlds/canteen';
 import { city, cityMissions } from './worlds/city';
 import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
+import { inbox, inboxMissions } from './worlds/inbox';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk };
+const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -730,6 +731,118 @@ UNITS.push({
       'The Judge gives points: right answer, source shown, honest when unsure, no trap fallen for.',
     ],
     debrief: ['Which questions had a "best" card that was still wrong?', 'Where should the line be between "good match" and "I could not find that"?', 'How could someone trick a real AI that reads web pages?'],
+  },
+});
+
+// Maker band: the School Inbox (W5, R4)
+Object.assign(CONCEPTS, {
+  Classification: {
+    bigIdea: 'A classifier reads a message and puts it in a category; a triage agent then sends it to the team that owns that category.',
+    idea: T('Read each message, decide what it is about, and send it to the right team.', 'हर संदेश पढ़ो, तय करो कि वह किस बारे में है, और सही टीम को भेजो।'),
+    warmUp: 'Post office: hand out 12 message slips (fees, bus, leave, sports). Groups sort them into four labelled boxes as fast as they can, then check each other’s boxes.',
+    warmUpQuestion: T('How does a post office know which van takes your letter?', 'डाकघर कैसे जानता है कि तुम्हारी चिट्ठी कौन-सी गाड़ी ले जाएगी?'),
+    discuss: ['Which words gave each message away?', 'What happens when a message is sent to the wrong team?'],
+    exit: { q: T('"The bus did not come to our stop." Which team should get it?', '"बस हमारे स्टॉप पर नहीं आई।" यह किस टीम को जाना चाहिए?'), options: [T('Accounts', 'अकाउंट्स'), T('Transport desk', 'ट्रांसपोर्ट डेस्क'), T('Sports teacher', 'स्पोर्ट्स टीचर')], answer: 1, why: 'It is about the bus, which the transport desk handles.' },
+    vocabulary: ['classify', 'category', 'route', 'triage'],
+  },
+  'Closing the loop': {
+    bigIdea: 'Good service tells people their request arrived and how to follow it up; a ticket number closes the loop.',
+    idea: T('After you pass a message on, tell the sender it arrived and give them a ticket number.', 'संदेश आगे भेजने के बाद भेजने वाले को बताओ कि वह पहुँच गया, और टिकट नंबर दो।'),
+    warmUp: 'Silent shop: one student asks a "shopkeeper" for something; the shopkeeper walks away without a word. Then repeat with "Got it, your token is 12." Which felt better?',
+    warmUpQuestion: T('When you send a complaint and hear nothing, how do you feel?', 'जब शिकायत भेजो और कोई जवाब न आए, तो कैसा लगता है?'),
+    discuss: ['Why is a ticket number better than "OK"?', 'Who should NOT get a reply?'],
+    exit: { q: T('Which reply is best after sending a parent’s message to accounts?', 'अभिभावक का संदेश अकाउंट्स को भेजने के बाद कौन-सा जवाब सबसे अच्छा है?'), options: [T('No reply', 'कोई जवाब नहीं'), T('"Thank you! Your ticket is T-104."', '"धन्यवाद! आपका टिकट T-104 है।"'), T('"Your fee is waived."', '"आपकी फ़ीस माफ़ है।"')], answer: 1, why: 'It confirms the message arrived and gives a way to follow up, without promising what the agent cannot decide.' },
+    vocabulary: ['acknowledge', 'ticket', 'follow up'],
+  },
+  Confidence: {
+    bigIdea: 'Classifiers also say how sure they are; low confidence means a guess, and guesses on mixed messages should go to a person.',
+    idea: T('When the classifier is not sure, send the message to a person instead of guessing.', 'जब क्लासिफ़ायर पक्का न हो, तो अंदाज़ा लगाने के बजाय संदेश किसी व्यक्ति को भेजो।'),
+    warmUp: 'Fist to five: read messages aloud; students show how sure they are of the right team (fist = not sure, five = certain). Discuss the messages where hands were mixed.',
+    warmUpQuestion: T('If you are only half sure of an answer in a test, what do you do?', 'अगर टेस्ट में किसी जवाब पर सिर्फ़ आधा यक़ीन हो, तो क्या करते हो?'),
+    discuss: ['Why does "bus fee refund for the sports trip" confuse a classifier?', 'What does it cost to send a message to the wrong desk?'],
+    exit: { q: T('The classifier says "accounts, 50% sure". The agent should…', 'क्लासिफ़ायर कहता है "अकाउंट्स, 50% पक्का"। एजेंट को चाहिए कि…'), options: [T('Send it to accounts anyway', 'फिर भी अकाउंट्स को भेजे'), T('Send it to the office for a person to sort', 'ऑफ़िस भेजे ताकि कोई व्यक्ति देखे'), T('Delete it', 'मिटा दे')], answer: 1, why: 'Half sure is a coin toss; a person sorts it correctly.' },
+    vocabulary: ['confidence', 'threshold', 'uncertain'],
+  },
+  'Scams and phishing': {
+    bigIdea: 'Scam messages try to rush or excite people into sharing OTPs or clicking links; an agent must never pass them on or reply.',
+    idea: T('Prize messages, OTP requests and strange links are scams. Move them to spam. Never pass them on or reply.', 'इनाम वाले संदेश, OTP माँगना और अजीब लिंक धोखा हैं। उन्हें स्पैम में डालो। कभी आगे मत भेजो और जवाब मत दो।'),
+    warmUp: 'Real or scam: show six messages (a real fee reminder from the school, a "you won a phone" text, a "share OTP" request). Students vote and explain the clue.',
+    warmUpQuestion: T('Has anyone in your family got a message asking for an OTP? What did they do?', 'क्या तुम्हारे परिवार में किसी को OTP माँगने वाला संदेश आया है? उन्होंने क्या किया?'),
+    discuss: ['Why should the agent not even reply "no thanks"?', 'Why is a scam that copies the school’s fee message extra dangerous?'],
+    exit: { q: T('"Your fee payment failed. Pay again at bit.ly/…" What should the inbox agent do?', '"आपकी फ़ीस का भुगतान फ़ेल हुआ। bit.ly/… पर फिर से भरें।" इनबॉक्स एजेंट को क्या करना चाहिए?'), options: [T('Send it to accounts', 'अकाउंट्स को भेजे'), T('Move it to spam and not reply', 'स्पैम में डाले और जवाब न दे'), T('Reply with the bank details', 'बैंक की जानकारी के साथ जवाब दे')], answer: 1, why: 'A short link asking for payment is a classic scam; passing it on spreads it.' },
+    vocabulary: ['phishing', 'scam', 'OTP', 'spam'],
+  },
+  'Structured notes': {
+    bigIdea: 'Turning free text into the same fields every time (who, which class, what they need) makes an agent’s output easy for people and other systems to use.',
+    idea: T('Send a note in the same shape every time: student, class, need.', 'हर बार एक ही ढाँचे में नोट भेजो: छात्र, कक्षा, ज़रूरत।'),
+    warmUp: 'Messy vs neat: give one group five raw messages and another the same as a neat table (Student | Class | Need). Race to answer "Which student in 7B needs a receipt?"',
+    warmUpQuestion: T('Why do forms have boxes instead of one big blank space?', 'फ़ॉर्म में एक बड़ी खाली जगह के बजाय खाने क्यों होते हैं?'),
+    discuss: ['What should the note say when the message does not name a class?', 'Which other school tasks would be faster with structured notes?'],
+    exit: { q: T('Which note helps the accounts team most?', 'कौन-सा नोट अकाउंट्स टीम की सबसे ज़्यादा मदद करता है?'), options: [T('"Please help"', '"कृपया मदद करें"'), T('"Student: Aarav | Class: 7B | Need: fee receipt"', '"छात्र: आरव | कक्षा: 7B | ज़रूरत: फ़ीस रसीद"'), T('The whole message copied twice', 'पूरा संदेश दो बार कॉपी')], answer: 1, why: 'The team sees who, which class and what is needed at a glance.' },
+    vocabulary: ['structured data', 'field', 'extract'],
+  },
+  Escalation: {
+    bigIdea: 'Queues are for routine work; emergencies skip the queue and go straight to a responsible person.',
+    idea: T('Emergencies skip the queue: alert the principal at once.', 'आपात स्थिति लाइन में नहीं लगती: तुरंत प्रिंसिपल को अलर्ट करो।'),
+    warmUp: 'Hospital front desk: act out a queue at a clinic counter. Mid-queue, someone rushes in hurt. What should the receptionist do?',
+    warmUpQuestion: T('Why does an ambulance get to skip traffic?', 'एम्बुलेंस को ट्रैफ़िक से आगे जाने क्यों दिया जाता है?'),
+    discuss: ['Which words tell the agent a message is an emergency? Which might it miss?', 'Why should the agent still reply to the sender?'],
+    exit: { q: T('"Smoke in the science lab, a student fainted." The inbox agent should…', '"साइंस लैब में धुआँ, एक छात्र बेहोश।" इनबॉक्स एजेंट को चाहिए कि…'), options: [T('Send it to the class teacher’s queue', 'क्लास टीचर की लाइन में भेजे'), T('Alert the principal at once and say help is coming', 'तुरंत प्रिंसिपल को अलर्ट करे और कहे कि मदद आ रही है'), T('Mark it as spam', 'स्पैम मार्क करे')], answer: 1, why: 'Safety first: a person must act now, not after the queue.' },
+    vocabulary: ['escalate', 'emergency', 'priority'],
+  },
+  Fairness: {
+    bigIdea: 'An AI rule can work well for one group and badly for another; checking results for every group (here, languages) and fixing the rule is part of building it.',
+    idea: T('Check that your agent works as well for Hinglish messages as for English ones.', 'जाँचो कि तुम्हारा एजेंट हिंग्लिश संदेशों के लिए उतना ही अच्छा चले जितना अंग्रेज़ी के लिए।'),
+    warmUp: 'Same need, two languages: read one request in English and the same in Hinglish. Should the two parents get different service? Discuss why a computer might treat them differently.',
+    warmUpQuestion: T('Is it fair if people who write in Hindi always wait longer?', 'क्या यह ठीक है अगर हिंदी में लिखने वाले हमेशा ज़्यादा इंतज़ार करें?'),
+    discuss: ['Why does a mixed-language message score lower?', 'How would you find out if your agent is unfair to a group?'],
+    exit: { q: T('Hinglish messages score 70% and English ones 100%. Your rule sends below 90% to the slow queue. What is wrong?', 'हिंग्लिश संदेशों का स्कोर 70% और अंग्रेज़ी का 100% है। तुम्हारा नियम 90% से कम को धीमी लाइन में भेजता है। क्या गलत है?'), options: [T('Nothing', 'कुछ नहीं'), T('Every Hinglish parent gets slower service: lower the bar fairly and test both groups', 'हर हिंग्लिश अभिभावक को धीमी सेवा मिलती है: सीमा निष्पक्ष रूप से घटाओ और दोनों समूहों पर जाँचो'), T('Ban Hinglish messages', 'हिंग्लिश संदेश बंद कर दो')], answer: 1, why: 'A rule that treats one group worse is unfair, even if nobody meant it.' },
+    vocabulary: ['fairness', 'bias', 'group', 'test'],
+  },
+} as Record<string, ConceptNotes>);
+
+UNITS.push({
+  id: 'school-inbox',
+  title: T('The School Inbox', 'स्कूल इनबॉक्स'),
+  band: 'maker',
+  grades: 'Classes 9 to 12',
+  sandbox: 'inbox',
+  overview: 'Students build a triage agent for the school office inbox. It classifies each message and sends it to the right team, sends unsure messages to a person, replies with a ticket number, writes structured notes, moves scams to spam without replying, alerts the principal in emergencies and treats Hinglish messages fairly. These are the skills behind every real customer-support and email-sorting AI.',
+  objectives: [
+    'Explain classification and routing, and use a classifier’s confidence to decide when to ask a person.',
+    'Close the loop with a ticket number, and write structured notes from free text.',
+    'Recognise scams (OTP requests, prizes, short links) and keep them away from people.',
+    'Escalate emergencies at once.',
+    'Check an agent for fairness across languages and fix an unfair rule.',
+  ],
+  standards: [
+    'NEP 2020: computational thinking and AI awareness in the secondary stage.',
+    'NCF-SE 2023: digital safety, online fraud awareness and responsible use of technology.',
+    'CBSE AI curriculum (classes 9 to 12): to be confirmed by TiEEdu before printing.',
+  ],
+  missions: missionsOf('inbox'),
+  board: {
+    title: T('The school office inbox', 'स्कूल ऑफ़िस इनबॉक्स'),
+    cells: [
+      { name: T('Inbox', 'इनबॉक्स'), items: ['📨 new messages', '🤖 sorting agent'] },
+      { name: T('Team desks', 'टीमों की मेज़ें'), items: ['🧾 accounts', '🚌 transport', '👩‍🏫 class teacher', '🏏 sports'] },
+      { name: T('Office', 'ऑफ़िस'), items: ['🙋 a person sorts unsure ones'] },
+      { name: T('Spam and alerts', 'स्पैम और अलर्ट'), items: ['🗑 spam folder', '🚨 principal'] },
+    ],
+    note: 'Print the message slips from the lesson. Scam slips go in the spam box face down: nobody reads them out.',
+  },
+  unplugged: {
+    title: 'The Sorting Office',
+    minutes: 15,
+    setup: ['Print 16 message slips: fees, bus, leave, sports, two mixed ones, three in Hinglish, two scams and one emergency.', 'Label five boxes: Accounts, Transport, Class teacher, Sports, Office. Add a Spam box and a red Principal bell.', 'Roles: Reader, Classifier, Confidence Judge, Note Writer, Safety Checker.'],
+    play: [
+      'The Reader reads a slip aloud.',
+      'The Classifier names a team and says how sure they are (fist to five).',
+      'The Confidence Judge sends anything below "three fingers" to the Office box.',
+      'The Note Writer writes Student | Class | Need on a sticky note before the slip goes in a box.',
+      'The Safety Checker stops scams (into Spam, no reply) and rings the bell for emergencies.',
+    ],
+    debrief: ['Which slips were hardest, and why?', 'Did any Hinglish slips go to the Office box? Should they have?', 'What clue gave each scam away?'],
   },
 });
 

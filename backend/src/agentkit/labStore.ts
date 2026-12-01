@@ -52,6 +52,7 @@ import {
   streakFrom,
   validateSpec,
   weekKey,
+  BENCH_EXAMPLES,
   benchEarns,
   cleanBench,
   runBench,
@@ -767,7 +768,7 @@ export async function recordBench(d: LabDeps, uid: string, body: any) {
   const mission = getMission(String(body?.mission_id || ''));
   if (!mission) throw new LabError(400, 'Unknown mission.');
   const sb = getSandbox(mission.sandbox)!;
-  if (sb.band !== 'maker') throw new LabError(400, 'The Test Bench is for Maker missions.');
+  if (sb.band !== 'maker' || !BENCH_EXAMPLES[sb.id]) throw new LabError(400, 'The Test Bench is for Maker missions that answer questions.');
   const ws = body?.workspace;
   if (!ws || typeof ws !== 'object' || JSON.stringify(ws).length > WORK_MAX) throw new LabError(400, 'These blocks could not be read.');
   const spec = workspaceToSpec(ws, { sandbox: sb, name: 'My agent', band: mission.band }).spec;

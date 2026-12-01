@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Check, ChevronLeft, Copy, Eraser, FlaskConical, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
-import { AgentRun, DEFAULT_BOT, FREE_WORLD_TEXT, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
+import { AgentRun, BENCH_EXAMPLES, DEFAULT_BOT, FREE_WORLD_TEXT, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
@@ -674,7 +674,7 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
-          {sandbox.band === 'maker' && !shared && (
+          {sandbox.band === 'maker' && BENCH_EXAMPLES[sandbox.id] && !shared && (
             <button type="button" onClick={() => setBenchOpen(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#9FD8C9] bg-[#E6F4F6] px-3.5 py-2 text-sm font-bold text-[#0E5A6B] hover:border-[#0E5A6B]" data-testid="open-bench">
               <FlaskConical className="h-4 w-4" aria-hidden /> {lang === 'hi' ? 'टेस्ट बेंच' : 'Test Bench'}
             </button>
@@ -970,7 +970,7 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
         </div>
       )}
 
-      {sandbox.band === 'maker' && (
+      {sandbox.band === 'maker' && BENCH_EXAMPLES[sandbox.id] && (
         <TestBench open={benchOpen} onClose={() => setBenchOpen(false)} spec={spec} sandbox={sandbox} mission={mission} workspace={ws} signedIn={!!user} canEarn={!isFree && !shared} lang={lang} />
       )}
       {replayOpen && winTrace && (

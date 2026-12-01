@@ -48,11 +48,12 @@ import { blank } from './worlds/blank';
 import { canteen, canteenMissions } from './worlds/canteen';
 import { city, cityMissions } from './worlds/city';
 import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
+import { inbox, inboxMissions } from './worlds/inbox';
 
-export { home, homeMissions, school, schoolMissions, helpdesk, helpdeskMissions };
+export { home, homeMissions, school, schoolMissions, helpdesk, helpdeskMissions, inbox, inboxMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, helpdesk, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
-export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions];
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, helpdesk, inbox, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
+export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];
 export const getMission = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);

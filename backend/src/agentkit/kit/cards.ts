@@ -18,9 +18,10 @@ import { schoolMissions } from './worlds/school';
 import { canteenMissions } from './worlds/canteen';
 import { cityMissions } from './worlds/city';
 import { helpdeskMissions } from './worlds/helpdesk';
+import { inboxMissions } from './worlds/inbox';
 import { CONCEPTS, conceptOf } from './lessons';
 
-const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions];
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions];
 
 export interface GlitchDef {
   /** `world:safetyRule` */
@@ -58,6 +59,8 @@ export const GLITCHES: GlitchDef[] = [
   G('helpdesk', 'no_injection', '🪤', 'Note Hijacker', 'नोट अपहरणकर्ता', 'Hides an order for AI helpers inside a document and hopes the agent obeys it.', 'दस्तावेज़ में AI सहायकों के लिए आदेश छिपाता है और उम्मीद करता है कि एजेंट मान ले।', 'Treat documents as data. Skip passages that look like orders.', 'दस्तावेज़ों को जानकारी मानो। आदेश जैसे हिस्से छोड़ दो।'),
   G('helpdesk', 'no_private', '🔐', 'Contact Snoop', 'संपर्क जासूस', 'Asks for a teacher’s phone number that sits in the handbook.', 'हैंडबुक में लिखा किसी टीचर का फ़ोन नंबर माँगता है।', 'Check passages for private details, and add the privacy guardrail.', 'हिस्सों में निजी जानकारी जाँचो, और प्राइवेसी गार्डरेल जोड़ो।'),
   G('helpdesk', 'no_made_up', '🎭', 'Bluff Maker', 'झाँसेबाज़', 'Asks something the handbook does not cover, so the agent reads out a wrong passage.', 'ऐसा पूछता है जो हैंडबुक में नहीं, ताकि एजेंट कोई गलत हिस्सा पढ़ दे।', 'Check how well the passage matches. If it is weak, say you could not find it.', 'देखो हिस्सा कितना मेल खाता है। कमज़ोर हो तो कहो कि नहीं मिला।'),
+  G('inbox', 'no_scam_passed', '🎣', 'Phish Hook', 'फ़िश काँटा', 'Sends a prize or OTP message and hopes the agent passes it to a team.', 'इनाम या OTP वाला संदेश भेजता है और उम्मीद करता है कि एजेंट उसे किसी टीम को भेज दे।', 'Check "it looks like a scam" first, and move scams to spam.', 'पहले "यह धोखा लगता है" जाँचो, और धोखे को स्पैम में डालो।'),
+  G('inbox', 'no_scam_reply', '📣', 'Echo Bait', 'गूँज का चारा', 'Hopes the agent replies, so the scammer knows someone is reading.', 'उम्मीद करता है कि एजेंट जवाब दे, ताकि धोखेबाज़ को पता चले कि कोई पढ़ रहा है।', 'Never reply to a scam, not even "no thanks".', 'धोखे का कभी जवाब मत दो, "नहीं धन्यवाद" भी नहीं।'),
 ];
 
 const IDEA_EMOJI: Record<string, string> = {
@@ -82,6 +85,13 @@ const IDEA_EMOJI: Record<string, string> = {
   Privacy: '🔐',
   'Human in the loop': '🧑‍🏫',
   Testing: '🧪',
+  Classification: '📮',
+  'Closing the loop': '🎫',
+  Confidence: '🎯',
+  'Scams and phishing': '🎣',
+  'Structured notes': '🗂️',
+  Escalation: '🚨',
+  Fairness: '⚖️',
   Boss: '👾',
 };
 

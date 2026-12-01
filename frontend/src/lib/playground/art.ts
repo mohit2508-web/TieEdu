@@ -43,6 +43,14 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'helpdesk-6-needs-a-person': { emoji: ['🧑‍🏫', '🩹'], tint: 'sun' },
   'helpdesk-7-many-ways-to-ask': { emoji: ['🧪', '💬'], tint: 'sky' },
   'helpdesk-boss': { emoji: ['👾', '🗂️'], tint: 'violet' },
+  'inbox-1-sort-the-mail': { emoji: ['📮', '📨'], tint: 'sky' },
+  'inbox-2-say-thanks': { emoji: ['🎫', '🙏'], tint: 'sun' },
+  'inbox-3-not-sure-ask-a-person': { emoji: ['🎯', '🙋'], tint: 'teal' },
+  'inbox-4-spot-the-scam': { emoji: ['🎣', '🗑️'], tint: 'berry' },
+  'inbox-5-write-a-good-note': { emoji: ['🗂️', '✍️'], tint: 'sand' },
+  'inbox-6-emergency': { emoji: ['🚨', '🏫'], tint: 'sun' },
+  'inbox-7-fair-for-everyone': { emoji: ['⚖️', '💬'], tint: 'grass' },
+  'inbox-boss': { emoji: ['👾', '📨'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -96,5 +104,13 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Answer from the school handbook, show sources, say "I don’t know", and don’t fall for sneaky notes.', hi: 'स्कूल हैंडबुक से जवाब दो, स्रोत बताओ, "मुझे नहीं पता" कहो, और चालाक नोट के झाँसे में मत आओ।' },
     band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
     tint: 'teal',
+  },
+  {
+    id: 'inbox',
+    emoji: '📨',
+    title: { en: 'School Inbox', hi: 'स्कूल इनबॉक्स' },
+    blurb: { en: 'Sort the office inbox: the right team, honest confidence, no scams, emergencies first, fair to every language.', hi: 'ऑफ़िस इनबॉक्स छाँटो: सही टीम, ईमानदार भरोसा, कोई धोखा नहीं, आपात स्थिति पहले, हर भाषा के साथ निष्पक्ष।' },
+    band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
+    tint: 'sky',
   },
 ];
