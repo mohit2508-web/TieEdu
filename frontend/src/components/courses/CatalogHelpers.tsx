@@ -259,9 +259,11 @@ export const MobileFilterChips: React.FC<{
   filters: CatalogFilters;
   onToggle: (key: CatalogMultiKey, value: string) => void;
 }> = ({ facets, filters, onToggle }) => {
-  const branches = (facets.branch || []).filter((o) => o.count > 0);
-  const buckets = (facets.bucket || []).filter((o) => o.count > 0);
-  if (branches.length === 0 && buckets.length === 0) return null;
+  // Course Library categories when the API has them; branch/bucket on an older API.
+  const cats = (facets.cat || []).filter((o) => o.count > 0);
+  const branches = cats.length ? [] : (facets.branch || []).filter((o) => o.count > 0);
+  const buckets = cats.length ? [] : (facets.bucket || []).filter((o) => o.count > 0);
+  if (cats.length === 0 && branches.length === 0 && buckets.length === 0) return null;
 
   const chip = (key: CatalogMultiKey, optKey: string, label: string, selected: boolean) => (
     <button
@@ -282,6 +284,7 @@ export const MobileFilterChips: React.FC<{
 
   return (
     <div className="rail-track mt-4 lg:hidden" aria-label="Quick filters">
+      {cats.map((o) => chip('cat', o.key, o.label, filters.cat.includes(o.key)))}
       {branches.map((o) => chip('branch', o.key, o.label, filters.branch.includes(o.key)))}
       {buckets.map((o) => chip('bucket', o.key, o.label, filters.bucket.includes(o.key)))}
     </div>

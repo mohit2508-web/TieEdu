@@ -26,6 +26,9 @@ export async function completePaidOrder(db: any, order: any, user_id: string) {
     if (coupon) coupon.uses = (coupon.uses || 0) + 1;
   }
 
+  // A paid gift order becomes a gift code the buyer can send (COURSE_LIBRARY_PLAN.md §10.5).
+  if (order.gift && !order.gift_id) createGiftForOrder(db, order, user_id);
+
   if (!db.unlocks) db.unlocks = [];
   (order.items || [])
     .filter((it: any) => it.kind === 'company')
@@ -75,6 +78,9 @@ export function ownedCourseIdsFor(db: any, user_id: string): string[] {
   const owned = new Set<string>();
   for (const o of db.orders || []) {
     if (o.user_id !== user_id || o.status !== 'paid') continue;
+    // A gift order pays for someone else: the recipient gets the course when
+    // they redeem the gift (a zero-amount order in their name), not the buyer.
+    if (o.gift) continue;
     for (const it of o.items || []) {
       if (it?.kind !== 'course') continue;
       const id = it.course_id || it.id;
@@ -119,4 +125,46 @@ export function ownedModuleIdsFor(db: any, user_id: string): string[] {
   }
 
   return Array.from(owned);
+}
+
+// ---------------------------------------------------------------------------
+// Course gifts
+// ---------------------------------------------------------------------------
+
+const GIFT_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function giftCode(): string {
+  const bytes = require('crypto').randomBytes(8) as Buffer;
+  let out = '';
+  for (const b of bytes) out += GIFT_ALPHABET[b % GIFT_ALPHABET.length];
+  return `GIFT-${out.slice(0, 4)}-${out.slice(4)}`;
+}
+
+export function createGiftForOrder(db: any, order: any, buyerId: string) {
+  const courseIds = (order.items || [])
+    .filter((it: any) => it?.kind === 'course')
+    .map((it: any) => String(it.course_id || it.id))
+    .filter(Boolean);
+  if (!courseIds.length) return null;
+  if (!Array.isArray(db.course_gifts)) db.course_gifts = [];
+  let code = giftCode();
+  while (db.course_gifts.some((g: any) => g.code === code)) code = giftCode();
+  const buyer = (db.users || []).find((u: any) => u.id === buyerId);
+  const gift = {
+    id: `gift-${Date.now().toString(36)}`,
+    code,
+    order_id: order.id,
+    buyer_user_id: buyerId,
+    from_name: String(order.gift.from_name || buyer?.name || 'A friend').slice(0, 80),
+    recipient_name: String(order.gift.recipient_name || '').slice(0, 80),
+    recipient_email: String(order.gift.recipient_email || '').slice(0, 200),
+    message: String(order.gift.message || '').slice(0, 500),
+    course_ids: courseIds,
+    status: 'pending' as 'pending' | 'redeemed',
+    redeemed_by: null as string | null,
+    redeemed_at: null as string | null,
+    created_at: new Date().toISOString(),
+  };
+  db.course_gifts.push(gift);
+  order.gift_id = gift.id;
+  return gift;
 }

@@ -12,7 +12,7 @@ import {
   InstructorSection,
   PrerequisitesSection,
 } from '@/components/courses/CourseDetailSections';
-import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseCover, CourseDetailSkeleton } from '@/components/courses/CourseUi';
+import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseCover, CourseDetailSkeleton, coverPropsFor } from '@/components/courses/CourseUi';
 import { CourseSyllabusNav } from '@/components/courses/CourseSyllabusNav';
 import { CoursePreviewShell } from '@/components/courses/CoursePreviewShell';
 import { CourseMobileActionBar } from '@/components/courses/CourseMobileActionBar';
@@ -26,12 +26,21 @@ import { ModuleTestCard } from '@/components/courses/ModuleTestCard';
 import { CouponBanner } from '@/components/courses/CouponBanner';
 import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
 import { CertificatePreview } from '@/components/courses/CertificatePreview';
+import { AuthorByline, LibraryBreadcrumbs } from '@/components/library/LibraryUi';
+import { VideoFacade } from '@/components/library/VideoFacade';
+import { ApproxPrice } from '@/components/library/ApproxPrice';
+import {
+  CourseAuthorsSection,
+  CourseTrustSection,
+  MoreByAuthor,
+  UniversityMapSection,
+} from '@/components/library/CourseLibrarySections';
 import { CertificateLinkedInStep } from '@/components/courses/CertificateLinkedInStep';
 import { CourseReviews } from '@/components/courses/CourseReviews';
 import { ShareSaveButtons } from '@/components/courses/ShareSaveButtons';
 import { ExamPrepPanel } from '@/components/courses/ExamPrepPanel';
 import { Sheet } from '@/components/common/Sheet';
-import { Award, AlertTriangle, CheckCircle2, Download, Lock, ShieldCheck, Star, Users, Layers, FileText, Clock, CircleDashed, Hammer, BookOpenCheck, Gift, Plus } from 'lucide-react';
+import { Award, AlertTriangle, CheckCircle2, Download, Lock, ShieldCheck, Star, Users, Layers, FileText, Clock, CircleDashed, Hammer, BookOpenCheck, Gift, Plus, PlayCircle } from 'lucide-react';
 import {
   fetchCourse,
   fetchLesson,
@@ -112,6 +121,7 @@ export default function CoursePage({
   // Recently viewed / recommendations (PROFESSIONAL_PLATFORM_PLAN §3).
   useTrackView('course', course?.slug, course?.title, !!course);
   const [related, setRelated] = useState<CourseCard[]>(initialRelated);
+  const [trailerOpen, setTrailerOpen] = useState(false);
   const [fetchedLesson, setFetchedLesson] = useState<CourseLessonView | null>(null);
   // A preview is already something to render, so it must not read as "still
   // loading" — otherwise the page shows a spinner over content it already has.
@@ -838,7 +848,7 @@ export default function CoursePage({
                   <CourseCover
                     slug={course.slug}
                     title={course.title}
-                    subject={course.category}
+                    {...coverPropsFor(course)}
                     thumbnailUrl={course.thumbnail_url}
                     priority
                     className="mb-6 aspect-[16/9] w-full overflow-hidden rounded-2xl ring-1 ring-white/20 lg:hidden"
@@ -847,13 +857,33 @@ export default function CoursePage({
                     sizes="(min-width: 640px) calc(100vw - 128px), calc(100vw - 80px)"
                   />
 
+                  {course.library?.category && (
+                    <div className="mb-4">
+                      <LibraryBreadcrumbs
+                        tone="onDark"
+                        items={[
+                          { label: 'Courses', href: '/courses' },
+                          { label: course.library.category.name, href: `/learn/${course.library.category.slug}` },
+                          ...(course.library.subject
+                            ? [{ label: course.library.subject.name, href: `/learn/${course.library.category.slug}/${course.library.subject.slug}` }]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-white/10 px-3 py-1 text-chip capitalize font-semibold text-white ring-1 ring-white/20">
-                      {course.category}
+                      {course.library?.subject?.name || course.category}
                     </span>
+                    {course.library?.course_type_label && (
+                      <span className="rounded-full bg-white/10 px-3 py-1 text-chip font-semibold text-white/90 ring-1 ring-white/20">
+                        {course.library.course_type_label}
+                      </span>
+                    )}
                     <span className="rounded-full bg-[var(--brand-accent)] px-3 py-1 text-chip capitalize font-semibold text-[var(--accent-ink)]">
                       {course.is_free ? 'Free' : <SalePrice list={course.price_inr} own={course.access?.price_inr} badge />}
                     </span>
+                    {!course.is_free && <ApproxPrice inr={course.access?.price_inr ?? course.price_inr} className="rounded-full bg-white/10 px-3 py-1 text-chip font-semibold text-white/90 ring-1 ring-white/20" />}
                     <span className="rounded-full bg-white/10 px-3 py-1 text-chip capitalize font-semibold text-white/90 ring-1 ring-white/20">
                       {formatLevel(course.level)}
                     </span>
@@ -865,6 +895,22 @@ export default function CoursePage({
                   {course.subtitle && (
                     <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/80">
                       {course.subtitle}
+                    </p>
+                  )}
+                  {(course.library?.authors?.length || 0) > 0 && (
+                    <AuthorByline authors={course.library!.authors} linked size="md" tone="onDark" prefix="Written by" className="mt-5" />
+                  )}
+                  {(course.library?.reviewers?.length || course.library?.last_reviewed_at || course.library?.edition) && (
+                    <p className="mt-2 text-sm text-white/70">
+                      {[
+                        course.library?.reviewers?.length ? `Reviewed by ${course.library.reviewers.map((r) => r.name).join(', ')}` : null,
+                        course.library?.last_reviewed_at
+                          ? `Updated ${new Date(course.library.last_reviewed_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`
+                          : null,
+                        course.library?.edition || null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                   )}
 
@@ -913,7 +959,22 @@ export default function CoursePage({
                       {enrollAction()}
                     </div>
                     <ShareSaveButtons courseSlug={course.slug} courseTitle={course.title} />
+                    {course.library?.trailer_url && (
+                      <button
+                        type="button"
+                        onClick={() => setTrailerOpen((v) => !v)}
+                        aria-expanded={trailerOpen}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold text-white ring-1 ring-white/25 hover:bg-white/15"
+                      >
+                        <PlayCircle size={17} aria-hidden /> {trailerOpen ? 'Hide trailer' : 'Watch the trailer'}
+                      </button>
+                    )}
                   </div>
+                  {trailerOpen && course.library?.trailer_url && (
+                    <div className="mt-5 max-w-2xl">
+                      <VideoFacade url={course.library.trailer_url} title={`${course.title} — trailer`} />
+                    </div>
+                  )}
                 </div>
 
                 {/* Desktop cover: a tilted card with the course size pinned to
@@ -923,10 +984,10 @@ export default function CoursePage({
                     <CourseCover
                       slug={course.slug}
                       title={course.title}
-                      subject={course.category}
+                      {...coverPropsFor(course)}
                       thumbnailUrl={course.thumbnail_url}
                       priority
-                      className="aspect-[4/3] w-full overflow-hidden rounded-2xl"
+                      className="aspect-video w-full overflow-hidden rounded-2xl"
                       sizes="(min-width: 1440px) 404px, 344px"
                     />
                   </div>
@@ -1273,6 +1334,7 @@ export default function CoursePage({
                     complete={!!(selectedLesson.state as LessonCompletionState)?.is_complete}
                     onEnrollRequired={enrol}
                     onNavigate={goToLesson}
+                    glossary={course.library?.glossary}
                   />
                 ) : (
                   <p className="text-sm text-[var(--text-muted)]">This course has no lessons yet.</p>
@@ -1401,7 +1463,12 @@ export default function CoursePage({
             <AboutCourseSection about={course.about_course} />
             <AudienceSection items={course.audience} />
             <PrerequisitesSection items={course.prerequisites} />
-            <InstructorSection instructor={course.instructor} />
+            <UniversityMapSection map={course.library?.university_map || []} />
+            {(course.authors_full?.length || 0) > 0 ? (
+              <CourseAuthorsSection authors={course.authors_full!} reviewers={course.library?.reviewers || []} />
+            ) : (
+              <InstructorSection instructor={course.instructor} />
+            )}
 
             {faq.length > 0 && (
               <section aria-labelledby="faq-heading" className="mt-14 max-w-3xl">
@@ -1434,6 +1501,17 @@ export default function CoursePage({
                 can leave them, so the list is real social proof rather than
                 drive-by ratings. Renders itself, or nothing when empty. */}
             <CourseReviews courseSlug={course.slug} />
+
+            <CourseTrustSection
+              courseSlug={course.slug}
+              edition={course.library?.edition || null}
+              lastReviewedAt={course.library?.last_reviewed_at || null}
+              changelog={course.library?.changelog || []}
+            />
+
+            {course.authors_full?.[0] && (
+              <MoreByAuthor authorSlug={course.authors_full[0].slug} authorName={course.authors_full[0].name} currentSlug={course.slug} />
+            )}
 
             {related.length > 0 && (
               <section aria-labelledby="related-heading" className="mt-14">

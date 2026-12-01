@@ -21,11 +21,19 @@ import { formatLevel } from '@/lib/courseFormat';
 const INLINE_LIMIT = 4;
 
 const GROUPS: { key: CatalogMultiKey; title: string; columns?: boolean }[] = [
-  { key: 'branch', title: 'Branch' },
-  { key: 'bucket', title: 'Course bucket' },
-  { key: 'type', title: 'Course type', columns: true },
-  { key: 'level', title: 'Course level' },
-  { key: 'category', title: 'Category' },
+  // Course Library order (COURSE_LIBRARY_PLAN.md §3). Branch, bucket and the
+  // old free-text category still parse from old links but are no longer
+  // offered: Category -> Subject replaces all three.
+  { key: 'cat', title: 'Category' },
+  { key: 'subject', title: 'Subject' },
+  { key: 'ctype', title: 'Kind of course' },
+  { key: 'audience', title: 'Made for' },
+  { key: 'level', title: 'Level' },
+  { key: 'duration', title: 'Length' },
+  { key: 'type', title: 'Price', columns: true },
+  { key: 'cert', title: 'Certificate' },
+  { key: 'lang', title: 'Language' },
+  { key: 'author', title: 'Author' },
   { key: 'tag', title: 'Topic' },
 ];
 
@@ -86,7 +94,7 @@ const FilterGroup: React.FC<{
   groupKey: CatalogMultiKey;
   title: string;
   columns?: boolean;
-  options: CatalogFacets[keyof CatalogFacets];
+  options: NonNullable<CatalogFacets[keyof CatalogFacets]>;
   selected: string[];
   onToggle: (key: CatalogMultiKey, value: string) => void;
 }> = ({ groupKey, title, columns, options, selected, onToggle }) => {

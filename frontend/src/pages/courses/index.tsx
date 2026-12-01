@@ -3,16 +3,15 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { GetServerSideProps } from 'next';
-import { SlidersHorizontal, X, Search as SearchIcon, ChevronDown, Compass, Route } from 'lucide-react';
+import { SlidersHorizontal, X, ChevronDown, Compass, Route, GraduationCap, Briefcase, BrainCircuit, Sparkles } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { CourseGridCard, CourseGridSkeleton, Pill } from '@/components/courses/CourseUi';
 import { CourseFilterRail } from '@/components/courses/CourseFilterRail';
-import {
-  IntentSections,
-  CourseWizard,
-  MobileFilterChips,
-  dismissWizard,
-} from '@/components/courses/CatalogHelpers';
+import { MobileFilterChips } from '@/components/courses/CatalogHelpers';
+import { FindMyCourse } from '@/components/library/FindMyCourse';
+import { AuthorCard, CategoryTile, SectionHeading } from '@/components/library/LibraryUi';
+import { LibrarySearchBox } from '@/components/library/LibrarySearchBox';
+import type { LibraryHomeResponse } from '@/types/library';
 import { API_BASE_URL } from '@/lib/api';
 import { serverApiBase } from '@/lib/companyPagesApi';
 import { fetchCourseCatalog } from '@/lib/coursesApi';
@@ -27,6 +26,7 @@ import {
 } from '@/lib/catalogState';
 import { useAuth } from '@/context/AuthContext';
 import type { CatalogFacets, CatalogFilters, CatalogSortKey, CourseCard, CourseCatalogResponse } from '@/types';
+import { EMPTY_CATALOG_FILTERS } from '@/types';
 import { ForYou } from '@/components/personal/ForYou';
 import { AdSlot } from '@/components/ads/AdSlot';
 
@@ -42,7 +42,28 @@ const SORT_LABELS: Record<CatalogSortKey, string> = {
   za: 'Course name (Z–A)',
 };
 
-export default function CoursesPage({ initialData }: { initialData: CourseCatalogResponse | null }) {
+/**
+ * The four doors under the search box (COURSE_LIBRARY_PLAN.md §3). Each points
+ * at a category page when that category has courses, else at a catalogue filter
+ * that does, so a door never opens onto an empty room.
+ */
+function doorsFor(library: LibraryHomeResponse | null) {
+  const has = (slug: string) => !!library?.categories.some((c) => c.slug === slug);
+  return [
+    { label: 'My university syllabus', icon: GraduationCap, href: has('academic') ? '/learn/academic' : '/courses?ctype=syllabus' },
+    { label: 'Get placed', icon: Briefcase, href: has('professional') ? '/learn/professional' : '/courses?ctype=career' },
+    { label: 'Learn AI', icon: BrainCircuit, href: has('ai') ? '/learn/ai' : '/courses?cat=ai' },
+    { label: 'Just curious', icon: Sparkles, href: has('everyday') ? '/learn/everyday' : '/courses?audience=lifelong' },
+  ];
+}
+
+export default function CoursesPage({
+  initialData,
+  library,
+}: {
+  initialData: CourseCatalogResponse | null;
+  library: LibraryHomeResponse | null;
+}) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
 
@@ -54,19 +75,10 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
   // signature only changes when the URL itself does.
   const querySignature = JSON.stringify(router.query);
   const parsed = useMemo(() => parseCatalogQuery(JSON.parse(querySignature)), [querySignature]);
-  const filters: CatalogFilters = useMemo(
-    () => ({
-      q: parsed.q,
-      branch: parsed.branch,
-      bucket: parsed.bucket,
-      category: parsed.category,
-      tag: parsed.tag,
-      type: parsed.type,
-      level: parsed.level,
-      sort: parsed.sort,
-    }),
-    [parsed]
-  );
+  const filters: CatalogFilters = useMemo(() => {
+    const { page: _page, ...rest } = parsed;
+    return rest;
+  }, [parsed]);
 
   const [data, setData] = useState<CourseCatalogResponse | null>(initialData);
   const [extra, setExtra] = useState<CourseCard[]>([]);
@@ -183,7 +195,7 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
 
   const clearAll = useCallback(() => {
     setSearchText('');
-    applyFilters({ q: '', branch: [], bucket: [], category: [], tag: [], type: [], level: [], sort: filters.sort });
+    applyFilters({ ...EMPTY_CATALOG_FILTERS, sort: filters.sort });
   }, [applyFilters, filters.sort]);
 
   // --- Infinite scroll -------------------------------------------------------
@@ -240,10 +252,10 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
   return (
     <>
       <Head>
-        <title>Courses · TiEEdu</title>
+        <title>Course Library · TiEEdu</title>
         <meta
           name="description"
-          content="Free, structured programming courses from TiEEdu. Filter by topic, level and course type, and finish with a certificate whose signature anyone can verify."
+          content="The TiEEdu course library: university subjects, AI, programming, tools, professional development and more, each written by a named author and finished with a certificate anyone can verify."
         />
         <link key="canonical" rel="canonical" href={`${SITE_URL}/courses`} />
         <meta property="og:title" content="Courses · TiEEdu" />
@@ -276,16 +288,54 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
 
 
       <main className="mx-auto w-full max-w-[1180px] px-5 pb-28 pt-10 sm:px-8 lg:pb-24">
-        <header className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-link">Learn properly</p>
-          <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight text-[var(--ink)] sm:text-4xl">
-            Courses that keep their promises
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-[var(--text-body)]">
-            Work through each lesson in order. Your progress is saved on the server, the time you put
-            in is checked rather than assumed, and the certificate you finish with carries a signature
-            anyone can verify.
-          </p>
+        <header className="relative overflow-hidden rounded-[28px] border border-line bg-card px-5 py-10 shadow-edge-neutral sm:px-10 sm:py-14">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.55] [background:radial-gradient(60%_80%_at_100%_0%,var(--signal-soft,rgba(56,132,255,.10)),transparent_60%),radial-gradient(50%_70%_at_0%_100%,rgba(255,153,51,.10),transparent_60%)]"
+          />
+          <div className="relative max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-widest text-link">The TiEEdu Library</p>
+            <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] tracking-tight text-heading sm:text-5xl">
+              Learn anything, properly — from real teachers
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-body sm:text-lg">
+              {library && library.total_courses > 0
+                ? `${library.total_courses} courses across ${library.categories.length} ${library.categories.length === 1 ? 'category' : 'categories'}, each one written by a named author, taught in order, and finished with a certificate anyone can verify.`
+                : 'Courses written by named authors, taught in order, and finished with a certificate anyone can verify.'}
+            </p>
+            <div className="mt-7 max-w-2xl">
+              <LibrarySearchBox
+                size="lg"
+                value={searchText}
+                onChange={setSearchText}
+                onSubmit={(q) => {
+                  committedSearch.current = q;
+                  void router
+                    .replace(`/courses${catalogQueryFor({ ...filters, q })}`, undefined, { shallow: true, scroll: false })
+                    .then(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                }}
+              />
+            </div>
+            <nav aria-label="Start from your goal" className="mt-5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setWizardOpen(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--brand-sky)] px-4 text-sm font-bold text-white focus-ring"
+              >
+                <Compass size={16} aria-hidden /> Find my course in 3 questions
+              </button>
+              {doorsFor(library).map((door) => (
+                <Link
+                  key={door.label}
+                  href={door.href}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-[var(--bg-surface)] px-4 text-sm font-bold text-heading transition-colors hover:border-[var(--brand-sky)] hover:text-link focus-ring"
+                >
+                  <door.icon size={16} aria-hidden className="text-link" />
+                  {door.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </header>
 
         <ForYou className="mt-8" show={['courses', 'recent']} />
@@ -310,25 +360,38 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
           </section>
         )}
 
+        {activeCount === 0 && !filters.q && library && library.categories.length > 0 && (
+          <section aria-labelledby="categories-heading" className="mt-14">
+            <SectionHeading id="categories-heading" kicker="Browse the library" title="Explore by category" />
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {library.categories.map((c) => (
+                <CategoryTile key={c.id} category={c} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeCount === 0 && !filters.q && library && library.featured_authors.length > 0 && (
+          <section aria-labelledby="authors-heading" className="mt-14">
+            <SectionHeading id="authors-heading" kicker="Real people, real expertise" title="Learn from our authors" href="/authors" linkLabel="All authors" />
+            <div className="rail-track mt-6">
+              {library.featured_authors.map((a) => (
+                <AuthorCard key={a.id} author={a} compact />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {activeCount === 0 && !filters.q && (
+          <div className="mt-14" id="catalogue">
+            <SectionHeading kicker="Every course" title="Browse all courses" />
+          </div>
+        )}
+
         {/* Toolbar */}
-        <div className="mt-9 flex flex-col gap-3 border-y border-[var(--border-subtle)] py-4 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <SearchIcon
-              size={16}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-light)]"
-            />
-            <input
-              type="search"
-              value={searchText}
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search by course name or topic"
-              aria-label="Search courses"
-              className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 pl-10 pr-3 text-sm text-[var(--ink)] outline-none transition-colors placeholder:text-[var(--text-light)] focus:border-[var(--brand-sky)]"
-            />
+        <div className={`${activeCount === 0 && !filters.q ? 'mt-6' : 'mt-9'} flex flex-col gap-3 border-y border-[var(--border-subtle)] py-4 sm:flex-row sm:items-center`}>
+          <div className="relative flex-1" id={activeCount === 0 && !filters.q ? undefined : 'catalogue'}>
+            <LibrarySearchBox value={searchText} onChange={setSearchText} placeholder="Search by course, topic, subject or author" />
           </div>
 
           {/* `flex-wrap`: at 390px the four controls (tracks, wizard, filters,
@@ -350,7 +413,7 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
               className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[var(--brand-sky)]/50 bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-bold text-link"
             >
               <Compass size={15} />
-              Help me choose
+              Find my course
             </button>
             <button
               type="button"
@@ -422,7 +485,7 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
 
         {/* Intent doors, only while the catalogue is unfiltered — once the
             visitor has chosen, the results are the page. */}
-        {activeCount === 0 && !filters.q && status !== 'loading' && <IntentSections />}
+
 
         <div className="mt-6 flex gap-10">
           <aside className="hidden w-[248px] shrink-0 lg:block">
@@ -524,13 +587,7 @@ export default function CoursesPage({ initialData }: { initialData: CourseCatalo
         />
       )}
 
-      <CourseWizard
-        open={wizardOpen}
-        onClose={(dismiss) => {
-          if (dismiss) dismissWizard();
-          setWizardOpen(false);
-        }}
-      />
+      <FindMyCourse open={wizardOpen} onClose={() => setWizardOpen(false)} categories={library?.categories || []} />
 
       <Footer />
     </>
@@ -644,14 +701,25 @@ const CatalogueSeoCopy: React.FC<{ facets: CatalogFacets; total: number }> = ({ 
 
 export const getServerSideProps: GetServerSideProps = async ({ query }) => {
   let initialData: CourseCatalogResponse | null = null;
+  let library: LibraryHomeResponse | null = null;
+  // No Authorization header is sent on purpose: the catalogue is public, and
+  // per-learner progress is layered on by the client effect after hydration.
+  const [catalogue, lib] = await Promise.allSettled([
+    fetch(`${serverApiBase()}/courses${catalogQueryFor(parseCatalogQuery(query))}`),
+    fetch(`${serverApiBase()}/library`),
+  ]);
   try {
-    // No Authorization header is sent on purpose: the catalogue is public, and
-    // per-learner progress is layered on by the client effect after hydration.
-    const url = `${serverApiBase()}/courses${catalogQueryFor(parseCatalogQuery(query))}`;
-    const res = await fetch(url);
-    if (res.ok) initialData = await res.json();
+    if (catalogue.status === 'fulfilled' && catalogue.value.ok) initialData = await catalogue.value.json();
   } catch {
     // Backend unreachable at SSR time — the client effect fetches and retries.
   }
-  return { props: { initialData } };
+  try {
+    if (lib.status === 'fulfilled' && lib.value.ok) {
+      const body = await lib.value.json();
+      library = { categories: body.categories || [], featured_authors: body.featured_authors || [], total_courses: body.total_courses || 0 };
+    }
+  } catch {
+    // The library sections are extra; the catalogue still renders without them.
+  }
+  return { props: { initialData, library } };
 };

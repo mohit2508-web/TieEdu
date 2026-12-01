@@ -259,9 +259,36 @@ export default function BranchPage({ initialData, branch }: { initialData: Cours
   );
 }
 
+/**
+ * Branch pages now live in the Course Library (COURSE_LIBRARY_PLAN.md §1.1).
+ * Each branch maps to a subject (or a category); the old URL answers with a
+ * permanent redirect when that page exists, so links and search rankings carry
+ * over. When the target has no courses yet, the old branch page still renders.
+ */
+const BRANCH_TO_LIBRARY: Record<string, string[]> = {
+  year1: ['academic'],
+  cse: ['academic/computer-science', 'academic'],
+  'ai-ds': ['ai'],
+  ece: ['academic/electronics', 'academic'],
+  eee: ['academic/electrical', 'academic'],
+  mech: ['academic/mechanical', 'academic'],
+  civil: ['academic/civil', 'academic'],
+  career: ['professional'],
+  tools: ['tools'],
+};
+
 export const getServerSideProps: GetServerSideProps = async ({ query, params }) => {
   const branch = String(params?.slug || '').toLowerCase();
   if (!BRANCH_SLUGS.includes(branch)) return { notFound: true };
+
+  for (const target of BRANCH_TO_LIBRARY[branch] || []) {
+    try {
+      const res = await fetch(`${serverApiBase()}/library/${target}`);
+      if (res.ok) return { redirect: { destination: `/learn/${target}`, permanent: true } };
+    } catch {
+      break; // Backend unreachable: fall through to the old page.
+    }
+  }
 
   let initialData: CourseCatalogResponse | null = null;
   try {

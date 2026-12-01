@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CourseFramework } from '@/components/courses/CourseFramework';
 import { MarkdownContent } from '@/components/blocks/MarkdownContent';
 import { CheckCircle2, Clock, FileText, Layers, Lock, PlayCircle } from 'lucide-react';
-import { CourseCover } from '@/components/courses/CourseUi';
+import { CourseCover, coverPropsFor } from '@/components/courses/CourseUi';
 import { ContentBlockRenderer } from '@/components/blocks/ContentBlockRenderer';
 import {
   courseIncludes,
@@ -235,7 +235,7 @@ export const CoursePreviewShell: React.FC<{
           <CourseCover
             slug={course.slug}
             title={course.title}
-            subject={course.category}
+            {...coverPropsFor(course)}
             thumbnailUrl={course.thumbnail_url}
             className="mb-4 aspect-video w-full overflow-hidden rounded-[var(--radius-md)] border border-[var(--border-subtle)]"
             /* An `lg:sticky` aside: a third of the reader column once the two-column

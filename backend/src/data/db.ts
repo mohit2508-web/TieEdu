@@ -4,6 +4,8 @@ import { AsyncLocalStorage } from 'async_hooks';
 import { performance } from 'perf_hooks';
 import { getSeedCourses } from './seedCourses';
 import { getSeedTracks } from './seedTracks';
+import { ensureLibrary, LIBRARY_ADMIN_FIELDS } from './library';
+import type { Audience, CourseType, UniversityMapping } from './library';
 
 export interface ReportItem {
   id: string;
@@ -585,6 +587,8 @@ export interface CourseLesson {
   /** Server-authoritative XP for finishing this lesson. The client cannot set it. */
   xp_reward: number;
   video?: LessonVideo | null;
+  /** "In simple words": a plain-language 2-3 line summary shown at the top. */
+  simple_summary?: string;
   blocks: ContentBlockRecord[];
   quiz?: LessonQuiz | null;
 }
@@ -723,6 +727,33 @@ export interface Course {
     certificate_style?: CourseCertificateStyle;
     /** LinkedIn add-to-profile / share step for this course's certificate. */
     linkedin_share?: CourseLinkedInShare;
+    /** Library placement (COURSE_LIBRARY_PLAN.md §1). Filled by `ensureLibrary` when absent. */
+    category_id?: string;
+    subject_id?: string;
+    /** Up to 3 more subjects the course also appears under. */
+    secondary_subject_ids?: string[];
+    course_type?: CourseType;
+    audiences?: Audience[];
+    /** Academic courses: which university papers this course covers. */
+    university_map?: UniversityMapping[];
+    /** Authors (Instructor ids), in byline order. Supersedes `instructor_id`. */
+    author_ids?: string[];
+    /** Subject experts who reviewed the course ("Reviewed by"). */
+    reviewer_ids?: string[];
+    /** Set by an admin when the content was last reviewed — the honest "Updated" date. */
+    last_reviewed_at?: string | null;
+    /** Focal point of the cover, 0-100 each, applied as object-position. */
+    cover_focus?: { x: number; y: number } | null;
+    /** 60-90 sec trailer (YouTube URL), shown in the course hero. */
+    trailer_url?: string | null;
+    /** Edition label, e.g. "AKTU 2026-27 syllabus". */
+    edition?: string | null;
+    /** Corrections log, newest first. */
+    changelog?: { date: string; note: string }[];
+    /** Why an admin published a course below the quality bar. */
+    publish_override_reason?: string | null;
+    /** Course glossary: hard words with a one-line meaning, shown under lessons that use them. */
+    glossary?: { term: string; meaning: string }[];
     modules: CourseModule[];
   }
 
@@ -781,6 +812,24 @@ export interface Course {
     hours_lectured?: number;
     /** Mean learner rating, 1-5. Omit rather than estimate. */
     rating?: number;
+    /** Author profile (COURSE_LIBRARY_PLAN.md §2). All optional for back-compat. */
+    slug?: string;
+    /** 1-2 lines for cards. */
+    short_bio?: string;
+    credentials?: string[];
+    expertise_subject_ids?: string[];
+    languages?: string[];
+    links?: { linkedin?: string; website?: string; youtube?: string; scholar?: string };
+    /** Admin has checked identity and credentials. */
+    verified?: boolean;
+    /** When the author agreed to be listed publicly. Public pages need this AND verified. */
+    consent_at?: string | null;
+    /** Hidden from public pages without deleting. */
+    hidden?: boolean;
+    /** 1-minute intro video (YouTube URL). */
+    intro_video_url?: string | null;
+    /** Focal point for the portrait crop. */
+    photo_focus?: { x: number; y: number } | null;
     created_at: string;
   }
 
@@ -2616,6 +2665,10 @@ function loadDbFromDisk() {
               thumbnail_alt: stored.thumbnail_alt ?? (seedCourse as any).thumbnail_alt,
               instructor_id: stored.instructor_id ?? null,
               offer_badge_enabled: stored.offer_badge_enabled,
+              // Library placement and authorship are admin-owned too.
+              ...Object.fromEntries(
+                LIBRARY_ADMIN_FIELDS.filter((k) => stored[k] !== undefined).map((k) => [k, stored[k]])
+              ),
               created_at: stored.created_at || (seedCourse as any).created_at,
             };
             upgraded = true;
@@ -2697,6 +2750,8 @@ function loadDbFromDisk() {
         for (const c of data.courses as any[]) withCourseDimensions(c as Course);
         upgraded = true;
       }
+      // Course Library taxonomy + course placement (additive, idempotent).
+      if (ensureLibrary(data)) upgraded = true;
       if (upgraded) {
         saveDb(data);
       }
@@ -2716,6 +2771,7 @@ function loadDbFromDisk() {
     }
   }
   for (const c of initialDbData.courses) withCourseDimensions(c as Course);
+  ensureLibrary(initialDbData);
   writeFileAtomic(DB_FILE, JSON.stringify(initialDbData, null, 2));
   return initialDbData;
 }

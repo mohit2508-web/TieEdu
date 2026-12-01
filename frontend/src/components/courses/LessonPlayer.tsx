@@ -3,6 +3,9 @@ import { ChevronLeft, ChevronRight, ListChecks, Check, X, Lock, FileText } from 
 import { ContentBlockRenderer } from '@/components/blocks/ContentBlockRenderer';
 import { TrackedVideoPlayer } from '@/components/courses/TrackedVideoPlayer';
 import { MobileSegmentReader, type LessonSegment } from '@/components/courses/MobileSegmentReader';
+import { LessonGlossary, ReaderComfort, SimpleSummary, lessonPlainText } from '@/components/library/ReaderComfort';
+import { LessonQa } from '@/components/library/LessonQa';
+import { ReportMistakeButton } from '@/components/library/CourseLibrarySections';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { readLessonSegment, writeLessonSegment } from '@/lib/lessonSegments';
 import { reportLessonProgress, submitLessonQuiz, type GradedQuizResponse } from '@/lib/coursesApi';
@@ -73,9 +76,12 @@ export const LessonPlayer: React.FC<{
    */
   onEnrollRequired?: () => void;
   onNavigate: (lessonId: string) => void;
+  /** The course glossary; terms that appear in this lesson are listed under it. */
+  glossary?: { term: string; meaning: string }[];
 }> = ({
   lesson,
   courseSlug,
+  glossary,
   canSubmit,
   onProgress,
   onLessonUpdated,
@@ -343,6 +349,7 @@ export const LessonPlayer: React.FC<{
 
   return (
     <article>
+      <ReaderComfort extraTools={<ReportMistakeButton courseSlug={courseSlug} lessonId={lesson.id} label="Report" />}>
       <header className="mb-6">
         <h2 className="text-2xl font-extrabold leading-snug tracking-tight text-[var(--ink)]">
           {lesson.title}
@@ -351,6 +358,7 @@ export const LessonPlayer: React.FC<{
           <p className="mt-2 text-sm leading-relaxed text-[var(--text-body)]">{lesson.summary}</p>
         )}
       </header>
+      <SimpleSummary text={'simple_summary' in lesson ? lesson.simple_summary : null} />
 
       {state.is_complete && (
         <Banner tone="success" icon={<Check size={15} strokeWidth={3} />}>
@@ -383,6 +391,14 @@ export const LessonPlayer: React.FC<{
           {quizSection}
         </>
       )}
+
+      {(glossary?.length || 0) > 0 && (
+        <LessonGlossary
+          glossary={glossary!}
+          lessonText={lessonPlainText(blockList, [lesson.title, lesson.summary || ''])}
+        />
+      )}
+      </ReaderComfort>
 
       {readGated && (
         <p className="mb-6 flex items-center gap-2 rounded-lg bg-[var(--bg-sky-soft)] px-3 py-2 text-xs leading-relaxed text-link">
@@ -445,6 +461,8 @@ export const LessonPlayer: React.FC<{
           )}
         </nav>
       )}
+
+      <LessonQa lessonId={lesson.id} courseSlug={courseSlug} />
 
       {/* The mobile bottom bar - Phase 4, §4.1, segment-aware in 3c.
           Owned by the player, not the page: the page's enrolment bar returns null

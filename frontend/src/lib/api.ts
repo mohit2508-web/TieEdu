@@ -355,7 +355,12 @@ export const getCheckoutPaymentInfoApi = async () => {
   return await res.json();
 };
 
-export const createOrderApi = async (payload: { amount: number; items: any[]; coupon_code?: string }) => {
+export const createOrderApi = async (payload: {
+  amount: number;
+  items: any[];
+  coupon_code?: string;
+  gift?: { recipient_name: string; recipient_email: string; message: string };
+}) => {
   const res = await apiFetch(`${API_BASE_URL}/checkout/create-order`, {
     method: 'POST',
     body: JSON.stringify(payload),

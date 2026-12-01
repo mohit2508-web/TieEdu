@@ -56,6 +56,9 @@ import { createAutoDrop } from '../lib/autoDrops';
 import { autoDropTemplate } from '../lib/drops';
 import { syncUserXp, totalXpForUser, LEVELS, XP } from '../lib/xp';
 import { courseHealthFor } from '../lib/courseHealth';
+import { COVER_MIN, imageSizeOfFile } from '../lib/imageSize';
+import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../lib/courseQuality';
+import { libraryLookup } from '../lib/library';
 import {
   courseStats,
   certificateReadiness,
@@ -274,6 +277,8 @@ courseAdminRouter.delete('/instructors/:id', (req: Request, res: Response) => {
   // disappear because a person stopped teaching them.
   for (const c of (db.courses || []) as Course[]) {
     if (c.instructor_id === req.params.id) c.instructor_id = null;
+    if (Array.isArray(c.author_ids)) c.author_ids = c.author_ids.filter((id) => id !== req.params.id);
+    if (Array.isArray(c.reviewer_ids)) c.reviewer_ids = c.reviewer_ids.filter((id) => id !== req.params.id);
   }
   saveDb(db);
   res.json({ status: 'success' });
@@ -371,6 +376,17 @@ courseAdminRouter.post('/courses/:id/thumbnail', (req: Request, res: Response) =
 
     const file = req.file as Express.Multer.File | undefined;
     if (!file) return res.status(400).json({ error: 'No file uploaded' });
+
+    // Cover spec (COURSE_LIBRARY_PLAN.md §5.2): one 16:9 box everywhere, so a
+    // small image would be stretched soft on the course hero. Unknown sizes
+    // (formats we cannot read) are allowed rather than refused.
+    const dims = imageSizeOfFile(path.join(THUMBNAIL_DIR, file.filename));
+    if (dims && (dims.width < COVER_MIN.width || dims.height < COVER_MIN.height)) {
+      fs.rm(path.join(THUMBNAIL_DIR, file.filename), { force: true }, () => {});
+      return res.status(400).json({
+        error: `COVER_TOO_SMALL: this image is ${dims.width}x${dims.height}. Covers must be at least ${COVER_MIN.width}x${COVER_MIN.height} (1600x900 recommended).`,
+      });
+    }
 
     const previous = String(course.thumbnail_url || '');
     course.thumbnail_url = thumbnailUrlFor(file.filename);
@@ -742,6 +758,7 @@ courseAdminRouter.get('/courses/:id', (req: Request, res: Response) => {
     // The publish checklist, computed from the same function the PUT gate
     // enforces, so the panel and the refusal always agree.
     health: courseHealthFor(course),
+    quality: courseQualityFor(course, libraryLookup(db)),
     enrollments,
     feedback: (db.course_feedback || []).filter((f: CourseFeedback) => f.course_id === course.id),
   });
@@ -803,6 +820,29 @@ courseAdminRouter.put('/courses/:id', async (req: Request, res: Response) => {
           error: `Cannot publish yet — ${health.blockers.join(', ')}. Add content first, or save it as a draft.`,
           blockers: health.blockers,
         });
+      }
+      // The library quality bar (COURSE_LIBRARY_PLAN.md §7). Only on the
+      // draft -> published step, so already-live courses are never knocked
+      // offline by an unrelated edit. Below the bar, publishing needs a
+      // written reason, which is stored on the course and audited.
+      if (!course.published) {
+        const quality = courseQualityFor(course, libraryLookup(db));
+        if (!quality.publishable) {
+          const reason = str(b.publish_override_reason, 500);
+          if (reason.length < 10) {
+            return res.status(400).json({
+              error: `Quality score ${quality.score}/100 is below ${QUALITY_PUBLISH_MIN}. Fix the missing items, or publish with a written reason.`,
+              quality,
+              needs_override: true,
+            });
+          }
+          course.publish_override_reason = reason;
+          await appendAudit(db, {
+            actor: req.user?.email,
+            action: 'course.publish_override',
+            detail: `Published "${course.title}" at quality ${quality.score}/100. Reason: ${reason}`,
+          });
+        }
       }
     }
     course.published = publishing;

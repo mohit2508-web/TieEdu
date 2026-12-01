@@ -962,8 +962,21 @@ async function main() {
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
         'base64'
       );
+      // Covers under 1200x675 are refused (COURSE_LIBRARY_PLAN.md §5.2).
+      const tinyForm = new FormData();
+      tinyForm.append('file', new Blob([png1px], { type: 'image/png' }), 'tiny.png');
+      const tinyRes = await fetch(
+        `${BASE}/api/course-admin/courses/${encodeURIComponent(listing.id)}/thumbnail`,
+        { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` }, body: tinyForm }
+      );
+      const tinyBody: any = await tinyRes.json().catch(() => ({}));
+      check('a 1x1 cover is refused as too small', tinyRes.status === 400 && /COVER_TOO_SMALL/.test(String(tinyBody?.error)), `got ${tinyRes.status} ${JSON.stringify(tinyBody)}`);
+      // Same bytes with the header saying 1600x900: passes the size gate.
+      const pngCover = Buffer.from(png1px);
+      pngCover.writeUInt32BE(1600, 16);
+      pngCover.writeUInt32BE(900, 20);
       const coverForm = new FormData();
-      coverForm.append('file', new Blob([png1px], { type: 'image/png' }), 'smoke-cover.png');
+      coverForm.append('file', new Blob([pngCover], { type: 'image/png' }), 'smoke-cover.png');
       const uploadRes = await fetch(
         `${BASE}/api/course-admin/courses/${encodeURIComponent(listing.id)}/thumbnail`,
         { method: 'POST', headers: { Authorization: `Bearer ${adminToken}` }, body: coverForm }
@@ -1190,6 +1203,19 @@ async function main() {
         });
         check('a course can be assigned to an instructor', assigned.status === 200, `got ${assigned.status}`);
 
+        // Authors are public only once verified with a recorded consent date
+        // (COURSE_LIBRARY_PLAN.md §2.1): until then the page shows no author.
+        const beforeVerify = await api(`/api/courses/${encodeURIComponent(listing.slug)}`);
+        check('an unverified instructor is not shown publicly', beforeVerify.body?.course?.instructor === null, JSON.stringify(beforeVerify.body?.course?.instructor));
+        const verifyNoConsent = await api(`/api/course-admin/library/authors/${encodeURIComponent(instructorId)}`, {
+          method: 'PUT', token: adminToken, body: { verified: true },
+        });
+        check('verifying needs a consent date first', verifyNoConsent.status === 400, `got ${verifyNoConsent.status}`);
+        const verified = await api(`/api/course-admin/library/authors/${encodeURIComponent(instructorId)}`, {
+          method: 'PUT', token: adminToken, body: { consent_at: '2026-12-01', verified: true },
+        });
+        check('an admin can verify an author with consent', verified.status === 200 && verified.body?.author?.public === true, `got ${verified.status}`);
+
         const publicWithInstructor = await api(`/api/courses/${encodeURIComponent(listing.slug)}`);
         const shownInstructor = publicWithInstructor.body?.course?.instructor;
         check(
@@ -1200,8 +1226,9 @@ async function main() {
           JSON.stringify(shownInstructor)
         );
         check(
-          'unsupplied instructor numbers are null, not zero',
-          shownInstructor?.students_taught === null && shownInstructor?.rating === null,
+          'instructor numbers are derived (real learners), and an unrated author has no rating',
+          (shownInstructor?.students_taught === null || typeof shownInstructor?.students_taught === 'number') &&
+            shownInstructor?.rating === null,
           JSON.stringify({ students: shownInstructor?.students_taught, rating: shownInstructor?.rating })
         );
 
@@ -1762,7 +1789,7 @@ async function main() {
         // one with no lessons — so the student-facing routes will not resolve
         // the slug until this runs.
         const published = await api(`/api/course-admin/courses/${encodeURIComponent(paidId)}`, {
-          method: 'PUT', token: admin, body: { published: true },
+          method: 'PUT', token: admin, body: { published: true, publish_override_reason: 'Smoke test course, below the library bar on purpose.' },
         });
         check('the paid course is published', published.status === 200 && published.body?.course?.published === true, `got ${published.status} ${JSON.stringify(published.body).slice(0, 160)}`);
         check('the paid course kept its price through the edit', published.body?.course?.price_inr === 4999, JSON.stringify(published.body?.course?.price_inr));
@@ -2381,8 +2408,16 @@ async function main() {
 
       const readyView = await api(`/api/course-admin/courses/${encodeURIComponent(draftId)}`, { token: admin5 });
       check('a filled draft is publishable', readyView.body?.health?.publishable === true, JSON.stringify(readyView.body?.health?.blockers));
-      const published = await api(`/api/course-admin/courses/${encodeURIComponent(draftId)}`, {
+      // The library quality bar (COURSE_LIBRARY_PLAN.md §7): a one-lesson draft
+      // passes the health blockers but not the 70/100 bar, so publishing needs
+      // a written reason.
+      const belowBar = await api(`/api/course-admin/courses/${encodeURIComponent(draftId)}`, {
         method: 'PUT', token: admin5, body: { published: true },
+      });
+      check('a draft below the quality bar needs a reason', belowBar.status === 400 && belowBar.body?.needs_override === true, `got ${belowBar.status}`);
+      check('the refusal carries the quality score', typeof belowBar.body?.quality?.score === 'number');
+      const published = await api(`/api/course-admin/courses/${encodeURIComponent(draftId)}`, {
+        method: 'PUT', token: admin5, body: { published: true, publish_override_reason: 'Smoke test course, below the library bar on purpose.' },
       });
       check('the filled draft publishes', published.status === 200 && published.body?.course?.published === true, `got ${published.status}`);
 
@@ -2411,7 +2446,7 @@ async function main() {
       await api(`/api/course-admin/modules/${encodeURIComponent(badgeMod.body?.module?.id || 'x')}/lessons`, {
         method: 'POST', token: admin5, body: { title: 'Badge lesson', summary: 'Body.', duration_minutes: 3 },
       });
-      await api(`/api/course-admin/courses/${encodeURIComponent(badgeId)}`, { method: 'PUT', token: admin5, body: { published: true } });
+      await api(`/api/course-admin/courses/${encodeURIComponent(badgeId)}`, { method: 'PUT', token: admin5, body: { published: true, publish_override_reason: 'Smoke test course, below the library bar on purpose.' } });
 
       await api('/api/admin/coupons', {
         method: 'POST', token: admin5, body: {

@@ -695,6 +695,8 @@ export interface CourseLesson {
   module_id: string;
   title: string;
   summary: string;
+  /** "In simple words": a 2-3 line plain-language summary (COURSE_LIBRARY_PLAN.md §6.2). */
+  simple_summary?: string;
   sort_order: number;
   duration_minutes: number;
   xp_reward: number;
@@ -991,10 +993,16 @@ export interface CourseCard {
   created_at?: string;
   updated_at?: string;
   description?: string;
+  /** Category, subject, kind and public authors (COURSE_LIBRARY_PLAN.md). */
+  library?: import('./library').CourseLibraryCard;
 }
 
-export interface CourseDetail extends Omit<CourseCard, 'progress'> {
+export interface CourseDetail extends Omit<CourseCard, 'progress' | 'library'> {
   description?: string;
+  /** The library block: placement, authors, reviewers, mapping, edition, changelog. */
+  library?: import('./library').CourseLibraryDetail;
+  /** Every public author with their full profile, in byline order. */
+  authors_full?: import('./library').AuthorProfile[];
   modules: CourseModule[];
   progress: CourseProgress | null;
   lock_reason: string | null;
@@ -1099,6 +1107,8 @@ export interface CourseDetail extends Omit<CourseCard, 'progress'> {
  */
 export interface CourseInstructor {
   id: string;
+  /** Author page slug (/authors/<slug>). */
+  slug?: string;
   name: string;
   title?: string;
   bio?: string;
@@ -1131,10 +1141,19 @@ export interface CatalogFacets {
   level: FacetOption[];
   branch: FacetOption[];
   bucket: FacetOption[];
+  /** Course Library dimensions (COURSE_LIBRARY_PLAN.md §1.2). Absent on an older API. */
+  cat?: FacetOption[];
+  subject?: FacetOption[];
+  ctype?: FacetOption[];
+  audience?: FacetOption[];
+  author?: FacetOption[];
+  lang?: FacetOption[];
+  duration?: FacetOption[];
+  cert?: FacetOption[];
 }
 
 export interface CatalogFilterGroup {
-  key: 'category' | 'tag' | 'type' | 'level' | 'branch' | 'bucket';
+  key: 'category' | 'tag' | 'type' | 'level' | 'branch' | 'bucket' | 'cat' | 'subject' | 'ctype' | 'audience' | 'author' | 'lang' | 'duration' | 'cert';
   label: string;
   param: string;
 }
@@ -1148,6 +1167,14 @@ export interface CatalogFilters {
   tag: string[];
   type: string[];
   level: string[];
+  cat: string[];
+  subject: string[];
+  ctype: string[];
+  audience: string[];
+  author: string[];
+  lang: string[];
+  duration: string[];
+  cert: string[];
   sort: CatalogSortKey;
 }
 
@@ -1159,6 +1186,14 @@ export const EMPTY_CATALOG_FILTERS: CatalogFilters = {
   tag: [],
   type: [],
   level: [],
+  cat: [],
+  subject: [],
+  ctype: [],
+  audience: [],
+  author: [],
+  lang: [],
+  duration: [],
+  cert: [],
   sort: 'popular',
 };
 

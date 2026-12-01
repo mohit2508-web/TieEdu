@@ -13,6 +13,7 @@
 
 import { API_BASE_URL, apiFetch } from './api';
 import { certificateError } from './certificateErrors';
+import { CATALOG_MULTI_KEYS } from './catalogState';
 import type {
   CourseCatalogResponse,
   CourseDetail,
@@ -81,7 +82,7 @@ function catalogQueryString(params?: Partial<CatalogFilters> & { page?: number }
   // `branch` and `bucket` ride along with the rest: the catalogue page reads
   // its state from the URL, and a client refetch that dropped the branch
   // would answer a filtered URL with the whole catalogue.
-  for (const key of ['branch', 'bucket', 'category', 'tag', 'type', 'level'] as const) {
+  for (const key of CATALOG_MULTI_KEYS) {
     for (const value of params?.[key] || []) {
       if (value) qs.append(key, value);
     }
@@ -578,7 +579,13 @@ export const createAdminCourse = async (payload: CourseDraft) => {
   return res.json();
 };
 
-export const updateAdminCourse = async (courseId: string, payload: CourseDraft) => {
+/**
+ * The library quality bar (COURSE_LIBRARY_PLAN.md §7) refuses draft -> published
+ * below 70/100 unless a reason is sent. True when an error is that refusal.
+ */
+export const isQualityBarRefusal = (e: unknown): e is Error => e instanceof Error && /^Quality score \d+\/100/.test(e.message);
+
+export const updateAdminCourse = async (courseId: string, payload: CourseDraft & { publish_override_reason?: string }) => {
   const res = await apiFetch(`${COURSE_ADMIN}/courses/${encodeURIComponent(courseId)}`, {
     method: 'PUT',
     body: JSON.stringify(payload),

@@ -39,15 +39,16 @@ import { MessageLogTab } from '@/components/admin/MessageLogTab';
 import {
   BookOpen, Building2, BarChart3, ClipboardList, FileText, Layers, LayoutDashboard,
   LogOut, Mail, RefreshCw, Settings2, ShoppingBag, Ticket, Users, ExternalLink, Wallet,
-GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot } from 'lucide-react';
+GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot, LibraryBig } from 'lucide-react';
 import { AdminCoursesTab } from '@/components/admin/course/AdminCoursesTab';
+import { AdminLibraryTab } from '@/components/admin/library/AdminLibraryTab';
 import { AdminCertificatesTab } from '@/components/admin/course/AdminCertificatesTab';
 import { AdminXpTab } from '@/components/admin/course/AdminXpTab';
 import { NotificationBell } from '@/components/layout/NotificationBell';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore';
+type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore';
 type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messaging' | 'settings';
 
 /**
@@ -83,6 +84,7 @@ const NAV: { id: TabId; label: string; icon: any; section: SectionId }[] = [
   { id: 'content', label: 'Company content', icon: BookOpen, section: 'content' },
   { id: 'pack', label: 'Pack editor', icon: Layers, section: 'content' },
   { id: 'courses', label: 'Courses', icon: GraduationCap, section: 'content' },
+  { id: 'library', label: 'Course library', icon: LibraryBig, section: 'content' },
   { id: 'skilltest', label: 'Skill tests', icon: BrainCircuit, section: 'content' },
   { id: 'drops', label: 'Drops', icon: Newspaper, section: 'content' },
   { id: 'coding', label: 'Coding practice', icon: Code2, section: 'practice' },
@@ -426,6 +428,7 @@ export const AdminCmsView: React.FC = () => {
 
 
         {activeTab === 'courses' && <AdminCoursesTab />}
+        {activeTab === 'library' && <AdminLibraryTab />}
 
         {activeTab === 'certificates' && <AdminCertificatesTab />}
 

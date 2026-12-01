@@ -6,6 +6,7 @@ import { Check, Lock, PlayCircle, FileText, Clock, Award, Star, Users, Layers, X
 import type { CourseAccess, CourseCard, CourseLessonView, CourseProgress, CourseStats, LessonCompletionState } from '@/types';
 import { apiAssetUrl, isApiAssetUrl } from '@/lib/api';
 import { Skeleton, SkeletonText } from '@/components/common/Skeleton';
+import { AuthorByline } from '@/components/library/LibraryUi';
 import {
   courseCta,
   courseCover,
@@ -351,7 +352,14 @@ export const CourseCover: React.FC<{
    * when the admin filled one in via the cover editor.
    */
   alt?: string;
-    }> = ({ slug, title, thumbnailUrl, subject, className, priority, sizes = '168px', alt = '' }) => {
+  /** Focal point (0-100 each) applied as object-position, so crops keep the important part. */
+  focus?: { x: number; y: number } | null;
+  /** Library category accent for the generated cover's colour. */
+  accent?: string;
+  /** Small label on the generated cover; defaults to `subject`. */
+  tag?: string;
+    }> = ({ slug, title, thumbnailUrl, subject, className, priority, sizes = '168px', alt = '', focus, accent, tag }) => {
+    const objectPosition = focus ? `${focus.x}% ${focus.y}%` : undefined;
     const [loaded, setLoaded] = React.useState(false);
     const cover = courseCover(slug, title);
     // Uploaded covers are stored as server-relative paths ("/api/..."), and the
@@ -364,7 +372,7 @@ export const CourseCover: React.FC<{
       <div
         className={[
           'relative shrink-0 overflow-hidden bg-[var(--bg-surface-hover)]',
-          className || 'h-[76px] w-[168px] rounded-xl',
+          className || 'aspect-video w-[168px] rounded-xl',
         ].join(' ')}
       >
         {!loaded && (
@@ -411,6 +419,7 @@ export const CourseCover: React.FC<{
             onLoad={() => setLoaded(true)}
             onError={() => setLoaded(false)}
             className="object-cover"
+            style={objectPosition ? { objectPosition } : undefined}
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element -- non-API host, the optimizer would 400, see above
@@ -426,6 +435,7 @@ export const CourseCover: React.FC<{
             onLoad={() => setLoaded(true)}
             onError={() => setLoaded(false)}
             className="relative h-full w-full object-cover"
+            style={objectPosition ? { objectPosition } : undefined}
           />
         )}
       </div>
@@ -433,11 +443,26 @@ export const CourseCover: React.FC<{
   }
 
   return (
-    <div aria-hidden="true" className={['relative shrink-0 overflow-hidden rounded-xl', className || 'h-[76px] w-[168px]'].join(' ')}>
-      <Cover bare title={title} subject={subject} aspect="" className="absolute inset-0 h-full w-full" />
+    <div aria-hidden="true" className={['relative shrink-0 overflow-hidden rounded-xl', className || 'aspect-video w-[168px]'].join(' ')}>
+      <Cover bare title={title} subject={subject} tag={tag ?? subject} accent={accent} aspect="" className="absolute inset-0 h-full w-full" />
     </div>
   );
 };
+
+/**
+ * Generated-cover props from the course's library placement: the category's
+ * accent is the colour, category + subject pick the pattern, the subject is
+ * the tag, and an uploaded cover keeps its focal point.
+ */
+export const coverPropsFor = (course: {
+  category: string;
+  library?: { category: { name: string; accent: string } | null; subject: { name: string } | null; cover_focus: { x: number; y: number } | null } | null;
+}) => ({
+  subject: [course.library?.category?.name, course.library?.subject?.name].filter(Boolean).join(' ') || course.category,
+  accent: course.library?.category?.accent,
+  tag: course.library?.subject?.name || course.category,
+  focus: course.library?.cover_focus ?? null,
+});
 
 /**
  * A course row in the catalogue.
@@ -478,12 +503,12 @@ export const CourseRowCard: React.FC<{ course: CourseCard }> = ({ course }) => {
         <CourseCover
           slug={course.slug}
           title={course.title}
-          subject={course.category}
+          {...coverPropsFor(course)}
           thumbnailUrl={course.thumbnail_url}
           alt={course.thumbnail_alt || ''}
-          className="h-20 w-20 rounded-[var(--radius-md)] sm:h-[76px] sm:w-[168px]"
-          /* Exact: `w-20` is 80px on a phone, `sm:w-[168px]` above it. */
-          sizes="(min-width: 640px) 168px, 80px"
+          className="aspect-video w-36 rounded-[var(--radius-md)] sm:w-[200px]"
+          /* Exact: `w-36` is 144px on a phone, `sm:w-[200px]` above it; 16:9 like every cover. */
+          sizes="(min-width: 640px) 200px, 144px"
         />
 
         <div className="min-w-0 flex-1">
@@ -496,12 +521,13 @@ export const CourseRowCard: React.FC<{ course: CourseCard }> = ({ course }) => {
           </Link>
 
           <p className="mt-1.5 text-xs font-semibold text-[var(--text-muted)]">
-            {formatLevel(course.level)} · {course.category}
+            {formatLevel(course.level)} · {course.library?.subject?.name || course.category}
           </p>
 
           <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--text-body)]">
             {course.subtitle}
           </p>
+          {course.library?.authors?.length ? <AuthorByline authors={course.library.authors} className="mt-2.5" /> : null}
 
           <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <StatPip
@@ -591,7 +617,7 @@ export const CourseRowSkeleton: React.FC = () => (
     className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6"
   >
     <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
-      <div className="h-20 w-20 shrink-0 animate-pulse rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)] sm:h-[76px] sm:w-[168px]" />
+      <div className="aspect-video w-36 shrink-0 animate-pulse rounded-[var(--radius-md)] bg-[var(--bg-surface-hover)] sm:w-[200px]" />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="h-5 w-3/4 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
         <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
@@ -613,8 +639,8 @@ export const CourseRowSkeleton: React.FC = () => (
  * before the data lands: cover first, then title, then the module and lesson
  * count.
  *
- * Two covers, not one, because the real page has two: `aspect-[4/3]` beside the
- * copy on desktop and `aspect-[16/9]` above it on mobile. A single responsive
+ * Two covers, not one, because the real page has two: one beside the copy on
+ * desktop and one above it on mobile (both 16:9, the one cover shape). A single responsive
  * skeleton would be square-ish on one breakpoint and wrong on the other, and the
  * correction is a visible jump at exactly the moment the page is meant to feel
  * finished.
@@ -638,7 +664,7 @@ export const CourseDetailSkeleton: React.FC = () => (
           <Skeleton className="h-4 w-16" />
         </div>
       </div>
-      <Skeleton className="aspect-[4/3] w-full rounded-[var(--radius-lg)]" />
+      <Skeleton className="aspect-video w-full rounded-[var(--radius-lg)]" />
     </div>
 
     {/* Mobile: cover above the copy. */}
@@ -686,18 +712,26 @@ export const CourseGridCard: React.FC<{ course: CourseCard }> = ({ course }) => 
       <CourseCover
         slug={course.slug}
         title={course.title}
-        subject={course.category}
+        {...coverPropsFor(course)}
         thumbnailUrl={course.thumbnail_url}
         alt={course.thumbnail_alt || ''}
         className="aspect-video w-full"
         sizes="(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw"
       />
       <div className="flex flex-1 flex-col p-5">
-        <p className="text-sm font-semibold text-muted">{formatLevel(course.level)} · {course.category}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-muted">
+          {course.library?.category && (
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: course.library.category.accent }} />
+          )}
+          <span className="truncate">
+            {formatLevel(course.level)} · {course.library?.subject?.name || course.category}
+          </span>
+        </p>
         <Link href={`/courses/${course.slug}`} className="mt-1 after:absolute after:inset-0">
           <h3 className="line-clamp-2 font-display text-xl font-bold leading-snug text-heading group-hover:text-link">{course.title}</h3>
         </Link>
         <p className="mt-2 line-clamp-2 text-base leading-relaxed text-body">{course.subtitle}</p>
+        {course.library?.authors?.length ? <AuthorByline authors={course.library.authors} className="mt-3" /> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted">
           {rating && (

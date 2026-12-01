@@ -18,7 +18,7 @@
 import { Request, Response } from 'express';
 import { Router } from 'express';
 import { isLinkedInPostUrl, linkedInAddToProfileUrl } from '../lib/linkedinShare';
-import { loadDb, saveDb, Course, CourseLesson, Certificate, CourseFeedback, Instructor } from '../data/db';
+import { loadDb, saveDb, Course, CourseLesson, Certificate, CourseFeedback } from '../data/db';
 import { optionalAuth, requireAuth, rateLimit } from '../middleware/auth';
 import { awardAndCommit, levelFor, totalXpForUser, xpHistory, XP } from '../lib/xp';
 import { grantCoursePerks, listRewards, isRewardCode } from '../lib/perks';
@@ -89,6 +89,16 @@ import { verifyAiqSerial } from '../aiq/service';
 import { isLabSerial, labCertStore, verifyLabSerial } from '../agentkit/labCertStore';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
 import { grant, recordStudyDay, ruleOf } from '../lib/coins';
+import { courseCategoryLabel } from '../lib/courseCategory';
+import { logLibrarySearch } from '../lib/librarySearch';
+import {
+  authorProfile,
+  courseAuthorIds,
+  courseLibraryCard,
+  courseLibraryDetail,
+  isPublicAuthor,
+  libraryLookup,
+} from '../lib/library';
 
 export const coursesRouter = Router();
 
@@ -96,7 +106,7 @@ export const coursesRouter = Router();
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function publishedCourses(db: any): Course[] {
+export function publishedCourses(db: any): Course[] {
   return (db.courses || []).filter((c: Course) => c.published);
 }
 
@@ -238,6 +248,7 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
 
     const view: any = {
       ...sanitizeCourse(course),
+      category: courseCategoryLabel(course.category),
       outcomes: course.outcomes || [],
       thumbnail_url: course.thumbnail_url,
       created_at: course.created_at,
@@ -270,23 +281,36 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
        * not the same as an empty object.
        */
       instructor: (() => {
-        if (!course.instructor_id) return null;
-        const i = ((db.instructors || []) as Instructor[]).find((x) => x.id === course.instructor_id);
-        if (!i) return null;
+        // The first PUBLIC author (verified + consent, not hidden). Every
+        // number is computed from real progress and feedback rows; a typed-in
+        // claim is no longer shown. `null` when the course has no public author.
+        const lib = libraryLookup(db);
+        const first = courseAuthorIds(course).map((id) => lib.authorsById.get(id)).find(isPublicAuthor);
+        if (!first) return null;
+        const profile = authorProfile(db, first, publishedCourses(db));
         return {
-          id: i.id,
-          name: i.name,
-          title: i.title || '',
-          bio: i.bio || '',
-          photo_url: i.photo_url || '',
-          // Counts come from the data; claims about the person come from the
-          // record. All are nullable and the page omits the ones that are null.
-          course_count: ((db.courses || []) as Course[]).filter((c) => c.instructor_id === i.id).length,
-          students_taught: typeof i.students_taught === 'number' ? i.students_taught : null,
-          hours_lectured: typeof i.hours_lectured === 'number' ? i.hours_lectured : null,
-          rating: typeof i.rating === 'number' ? i.rating : null,
+          id: first.id,
+          slug: profile.slug,
+          name: first.name,
+          title: first.title || '',
+          bio: first.bio || '',
+          photo_url: first.photo_url || '',
+          course_count: profile.stats.courses,
+          students_taught: profile.stats.learners || null,
+          hours_lectured: null,
+          rating: profile.stats.rating_avg,
         };
       })(),
+      /** Every public author with their full profile, in byline order. */
+      authors_full: (() => {
+        const lib = libraryLookup(db);
+        const published = publishedCourses(db);
+        return courseAuthorIds(course)
+          .map((id) => lib.authorsById.get(id))
+          .filter(isPublicAuthor)
+          .map((a) => authorProfile(db, a, published));
+      })(),
+      library: courseLibraryDetail(course, libraryLookup(db)),
 
       /**
        * How many graded challenges the course actually contains, counted from
@@ -452,7 +476,7 @@ function settleCompletion(
  * a real progress row, so a course with no feedback carries `rating_avg: null`
  * and the client renders no star rather than a placeholder score.
  */
-function catalogCard(
+export function catalogCard(
   db: any,
   userId: string | null,
   course: Course,
@@ -466,7 +490,7 @@ function catalogCard(
     title: course.title,
     subtitle: course.subtitle,
     description: course.description || '',
-    category: course.category,
+    category: courseCategoryLabel(course.category),
     level: course.level,
     is_free: course.is_free,
     price_inr: course.price_inr,
@@ -479,6 +503,7 @@ function catalogCard(
     tags: course.tags,
     outcomes: course.outcomes || [],
     certificate_eligible: course.certificate_eligible,
+    library: courseLibraryCard(course, libraryLookup(db)),
     branch: course.branch || null,
     branch_label: course.branch_label || null,
     bucket: course.bucket || null,
@@ -526,6 +551,7 @@ coursesRouter.get('/', optionalAuth, (req: Request, res: Response) => {
   const role = req.user?.role;
 
   const query = parseCatalogQuery(req.query as Record<string, unknown>);
+  query.lib = libraryLookup(db);
 
   const result = runCatalog(
     db,
@@ -543,11 +569,13 @@ coursesRouter.get('/', optionalAuth, (req: Request, res: Response) => {
     }
   );
 
+  if (query.q) logLibrarySearch(db, query.q, result.total);
+
   res.json({
     status: 'success',
     courses: result.rows,
     // Retained for older clients: the flat category list the old UI expected.
-    categories: Array.from(new Set(publishedCourses(db).map((c) => c.category).filter(Boolean))).sort(),
+    categories: Array.from(new Set(publishedCourses(db).map((c) => courseCategoryLabel(c.category)).filter(Boolean))).sort(),
     facets: result.facets,
     sorts: CATALOG_SORTS,
     filter_groups: CATALOG_FILTER_GROUPS,
@@ -573,7 +601,7 @@ coursesRouter.get('/my', requireAuth, (req: Request, res: Response) => {
         slug: course.slug,
         title: course.title,
         subtitle: course.subtitle,
-        category: course.category,
+        category: courseCategoryLabel(course.category),
         level: course.level,
         branch: course.branch || null,
     certificate_tier: course.certificate_tier || null,
@@ -823,7 +851,7 @@ coursesRouter.get('/:slug/related', optionalAuth, (req: Request, res: Response) 
         slug: c.slug,
         title: c.title,
         subtitle: c.subtitle,
-        category: c.category,
+        category: courseCategoryLabel(c.category),
         level: c.level,
         is_free: c.is_free,
         price_inr: c.price_inr,
@@ -2028,7 +2056,7 @@ coursesRouter.post('/:slug/feedback', requireAuth, (req: Request, res: Response)
           slug: c.slug,
           title: c.title,
           subtitle: c.subtitle,
-          category: c.category,
+          category: courseCategoryLabel(c.category),
           is_free: c.is_free,
           lessons: s.total,
           progress: s,

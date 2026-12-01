@@ -14,7 +14,22 @@ import type { CatalogFacets, CatalogFilters, CatalogSortKey } from '@/types';
 import { EMPTY_CATALOG_FILTERS } from '@/types';
 import { formatLevel } from './courseFormat';
 
-export const CATALOG_MULTI_KEYS = ['branch', 'bucket', 'category', 'tag', 'type', 'level'] as const;
+export const CATALOG_MULTI_KEYS = [
+  'branch',
+  'bucket',
+  'category',
+  'tag',
+  'type',
+  'level',
+  'cat',
+  'subject',
+  'ctype',
+  'audience',
+  'author',
+  'lang',
+  'duration',
+  'cert',
+] as const;
 export type CatalogMultiKey = (typeof CATALOG_MULTI_KEYS)[number];
 
 export const CATALOG_SORT_KEYS: CatalogSortKey[] = ['popular', 'newest', 'rating', 'az', 'za'];
@@ -55,6 +70,14 @@ export const parseCatalogQuery = (query: QueryLike): CatalogFilters & { page: nu
   tag: toList(query.tag),
   type: toList(query.type).map((v) => v.toLowerCase()),
   level: toList(query.level).map((v) => v.toLowerCase()),
+  cat: toList(query.cat).map((v) => v.toLowerCase()),
+  subject: toList(query.subject).map((v) => v.toLowerCase()),
+  ctype: toList(query.ctype).map((v) => v.toLowerCase()),
+  audience: toList(query.audience).map((v) => v.toLowerCase()),
+  author: toList(query.author).map((v) => v.toLowerCase()),
+  lang: toList(query.lang).map((v) => v.toLowerCase()),
+  duration: toList(query.duration).map((v) => v.toLowerCase()),
+  cert: toList(query.cert).map((v) => v.toLowerCase()),
   sort: toSort(query.sort),
   page: toPage(query.page),
 });

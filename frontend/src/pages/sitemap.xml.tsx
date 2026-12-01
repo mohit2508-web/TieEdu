@@ -42,6 +42,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const statics: Array<[string, number, string]> = [
     ['/', 1.0, 'daily'],
     ['/courses', 0.9, 'weekly'],
+    ['/how-we-make-courses', 0.5, 'monthly'],
+    ['/teach-on-tieedu', 0.5, 'monthly'],
     ['/companies', 0.9, 'weekly'],
     ['/skill-test', 0.9, 'weekly'],
     ['/compare', 0.8, 'weekly'],
@@ -103,9 +105,21 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     if (!data?.has_more || batch.length === 0) break;
   }
 
-  // Branch landing pages.
-  for (const b of ['year1', 'cse', 'ai-ds', 'ece', 'eee', 'mech', 'civil', 'career', 'tools']) {
-    entries.push({ loc: `${BASE}/courses/branch/${b}`, priority: 0.7, changefreq: 'weekly' });
+  // Course Library: category and subject pages (they replace the old branch
+  // pages, which now redirect), the authors directory and each author.
+  const library = await getJson('/library');
+  for (const cat of Array.isArray(library?.categories) ? library.categories : []) {
+    if (!cat?.slug) continue;
+    entries.push({ loc: `${BASE}/learn/${cat.slug}`, priority: 0.8, changefreq: 'weekly' });
+    for (const sub of Array.isArray(cat.subjects) ? cat.subjects : []) {
+      if (sub?.slug) entries.push({ loc: `${BASE}/learn/${cat.slug}/${sub.slug}`, priority: 0.7, changefreq: 'weekly' });
+    }
+  }
+  const authors = await getJson('/authors');
+  const authorRows: any[] = Array.isArray(authors?.authors) ? authors.authors : [];
+  if (authorRows.length) entries.push({ loc: `${BASE}/authors`, priority: 0.6, changefreq: 'weekly' });
+  for (const a of authorRows) {
+    if (a?.slug) entries.push({ loc: `${BASE}/authors/${a.slug}`, priority: 0.6, changefreq: 'monthly' });
   }
 
   // Company-vs-company comparison pages.
