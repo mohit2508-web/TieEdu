@@ -32,6 +32,10 @@ import {
 } from '../lib/library';
 import { courseQualityFor, QUALITY_PUBLISH_MIN } from '../lib/courseQuality';
 import { courseStats } from '../lib/courses';
+import fs from 'fs';
+import path from 'path';
+import { AUTHOR_PHOTO_DIR, AUTHOR_PHOTO_MIN, authorPhotoUpload, authorPhotoUrlFor, ownAuthorPhotoName } from '../lib/authorPhotos';
+import { imageSizeOfFile } from '../lib/imageSize';
 import type { LibraryCredential } from './credentials.routes';
 import { PIPELINE_STAGES, type ContentReport, type LessonQuestion, type PipelineItem } from './courseCommunity.routes';
 
@@ -908,4 +912,54 @@ libraryAdminRouter.put('/settings', async (req: Request, res: Response) => {
   await appendAudit(db, { actor: req.user?.email, action: 'library.settings', detail: `gifts=${db.settings.gifts_enabled === true}; fx=${Object.keys(db.settings.library_fx?.rates || {}).join(',')}` });
   saveDb(db);
   res.json({ status: 'success', gifts_enabled: db.settings.gifts_enabled === true, fx: db.settings.library_fx || { rates: {}, updated_at: null } });
+});
+
+// ---------------------------------------------------------------------------
+// Author portrait upload (multipart field "file")
+// ---------------------------------------------------------------------------
+
+libraryAdminRouter.post('/authors/:id/photo', (req: Request, res: Response) => {
+  authorPhotoUpload(req, res, async (err: any) => {
+    if (err) {
+      const code = err?.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : err?.message || 'UPLOAD_FAILED';
+      return res.status(code === 'FILE_TOO_LARGE' ? 413 : 400).json({ error: code });
+    }
+    const file = req.file as Express.Multer.File | undefined;
+    if (!file) return res.status(400).json({ error: 'No file uploaded' });
+    const stored = path.join(AUTHOR_PHOTO_DIR, file.filename);
+    const db = loadDb();
+    const a = ((db.instructors || []) as any[]).find((i) => i.id === req.params.id);
+    if (!a) {
+      fs.rm(stored, { force: true }, () => {});
+      return res.status(404).json({ error: 'Author not found' });
+    }
+    const dims = imageSizeOfFile(stored);
+    if (dims && (dims.width < AUTHOR_PHOTO_MIN || dims.height < AUTHOR_PHOTO_MIN)) {
+      fs.rm(stored, { force: true }, () => {});
+      return res.status(400).json({
+        error: `PHOTO_TOO_SMALL: this photo is ${dims.width}x${dims.height}. Use at least ${AUTHOR_PHOTO_MIN}x${AUTHOR_PHOTO_MIN} (600x600 recommended).`,
+      });
+    }
+    const previous = ownAuthorPhotoName(a.photo_url);
+    a.photo_url = authorPhotoUrlFor(file.filename);
+    a.photo_focus = null;
+    await appendAudit(db, { actor: req.user?.email, action: 'library.author.photo', detail: `New photo for "${a.name}"` });
+    saveDb(db);
+    // Only after the record points at the new file is the old one removed.
+    if (previous) fs.rm(path.join(AUTHOR_PHOTO_DIR, previous), { force: true }, () => {});
+    res.status(201).json({ status: 'success', photo_url: a.photo_url, width: dims?.width ?? null, height: dims?.height ?? null });
+  });
+});
+
+libraryAdminRouter.delete('/authors/:id/photo', async (req: Request, res: Response) => {
+  const db = loadDb();
+  const a = ((db.instructors || []) as any[]).find((i) => i.id === req.params.id);
+  if (!a) return res.status(404).json({ error: 'Author not found' });
+  const previous = ownAuthorPhotoName(a.photo_url);
+  a.photo_url = '';
+  a.photo_focus = null;
+  await appendAudit(db, { actor: req.user?.email, action: 'library.author.photo', detail: `Removed photo of "${a.name}"` });
+  saveDb(db);
+  if (previous) fs.rm(path.join(AUTHOR_PHOTO_DIR, previous), { force: true }, () => {});
+  res.json({ status: 'success', photo_url: '' });
 });
