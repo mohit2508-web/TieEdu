@@ -43,6 +43,7 @@ import { getPromptEngineeringMasterclassCourse } from './promptEngCourse';
 import { getLLMAppsCourse } from './llmAppsCourse';
 import { getAIFirstCourse } from './aiFirstCourse';
 import { getCnsCourse } from './cnsCourse';
+import { getDesignThinkingCourse } from './designThinkingCourse';
 
 let blockSeq = 0;
 const blk = (
@@ -1058,6 +1059,8 @@ Pass this and the course is complete: you will be able to download your TiEEdu c
     getAIFirstCourse(),
     // Free exam-prep course: Cryptography and Network Security (Term 1–3, PYQs, guess papers).
     getCnsCourse(),
+    // Design Thinking and Agile Methodology (owner's book, 2026-12-01). Ships unpublished.
+    getDesignThinkingCourse(),
     // The one paid course. It is seeded so the purchase path is exercised against
     // a genuinely stored price rather than a fixture, and so the `paid` filter in
     // the catalogue has something real to return.

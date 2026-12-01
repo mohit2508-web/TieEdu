@@ -234,6 +234,7 @@ export const SEED_COURSE_PLACEMENT: Record<string, Placement> = {
 
   'resume-linkedin-building': P('professional', 'resume-linkedin', 'career', ['college', 'professional']),
   'aptitude-reasoning-mastery': P('professional', 'aptitude', 'career', ['college']),
+  'design-thinking-agile': P('professional', 'design-thinking', 'skill', ['college', 'professional', 'teacher', 'lifelong'], ['leadership']),
 };
 
 /** Fallback for courses an admin created before the taxonomy: the old free-text category decides. */
