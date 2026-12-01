@@ -1,0 +1,49 @@
+import React from 'react';
+import Head from 'next/head';
+import dynamic from 'next/dynamic';
+import type { GetStaticPaths, GetStaticProps } from 'next';
+import { BOOKS, findBook, type BookEntry } from '@/books/registry';
+
+/** /books/[slug]: one flipbook, full screen, with page-turn sound. */
+
+const BOOK_COMPONENTS: Record<string, React.ComponentType> = {
+  'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
+};
+
+function BookLoading() {
+  return <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: '#24180F', color: '#E9CF86', fontWeight: 600 }}>Opening the book…</div>;
+}
+
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tieedu.in').replace(/\/$/, '');
+
+export default function BookPage({ book }: { book: BookEntry }) {
+  const Book = BOOK_COMPONENTS[book.slug];
+  const url = `${SITE}/books/${book.slug}`;
+  return (
+    <>
+      <Head>
+        <title>{`${book.title} | TiEEdu`}</title>
+        <meta name="description" content={book.description} />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#24180F" />
+        <link rel="canonical" href={url} />
+        <meta property="og:type" content="book" />
+        <meta property="og:title" content={`${book.title} | TiEEdu`} />
+        <meta property="og:description" content={book.description} />
+        <meta property="og:url" content={url} />
+      </Head>
+      {Book ? <Book /> : <BookLoading />}
+    </>
+  );
+}
+
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: BOOKS.map((b) => ({ params: { slug: b.slug } })),
+  fallback: false,
+});
+
+export const getStaticProps: GetStaticProps = async ({ params }) => {
+  const book = findBook(String(params?.slug || ''));
+  if (!book) return { notFound: true };
+  return { props: { book } };
+};

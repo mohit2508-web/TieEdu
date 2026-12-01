@@ -747,7 +747,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   || /^\/agent-lab(\/(start|consent|bot|cards|summary|certificate))?$/.test(pathname)
   || /^\/studio(\/new)?$/.test(pathname)
   // Classroom slides (projector) and printables (paper) bring their own layout.
-  || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname);
+  || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname)
+  // Books open full screen like a real book; the shelf is its own dark room.
+  || /^\/books(\/[^/]+)?$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {
