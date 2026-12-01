@@ -31,6 +31,9 @@ export default function BooksShelf() {
                   <span className="shelf-open">Open the book · {b.pages} pages</span>
                 </span>
               </Link>
+              {b.pdf && (
+                <a className="shelf-dl" href={b.pdf} download={`TiEEdu-${b.title.replace(/\s+/g, '-')}.pdf`}>Download PDF</a>
+              )}
             </li>
           ))}
         </ul>
@@ -53,6 +56,8 @@ export default function BooksShelf() {
         .shelf-meta b{font-size:18px;color:#FFF8E6}
         .shelf-meta span{color:#D9CCB0;font-size:15px}
         .shelf-open{color:#E9CF86!important;font-weight:700}
+        .shelf-dl{display:inline-flex;margin-top:12px;padding:10px 16px;border-radius:12px;background:#C9A24A;color:#20160A;font-weight:700;text-decoration:none}
+        .shelf-dl:hover{background:#D9B45C}
       `}</style>
     </div>
   );

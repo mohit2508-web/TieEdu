@@ -13,6 +13,8 @@ export interface BookEntry {
   /** Cover colours for the shelf. */
   cover: { bg: string; ink: string; accent: string };
   pages: number;
+  /** The same book as a PDF in public/, for download. */
+  pdf?: string;
 }
 
 export const BOOKS: BookEntry[] = [
@@ -23,6 +25,7 @@ export const BOOKS: BookEntry[] = [
     audience: 'For school leaders, teachers and parents',
     cover: { bg: '#0D3A2F', ink: '#FFF8E6', accent: '#E9CF86' },
     pages: 38,
+    pdf: '/books/agent-lab-for-schools.pdf',
   },
 ];
 

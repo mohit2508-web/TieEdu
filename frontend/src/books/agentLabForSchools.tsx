@@ -11,6 +11,7 @@ import { serif } from '@/lib/agentlab/fonts';
 
 export const AGENT_LAB_SCHOOLS_META = {
   slug: 'agent-lab-for-schools',
+  pdf: '/books/agent-lab-for-schools.pdf',
   title: 'Agent Lab for Schools',
   description: 'How the TiEEdu Agent Lab teaches children from Class 3 to 12 to build safe AI agents: the stages, lessons, worlds, safety, benefits for schools and parents, and how to start a pilot.',
 };
@@ -651,11 +652,31 @@ export const AGENT_LAB_SCHOOLS_CONTENTS: FlipBookContentsItem[] = [
 
 export const AGENT_LAB_SCHOOLS_PAGE_COUNT = pages.length;
 
-export default function AgentLabForSchoolsBook() {
+/**
+ * mode "book" is the flipbook; mode "print" lays every page on its own
+ * 560 x 792 sheet, which is what the downloadable PDF is printed from.
+ */
+export default function AgentLabForSchoolsBook({ mode = 'book' }: { mode?: 'book' | 'print' }) {
   return (
     <div className={serif.variable} style={{ ['--bk-serif' as string]: serif.style.fontFamily }}>
-      <FlipBook title={AGENT_LAB_SCHOOLS_META.title} pages={pages} contents={AGENT_LAB_SCHOOLS_CONTENTS} />
+      {mode === 'print' ? (
+        <div className="bk-print">
+          {pages.map((pg, i) => (
+            <div key={i} className="bk-sheet">{pg}</div>
+          ))}
+        </div>
+      ) : (
+        <FlipBook title={AGENT_LAB_SCHOOLS_META.title} pages={pages} contents={AGENT_LAB_SCHOOLS_CONTENTS} downloadHref={AGENT_LAB_SCHOOLS_META.pdf} downloadName="TiEEdu-Agent-Lab-for-Schools.pdf" />
+      )}
       <style jsx global>{`
+        @page{size:560px 792px;margin:0}
+        .bk-print{display:grid;justify-content:center;gap:24px;padding:24px 0;background:#3A2A1C;min-height:100vh}
+        .bk-sheet{width:560px;height:792px;overflow:hidden;break-after:page;box-shadow:0 20px 40px -20px rgba(0,0,0,.6)}
+        .bk-sheet:last-child{break-after:auto}
+        body:has(.bk-print) .consent-bar{display:none!important}
+        @media print{.consent-bar{display:none!important}}
+        .bk-print *{animation:none!important}
+        @media print{html,body{margin:0;background:none}.bk-print{display:block;padding:0;background:none}.bk-sheet{box-shadow:none}}
         .bk-pg{position:relative;width:100%;height:100%;box-sizing:border-box;padding:44px 42px 40px;background:#FBF7EF;color:#1F1B15;font-family:var(--font-body,system-ui),sans-serif;font-size:14.5px;line-height:1.55;overflow:hidden}
         .bk-em p{color:#E3EDE7}
         .bk-grow{flex:1;display:grid;place-items:center;min-height:0}

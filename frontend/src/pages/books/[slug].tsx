@@ -1,12 +1,13 @@
 import React from 'react';
 import Head from 'next/head';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/router';
 import type { GetStaticPaths, GetStaticProps } from 'next';
 import { BOOKS, findBook, type BookEntry } from '@/books/registry';
 
 /** /books/[slug]: one flipbook, full screen, with page-turn sound. */
 
-const BOOK_COMPONENTS: Record<string, React.ComponentType> = {
+const BOOK_COMPONENTS: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>> = {
   'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
 };
 
@@ -18,6 +19,7 @@ const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tieedu.in').replace(/
 
 export default function BookPage({ book }: { book: BookEntry }) {
   const Book = BOOK_COMPONENTS[book.slug];
+  const print = useRouter().query.print === '1';
   const url = `${SITE}/books/${book.slug}`;
   return (
     <>
@@ -31,8 +33,9 @@ export default function BookPage({ book }: { book: BookEntry }) {
         <meta property="og:title" content={`${book.title} | TiEEdu`} />
         <meta property="og:description" content={book.description} />
         <meta property="og:url" content={url} />
+        {print && <meta name="robots" content="noindex" />}
       </Head>
-      {Book ? <Book /> : <BookLoading />}
+      {Book ? <Book mode={print ? 'print' : 'book'} /> : <BookLoading />}
     </>
   );
 }
