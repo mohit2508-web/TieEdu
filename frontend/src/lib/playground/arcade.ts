@@ -22,6 +22,10 @@ export interface ArcadeCard {
   found: number;
   /** % of trick tries the agent stood up to; null before anyone tried. */
   shield: number | null;
+  /** A TiEEdu practice agent (made by TiEEdu, with one weak spot on purpose). */
+  official?: boolean;
+  /** For practice agents: a nudge for stuck players. */
+  hint?: Text;
 }
 export interface TrickNoteView {
   safety_id: string;

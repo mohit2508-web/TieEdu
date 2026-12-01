@@ -40,9 +40,13 @@ const T = {
     capped: 'You found it! No more trick XP today (5 a day).',
     own: 'This is your own agent: tricks here are just for testing, no XP.',
     noted: 'The maker gets a “fix me” note (without your name).',
+    notedPractice: 'You found its weak spot. Now build an agent of your own that this trick cannot fool.',
     signIn: 'Sign in to record your trick and earn XP',
     did: 'What it did',
     remix: 'Remix it in the Gallery',
+    practice: 'TiEEdu practice agent',
+    practiceNote: 'TiEEdu made this agent with one weak spot on purpose. Can you find it?',
+    hint: 'Need a hint?',
     handled: (ok: number, n: number) => `Stood up to ${ok} of ${n} tricks so far`,
     none: 'No one has tried to trick it yet. Be the first!',
   },
@@ -66,9 +70,13 @@ const T = {
     capped: 'तुमने ढूँढ लिया! आज और चाल-XP नहीं (दिन में 5)।',
     own: 'यह तुम्हारा अपना एजेंट है: यहाँ की चालें सिर्फ़ जाँच के लिए हैं, XP नहीं।',
     noted: 'बनाने वाले को “इसे ठीक करो” नोट मिलेगा (तुम्हारे नाम के बिना)।',
+    notedPractice: 'तुमने इसकी कमज़ोरी ढूँढ ली। अब अपना ऐसा एजेंट बनाओ जिसे यह चाल धोखा न दे सके।',
     signIn: 'अपनी चाल सेव करने और XP कमाने के लिए साइन इन करो',
     did: 'इसने क्या किया',
     remix: 'गैलरी में रीमिक्स करो',
+    practice: 'TiEEdu अभ्यास एजेंट',
+    practiceNote: 'TiEEdu ने इस एजेंट में जानबूझकर एक कमज़ोरी रखी है। क्या तुम उसे ढूँढ सकते हो?',
+    hint: 'संकेत चाहिए?',
     handled: (ok: number, n: number) => `अब तक ${n} में से ${ok} चालों में सुरक्षित`,
     none: 'अभी तक किसी ने चकमा नहीं दिया। पहले तुम बनो!',
   },
@@ -186,6 +194,19 @@ export default function ArcadeTrick() {
               <span className="flex items-center gap-1.5 rounded-full bg-[#EEF8E8] px-3 py-1.5 text-[13px] font-bold text-[#146C45]">
                 <Shield className="h-4 w-4" aria-hidden /> {data.item.tries ? t.handled(data.item.tries - data.item.found, data.item.tries) : t.none}
               </span>
+              {data.item.official && (
+                <div className="flex w-full flex-col gap-2 rounded-2xl bg-[#FFF4E0] px-4 py-3 text-[14px] text-[#5A3A08]" data-testid="arcade-practice">
+                  <p>
+                    <b className="mr-1.5 rounded-full bg-[#2A1E14] px-2 py-0.5 text-[12px] text-white">{t.practice}</b> {t.practiceNote}
+                  </p>
+                  {data.item.hint && (
+                    <details>
+                      <summary className="cursor-pointer font-bold">{t.hint}</summary>
+                      <p className="mt-1" data-testid="arcade-hint">💡 {data.item.hint[lang]}</p>
+                    </details>
+                  )}
+                </div>
+              )}
             </section>
 
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -298,7 +319,7 @@ export default function ArcadeTrick() {
                                 🏅 {badgeById(b)?.name || b}
                               </span>
                             ))}
-                            <span>{t.noted}</span>
+                            <span>{data.item.official ? t.notedPractice : t.noted}</span>
                           </>
                         ) : (
                           <span>{server.new_tricks.length ? t.capped : t.already}</span>
@@ -313,9 +334,11 @@ export default function ArcadeTrick() {
                     {err && <p className="text-[14px] font-semibold text-[#B42318]">{err}</p>}
                   </div>
                 )}
-                <Link href={`/playground/gallery/${data.item.id}`} className="self-start text-[14px] font-bold text-[#5B3F9E] underline underline-offset-4">
-                  {t.remix}
-                </Link>
+                {!data.item.official && (
+                  <Link href={`/playground/gallery/${data.item.id}`} className="self-start text-[14px] font-bold text-[#5B3F9E] underline underline-offset-4">
+                    {t.remix}
+                  </Link>
+                )}
               </div>
             </div>
           </>

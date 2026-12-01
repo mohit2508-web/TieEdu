@@ -74,3 +74,4 @@ export * from './town';
 export * from './testbench';
 export * from './bandcert';
 export * from './flow';
+export * from './practice';

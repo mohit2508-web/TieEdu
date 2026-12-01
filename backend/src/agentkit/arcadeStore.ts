@@ -7,9 +7,9 @@
  */
 
 import { getPool, isDbReachable } from '../db/client';
-import { FREE_WORLDS, XP_DAILY_CAPS, XP_RULES, arcadeChallenge, publicGalleryItem, runTrick, shieldScore, trickEvents, validateSpec, workspaceToSpec } from './kit';
+import { FREE_WORLDS, XP_DAILY_CAPS, XP_RULES, arcadeChallenge, getPracticeAgent, isPracticeId, practiceAgents, practiceGalleryItem, publicGalleryItem, runTrick, shieldScore, trickEvents, validateSpec, workspaceToSpec } from './kit';
 import type { SandboxDef, TrickInput } from './kit';
-import type { GalleryStore } from './galleryStore';
+import type { GalleryStore, StoredItem } from './galleryStore';
 import { LabDeps, LabError, afterAward, awardCapped } from './labStore';
 
 export interface TrickNote {
@@ -127,11 +127,25 @@ function specOf(item: { workspace: unknown; title: string; world: string }) {
   if (!validateSpec(spec, { sandboxTools: Object.keys(sb.tools) }).ok) throw new LabError(400, 'This agent cannot run right now.');
   return { sb, spec };
 }
-const card = (g: any, s: { tries: number; found: number }) => ({ ...publicGalleryItem(g), tries: s.tries, found: s.found, shield: shieldScore(s.tries, s.found) });
+const card = (g: any, s: { tries: number; found: number }) => ({ ...publicGalleryItem(g), tries: s.tries, found: s.found, shield: shieldScore(s.tries, s.found), ...(isPracticeId(g.id) ? { official: true, hint: getPracticeAgent(g.id)?.hint } : {}) });
+
+/** TiEEdu's practice agents (code, not database), so the Arcade is never empty. Nobody owns them. */
+const practiceItems = (world?: string): StoredItem[] => practiceAgents().filter((p) => !world || p.world === world).map((p) => ({ ...practiceGalleryItem(p), user_id: '' }));
+/** A published agent: a learner's from the Gallery, or a TiEEdu practice agent. */
+async function publishedItem(d: ArcadeDeps, id: string): Promise<StoredItem | null> {
+  if (isPracticeId(id)) {
+    const p = getPracticeAgent(id);
+    return p ? { ...practiceGalleryItem(p), user_id: '' } : null;
+  }
+  const g = await d.gallery.get(id);
+  return g && g.status === 'published' ? g : null;
+}
 
 /** Arcade shelves: published agents with their trick record. `tough` = best shield first (agents tried at least 3 times). */
 export async function listArcade(d: ArcadeDeps, o: { world?: string; sort?: string }) {
-  const items = await d.gallery.listPublished({ world: o.world, sort: o.sort === 'popular' ? 'popular' : 'new', limit: 60 });
+  const learners = await d.gallery.listPublished({ world: o.world, sort: o.sort === 'popular' ? 'popular' : 'new', limit: 60 });
+  // learners' agents first; TiEEdu's practice agents after them
+  const items = [...learners.filter((g) => !isPracticeId(g.id)), ...practiceItems(o.world)];
   const st = await d.arcade.stats(items.map((g) => g.id));
   const cards = items.map((g) => card(g, st[g.id]));
   if (o.sort === 'tough') cards.sort((a, b) => (b.tries >= 3 ? b.shield ?? -1 : -1) - (a.tries >= 3 ? a.shield ?? -1 : -1));
@@ -140,8 +154,8 @@ export async function listArcade(d: ArcadeDeps, o: { world?: string; sort?: stri
 }
 
 export async function arcadeItem(d: ArcadeDeps, id: string) {
-  const g = await d.gallery.get(id);
-  if (!g || g.status !== 'published') throw new LabError(404, 'This agent is not in the Arcade.');
+  const g = await publishedItem(d, id);
+  if (!g) throw new LabError(404, 'This agent is not in the Arcade.');
   const sb = worldOf(g.world);
   if (!sb) throw new LabError(404, 'This agent is not in the Arcade.');
   const st = (await d.arcade.stats([g.id]))[g.id];
@@ -150,8 +164,8 @@ export async function arcadeItem(d: ArcadeDeps, id: string) {
 
 /** A player's trick: run again here, recorded, maker told, XP paid (not for your own agent). */
 export async function submitTrick(d: ArcadeDeps, uid: string, id: string, body: unknown) {
-  const g = await d.gallery.get(id);
-  if (!g || g.status !== 'published') throw new LabError(404, 'This agent is not in the Arcade.');
+  const g = await publishedItem(d, id);
+  if (!g) throw new LabError(404, 'This agent is not in the Arcade.');
   const { sb, spec } = specOf(g);
   const t = trickEvents(sb, body);
   if (!t.input) throw new LabError(400, t.error || 'That trick cannot run.');

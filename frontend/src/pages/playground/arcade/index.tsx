@@ -24,6 +24,7 @@ const T = {
     empty: 'No agents in the Arcade yet. Publish yours from the Playground!',
     play: 'Trick it',
     gallery: 'Gallery',
+    practice: 'TiEEdu practice',
   },
   hi: {
     kicker: 'एजेंट आर्केड',
@@ -38,6 +39,7 @@ const T = {
     empty: 'आर्केड में अभी कोई एजेंट नहीं। प्लेग्राउंड से अपना पब्लिश करो!',
     play: 'चकमा दो',
     gallery: 'गैलरी',
+    practice: 'TiEEdu अभ्यास',
   },
 };
 
@@ -143,6 +145,11 @@ export default function Arcade() {
                   <span className={cn('pg2-art relative flex h-32 items-center justify-center text-[58px]', `pg2-tint-${c.tint}`)} aria-hidden>
                     {c.emoji}
                     <span className="absolute left-3 top-3 rounded-full bg-[#FFFFFF] px-2.5 py-1 text-[12px] font-bold text-[#2A1E14]">{FREE_WORLD_TEXT[c.world]?.title?.[lang] || c.world}</span>
+                    {c.official && (
+                      <span className="absolute right-3 top-3 rounded-full bg-[#2A1E14] px-2.5 py-1 text-[12px] font-bold text-white" data-testid="arcade-official">
+                        {t.practice}
+                      </span>
+                    )}
                   </span>
                   <span className="flex flex-1 flex-col gap-2 p-4">
                     <b className="text-[19px] font-extrabold leading-tight">{c.title}</b>
