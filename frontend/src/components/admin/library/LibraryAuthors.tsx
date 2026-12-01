@@ -5,7 +5,7 @@
 import React from 'react';
 import { Panel, Loading, ErrorNote, OkNote, Btn, Field, TextInput, Toggle, Pill, Empty } from '@/components/admin/course/CourseAdminUi';
 import { AuthorAvatar } from '@/components/library/LibraryUi';
-import { fetchAdminAuthors, updateAdminAuthorProfile, type AdminAuthor } from '@/lib/libraryApi';
+import { fetchAdminAuthors, removeAuthorPhoto, updateAdminAuthorProfile, uploadAuthorPhoto, type AdminAuthor } from '@/lib/libraryApi';
 
 const lines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean);
 
@@ -74,6 +74,40 @@ const AuthorForm: React.FC<{ a: AdminAuthor; onSaved: () => void }> = ({ a, onSa
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState('');
   const [ok, setOk] = React.useState(false);
+  const [photoUrl, setPhotoUrl] = React.useState(a.photo_url || '');
+  const [photoBusy, setPhotoBusy] = React.useState(false);
+  const [photoError, setPhotoError] = React.useState('');
+  const fileInput = React.useRef<HTMLInputElement | null>(null);
+
+  const upload = async (file: File) => {
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      const r = await uploadAuthorPhoto(a.id, file);
+      setPhotoUrl(r.photo_url);
+      setF((x) => ({ ...x, fx: 50, fy: 50 }));
+      onSaved();
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : 'Could not upload the photo');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    if (!window.confirm(`Remove ${a.name}'s photo? Their initials will show instead.`)) return;
+    setPhotoBusy(true);
+    setPhotoError('');
+    try {
+      await removeAuthorPhoto(a.id);
+      setPhotoUrl('');
+      onSaved();
+    } catch (e) {
+      setPhotoError(e instanceof Error ? e.message : 'Could not remove the photo');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -116,15 +150,46 @@ const AuthorForm: React.FC<{ a: AdminAuthor; onSaved: () => void }> = ({ a, onSa
       <Field label="Website"><TextInput value={f.website} onChange={(e) => setF({ ...f, website: e.target.value })} /></Field>
       <Field label="YouTube channel"><TextInput value={f.youtube} onChange={(e) => setF({ ...f, youtube: e.target.value })} /></Field>
       <Field label="Google Scholar"><TextInput value={f.scholar} onChange={(e) => setF({ ...f, scholar: e.target.value })} /></Field>
-      {a.photo_url && (
-        <Field label="Portrait focus" hint="Move the sliders so the face sits in the circle." className="sm:col-span-2">
-          <div className="flex flex-wrap items-center gap-4">
-            <AuthorAvatar author={{ name: a.name, photo_url: a.photo_url, photo_focus: { x: f.fx, y: f.fy } }} size={72} />
-            <label className="text-xs">Left-right <input type="range" min={0} max={100} value={f.fx} onChange={(e) => setF({ ...f, fx: Number(e.target.value) })} /></label>
-            <label className="text-xs">Up-down <input type="range" min={0} max={100} value={f.fy} onChange={(e) => setF({ ...f, fy: Number(e.target.value) })} /></label>
+      <Field
+        label="Photo"
+        hint={`A clear, front-facing portrait. JPG, PNG or WebP, up to 4 MB, at least 400×400 (600×600 or larger is best).${photoUrl ? ' Then move the sliders so the face sits in the circle, and Save profile.' : ''}`}
+        className="sm:col-span-2"
+      >
+        <div className="flex flex-wrap items-center gap-4">
+          <AuthorAvatar author={{ name: a.name, photo_url: photoUrl || null, photo_focus: { x: f.fx, y: f.fy } }} size={96} />
+          {photoUrl && (
+            <AuthorAvatar author={{ name: a.name, photo_url: photoUrl, photo_focus: { x: f.fx, y: f.fy } }} size={40} />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void upload(file);
+              }}
+            />
+            <Btn variant="primary" busy={photoBusy} onClick={() => fileInput.current?.click()}>
+              {photoUrl ? 'Change photo' : 'Upload photo'}
+            </Btn>
+            {photoUrl && (
+              <Btn variant="danger" disabled={photoBusy} onClick={removePhoto}>
+                Remove
+              </Btn>
+            )}
           </div>
-        </Field>
-      )}
+          {photoUrl && (
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="text-xs">Left-right <input type="range" min={0} max={100} value={f.fx} onChange={(e) => setF({ ...f, fx: Number(e.target.value) })} /></label>
+              <label className="text-xs">Up-down <input type="range" min={0} max={100} value={f.fy} onChange={(e) => setF({ ...f, fy: Number(e.target.value) })} /></label>
+            </div>
+          )}
+        </div>
+        {photoError && <p className="mt-2 text-xs font-semibold text-red-700">{photoError}</p>}
+      </Field>
       <Field label="Consent date" hint="When this person agreed to be listed publicly.">
         <TextInput type="date" value={f.consent_at} onChange={(e) => setF({ ...f, consent_at: e.target.value })} />
       </Field>

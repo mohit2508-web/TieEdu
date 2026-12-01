@@ -296,3 +296,25 @@ export function setPendingCoupon(code: string) {
     /* storage blocked: the buyer can type the code shown on the page */
   }
 }
+
+// --- author portraits ------------------------------------------------------
+
+const PHOTO_ERRORS: Record<string, string> = {
+  FILE_TOO_LARGE: 'That photo is larger than 4 MB. Please choose a smaller one.',
+  ONLY_JPG_PNG_WEBP: 'Please choose a JPG, PNG or WebP image.',
+};
+
+export const uploadAuthorPhoto = async (authorId: string, file: File): Promise<{ photo_url: string }> => {
+  const form = new FormData();
+  form.append('file', file);
+  const res = await apiFetch(`${ADMIN}/authors/${encodeURIComponent(authorId)}/photo`, { method: 'POST', body: form });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const code = String(data?.error || '');
+    throw new Error(PHOTO_ERRORS[code] || code.replace(/^PHOTO_TOO_SMALL: /, '') || 'Could not upload the photo');
+  }
+  return { photo_url: data.photo_url };
+};
+
+export const removeAuthorPhoto = (authorId: string) =>
+  sendJson<{ photo_url: string }>(`${ADMIN}/authors/${encodeURIComponent(authorId)}/photo`, 'DELETE', undefined, 'Could not remove the photo');

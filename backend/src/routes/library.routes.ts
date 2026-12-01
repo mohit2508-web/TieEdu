@@ -32,6 +32,9 @@ import {
 import { catalogCard, publishedCourses } from './courses.routes';
 import { courseStats, getProgress } from '../lib/courses';
 import { logLibrarySearch, smartSearch } from '../lib/librarySearch';
+import fs from 'fs';
+import path from 'path';
+import { AUTHOR_PHOTO_DIR, AUTHOR_PHOTO_MIME, AUTHOR_PHOTO_NAME_RE } from '../lib/authorPhotos';
 
 export const libraryRouter = Router();
 export const authorsRouter = Router();
@@ -182,6 +185,19 @@ authorsRouter.get('/', optionalAuth, (req: Request, res: Response) => {
     authors,
     categories: libraryTree(lib, published).map((c) => ({ id: c.id, slug: c.slug, name: c.name })),
   });
+});
+
+/** GET /api/authors/photo/:storedName — public: author pages, cards and og:image need it without a session. */
+authorsRouter.get('/photo/:storedName', (req: Request, res: Response) => {
+  const { storedName } = req.params;
+  if (!AUTHOR_PHOTO_NAME_RE.test(storedName)) return res.status(404).json({ error: 'Invalid file' });
+  const filePath = path.join(AUTHOR_PHOTO_DIR, storedName);
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'File missing on disk' });
+  res.setHeader('Content-Type', AUTHOR_PHOTO_MIME[path.extname(storedName).toLowerCase()] || 'application/octet-stream');
+  // Names embed a timestamp; a re-upload gets a new name, so cache hard.
+  res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.sendFile(filePath);
 });
 
 authorsRouter.get('/:slug', optionalAuth, (req: Request, res: Response) => {
