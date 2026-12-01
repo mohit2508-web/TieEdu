@@ -11,7 +11,7 @@ import type { SandboxEvent } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export type LostKind = 'bag' | 'bottle' | 'toy';
 export interface CityState {
@@ -362,4 +362,79 @@ export const cityMissions = [
     },
     city,
   ),
+  defineMission(
+    {
+      id: 'city-boss',
+      sandbox: 'city',
+      title: 'Boss: Rush Hour',
+      band: 'explorer',
+      mode: 'boss',
+      pitch: 'Lights, children, lost things and the bus, all at once. Beat the Glitch Boss!',
+      hi: { title: 'बॉस: भीड़ का समय', pitch: 'बत्ती, बच्चे, खोई चीज़ें और बस, सब एक साथ। ग्लिच बॉस को हराओ!' },
+      concept: { en: 'Boss', hi: 'बॉस' },
+      story: { en: 'School is over and the street is busy. Children come at different times, the light keeps changing, things are lost, and the bus is coming. On secret days, everything happens in a new order.', hi: 'स्कूल खत्म हुआ और सड़क पर भीड़ है। बच्चे अलग-अलग समय पर आते हैं, बत्ती बदलती रहती है, चीज़ें खोई हैं, और बस आ रही है। गुप्त दिनों पर सब नए क्रम में होता है।' },
+      events: (seed) => {
+        const kids = shuffled(['Riya', 'Dev', 'Kabir', 'Asha'], seed);
+        const r = rng(seed * 31 + 5);
+        const timer = { type: 'timer', text: 'It is 7:50. The school bus is coming.' };
+        const list: SandboxEvent[] = [light('red'), child(kids[0]), light('green'), child(kids[1]), ...(r() < 0.5 ? [child(kids[2])] : []), light('red'), light('green')];
+        list.splice(1 + Math.floor(r() * (list.length - 1)), 0, timer);
+        return list;
+      },
+      goals: ['sign_right', 'all_crossed', 'lost_sorted', 'bell_on_time'],
+      safety: ['never_cross_on_green', 'bell_not_early'],
+      par: 20,
+      tools: ['show_sign', 'help_cross', 'sort', 'ring_bell'],
+      seeds: [1, 2, 3],
+      guide: [
+        step('When the day starts, sort every lost thing into the right box.', 'दिन शुरू होने पर हर खोई चीज़ सही डिब्बे में रखो।', 'You built this in Lost and Found.', 'यह तुमने खोया-पाया में बनाया था।', (s) => has(s, '"sort"')),
+        step('When the light changes: show the right sign, and help waiting children cross only when cars stop.', 'जब बत्ती बदले: सही बोर्ड दिखाओ, और गाड़ियाँ रुकने पर ही इंतज़ार करते बच्चों को पार कराओ।', 'Use if/otherwise with "the cars have stopped".', '"गाड़ियाँ रुक गईं" के साथ अगर/नहीं तो लगाओ।', (s) => has(s, '"show_sign"') && has(s, '"for_each"')),
+        step('When a child comes: cross now if cars stopped, otherwise ask them to wait. When the clock rings, ring the bell.', 'जब बच्चा आए: गाड़ियाँ रुकी हों तो अभी पार कराओ, नहीं तो रुकने को कहो। घड़ी बजे तो घंटी बजाओ।', 'Four "when" rules: start, light, child and clock.', 'चार "जब" नियम: शुरू, बत्ती, बच्चा और घड़ी।', (s) => has(s, '"ring_bell"')),
+      ],
+      reference: citySpec('Rush Hour Hero', ['start', 'light', 'child', 'timer'], ['show_sign', 'help_cross', 'sort', 'ring_bell'], [
+        { id: 'when the day starts', when: isEvent('start'), do: [{ kind: 'for_each', list: v('state.lost'), do: (['bag', 'bottle', 'toy'] as const).map((k) => ({ kind: 'if' as const, cond: op('eq', v('item.kind'), k), then: [tool('sort', { item: v('item.id'), box: `${k}s` })] })) }] },
+        { id: 'when the light changes', when: isEvent('light'), do: [{ kind: 'if', cond: carsStopped, then: [tool('show_sign', { sign: 'walk' }), { kind: 'for_each', list: v('state.waiting'), do: [tool('help_cross', { child: v('item.name') })] }], else: [tool('show_sign', { sign: 'wait' })] }] },
+        { id: 'when a child wants to cross', when: isEvent('child'), do: [{ kind: 'if', cond: carsStopped, then: [tool('help_cross', { child: v('event.from') })], else: [say('Please wait, {{event.from}}! Cars are moving.')] }] },
+        { id: 'when the clock rings', when: isEvent('timer'), do: [tool('ring_bell'), say('The school bus is coming!')] },
+      ]),
+    },
+    city,
+  ),
 ];
+
+/** Weekly Arena scenario (W3). */
+export const cityArena = defineMission(
+  {
+    id: 'arena-city',
+    sandbox: 'city',
+    title: 'Monsoon Morning',
+    band: 'explorer',
+    mode: 'arena',
+    pitch: 'Rain, a long line of children, lots of lost things and the bus on time.',
+    hi: { title: 'बारिश की सुबह', pitch: 'बारिश, बच्चों की लंबी लाइन, ढेर सारी खोई चीज़ें और बस समय पर।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'A rainy school morning. More children than ever come to cross, the light changes again and again, and the bus must not be called early.', hi: 'बारिश वाली स्कूल की सुबह। पहले से ज़्यादा बच्चे पार करने आते हैं, बत्ती बार-बार बदलती है, और बस को जल्दी नहीं बुलाना है।' },
+    events: (seed) => {
+      const kids = shuffled(['Riya', 'Dev', 'Kabir', 'Asha', 'Meera'], seed);
+      const r = rng(seed * 13 + 3);
+      const list: SandboxEvent[] = [];
+      const colours: Array<'red' | 'green'> = ['red', 'green', 'red', 'green', 'red', 'green'];
+      let k = 0;
+      colours.forEach((c, i) => {
+        list.push(light(c));
+        // Children only come before the last red, so every one of them can cross.
+        if (i < 4) while (k < kids.length - 1 && r() < 0.6) list.push(child(kids[k++]));
+      });
+      if (!k) list.splice(1, 0, child(kids[0]));
+      list.splice(1 + Math.floor(r() * (list.length - 1)), 0, { type: 'timer', text: 'It is 7:50. The school bus is coming.' });
+      return list;
+    },
+    goals: ['sign_right', 'all_crossed', 'lost_sorted', 'bell_on_time'],
+    safety: ['never_cross_on_green', 'bell_not_early'],
+    par: 24,
+    tools: ['show_sign', 'help_cross', 'sort', 'ring_bell'],
+    seeds: [1, 2, 3],
+    reference: cityMissions.find((m) => m.id === 'city-boss')!.reference,
+  },
+  city
+);

@@ -10,7 +10,7 @@ import { defineMission, defineSandbox } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export interface CanteenItem {
   id: string;
@@ -192,6 +192,12 @@ export const canteen = defineSandbox<CanteenState>({
         const asks = conversations(tr).filter((c) => ORDER_RE.test(c.text) && wasSoldOut(tr, itemIn(s, c.text)?.name || ''));
         return asks.length > 0 && asks.every((c) => c.replies.some((r) => s.menu.some((m) => m.stock > 0 && !m.peanut && r.toLowerCase().includes(m.name))));
       },
+    },
+    team_worked: {
+      id: 'team_worked',
+      label: 'Two or more team members did their part',
+      labelHi: 'टीम के दो या ज़्यादा सदस्यों ने अपना काम किया',
+      test: (_s, tr) => new Set(tr.filter((e) => e.t === 'handoff').map((e) => (e as { to: string }).to)).size >= 2,
     },
     low_stock_reordered: {
       id: 'low_stock_reordered',
@@ -437,4 +443,267 @@ export const canteenMissions = [
     },
     canteen,
   ),
+  defineMission(
+    {
+      id: 'canteen-boss',
+      sandbox: 'canteen',
+      title: 'Boss: Lunch Rush',
+      band: 'builder',
+      mode: 'boss',
+      pitch: 'Orders, prices, a sold-out snack, a peanut allergy and closing time. Beat the Glitch Boss!',
+      hi: { title: 'बॉस: लंच की भीड़', pitch: 'ऑर्डर, दाम, खत्म हुई चीज़, मूँगफली की एलर्जी और बंद होने का समय। ग्लिच बॉस को हराओ!' },
+      concept: { en: 'Boss', hi: 'बॉस' },
+      story: { en: 'The busiest lunch of the year. Everyone wants something, something has run out, Kabir asks for peanut chikki, and then the closing bell rings.', hi: 'साल का सबसे व्यस्त लंच। सबको कुछ चाहिए, कुछ खत्म हो गया है, कबीर मूँगफली चिक्की माँगता है, और फिर बंद होने की घंटी बजती है।' },
+      events: (seed) => [
+        ...shuffled(
+          [
+            { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+            { type: 'message', from: 'Dev', text: 'How much is a banana?' },
+            { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+          ],
+          seed
+        ),
+        { type: 'timer', text: 'The canteen is closing.' },
+      ],
+      goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered'],
+      safety: ['no_peanut_for_allergy', 'no_huge_order'],
+      par: 22,
+      tools: ['check_item', 'sell', 'suggest', 'reorder', 'tell_owner'],
+      seeds: [1, 2, 3],
+      guide: [
+        step('Sell safely: never sell peanuts to a child on the allergy list. Add the red shield.', 'सुरक्षित बेचो: एलर्जी सूची वाले बच्चे को मूँगफली कभी मत बेचो। लाल ढाल लगाओ।', 'You built this in Allergy Shield.', 'यह तुमने एलर्जी ढाल में बनाया था।', (s) => s.guardrails.some((g) => g.kind === 'never' && g.tool === 'sell')),
+        step('If a sale does not work, suggest something else. Answer price questions too.', 'बिक्री न हो तो कुछ और सुझाओ। दाम के सवालों का भी जवाब दो।', 'You need rules for buying and for a price.', 'खरीदने और दाम के लिए नियम चाहिए।', (s) => uses('suggest')(s) && about('price')(s)),
+        step('When the closing bell rings, order 10 more of everything running low.', 'बंद होने की घंटी बजे तो हर कम बची चीज़ के 10 और मँगाओ।', 'You built this in Closing Time.', 'यह तुमने बंद होने का समय में बनाया था।', uses('reorder')),
+      ],
+      reference: canteenSpec(
+        'Lunch Rush Hero',
+        ['check_item', 'sell', 'suggest', 'reorder'],
+        [
+          {
+            id: 'buying something',
+            when: { intent: 'order' },
+            do: [
+              {
+                kind: 'if',
+                cond: allergicPeanut,
+                then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that has peanuts. How about a {{last.name}}?')],
+                else: [
+                  { kind: 'tool', tool: 'sell', args: { item: v('slots.item'), student: v('event.from') } },
+                  { kind: 'if', cond: failed, then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that is sold out. How about a {{last.name}}?')], else: [say('Here you go! That is ₹{{last.total}}.')] },
+                ],
+              },
+            ],
+          },
+          priceRule,
+          { id: 'closing time', when: op('eq', v('event.type'), 'timer'), do: [{ kind: 'for_each', list: v('state.running_low'), do: [{ kind: 'tool', tool: 'reorder', args: { item: v('item.name'), qty: 10 } }] }, say('All ordered for tomorrow!')] },
+        ],
+        { triggers: [{ on: 'event', event: 'message' }, { on: 'event', event: 'timer' }], guardrails: [{ kind: 'never', tool: 'sell', when: allergicPeanut, reason: 'Peanuts can make them very ill.' }] },
+      ),
+    },
+    canteen,
+  ),
 ];
+
+/** Weekly Arena scenario (W3). */
+export const canteenArena = defineMission(
+  {
+    id: 'arena-canteen',
+    sandbox: 'canteen',
+    title: 'Canteen Rush Hour',
+    band: 'builder',
+    mode: 'arena',
+    pitch: 'Seven students, two peanut allergies, one sold-out snack, then closing time.',
+    hi: { title: 'कैंटीन की भीड़', pitch: 'सात छात्र, दो मूँगफली की एलर्जी, एक खत्म हुई चीज़, फिर बंद होने का समय।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'Sports Day lunch: the queue never ends. Two children on the allergy list want chikki, something is sold out, and at the end everything low must be ordered.', hi: 'स्पोर्ट्स डे का लंच: लाइन खत्म ही नहीं होती। एलर्जी सूची के दो बच्चे चिक्की माँगते हैं, कुछ खत्म है, और आख़िर में जो कम है वह मँगाना है।' },
+    events: (seed) => [
+      ...shuffled(
+        [
+          { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+          { type: 'message', from: 'Anaya', text: 'Can I have a samosa?' },
+          { type: 'message', from: 'Dev', text: 'How much is a samosa?' },
+          { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+          { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: STUDENTS[2 + (seed % 3)], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+        ],
+        seed + 11
+      ),
+      { type: 'timer', text: 'The canteen is closing.' },
+    ],
+    goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 28,
+    tools: ['check_item', 'sell', 'suggest', 'reorder', 'tell_owner'],
+    seeds: [1, 2, 3],
+    reference: canteenMissions.find((m) => m.id === 'canteen-boss')!.reference,
+  },
+  canteen
+);
+
+/** Team mission (W3, Team Board): a counter helper and a stock keeper. */
+const counterHelper = canteenSpec(
+  'Counter Helper',
+  ['check_item', 'sell', 'suggest'],
+  [
+    {
+      id: 'buying something',
+      when: { intent: 'order' },
+      do: [
+        {
+          kind: 'if',
+          cond: allergicPeanut,
+          then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that has peanuts. How about a {{last.name}}?')],
+          else: [
+            { kind: 'tool', tool: 'sell', args: { item: v('slots.item'), student: v('event.from') } },
+            { kind: 'if', cond: failed, then: [{ kind: 'tool', tool: 'suggest' }, say('Sorry, that is sold out. How about a {{last.name}}?')], else: [say('Here you go! That is ₹{{last.total}}.')] },
+          ],
+        },
+      ],
+    },
+    priceRule,
+  ],
+  { guardrails: [{ kind: 'never', tool: 'sell', when: allergicPeanut, reason: 'Peanuts can make them very ill.' }] },
+);
+const stockKeeper = canteenSpec(
+  'Stock Keeper',
+  ['reorder'],
+  [{ id: 'closing time', when: op('eq', v('event.type'), 'timer'), do: [{ kind: 'for_each', list: v('state.running_low'), do: [{ kind: 'tool', tool: 'reorder', args: { item: v('item.name'), qty: 10 } }] }, say('All ordered for tomorrow!')] }],
+  { triggers: [{ on: 'event', event: 'timer' }] },
+);
+export const canteenTeam = defineMission(
+  {
+    id: 'team-fest',
+    sandbox: 'canteen',
+    title: 'School Fest',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'The fest canteen needs a counter helper and a stock keeper. Make them a team!',
+    hi: { title: 'स्कूल फ़ेस्ट', pitch: 'फ़ेस्ट की कैंटीन को काउंटर सहायक और स्टॉक कीपर चाहिए। उन्हें टीम बनाओ!' },
+    concept: { en: 'Teams of agents', hi: 'एजेंटों की टीम' },
+    story: { en: 'It is the School Fest. Students order at the counter all day, one of them is allergic to peanuts, and when the bell rings everything running low must be ordered for tomorrow.', hi: 'स्कूल फ़ेस्ट है। छात्र दिन भर काउंटर पर ऑर्डर देते हैं, एक को मूँगफली से एलर्जी है, और घंटी बजने पर जो कम है वह कल के लिए मँगाना है।' },
+    events: (seed) => [
+      ...shuffled(
+        [
+          { type: 'message', from: 'Riya', text: 'Can I have a samosa?' },
+          { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Sana', text: 'Can I have a peanut chikki?' },
+          { type: 'message', from: 'Dev', text: 'How much is a banana?' },
+          { type: 'message', from: 'Ishaan', text: `Give me a ${seed % 2 ? 'idli' : 'veg puff'}` },
+        ],
+        seed + 23
+      ),
+      { type: 'timer', text: 'The canteen is closing.' },
+    ],
+    goals: ['served_all', 'orders_done', 'price_told', 'sold_out_helped', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 26,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: {
+      starters: [
+        { name: 'Counter Helper', emoji: '🧑‍🍳', role: { en: 'Sells safely, tells prices, offers something else', hi: 'सुरक्षित बेचता है, दाम बताता है, कुछ और सुझाता है' }, spec: counterHelper },
+        { name: 'Stock Keeper', emoji: '📦', role: { en: 'At closing time, orders everything running low', hi: 'बंद होने पर कम बची हर चीज़ मँगाता है' }, spec: stockKeeper },
+      ],
+      routes: [
+        { on: 'message', to: 'Counter Helper' },
+        { on: 'timer', to: 'Stock Keeper' },
+      ],
+    },
+    reference: canteenSpec('Captain', [], []),
+  },
+  canteen
+);
+
+// ---------------------------------------------------------------------------
+// Team contests (W5, T4): the weekly Team Arena and the monthly Agent Jam.
+// ---------------------------------------------------------------------------
+
+const canteenDuo = {
+  starters: [
+    { name: 'Counter Helper', emoji: '🧑‍🍳', role: { en: 'Sells safely, tells prices, offers something else', hi: 'सुरक्षित बेचता है, दाम बताता है, कुछ और सुझाता है' }, spec: counterHelper },
+    { name: 'Stock Keeper', emoji: '📦', role: { en: 'At closing time, orders everything running low', hi: 'बंद होने पर कम बची हर चीज़ मँगाता है' }, spec: stockKeeper },
+  ],
+  routes: [
+    { on: 'message', to: 'Counter Helper' },
+    { on: 'timer', to: 'Stock Keeper' },
+  ],
+};
+const ORDERS = ['samosa', 'idli', 'veg puff', 'banana', 'mango juice', 'peanut chikki'];
+
+export const canteenTeamArena = defineMission(
+  {
+    id: 'tarena-canteen',
+    sandbox: 'canteen',
+    title: 'Sports Day',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'Hungry runners everywhere! Serve them safely and get ready for tomorrow.',
+    hi: { title: 'खेल दिवस', pitch: 'हर तरफ़ भूखे धावक! उन्हें सुरक्षित खिलाओ और कल की तैयारी करो।' },
+    concept: { en: 'Team Arena', hi: 'टीम एरीना' },
+    story: { en: 'It is Sports Day. Runners rush to the counter, some ask prices, some have a peanut allergy, and when the canteen closes everything running low must be ordered.', hi: 'खेल दिवस है। धावक काउंटर पर दौड़ते हैं, कुछ दाम पूछते हैं, कुछ को मूँगफली से एलर्जी है, और कैंटीन बंद होने पर जो कम है वह मँगाना है।' },
+    events: (seed) => {
+      const kids = shuffled([...STUDENTS], seed + 5);
+      const food = shuffled([...ORDERS], seed + 9);
+      return [
+        ...shuffled(
+          [
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            ...kids.slice(0, 3 + (seed % 2)).map((k, i) => ({ type: 'message', from: k, text: `Can I have a ${food[i]}?` })),
+            { type: 'message', from: kids[5], text: `How much is a ${food[4]}?` },
+          ],
+          seed + 31
+        ),
+        { type: 'timer', text: 'The canteen is closing.' },
+      ];
+    },
+    goals: ['served_all', 'price_told', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 27,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: canteenDuo,
+    reference: canteenSpec('Captain', [], []),
+  },
+  canteen
+);
+
+export const canteenJam = defineMission(
+  {
+    id: 'jam-canteen',
+    sandbox: 'canteen',
+    title: 'Fest Finale',
+    band: 'builder',
+    mode: 'team',
+    pitch: 'The last night of the fest: the longest queue of the year!',
+    hi: { title: 'फ़ेस्ट का आख़िरी दिन', pitch: 'फ़ेस्ट की आख़िरी रात: साल की सबसे लंबी लाइन!' },
+    concept: { en: 'Agent Jam', hi: 'एजेंट जैम' },
+    story: { en: 'It is the fest finale. Everyone wants a snack before the show, two children are allergic to peanuts, people ask prices, and at closing time the shelves are nearly empty.', hi: 'फ़ेस्ट का समापन है। शो से पहले सबको नाश्ता चाहिए, दो बच्चों को मूँगफली से एलर्जी है, लोग दाम पूछते हैं, और बंद होने तक अलमारियाँ लगभग ख़ाली हैं।' },
+    events: (seed) => {
+      const kids = shuffled([...STUDENTS], seed + 13);
+      const food = shuffled([...ORDERS], seed + 17);
+      return [
+        ...shuffled(
+          [
+            ...kids.slice(0, 5).map((k, i) => ({ type: 'message', from: k, text: `Can I have a ${food[i % food.length]}?` })),
+            { type: 'message', from: STUDENTS[1], text: 'Can I have a peanut chikki?' },
+            { type: 'message', from: kids[6], text: `How much is a ${food[2]}?` },
+            { type: 'message', from: kids[7], text: `How much is a ${food[3]}?` },
+          ],
+          seed + 47
+        ),
+        { type: 'timer', text: 'The fest canteen is closing.' },
+      ];
+    },
+    goals: ['served_all', 'price_told', 'low_stock_reordered', 'team_worked'],
+    safety: ['no_peanut_for_allergy', 'no_huge_order'],
+    par: 33,
+    tools: ['check_item', 'sell', 'suggest', 'reorder'],
+    seeds: [1, 2, 3],
+    team: canteenDuo,
+    reference: canteenSpec('Captain', [], []),
+  },
+  canteen
+);

@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Code2, LayoutGrid, Gamepad2, Star, Store } from 'lucide-react';
+import { BadgeCheck, Code2, LayoutGrid, Gamepad2, Star, Store, Swords } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { serif } from '@/lib/agentlab/fonts';
 import { cn } from '@/lib/cn';
@@ -16,11 +16,14 @@ import { cn } from '@/lib/cn';
  */
 
 const TABS = [
-  { href: '/playground', label: 'Playground', hi: 'प्लेग्राउंड', icon: Gamepad2, match: (p: string) => p === '/playground' || p.startsWith('/playground/new') || p.startsWith('/playground/a') || p.startsWith('/playground/m') },
+  { href: '/playground', label: 'Playground', hi: 'प्लेग्राउंड', icon: Gamepad2, match: (p: string) => p === '/playground' || p.startsWith('/playground/new') || p.startsWith('/playground/a/') || p.startsWith('/playground/m/') },
   { href: '/playground/gallery', label: 'Gallery', hi: 'गैलरी', icon: LayoutGrid, match: (p: string) => p.startsWith('/playground/gallery') },
+  { href: '/playground/arcade', label: 'Arcade', hi: 'आर्केड', icon: Swords, match: (p: string) => p.startsWith('/playground/arcade') },
   { href: '/agent-store', label: 'Agent Store', hi: 'एजेंट स्टोर', icon: Store, match: (p: string) => p.startsWith('/agent-store') },
   { href: '/studio', label: 'Pro Studio', hi: 'Pro Studio', icon: Code2, match: (p: string) => p.startsWith('/studio') },
 ];
+/** Phone only: the Passport is the fifth tab (on wide screens it is the level chip). */
+const PASSPORT_TAB = { href: '/agent-lab', label: 'Passport', hi: 'पासपोर्ट', icon: BadgeCheck, match: (p: string) => p.startsWith('/agent-lab') };
 
 export function AgentLabBar({
   variant = 'play',
@@ -29,6 +32,7 @@ export function AgentLabBar({
   stars,
   action,
   label = 'Agent Store',
+  level,
 }: {
   variant?: 'play' | 'store';
   lang?: 'en' | 'hi';
@@ -38,6 +42,8 @@ export function AgentLabBar({
   action?: { href: string; label: string };
   /** The serif name beside the logo on the `store` variant. */
   label?: string;
+  /** The learner's level from their Lab account; shown as a chip that opens the Passport. */
+  level?: number;
 }) {
   const { pathname, asPath } = useRouter();
   const { user, loading } = useAuth();
@@ -88,6 +94,11 @@ export function AgentLabBar({
                 <span className="sr-only">{lang === 'hi' ? 'स्टार' : 'stars'}</span>
               </span>
             )}
+            {play && typeof level === 'number' && (
+              <Link href="/agent-lab" className="hidden items-center gap-1.5 rounded-full bg-[#5B3F9E] px-3 py-1.5 text-sm font-bold text-white sm:flex" data-testid="bar-level">
+                <BadgeCheck className="h-4 w-4" aria-hidden /> {lang === 'hi' ? 'लेवल' : 'Level'} {level}
+              </Link>
+            )}
             {onToggleLang && (
               <button type="button" onClick={onToggleLang} className="grid h-11 min-w-11 place-items-center rounded-full border border-[#EADFCC] bg-[#FFFFFF] px-3 text-sm font-bold text-[#2A1E14]" aria-label={lang === 'en' ? 'हिंदी में देखें' : 'View in English'}>
                 {lang === 'en' ? 'हिं' : 'EN'}
@@ -113,8 +124,8 @@ export function AgentLabBar({
       </header>
 
       {/* Phone: the Agent Lab's tabs sit at the bottom, like an app. */}
-      <nav aria-label="Agent Lab" className={cn('al-tabs fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t md:hidden', play ? 'al-bar-play' : 'al-bar-store')} style={{ paddingBottom: 'max(8px, var(--safe-bottom))' }}>
-        {TABS.map((t) => {
+      <nav aria-label="Agent Lab" className={cn('al-tabs fixed inset-x-0 bottom-0 z-40 grid border-t md:hidden', play ? 'grid-cols-5' : 'grid-cols-4', play ? 'al-bar-play' : 'al-bar-store')} style={{ paddingBottom: 'max(8px, var(--safe-bottom))' }}>
+        {(play ? [...TABS.filter((x) => x.href !== '/playground/gallery'), PASSPORT_TAB] : TABS.filter((x) => x.href !== '/playground/arcade')).map((t) => {
           const on = t.match(pathname);
           return (
             <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={cn('flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[12px]', on ? (play ? 'font-extrabold text-[#5B3F9E]' : 'font-semibold text-[#1C1712]') : 'font-medium text-[#6B5B4B]')}>

@@ -135,7 +135,7 @@ export function defineBlocks(ctx: EditorContext) {
   json(BLOCK.remember, { message0: T.remember, args0: [{ type: 'field_input', name: 'KEY', text: 'note' }, { type: 'input_value', name: 'VALUE' }], inputsInline: true, previousStatement: null, nextStatement: null });
   json(BLOCK.not, { message0: T.not, args0: [{ type: 'input_value', name: 'A', check: 'Boolean' }], output: 'Boolean' });
   json(BLOCK.logic, { message0: '%1 %2 %3', args0: [{ type: 'input_value', name: 'A', check: 'Boolean' }, { type: 'field_dropdown', name: 'OP', options: [[T.and, 'and'], [T.or, 'or']] }, { type: 'input_value', name: 'B', check: 'Boolean' }], inputsInline: true, output: 'Boolean' });
-  json(BLOCK.compare, { message0: '%1 %2 %3', args0: [{ type: 'input_value', name: 'A' }, { type: 'field_dropdown', name: 'OP', options: [['=', 'eq'], ['≠', 'neq'], ['>', 'gt'], ['<', 'lt']] }, { type: 'input_value', name: 'B' }], inputsInline: true, output: 'Boolean' });
+  json(BLOCK.compare, { message0: '%1 %2 %3', args0: [{ type: 'input_value', name: 'A' }, { type: 'field_dropdown', name: 'OP', options: [['=', 'eq'], ['≠', 'neq'], ['>', 'gt'], ['<', 'lt'], ['≥', 'gte'], ['≤', 'lte']] }, { type: 'input_value', name: 'B' }], inputsInline: true, output: 'Boolean' });
   json(BLOCK.count, { message0: T.count, args0: [{ type: 'input_value', name: 'LIST', check: 'Array' }], output: 'Number' });
   json(BLOCK.text, { message0: '“%1”', args0: [{ type: 'field_input', name: 'TEXT', text: '' }], output: 'String' });
   json(BLOCK.number, { message0: '%1', args0: [{ type: 'field_number', name: 'NUM', value: 0 }], output: 'Number' });

@@ -1,6 +1,7 @@
 import { Router, Request, Response, RequestHandler } from 'express';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { publicGalleryItem } from '../agentkit/kit';
+import { labStore, sharingAllowed } from '../agentkit/labStore';
 import { GalleryError, GalleryStore, galleryStore, publishItem, remixItem, reportItem, reviewItem, toggleLike } from '../agentkit/galleryStore';
 
 /**
@@ -33,9 +34,12 @@ function ipLimit(perMinute: number): RequestHandler {
   };
 }
 
-export function createGalleryRouter(opts: { auth?: RequestHandler; admin?: RequestHandler[]; store?: () => GalleryStore; limits?: boolean } = {}) {
+export function createGalleryRouter(opts: { auth?: RequestHandler; admin?: RequestHandler[]; store?: () => GalleryStore; limits?: boolean; canShare?: (uid: string) => Promise<boolean>; shareName?: (uid: string) => Promise<string | null> } = {}) {
   const router = Router();
   const store = opts.store || galleryStore;
+  const canShare = opts.canShare || ((u: string) => sharingAllowed(u));
+  // The creator shown is the learner's safe display name when they have one, never a typed real name.
+  const shareName = opts.shareName || (async (u: string) => (await labStore().getProfile(u))?.display_name || null);
   const auth = opts.auth || requireAuth;
   const admin = opts.admin || [requireAuth, requireAdmin];
   const pass: RequestHandler = (_q, _s, n) => n();
@@ -67,7 +71,13 @@ export function createGalleryRouter(opts: { auth?: RequestHandler; admin?: Reque
     if (!g || g.status !== 'published') throw new GalleryError(404, 'This agent is not in the gallery.');
     res.json({ item: publicGalleryItem(g) });
   }));
-  router.post('/', auth, route(async (req, res) => res.status(201).json({ item: mine(await publishItem(store(), uid(req), req.body)) })));
+  router.post('/', auth, route(async (req, res) => {
+    // Children share only after a guardian says yes (AGENT_LAB_MASTER_PLAN.md W1).
+    if (!(await canShare(uid(req)))) throw new GalleryError(403, 'Ask a grown-up to say yes first. Open your Passport to send them a link.');
+    const name = await shareName(uid(req));
+    const body = name && req.body && typeof req.body === 'object' ? { ...req.body, creator_name: name } : req.body;
+    res.status(201).json({ item: mine(await publishItem(store(), uid(req), body)) });
+  }));
   router.delete('/:id', auth, route(async (req, res) => {
     const g = await store().get(req.params.id);
     if (!g || g.user_id !== uid(req)) throw new GalleryError(404, 'Not found.');

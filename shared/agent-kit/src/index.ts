@@ -46,11 +46,32 @@ import { codebase } from './worlds/codebase';
 import { blank } from './worlds/blank';
 import { canteen, canteenMissions } from './worlds/canteen';
 import { city, cityMissions } from './worlds/city';
+import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
+import { inbox, inboxMissions } from './worlds/inbox';
+import { schemes, schemesMissions } from './worlds/schemes';
+import { planner, plannerMissions } from './worlds/planner';
+import { tripshop, tripshopMissions } from './worlds/tripshop';
 
-export { home, homeMissions, school, schoolMissions };
+export { home, homeMissions, school, schoolMissions, helpdesk, helpdeskMissions, inbox, inboxMissions, schemes, schemesMissions, planner, plannerMissions, tripshop, tripshopMissions };
 
-export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
-export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions];
+export const SANDBOXES: Record<string, SandboxDef> = { home, school, canteen, city, helpdesk, inbox, schemes, planner, tripshop, knowledge, kirana, tracker, repo, dataset, reviews, tutor, codebase, blank };
+export const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions, ...plannerMissions, ...tripshopMissions];
 
 export const getSandbox = (id: string): SandboxDef | undefined => SANDBOXES[id];
 export const getMission = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
+export * from './game';
+export * from './arcade';
+export * from './mybot';
+export * from './cards';
+export * from './arenaweek';
+export * from './teams';
+export * from './seasons';
+export * from './squads';
+export * from './teamups';
+export * from './made';
+export * from './teamcontest';
+export * from './town';
+export * from './testbench';
+export * from './bandcert';
+export * from './flow';
+export * from './practice';

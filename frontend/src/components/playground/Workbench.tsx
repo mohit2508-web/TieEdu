@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Check, ChevronLeft, Copy, Eraser, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
-import { AgentRun, MISSIONS, getSandbox, grade, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
+import { Check, ChevronLeft, Copy, Eraser, FlaskConical, Info, Lightbulb, Pencil, Send, Upload, Pause, Play, RotateCcw, Share2, Shield, Star, StepForward, Target, Volume2, VolumeX } from 'lucide-react';
+import { AgentRun, BENCH_EXAMPLES, DEFAULT_BOT, FREE_WORLD_TEXT, MISSIONS, getSandbox, grade, missionMode, partsOpenedBy, playMission, specToWorkspace, validateSpec, workspaceToSpec } from '@/lib/agentkit';
 import type { BWorkspace, Grade, Mission, SandboxEvent, Trace } from '@/lib/agentkit';
 import type { HomeState } from '@/lib/agentkit/worlds/home';
 import { MOTION } from '@/lib/agentkit-ui/palette';
@@ -15,7 +15,16 @@ import { WorldView } from './WorldView';
 import { missionArt } from '@/lib/playground/art';
 import { play as playSound, setSoundOn, soundOn } from '@/lib/playground/sound';
 import { Tiko } from './Tiko';
+import { useAuth } from '@/context/AuthContext';
+import { reportLabRun, sendPrediction, useLabAccount, type LabRunResult } from '@/lib/agentlab/account';
+import { useRouter } from 'next/router';
+import { ReplayCard } from './ReplayCard';
+import { enterArena, type ArenaEntryResult } from '@/lib/playground/arena';
+import { playMade, type MadePlayResult } from '@/lib/playground/made';
+import { TestBench } from './TestBench';
+import { badgeById } from '@/lib/agentkit';
 
+const FlowView = dynamic(() => import('./FlowView'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-[#FFF8EE]" /> });
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-muted">Loading blocks…</div>,
@@ -47,6 +56,41 @@ const W = {
     rename: 'Rename',
     sharedBy: 'You are looking at a shared agent. Save a copy to change it.',
     saveCopy: 'Save a copy',
+    debugTag: 'Find the Glitch',
+    bossTag: 'Boss level',
+    arenaTag: 'Weekly Arena',
+    madeTag: 'Community mission',
+    madeXp: (n: number) => `+${n} XP for your first win!`,
+    madeOwn: 'This is your own mission. Others earn XP when they win it.',
+    madeDone: 'Won before. XP comes once per mission.',
+    madeSignIn: 'Sign in to earn XP for community missions',
+    madeBy: (n: string) => `Made by ${n}`,
+    arenaSubmit: 'Submit to the Arena',
+    arenaNote: 'Practice days only. The Arena scores your agent on 5 secret days.',
+    arenaScore: (s: number, r: number, t: number) => `Arena score ${s} / 1000 · #${r} of ${t}`,
+    arenaLeft: (n: number) => `${n} entries left this week`,
+    arenaKept: (b: number) => `Your best (${b}) still counts.`,
+    arenaSignIn: 'Sign in to enter the Arena',
+    bossPass: 'Beaten on 3 secret days too!',
+    bossFail: 'The Boss found a secret day your agent cannot handle. Make it work in any order.',
+    bossSignIn: 'Sign in so the Boss can check your agent on its secret days.',
+    predictTag: 'Guess first',
+    guessTitle: 'Guess first!',
+    guessSub: 'Read the blocks. Do not run yet. What will Tiko do?',
+    guessRun: 'Run and check',
+    guessLook: 'Read the blocks first',
+    guessLocked: 'Your guess',
+    youGuessed: 'You guessed',
+    tikoDid: 'Tiko did',
+    rightGuess: 'You read the agent right!',
+    wrongGuess: 'Not quite. Read the blocks again with what you saw.',
+    guessXp: (n: number) => `+${n} XP for a good guess`,
+    firstWin: 'You built your first agent!',
+    saveTitle: 'Save your stars',
+    saveSub: 'Make a Lab Passport to keep your stars on any phone or computer, and earn XP and badges.',
+    saveBtn: 'Save my progress',
+    passportBtn: 'Make my Passport',
+    later: 'Later',
   },
   hi: {
     stepOf: (n: number, of: number) => `कदम ${n} / ${of}`,
@@ -68,6 +112,41 @@ const W = {
     rename: 'नाम बदलो',
     sharedBy: 'यह किसी का शेयर किया एजेंट है। बदलने के लिए अपनी कॉपी सेव करो।',
     saveCopy: 'कॉपी सेव करो',
+    debugTag: 'गड़बड़ ढूँढो',
+    bossTag: 'बॉस लेवल',
+    arenaTag: 'वीकली एरीना',
+    madeTag: 'कम्युनिटी मिशन',
+    madeXp: (n: number) => `पहली जीत के लिए +${n} XP!`,
+    madeOwn: 'यह तुम्हारा अपना मिशन है। दूसरे जीतेंगे तो उन्हें XP मिलेगा।',
+    madeDone: 'पहले जीत चुके हो। XP हर मिशन पर एक बार मिलता है।',
+    madeSignIn: 'कम्युनिटी मिशन पर XP के लिए साइन इन करो',
+    madeBy: (n: string) => `${n} ने बनाया`,
+    arenaSubmit: 'एरीना में भेजो',
+    arenaNote: 'ये सिर्फ़ अभ्यास के दिन हैं। एरीना तुम्हारे एजेंट को 5 गुप्त दिनों पर जाँचता है।',
+    arenaScore: (s: number, r: number, t: number) => `एरीना स्कोर ${s} / 1000 · ${t} में #${r}`,
+    arenaLeft: (n: number) => `इस हफ़्ते ${n} एंट्री बाकी`,
+    arenaKept: (b: number) => `तुम्हारा सबसे अच्छा (${b}) ही गिना जाएगा।`,
+    arenaSignIn: 'एरीना में भेजने के लिए साइन इन करो',
+    bossPass: '3 गुप्त दिनों पर भी जीत गए!',
+    bossFail: 'बॉस ने एक गुप्त दिन ढूँढ लिया जिसे तुम्हारा एजेंट नहीं संभाल पाता। इसे हर क्रम में चलने लायक बनाओ।',
+    bossSignIn: 'साइन इन करो ताकि बॉस तुम्हारे एजेंट को गुप्त दिनों पर जाँच सके।',
+    predictTag: 'पहले अंदाज़ा',
+    guessTitle: 'पहले अंदाज़ा लगाओ!',
+    guessSub: 'ब्लॉक पढ़ो। अभी मत चलाओ। टिको क्या करेगा?',
+    guessRun: 'चलाओ और जाँचो',
+    guessLook: 'पहले ब्लॉक पढ़ो',
+    guessLocked: 'तुम्हारा अंदाज़ा',
+    youGuessed: 'तुम्हारा अंदाज़ा',
+    tikoDid: 'टिको ने किया',
+    rightGuess: 'तुमने एजेंट को सही पढ़ा!',
+    wrongGuess: 'पूरा सही नहीं। जो देखा उसे ध्यान में रखकर ब्लॉक फिर पढ़ो।',
+    guessXp: (n: number) => `सही अंदाज़े के लिए +${n} XP`,
+    firstWin: 'तुमने अपना पहला एजेंट बना लिया!',
+    saveTitle: 'अपने स्टार सेव करो',
+    saveSub: 'लैब पासपोर्ट बनाओ ताकि तुम्हारे स्टार हर फ़ोन पर साथ रहें, और XP और बैज कमाओ।',
+    saveBtn: 'मेरी प्रगति सेव करो',
+    passportBtn: 'मेरा पासपोर्ट बनाओ',
+    later: 'बाद में',
   },
 };
 const INTRO_KEY = 'tieedu.pg.v1.intro';
@@ -168,7 +247,7 @@ export interface FreeAgentProps {
   onPublish?: (ws: BWorkspace | null) => void;
 }
 
-export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgentProps }) {
+export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: FreeAgentProps; madeBy?: string }) {
   const sandbox = getSandbox(mission.sandbox)!;
   // The Agent Lab is light only (.al-light), so the blocks stay light too.
   const dark = useDarkTheme() && false;
@@ -176,7 +255,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const t = UI[lang];
   const order = useMemo(() => MISSIONS.filter((m) => m.band === mission.band && m.sandbox === mission.sandbox), [mission]);
   const index = order.indexOf(mission);
-  const next = order[index + 1];
+  const next = mission.mode === 'arena' || mission.mode === 'made' || index < 0 ? undefined : order[index + 1];
   const seed = mission.seeds?.[0] ?? 1;
 
   // ---- blocks and spec ----
@@ -226,6 +305,8 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   }, [mission, sandbox, initialWs, classSession, isFree]);
 
   const compiled = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band }), [ws, sandbox, mission]);
+  // The same agent with each block's id kept, so the running block can light up.
+  const runSpec = useMemo(() => workspaceToSpec(ws, { sandbox, name: `${mission.title} agent`, band: mission.band, withSrc: true }).spec, [ws, sandbox, mission]);
   const spec = compiled.spec;
 
   // Autosave (not for someone else's shared agent).
@@ -253,6 +334,56 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
   const speedRef = useRef<Speed>('normal');
   speedRef.current = speed;
   const [result, setResult] = useState<Result | null>(null);
+  // What the account earned for this run (signed in, not in a class): scored again on the server.
+  const [gain, setGain] = useState<LabRunResult | null>(null);
+  const { user } = useAuth();
+  const { me } = useLabAccount();
+  const { query } = useRouter();
+  // Opened from the first five minutes (/playground/start).
+  const firstTime = query.first === '1';
+  const [saveDismissed, setSaveDismissed] = useState(false);
+  // Weekly Arena entries (W3).
+  const [arenaRes, setArenaRes] = useState<ArenaEntryResult | null>(null);
+  const [arenaBusy, setArenaBusy] = useState(false);
+  const [arenaErr, setArenaErr] = useState('');
+  // Community missions (W4): scored on the server, XP for the first win.
+  const [madeRes, setMadeRes] = useState<MadePlayResult | null>(null);
+  // Test Bench (Maker worlds): the learner's own tests.
+  const [benchOpen, setBenchOpen] = useState(false);
+  // Flow view (Maker worlds): the same agent as a flowchart; a box click jumps to its block.
+  const [editorView, setEditorView] = useState<'blocks' | 'flow'>('blocks');
+  const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
+  // The winning run, for a replay card (W2).
+  const [winTrace, setWinTrace] = useState<Trace | null>(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+  // Debug and Predict missions (§21.4). A Predict mission asks for a guess before the first run.
+  const mode = missionMode(mission);
+  const predictQ = !isFree && !shared && mode === 'predict' && mission.predict ? mission.predict : null;
+  const guessKey = `tieedu.pg.v1.guess.${mission.id}`;
+  const [guess, setGuess] = useState<number | null>(null);
+  const [guessOpen, setGuessOpen] = useState(false);
+  const [guessPick, setGuessPick] = useState<number | null>(null);
+  const [guessXp, setGuessXp] = useState(0);
+  const [didOutcome, setDidOutcome] = useState<number | null>(null);
+  const [runAfterGuess, setRunAfterGuess] = useState(false);
+  useEffect(() => {
+    if (!predictQ) return;
+    try {
+      const raw = localStorage.getItem(guessKey);
+      setGuess(raw === null ? null : Number(raw));
+    } catch {
+      setGuess(null);
+    }
+  }, [predictQ, guessKey]);
+  const lockGuess = (i: number) => {
+    setGuess(i);
+    try {
+      localStorage.setItem(guessKey, String(i));
+    } catch {
+      /* storage off: the guess lives in this page */
+    }
+    if (user && !classSession) void sendPrediction(mission.id, i).then((r) => r && setGuessXp(r.xp_gained));
+  };
   const [asking, setAsking] = useState<AgentRun['pending']>(null);
   const [pane, setPane] = useState<Pane>('build');
   const [hints, setHints] = useState(0);
@@ -319,22 +450,31 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         worst = Math.min(worst, other);
       }
       const stars = g.goalMet ? worst : 0;
+      if (predictQ) setDidOutcome(predictQ.outcome(run.trace, run.state));
       if (!shared) recordStars(mission.id, stars);
       setResult({ grade: g, stars, weakDays });
+      setWinTrace(stars === 3 ? [...run.trace] : null);
       playSound(stars === 3 ? 'win' : stars > 0 ? 'good' : 'oops');
       // The class server scores the run itself; the teacher sees it.
       if (classSession && !shared) reportRun(mission.id, ws, spec, hintsRef.current).catch(() => {});
+      // A signed-in learner's run counts on their account: stars, XP, quests and badges.
+      setGain(null);
+      if (user && !classSession && !shared && mode !== 'arena' && mode !== 'made') void reportLabRun(mission.id, spec, ws).then(setGain);
+      setMadeRes(null);
+      if (user && !shared && mode === 'made') void playMade(mission.id.replace(/^made-/, ''), spec).then(setMadeRes, () => {});
+      setArenaRes(null);
+      setArenaErr('');
     },
-    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang],
+    [mission, sandbox, seed, spec, shared, classSession, ws, isFree, lang, user, predictQ, mode],
   );
 
   const ensureRun = useCallback(() => {
     if (runRef.current && (!runRef.current.done || (isFree && runRef.current.status === 'idle'))) return runRef.current;
-    const r = new AgentRun({ spec, sandbox, mission, seed, keepSnapshots: true });
+    const r = new AgentRun({ spec: runSpec, sandbox, mission, seed, keepSnapshots: true });
     runRef.current = r;
     setResult(null);
     return r;
-  }, [spec, sandbox, mission, seed, isFree]);
+  }, [runSpec, sandbox, mission, seed, isFree]);
 
   const advance = useCallback(async (): Promise<'more' | 'wait' | 'done'> => {
     const r = runRef.current;
@@ -359,6 +499,10 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
       setNotice(t.noRun);
       return;
     }
+    if (predictQ && guess === null) {
+      setGuessOpen(true);
+      return;
+    }
     ensureRun();
     playing.current = true;
     setIsPlaying(true);
@@ -371,7 +515,14 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
     }
     playing.current = false;
     setIsPlaying(false);
-  }, [advance, compiled.spec.rules.length, ensureRun, t.noRun]);
+  }, [advance, compiled.spec.rules.length, ensureRun, t.noRun, predictQ, guess]);
+
+  // "Run and check": run as soon as the guess is in.
+  useEffect(() => {
+    if (!runAfterGuess || guess === null) return;
+    setRunAfterGuess(false);
+    void play();
+  }, [runAfterGuess, guess, play]);
 
   const pause = () => {
     playing.current = false;
@@ -380,6 +531,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
 
   const stepOnce = async () => {
     if (!compiled.spec.rules.length) return setNotice(t.noRun);
+    if (predictQ && guess === null) return setGuessOpen(true);
     ensureRun();
     await advance();
   };
@@ -526,12 +678,17 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
+          {sandbox.band === 'maker' && BENCH_EXAMPLES[sandbox.id] && !shared && (
+            <button type="button" onClick={() => setBenchOpen(true)} className="inline-flex items-center gap-1.5 rounded-full border border-[#9FD8C9] bg-[#E6F4F6] px-3.5 py-2 text-sm font-bold text-[#0E5A6B] hover:border-[#0E5A6B]" data-testid="open-bench">
+              <FlaskConical className="h-4 w-4" aria-hidden /> {lang === 'hi' ? 'टेस्ट बेंच' : 'Test Bench'}
+            </button>
+          )}
           {(guide.length ? step && current !== -1 : true) && (
             <button type="button" onClick={() => setHints((h) => h + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               <Lightbulb className="h-4 w-4" aria-hidden /> {t.hint}
             </button>
           )}
-          {hints >= 2 && (
+          {hints >= 2 && mode !== 'arena' && mode !== 'boss' && mode !== 'made' && (
             <button type="button" onClick={() => setConfirm('showMe')} className="rounded-full border border-[#EADFCC] bg-[#FFF8EE] px-3.5 py-2 text-sm font-semibold text-[#2A1E14] hover:border-[#FFA41B]">
               {t.showMe}
             </button>
@@ -663,7 +820,7 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
           {free?.emoji || art.emoji[0]}
         </span>
         <div className="mr-auto min-w-0">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-[#6B5B4B]">{free ? `${w.myAgent} · ${free.worldTitle}` : `${mode === 'arena' ? `🏟 ${w.arenaTag}` : mode === 'made' ? `🧩 ${w.madeTag}` : `${t.mission} ${index + 1}`} · ${mode === 'arena' || mode === 'made' ? mission.title : mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'predict' ? `🔮 ${w.predictTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : mission.concept?.[lang] || w.builder}`}</p>
           {free && renaming ? (
             <form
               onSubmit={(e) => {
@@ -762,7 +919,31 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
         {/* right: the step strip and the blocks */}
         <section className={cn('min-h-0 min-w-0 flex-col md:flex', pane === 'build' ? 'flex' : 'hidden')} aria-label={t.build}>
           {stepStrip}
-          <div className="relative isolate z-0 min-h-[320px] flex-1" onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} />}</div>
+          {sandbox.band === 'maker' && (
+            <div className="flex items-center gap-1 border-b border-[#EADFCC] bg-[#FFFFFF] px-3 py-1.5" role="tablist" aria-label={lang === 'hi' ? 'एजेंट कैसे देखें' : 'How to see your agent'}>
+              {(['blocks', 'flow'] as const).map((v) => (
+                <button key={v} type="button" role="tab" aria-selected={editorView === v} onClick={() => setEditorView(v)} className={cn('rounded-full px-3.5 py-1.5 text-sm font-bold', editorView === v ? 'bg-[#2A1E14] text-white' : 'text-[#5A4A3B] hover:bg-[#F7EFE2]')} data-testid={`view-${v}`}>
+                  {v === 'blocks' ? (lang === 'hi' ? '🧩 ब्लॉक' : '🧩 Blocks') : lang === 'hi' ? '🔀 फ़्लो' : '🔀 Flow'}
+                </button>
+              ))}
+              {editorView === 'flow' && <span className="ml-2 hidden text-xs text-[#6B5B4B] sm:inline">{lang === 'hi' ? 'किसी बॉक्स पर क्लिक करो, उसका ब्लॉक खुलेगा।' : 'Click a box to open its block.'}</span>}
+            </div>
+          )}
+          <div className={cn('relative isolate z-0 min-h-[320px] flex-1', editorView === 'flow' && sandbox.band === 'maker' && 'hidden')} onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} lit={trace.length ? trace[at]?.src ?? null : null} focus={focus} />}</div>
+          {editorView === 'flow' && sandbox.band === 'maker' && (
+            <div className="relative min-h-[320px] flex-1">
+              <FlowView
+                spec={runSpec}
+                sandbox={sandbox}
+                active={trace.length ? trace[at]?.src ?? null : null}
+                lang={lang}
+                onPick={(src) => {
+                  setEditorView('blocks');
+                  setFocus({ id: src, nonce: Date.now() });
+                }}
+              />
+            </div>
+          )}
         </section>
       </main>
 
@@ -786,8 +967,13 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
             </div>
             <div className="flex flex-col gap-3 p-6">
               <p className="text-xs font-bold uppercase tracking-wide text-muted">
-                {t.mission} {index + 1} · {mission.concept?.[lang] || w.builder}
+                {mode === 'made' ? `🧩 ${w.madeTag}${madeBy ? ` · ${w.madeBy(madeBy)}` : ''}` : `${t.mission} ${index + 1} · ${mission.concept?.[lang] || w.builder}`}
               </p>
+              {mode !== 'build' && mode !== 'made' && (
+                <span className={cn('self-start rounded-full px-3 py-1 text-sm font-extrabold', mode === 'debug' ? 'bg-[#FFE3DA] text-[#9A2A12]' : mode === 'boss' ? 'bg-[#2A1E14] text-[#FFD36B]' : 'bg-[#E4DBFA] text-[#3E2A70]')} data-testid="intro-mode">
+                  {mode === 'debug' ? `🐞 ${w.debugTag}` : mode === 'boss' ? `👾 ${w.bossTag}` : `🔮 ${w.predictTag}`}
+                </span>
+              )}
               <h2 id="pg-intro-title" className="text-2xl font-extrabold text-heading">
                 {title}
               </h2>
@@ -808,6 +994,67 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
                 {w.letsBuild} →
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {sandbox.band === 'maker' && BENCH_EXAMPLES[sandbox.id] && (
+        <TestBench open={benchOpen} onClose={() => setBenchOpen(false)} spec={spec} sandbox={sandbox} mission={mission} workspace={ws} signedIn={!!user} canEarn={!isFree && !shared} lang={lang} />
+      )}
+      {replayOpen && winTrace && (
+        <ReplayCard
+          trace={winTrace}
+          sandbox={sandbox}
+          missionTitle={title}
+          worldTitle={FREE_WORLD_TEXT[sandbox.id]?.title?.[lang] || sandbox.title}
+          stars={3}
+          name={me?.profile.display_name || null}
+          bot={me?.bot || DEFAULT_BOT}
+          lang={lang}
+          fileStem={`tieedu-${mission.id}`}
+          onClose={() => setReplayOpen(false)}
+        />
+      )}
+
+      {/* Predict: guess before the first run */}
+      {guessOpen && predictQ && (
+        <div className="fixed inset-0 z-50 grid place-items-end bg-heading/30 p-3 sm:place-items-center sm:bg-heading/50 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="pg-guess-title" data-testid="guess-card">
+          <div className="pg-pop flex w-full max-w-md flex-col gap-3 rounded-[28px] bg-card p-5 shadow-2xl sm:gap-4 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#E4DBFA] text-3xl" aria-hidden>
+                🔮
+              </span>
+              <div>
+                <h2 id="pg-guess-title" className="text-xl font-extrabold text-heading">
+                  {w.guessTitle}
+                </h2>
+                <p className="text-sm text-body">{w.guessSub}</p>
+              </div>
+            </div>
+            <p className="text-lg font-bold leading-snug text-heading">{predictQ.question[lang]}</p>
+            <div role="radiogroup" aria-labelledby="pg-guess-title" className="flex flex-col gap-2">
+              {predictQ.options.map((o, i) => (
+                <button key={i} type="button" role="radio" aria-checked={guessPick === i} onClick={() => setGuessPick(i)} className={cn('min-h-[52px] rounded-2xl border-[3px] px-4 text-left text-[16px] font-bold text-heading transition', guessPick === i ? 'border-[#5B3F9E] bg-[#F4F0FC]' : 'border-line bg-[#FFFFFF] hover:border-[#CBB9E8]')}>
+                  {o[lang]}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={guessPick === null}
+              onClick={() => {
+                if (guessPick === null) return;
+                lockGuess(guessPick);
+                setGuessOpen(false);
+                setRunAfterGuess(true);
+              }}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-signal px-6 text-lg font-extrabold text-on-primary shadow-[0_4px_0_rgb(var(--rgb-signal-hover))] disabled:opacity-50"
+            >
+              {w.guessRun}
+            </button>
+            <button type="button" onClick={() => setGuessOpen(false)} className="text-sm font-bold text-[#5B3F9E] underline underline-offset-4">
+              {w.guessLook}
+            </button>
           </div>
         </div>
       )}
@@ -876,6 +1123,131 @@ export function Workbench({ mission, free }: { mission: Mission; free?: FreeAgen
               <li>{result.grade.efficient ? '✅' : '⏱'} {result.grade.efficient ? t.efficient(result.grade.steps, result.grade.par) : t.slowSteps(result.grade.steps, result.grade.par)}</li>
               {(mission.seeds?.length || 0) > 1 && result.grade.goalMet && <li>{result.weakDays ? '📅' : '✅'} {result.weakDays ? t.otherDays(result.weakDays) : t.allDays}</li>}
             </ul>
+            {mode === 'arena' && (
+              <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-[#EEF1FF] p-3 text-sm text-[#1F2A5C]" data-testid="arena-panel">
+                <span>🏟 {w.arenaNote}</span>
+                {arenaRes ? (
+                  <span className="flex flex-col items-center gap-0.5 font-bold" data-testid="arena-result">
+                    <span className="text-base">{w.arenaScore(arenaRes.score, arenaRes.rank, arenaRes.total)}</span>
+                    {!arenaRes.improved && <span className="font-semibold">{w.arenaKept(arenaRes.best)}</span>}
+                    <span className="font-semibold">{w.arenaLeft(arenaRes.tries_left)}</span>
+                    {arenaRes.xp_gained > 0 && <span className="rounded-full bg-[#5B3F9E] px-3 py-0.5 text-white">+{arenaRes.xp_gained} XP</span>}
+                  </span>
+                ) : user ? (
+                  <button
+                    type="button"
+                    disabled={arenaBusy}
+                    onClick={async () => {
+                      setArenaBusy(true);
+                      setArenaErr('');
+                      try {
+                        setArenaRes(await enterArena(mission.id, ws));
+                      } catch (e) {
+                        setArenaErr((e as Error).message);
+                      } finally {
+                        setArenaBusy(false);
+                      }
+                    }}
+                    className="rounded-xl bg-[#1F2A5C] px-4 py-2 font-extrabold text-white disabled:opacity-60"
+                    data-testid="arena-submit"
+                  >
+                    {arenaBusy ? '…' : w.arenaSubmit}
+                  </button>
+                ) : (
+                  <Link href={`/login?next=${encodeURIComponent('/playground/arena/build')}`} className="font-bold underline underline-offset-4">
+                    {w.arenaSignIn}
+                  </Link>
+                )}
+                {arenaErr && <span className="font-semibold text-[#B42318]">{arenaErr}</span>}
+              </div>
+            )}
+            {mode === 'made' && result.stars > 0 && (
+              <p className="w-full rounded-2xl bg-[#EEF1FF] p-3 text-sm font-bold text-[#1F2A5C]" data-testid="made-panel">
+                🧩{' '}
+                {!user ? (
+                  <Link href={`/login?next=${encodeURIComponent(`/playground/made/${mission.id.replace(/^made-/, '')}`)}`} className="underline underline-offset-4">
+                    {w.madeSignIn}
+                  </Link>
+                ) : !madeRes ? (
+                  '…'
+                ) : madeRes.own ? (
+                  w.madeOwn
+                ) : madeRes.xp_gained > 0 ? (
+                  w.madeXp(madeRes.xp_gained)
+                ) : madeRes.stars === 3 ? (
+                  w.madeDone
+                ) : null}
+              </p>
+            )}
+            {mode === 'boss' && (gain?.boss ? (
+              <p className={cn('w-full rounded-2xl p-3 text-sm font-bold', gain.boss.passed ? 'bg-[#EEF8E8] text-[#146C45]' : 'bg-[#FFF1D6] text-[#2A1E14]')} data-testid="boss-verdict">
+                👾 {gain.boss.passed ? w.bossPass : w.bossFail}
+              </p>
+            ) : !user && !classSession ? (
+              <p className="w-full rounded-2xl bg-[#F4F0FC] p-3 text-sm font-semibold text-[#2A1E14]">👾 {w.bossSignIn}</p>
+            ) : null)}
+            {predictQ && guess !== null && didOutcome !== null && (
+              <div className={cn('w-full rounded-2xl p-3 text-left text-sm', guess === didOutcome ? 'bg-[#EEF8E8]' : 'bg-[#FFF1D6]')} data-testid="guess-reveal">
+                <p className="font-extrabold text-heading">{guess === didOutcome ? `🔮 ${w.rightGuess}` : `🔮 ${w.wrongGuess}`}</p>
+                <p className="mt-1 text-heading">
+                  {w.youGuessed}: <b>{predictQ.options[guess]?.[lang]}</b> · {w.tikoDid}: <b>{predictQ.options[didOutcome]?.[lang]}</b>
+                </p>
+                <p className="mt-1 text-body">{predictQ.why[lang]}</p>
+                {guessXp > 0 && <p className="mt-1 font-bold text-[#5B3F9E]">{w.guessXp(guessXp)}</p>}
+              </div>
+            )}
+            {gain && (gain.xp_gained > 0 || gain.new_badges.length > 0 || (gain.coins_gained || 0) > 0) && (
+              <div className="flex flex-wrap items-center justify-center gap-2" data-testid="pg-gain" aria-live="polite">
+                {gain.xp_gained > 0 && (
+                  <span className="rounded-full bg-[#5B3F9E] px-3 py-1 text-sm font-extrabold text-white">
+                    +{gain.xp_gained} XP · {lang === 'hi' ? 'लेवल' : 'Level'} {gain.level.level}
+                  </span>
+                )}
+                {(gain.coins_gained || 0) > 0 && <span className="rounded-full bg-[#FFF1D6] px-3 py-1 text-sm font-extrabold text-[#8A5A10]">🪙 +{gain.coins_gained}</span>}
+                {gain.new_badges.map((b) => (
+                  <span key={b} className="rounded-full border border-[#EADFCC] bg-[#FFF1D6] px-3 py-1 text-sm font-bold text-[#2A1E14]">
+                    🏅 {badgeById(b)?.name || b}
+                  </span>
+                ))}
+                {partsOpenedBy(gain.new_badges).map((p) => (
+                  <Link key={p.id} href="/agent-lab/bot" className="rounded-full bg-[#4B2F8F] px-3 py-1 text-sm font-bold text-white" data-testid="gain-part">
+                    🤖 {lang === 'hi' ? 'नया बॉट पार्ट' : 'New bot part'}: {p.name[lang]}
+                  </Link>
+                ))}
+              </div>
+            )}
+            {firstTime && !classSession && !shared && result.stars > 0 && !saveDismissed && (!user || (me && !me.profile.display_name)) && (
+              <div className="flex w-full flex-col gap-2 rounded-2xl bg-[#4B2F8F] p-4 text-left text-white" data-testid="ftue-save">
+                <b className="text-[13px] font-extrabold uppercase tracking-wide text-[#FFD27A]">🎉 {w.firstWin}</b>
+                <b className="text-lg font-extrabold">{w.saveTitle}</b>
+                <span className="text-sm text-[#E9E1FA]">{w.saveSub}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <Link
+                    href={
+                      user
+                        ? `/agent-lab/start?next=${encodeURIComponent(next ? `/playground/m/${next.id}` : '/playground')}`
+                        : `/login?next=${encodeURIComponent(`/agent-lab/start?next=${encodeURIComponent(next ? `/playground/m/${next.id}` : '/playground')}`)}`
+                    }
+                    className="rounded-xl bg-[#FFA41B] px-4 py-2.5 font-extrabold text-[#2A1E14]"
+                  >
+                    {user ? w.passportBtn : w.saveBtn}
+                  </Link>
+                  <button type="button" onClick={() => setSaveDismissed(true)} className="text-sm font-semibold text-[#E9E1FA] underline underline-offset-4">
+                    {w.later}
+                  </button>
+                </div>
+              </div>
+            )}
+            {!user && !classSession && !shared && result.stars > 0 && !firstTime && (
+              <Link href={`/login?next=${encodeURIComponent(`/playground/m/${mission.id}`)}`} className="text-sm font-semibold text-[#5B3F9E] underline underline-offset-4">
+                {lang === 'hi' ? 'साइन इन करो और अपने स्टार और XP सेव करो' : 'Sign in to keep your stars and earn XP'}
+              </Link>
+            )}
+            {result.stars === 3 && winTrace && !shared && (
+              <button type="button" onClick={() => setReplayOpen(true)} className="inline-flex items-center gap-2 rounded-xl bg-[#4B2F8F] px-4 py-2 text-sm font-extrabold text-white" data-testid="make-replay">
+                🎬 {lang === 'hi' ? 'रीप्ले कार्ड बनाओ' : 'Make a replay card'}
+              </button>
+            )}
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               <button type="button" autoFocus onClick={() => setResult(null)} className="rounded-xl border border-line px-4 py-2 font-semibold text-heading">
                 {t.close}

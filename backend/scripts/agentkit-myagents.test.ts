@@ -26,7 +26,7 @@ test('a free agent reacts to events sent by hand', async () => {
   await run.runToEnd();
   assert.ok(run.trace.some((e) => e.t === 'say' && /only open the door for family/i.test(e.text)), JSON.stringify(run.trace.map((e) => e.t)));
   assert.ok(sb.manualEvents!.every((e) => e.labelHi && e.emoji));
-  assert.deepEqual(FREE_WORLDS.map((w) => w.id), ['home', 'school', 'canteen', 'city']);
+  assert.deepEqual(FREE_WORLDS.map((w) => w.id), ['home', 'school', 'canteen', 'city', 'helpdesk', 'inbox', 'schemes', 'planner', 'tripshop']);
 });
 
 test('agents are checked in plain words', () => {

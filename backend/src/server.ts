@@ -100,6 +100,22 @@ import { playgroundAgentsRouter } from './routes/playgroundAgents.routes';
 import { runKidAgentBoot } from './agentkit/kidAgentStore';
 import { galleryRouter } from './routes/gallery.routes';
 import { runGalleryBoot } from './agentkit/galleryStore';
+import { agentLabRouter, startAgentLabSchedulers } from './routes/agentLab.routes';
+import { runLabBoot } from './agentkit/labStore';
+import { arcadeRouter } from './routes/arcade.routes';
+import { runArcadeBoot } from './agentkit/arcadeStore';
+import { arenaRouter } from './routes/arena.routes';
+import { runArenaBoot } from './agentkit/arenaStore';
+import { squadsRouter } from './routes/squads.routes';
+import { runSquadBoot } from './agentkit/squadStore';
+import { madeRouter } from './routes/made.routes';
+import { runMadeBoot } from './agentkit/madeStore';
+import { contestsRouter } from './routes/contests.routes';
+import { runContestBoot } from './agentkit/contestStore';
+import { townRouter } from './routes/town.routes';
+import { runTownBoot } from './agentkit/townStore';
+import { labCertRouter } from './routes/labcert.routes';
+import { runLabCertBoot } from './agentkit/labCertStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
 import { runAuthoringBoot } from './agentkit/authoringStore';
@@ -254,6 +270,22 @@ app.use('/api/classroom', classroomRouter);
 app.use('/api/playground/agents', playgroundAgentsRouter);
 // Agent Gallery: published learner agents, reviewed by a person first (plan §17 phase D).
 app.use('/api/gallery', galleryRouter);
+// Agent Lab account: progress, XP, badges, quests and guardian consent (AGENT_LAB_MASTER_PLAN.md W1).
+app.use('/api/agentlab', agentLabRouter);
+// Agent Arcade: "Trick the agent" on published agents (W2).
+app.use('/api/arcade', arcadeRouter);
+// Weekly Arena: one scenario a week, scored on secret days (W3).
+app.use('/api/arena', arenaRouter);
+// Squads: invite code only, children with children, preset messages (W4).
+app.use('/api/squads', squadsRouter);
+// Mission Maker: learner-made missions, fair-checked and reviewed (W4).
+app.use('/api/missions', madeRouter);
+// Team Arena and Agent Jam: squads enter teams of agents (W5).
+app.use('/api/contests', contestsRouter);
+// Agent Town: a squad's town with four jobs for its agents (W5).
+app.use('/api/town', townRouter);
+// Agent Lab band certificates (Maker first), signed like course certificates.
+app.use('/api/labcert', labCertRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
@@ -518,6 +550,8 @@ export const httpServer = app.listen(PORT, async () => {
   console.log(`⚡ [TiEEdu Backend API] Server running on http://localhost:${PORT}`);
   // Off unless WEEKLY_RECAP_PUSH=1 (lib/recapPush): dev shares real push subscriptions.
   startWeeklyRecapScheduler();
+  // Off unless AGENTLAB_WEEKLY_SUMMARY=1: the guardians' weekly Agent Lab summary.
+  startAgentLabSchedulers();
   startParentWhatsappScheduler();
   startCountdownPushScheduler();
   // 3T content (company profiles, mock tests, interview prep) ships with the
@@ -619,6 +653,14 @@ export const httpServer = app.listen(PORT, async () => {
     await runClassBoot();
     await runKidAgentBoot();
     await runGalleryBoot();
+    await runLabBoot();
+    await runArcadeBoot();
+    await runArenaBoot();
+    await runSquadBoot();
+    await runMadeBoot();
+    await runContestBoot();
+    await runTownBoot();
+    await runLabCertBoot();
     await runStoreBoot();
     await initSql();
   } catch (e: any) {

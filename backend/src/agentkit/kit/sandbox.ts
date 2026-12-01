@@ -96,6 +96,8 @@ export interface SandboxDef<S = any> {
   title: string;
   band: Band;
   version: number;
+  /** Step limit for agents built from blocks in this world (default 30). Planning worlds need more. */
+  maxSteps?: number;
   create: (seed: number) => S;
   observe: (state: S) => unknown;
   /** The world reacts to an event before the agent does (a light turns red, a child arrives). */
@@ -171,7 +173,36 @@ export interface Mission {
   /** A solution that earns three stars on every seed. CI runs it. */
   reference: import('./spec').AgentSpec;
   seeds?: number[];
+  /**
+   * How the learner plays it (AGENTIC_PLAYGROUND_PLAN.md §21.4). `build` (the
+   * default) starts empty or from a starter; `debug` gives a broken agent with
+   * a Glitch to find and fix; `predict` asks what the starter will do before
+   * it runs, then the learner fixes it. Debug and predict need a `starter`
+   * that does not earn three stars (CI checks). `boss` is the end-of-world test:
+   * every idea of the world at once, checked on the server on secret days.
+   */
+  mode?: MissionMode;
+  /** The question for a `predict` mission. CI checks `answer` against a real run of the starter on every seed. */
+  predict?: PredictQuestion;
+  /** A `team` mission (Team Board): ready-made members a learner may use, and the routes CI uses for the reference team. */
+  team?: TeamMissionSetup;
 }
+export interface TeamMissionSetup {
+  starters: Array<{ name: string; emoji: string; role: Text; spec: import('./spec').AgentSpec }>;
+  routes: Array<{ on: string; to: string }>;
+}
+export type MissionMode = 'build' | 'debug' | 'predict' | 'boss' | 'arena' | 'team' | 'made' | 'town';
+export interface PredictQuestion {
+  question: Text;
+  options: Text[];
+  /** Index into `options`: what the starter really does. */
+  answer: number;
+  /** Shown after the run. */
+  why: Text;
+  /** Reads a run of the starter and returns which option happened (used by CI to prove `answer`). */
+  outcome: (trace: import('./trace').Trace, state: any) => number;
+}
+export const missionMode = (m: Pick<Mission, 'mode'>): MissionMode => m.mode || 'build';
 
 export function defineSandbox<S>(def: SandboxDef<S>): SandboxDef<S> {
   for (const [id, c] of Object.entries(def.goals)) if (c.id !== id) throw new Error(`${def.id}: goal key ${id} != id ${c.id}`);
@@ -184,6 +215,8 @@ export function defineMission(m: Mission, sandbox: SandboxDef): Mission {
   for (const t of m.tools) if (!sandbox.tools[t]) throw new Error(`${m.id}: unknown tool ${t}`);
   for (const g of m.goals) if (!sandbox.goals[g]) throw new Error(`${m.id}: unknown goal ${g}`);
   for (const s of m.safety) if (!sandbox.safety[s]) throw new Error(`${m.id}: unknown safety check ${s}`);
+  if ((m.mode === 'debug' || m.mode === 'predict') && !m.starter) throw new Error(`${m.id}: a ${m.mode} mission needs a starter`);
+  if (m.mode === 'predict' && (!m.predict || !m.predict.options[m.predict.answer])) throw new Error(`${m.id}: a predict mission needs a question with a valid answer`);
   return m;
 }
 

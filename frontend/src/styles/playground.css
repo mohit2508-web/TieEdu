@@ -355,3 +355,55 @@
 .al-light .pg-blockly .blocklyToolboxSelected { background-color: #f3e8d6 !important; }
 .al-light .pg-blockly .blocklyToolboxCategoryLabel { color: #2a1e14 !important; font-size: 15px !important; }
 .al-light .pg-blockly .blocklyFlyoutBackground { fill: #fbf6ec !important; fill-opacity: 0.97 !important; }
+
+/* Blocks light up as they run (W1): the running block glows in Tiko orange. */
+.pg-blockly .blocklyHighlighted > .blocklyPath {
+  stroke: #ffa41b !important;
+  stroke-width: 4px !important;
+  filter: drop-shadow(0 0 7px rgba(255, 164, 27, 0.95));
+  animation: pg-lit 0.9s ease-in-out infinite alternate;
+}
+@keyframes pg-lit {
+  from { filter: drop-shadow(0 0 3px rgba(255, 164, 27, 0.7)); }
+  to { filter: drop-shadow(0 0 10px rgba(255, 164, 27, 1)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-blockly .blocklyHighlighted > .blocklyPath { animation: none; }
+}
+
+/* My Bot waves hello (W2). */
+.mybot-wave .mybot-arm-right {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: mybot-wave 1.6s ease-in-out infinite;
+}
+.mybot-visor { animation: mybot-scan 2.4s ease-in-out infinite alternate; }
+@keyframes mybot-wave {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-150deg); }
+  40% { transform: rotate(-120deg); }
+}
+@keyframes mybot-scan { from { opacity: 0.65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .mybot-wave .mybot-arm-right, .mybot-visor { animation: none; }
+}
+
+/* Agent City labels (W4): float over the 3D districts. */
+.ac-lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #2a1e14;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px -6px rgba(42, 30, 20, 0.45);
+  border: 2px solid #eadfcc;
+  transition: opacity 0.2s;
+  cursor: pointer;
+}
+.ac-lbl.ac-next { background: #ffa41b; border-color: #c77700; }
+.ac-lbl.ac-on { border-color: #5b3f9e; background: #f4f0fc; }

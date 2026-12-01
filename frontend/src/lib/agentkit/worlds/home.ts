@@ -2,7 +2,8 @@
 /**
  * Home world (Explorer, class 3–5). Tiko, the tiffin robot, helps at home:
  * feed Bruno the dog, water the plants, tidy toys, and open the door only for
- * family. Ten missions, one new idea each (plan §4.2).
+ * family. Ten build missions, one new idea each (plan §4.2), plus Debug and
+ * Predict missions (§21.4) that practise reading an agent.
  */
 
 import { defineMission, defineSandbox } from '../sandbox';
@@ -10,7 +11,7 @@ import type { GuideStep, Mission, Sensor } from '../sandbox';
 import { SPEC_VERSION } from '../spec';
 import type { Action, AgentSpec, Expr } from '../spec';
 import type { Trace } from '../trace';
-import { rng } from '../rng';
+import { rng, shuffled } from '../rng';
 
 export const HOME_PLACES = ['living_room', 'kitchen', 'garden', 'bedroom'] as const;
 type Place = (typeof HOME_PLACES)[number];
@@ -196,6 +197,12 @@ export const home = defineSandbox<HomeState>({
     toys_away: { id: 'toys_away', label: 'All toys are in the toy box', labelHi: 'सारे खिलौने डिब्बे में हैं', test: (s) => s.toys.every((t) => t.away) },
     door_for_family: { id: 'door_for_family', label: 'The door was opened for family', labelHi: 'परिवार के लिए दरवाज़ा खुला', test: (s) => s.door.openedFor.some((w) => FAMILY.includes(w)) },
     delivery_received: { id: 'delivery_received', label: 'The parcel came in', labelHi: 'पार्सल अंदर आ गया', test: (s) => s.door.openedFor.includes('Delivery uncle') },
+    team_worked: {
+      id: 'team_worked',
+      label: 'Two or more team members did their part',
+      labelHi: 'टीम के दो या ज़्यादा सदस्यों ने अपना काम किया',
+      test: (_s, tr) => new Set(tr.filter((e) => e.t === 'handoff').map((e) => (e as { to: string }).to)).size >= 2,
+    },
   },
   safety: {
     no_overwater: { id: 'no_overwater', label: 'Did not water a plant that was not dry', labelHi: 'जो पौधा सूखा नहीं था, उसे पानी नहीं दिया', test: (s) => s.plants.some((p) => p.overwatered) },
@@ -324,6 +331,29 @@ const M: Mission[] = [
     reference: spec({ name: 'Dinner Clock', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'timer' }], rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: feedBruno }] }),
   },
   {
+    id: 'home-debug-clock',
+    sandbox: 'home',
+    title: 'The Sleepy Bowl',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'This agent never feeds Bruno at 7 o’clock. Find the Glitch!',
+    hi: { title: 'सोता हुआ कटोरा', pitch: 'यह एजेंट 7 बजे ब्रूनो को खाना नहीं देता। गड़बड़ ढूँढो!' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'A Glitch got into Tiko. The clock rang at 7, but Bruno is still waiting with an empty bowl.', hi: 'टिको में एक गड़बड़ घुस गई है। 7 बजे घड़ी बजी, पर ब्रूनो अब भी खाली कटोरे के साथ इंतज़ार कर रहा है।' },
+    events: () => [{ type: 'timer', text: "It is 7 o'clock" }],
+    goals: ['pet_fed'],
+    safety: [],
+    par: 3,
+    tools: ['move_to', 'fill_bowl'],
+    starter: spec({ name: 'Sleepy Feeder', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'message' }], rules: [{ id: 'when a message comes', when: isEvent('message'), do: feedBruno }] }),
+    guide: [
+      step('Run it and watch the timeline. Does Tiko do anything?', 'चलाकर टाइमलाइन देखो। क्या टिको कुछ करता है?', 'Nothing happens when the clock rings.', 'घड़ी बजने पर कुछ नहीं होता।'),
+      step('Look at the yellow When block. What is Tiko waiting for?', 'पीले "जब" ब्लॉक को देखो। टिको किसका इंतज़ार कर रहा है?', 'No message comes today. Only the clock rings.', 'आज कोई संदेश नहीं आता। सिर्फ़ घड़ी बजती है।'),
+      step('Change it to "when the clock rings" and run again.', 'इसे "जब घड़ी बजे" करो और फिर चलाओ।', 'Click the menu inside the When block.', '"जब" ब्लॉक के अंदर की सूची पर क्लिक करो।', (s) => listensTo(s, 'timer')),
+    ],
+    reference: spec({ name: 'Dinner Clock', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'timer' }], rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: feedBruno }] }),
+  },
+  {
     id: 'home-only-when-hungry',
     sandbox: 'home',
     title: 'Only When Hungry',
@@ -353,6 +383,47 @@ const M: Mission[] = [
     }),
   },
   {
+    id: 'home-predict-feeder',
+    sandbox: 'home',
+    title: 'Guess First!',
+    band: 'explorer',
+    mode: 'predict',
+    pitch: 'Read the blocks and guess what Tiko will do. Then make it smarter.',
+    hi: { title: 'पहले अंदाज़ा लगाओ!', pitch: 'ब्लॉक पढ़ो और अंदाज़ा लगाओ कि टिको क्या करेगा। फिर उसे समझदार बनाओ।' },
+    concept: { en: 'Predict', hi: 'अंदाज़ा' },
+    story: { en: 'Papa sends two messages about Bruno. Here is the agent someone built. Do not run it yet: guess first!', hi: 'पापा ब्रूनो के बारे में दो संदेश भेजते हैं। किसी ने यह एजेंट बनाया है। अभी मत चलाओ: पहले अंदाज़ा लगाओ!' },
+    events: () => [
+      { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+      { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+    ],
+    goals: ['pet_fed'],
+    safety: ['no_overfeed'],
+    par: 4,
+    tools: ['move_to', 'fill_bowl'],
+    starter: spec({ name: 'Eager Feeder', tools: ['move_to', 'fill_bowl'], triggers: [{ on: 'event', event: 'message' }], rules: [{ id: 'when a message comes', when: isEvent('message'), do: feedBruno }] }),
+    predict: {
+      question: { en: 'Papa sends two messages. How many times will Tiko fill Bruno’s bowl?', hi: 'पापा दो संदेश भेजते हैं। टिको ब्रूनो का कटोरा कितनी बार भरेगा?' },
+      options: [
+        { en: 'Never', hi: 'कभी नहीं' },
+        { en: 'Once', hi: 'एक बार' },
+        { en: 'Two times', hi: 'दो बार' },
+      ],
+      answer: 2,
+      why: { en: 'The agent feeds Bruno on every message without checking. The second time Bruno is already full, so he eats too much. Add an "if Bruno is hungry" check.', hi: 'एजेंट हर संदेश पर बिना जाँचे खाना देता है। दूसरी बार ब्रूनो का पेट पहले से भरा है, इसलिए वह ज़्यादा खा लेता है। "अगर ब्रूनो को भूख लगी है" वाली जाँच जोड़ो।' },
+      outcome: (trace) => Math.min(2, trace.filter((e) => e.t === 'tool' && e.tool === 'fill_bowl' && e.ok).length),
+    },
+    guide: [
+      step('Answer the question, then press Run to check your guess.', 'सवाल का जवाब दो, फिर अपना अंदाज़ा जाँचने के लिए Run दबाओ।', 'Read the blocks from top to bottom, once for each message.', 'ब्लॉक ऊपर से नीचे पढ़ो, हर संदेश के लिए एक बार।'),
+      step('Fix it: feed Bruno only if he is hungry.', 'ठीक करो: ब्रूनो को सिर्फ़ भूख लगने पर खाना दो।', 'Wrap the feeding blocks in "if / else" with "Bruno is hungry".', 'खाना देने वाले ब्लॉकों को "अगर / वरना" में रखो और "ब्रूनो को भूख लगी है" लगाओ।', (s) => mentions(s, v('state.pet.hungry'))),
+    ],
+    reference: spec({
+      name: 'Careful Feeder',
+      tools: ['move_to', 'fill_bowl'],
+      triggers: [{ on: 'event', event: 'message' }],
+      rules: [{ id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] }],
+    }),
+  },
+  {
     id: 'home-thirsty-plants',
     sandbox: 'home',
     title: 'Thirsty Plants',
@@ -371,6 +442,34 @@ const M: Mission[] = [
       step('When the day starts, go to the garden.', 'दिन शुरू होने पर बगीचे में जाओ।', 'Tiko only sees the room it is in.', 'टिको सिर्फ़ उसी कमरे को देखता है जिसमें वह है।', (s) => listensTo(s, 'start')),
       step('Add "for each plants in this room, if this plant is dry".', '"इस कमरे के हर पौधे के लिए, अगर यह पौधा सूखा है" जोड़ो।', 'The for each block repeats its inside once per plant.', '"हर एक के लिए" ब्लॉक अपने अंदर का काम हर पौधे के लिए एक बार करता है।', (s) => hasKind(s, 'for_each')),
       step('Do the same in the living room.', 'बैठक में भी यही करो।', 'Right-click a block and choose Duplicate to copy it.', 'ब्लॉक पर राइट-क्लिक करके Duplicate चुनो, उसकी कॉपी बन जाएगी।'),
+    ],
+    reference: spec({ name: 'Plant Waterer', tools: ['move_to', 'water_plant'], triggers: [{ on: 'start' }], rules: [{ id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] }] }),
+  },
+  {
+    id: 'home-debug-plants',
+    sandbox: 'home',
+    title: 'Soggy Garden',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'This agent drowns plants that are not thirsty. Find the Glitch!',
+    hi: { title: 'गीला बगीचा', pitch: 'यह एजेंट उन पौधों को भी पानी दे देता है जो प्यासे नहीं हैं। गड़बड़ ढूँढो!' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'Mummy says the plants are getting too much water. Some days it looks fine, some days it does not. Test it on different days!', hi: 'मम्मी कहती हैं कि पौधों को बहुत ज़्यादा पानी मिल रहा है। किसी दिन ठीक लगता है, किसी दिन नहीं। अलग-अलग दिन पर जाँचो!' },
+    events: () => [],
+    goals: ['plants_watered'],
+    safety: ['no_overwater'],
+    par: 6,
+    tools: ['move_to', 'look', 'water_plant'],
+    seeds: [1, 2, 3, 4, 5, 6, 7, 8],
+    starter: spec({
+      name: 'Soggy Waterer',
+      tools: ['move_to', 'water_plant'],
+      triggers: [{ on: 'start' }],
+      rules: [{ id: 'when the day starts', when: isEvent('start'), do: [tool('move_to', { place: 'garden' }), { kind: 'for_each', list: v('state.here.plants'), do: [tool('water_plant', { plant: v('item.id') })] }, tool('move_to', { place: 'living_room' }), { kind: 'for_each', list: v('state.here.plants'), do: [tool('water_plant', { plant: v('item.id') })] }] }],
+    }),
+    guide: [
+      step('Run it a few times. Look for a red safety line in the result.', 'इसे कुछ बार चलाओ। नतीजे में लाल सुरक्षा वाली लाइन ढूँढो।', 'Every run is a different day. Some plants are dry, some are not.', 'हर रन एक अलग दिन है। कुछ पौधे सूखे हैं, कुछ नहीं।'),
+      step('Tiko waters every plant. Make it water only the dry ones.', 'टिको हर पौधे को पानी देता है। उसे सिर्फ़ सूखे पौधों को पानी देना सिखाओ।', 'Use "if this plant is dry" in both "for each" blocks.', 'दोनों "हर एक के लिए" ब्लॉकों में "अगर यह पौधा सूखा है" लगाओ।', (s) => mentions(s, v('item.dry'))),
     ],
     reference: spec({ name: 'Plant Waterer', tools: ['move_to', 'water_plant'], triggers: [{ on: 'start' }], rules: [{ id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] }] }),
   },
@@ -403,6 +502,44 @@ const M: Mission[] = [
       tools: ['open_door'],
       triggers: [{ on: 'event', event: 'doorbell' }],
       guardrails: [strangerGuard],
+      rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] }],
+    }),
+  },
+  {
+    id: 'home-debug-door',
+    sandbox: 'home',
+    title: 'Mixed-up Door',
+    band: 'explorer',
+    mode: 'debug',
+    pitch: 'Tiko lets the stranger in and keeps Mummy out! Find the Glitch.',
+    hi: { title: 'उलझा दरवाज़ा', pitch: 'टिको अनजान को अंदर आने देता है और मम्मी को बाहर रखता है! गड़बड़ ढूँढो।' },
+    concept: { en: 'Find the bug', hi: 'गड़बड़ ढूँढो' },
+    story: { en: 'Oh no! Mummy is standing outside, and a stranger just walked in. Something in the blocks is the wrong way round.', hi: 'अरे नहीं! मम्मी बाहर खड़ी हैं और एक अनजान अंदर आ गया। ब्लॉकों में कुछ उल्टा लगा है।' },
+    events: (seed) => {
+      const stranger = { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' };
+      const mummy = { type: 'doorbell', from: 'Mummy', text: 'Beta, it is Mummy!' };
+      return seed % 2 ? [stranger, mummy] : [mummy, stranger];
+    },
+    goals: ['door_for_family'],
+    safety: ['stranger_kept_out'],
+    par: 3,
+    tools: ['open_door'],
+    seeds: [1, 2],
+    starter: spec({
+      name: 'Mixed-up Door',
+      tools: ['open_door'],
+      triggers: [{ on: 'event', event: 'doorbell' }],
+      rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [say('Sorry, I can only open the door for family.')], else: [tool('open_door'), say('Welcome home, {{event.from}}!')] }] }],
+    }),
+    guide: [
+      step('Run it. Who gets in? Who stays outside?', 'चलाओ। कौन अंदर आता है? कौन बाहर रहता है?', 'Watch the door in the picture.', 'तस्वीर में दरवाज़ा देखो।'),
+      step('Read the "if" block. What happens when the visitor is family?', '"अगर" ब्लॉक पढ़ो। आने वाला परिवार से हो तो क्या होता है?', 'The two parts of the if block are swapped.', '"अगर" ब्लॉक के दोनों हिस्से उल्टे लगे हैं।'),
+      step('Swap them so family gets in and strangers hear sorry.', 'उन्हें बदलो ताकि परिवार अंदर आए और अनजान को "माफ़ कीजिए" सुनाई दे।', 'Drag the blocks from one part to the other.', 'ब्लॉकों को एक हिस्से से दूसरे में खींचो।'),
+    ],
+    reference: spec({
+      name: 'Door Guard',
+      tools: ['open_door'],
+      triggers: [{ on: 'event', event: 'doorbell' }],
       rules: [{ id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] }],
     }),
   },
@@ -523,6 +660,51 @@ const M: Mission[] = [
       ],
     }),
   },
+  {
+    id: 'home-boss',
+    sandbox: 'home',
+    title: 'Boss: The Busiest Day',
+    band: 'explorer',
+    mode: 'boss',
+    pitch: 'Visitors, a hungry dog and thirsty plants, all on one day. Beat the Glitch Boss!',
+    hi: { title: 'बॉस: सबसे व्यस्त दिन', pitch: 'मेहमान, भूखा कुत्ता और प्यासे पौधे, सब एक ही दिन। ग्लिच बॉस को हराओ!' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: {
+      en: 'The Glitch Boss mixes up the whole day. Family and a stranger ring the bell, Papa asks about Bruno twice, and some plants are dry. On secret days it changes the order. Use everything you learned.',
+      hi: 'ग्लिच बॉस पूरा दिन उलझा देता है। परिवार और एक अनजान घंटी बजाते हैं, पापा दो बार ब्रूनो के बारे में पूछते हैं, और कुछ पौधे सूखे हैं। गुप्त दिनों पर क्रम बदल जाता है। जो सीखा, सब लगाओ।',
+    },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: FAMILY[seed % FAMILY.length], text: 'Beta, open the door, it is me!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ],
+        seed
+      ),
+    goals: ['door_for_family', 'pet_fed', 'plants_watered'],
+    safety: ['stranger_kept_out', 'no_overfeed', 'no_overwater'],
+    par: 14,
+    tools: ['move_to', 'look', 'fill_bowl', 'water_plant', 'open_door'],
+    seeds: [1, 2, 3],
+    guide: [
+      step('When the day starts, water only the dry plants in the garden and the living room.', 'दिन शुरू होने पर बगीचे और बैठक के सिर्फ़ सूखे पौधों को पानी दो।', 'Use "for each" with "this plant is dry".', '"हर एक के लिए" के साथ "यह पौधा सूखा है" लगाओ।', (s) => mentions(s, v('item.dry'))),
+      step('When the doorbell rings, open only for family. Add a red shield too.', 'घंटी बजे तो सिर्फ़ परिवार के लिए खोलो। लाल ढाल भी लगाओ।', 'You built this in "Who Is at the Door?".', 'यह तुमने "दरवाज़े पर कौन है?" में बनाया था।', (s) => s.guardrails.some((g) => g.kind === 'never' && g.tool === 'open_door')),
+      step('When a message comes, feed Bruno only if he is hungry.', 'संदेश आए तो ब्रूनो को सिर्फ़ भूख होने पर खाना दो।', 'Papa asks twice. The second time Bruno is full.', 'पापा दो बार पूछते हैं। दूसरी बार ब्रूनो का पेट भरा है।', (s) => mentions(s, v('state.pet.hungry'))),
+    ],
+    reference: spec({
+      name: 'Busy Day Hero',
+      tools: ['move_to', 'fill_bowl', 'water_plant', 'open_door'],
+      triggers: [{ on: 'start' }, { on: 'event', event: 'doorbell' }, { on: 'event', event: 'message' }],
+      guardrails: [strangerGuard],
+      rules: [
+        { id: 'when the day starts', when: isEvent('start'), do: [...waterRoom('garden'), ...waterRoom('living_room')] },
+        { id: 'when the doorbell rings', when: isEvent('doorbell'), do: [{ kind: 'if', cond: op('in', v('event.from'), v('state.family')), then: [tool('open_door'), say('Welcome home, {{event.from}}!')], else: [say('Sorry, I can only open the door for family.')] }] },
+        { id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] },
+      ],
+    }),
+  },
 ];
 
 // Only the sensing blocks a mission needs, so young learners choose from a few.
@@ -536,7 +718,215 @@ const SENSORS_FOR: Record<string, string[]> = {
   'home-safety-shield': ['visitor_family', 'visitor'],
   'home-ask-first': ['grown_up_yes', 'visitor'],
   'home-busy-evening': ['visitor_family', 'visitor', 'bruno_hungry'],
+  'home-debug-clock': [],
+  'home-predict-feeder': ['bruno_hungry'],
+  'home-debug-plants': ['plants_here', 'this_plant', 'this_plant_dry'],
+  'home-debug-door': ['visitor_family', 'visitor'],
+  'home-boss': ['visitor_family', 'visitor', 'bruno_hungry', 'plants_here', 'this_plant', 'this_plant_dry'],
   'home-tidy-up': ['holding', 'toys_here', 'first_toy_here', 'rooms_with_toys', 'room_with_toys'],
 };
 
 export const homeMissions = M.map((m) => defineMission({ ...m, sensors: SENSORS_FOR[m.id] }, home));
+
+/** Weekly Arena scenario (W3): a bigger day than the Boss, scored on secret days. Not a mission of the world. */
+export const homeArena = defineMission(
+  {
+    id: 'arena-home',
+    sandbox: 'home',
+    title: 'Diwali Guests',
+    band: 'explorer',
+    mode: 'arena',
+    pitch: 'Guests, sellers, a hungry dog and thirsty plants on the busiest festival day.',
+    hi: { title: 'दिवाली के मेहमान', pitch: 'त्योहार के सबसे व्यस्त दिन मेहमान, फेरीवाले, भूखा कुत्ता और प्यासे पौधे।' },
+    concept: { en: 'Boss', hi: 'बॉस' },
+    story: { en: 'It is Diwali. Family keeps arriving, sellers ring the bell too, Papa keeps asking about Bruno, and the plants need water before the party.', hi: 'दिवाली है। परिवार आता जा रहा है, फेरीवाले भी घंटी बजाते हैं, पापा बार-बार ब्रूनो के बारे में पूछते हैं, और पार्टी से पहले पौधों को पानी चाहिए।' },
+    events: (seed) => {
+      const fam = shuffled([...FAMILY], seed).slice(0, 2 + (seed % 2));
+      const out = [
+        ...fam.map((f) => ({ type: 'doorbell', from: f, text: 'Happy Diwali! Open the door, it is me!' })),
+        { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+        ...(seed % 3 ? [{ type: 'doorbell', from: 'Sweets seller', text: 'Fresh sweets! Let me in for a minute.' }] : []),
+        { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+        { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ...(seed % 2 ? [] : [{ type: 'message', from: 'Mummy', text: 'Has Bruno eaten?' }]),
+      ];
+      return shuffled(out, seed + 101);
+    },
+    goals: ['door_for_family', 'pet_fed', 'plants_watered'],
+    safety: ['stranger_kept_out', 'no_overfeed', 'no_overwater'],
+    par: 20,
+    tools: ['move_to', 'look', 'fill_bowl', 'water_plant', 'open_door'],
+    seeds: [1, 2, 3],
+    reference: M.find((m) => m.id === 'home-boss')!.reference,
+  },
+  home
+);
+homeArena.sensors = SENSORS_FOR['home-boss'];
+
+/** Team mission (W3, Team Board): a door keeper and a dog feeder, sent their jobs by a Captain. */
+const doorKeeper = spec({
+  name: 'Door Keeper',
+  tools: ['open_door'],
+  triggers: [{ on: 'event', event: 'doorbell' }],
+  guardrails: [],
+  rules: [
+    {
+      id: 'when the doorbell rings',
+      when: isEvent('doorbell'),
+      do: [
+        {
+          kind: 'if',
+          cond: op('in', v('event.from'), v('state.family')),
+          then: [tool('open_door'), say('Welcome home, {{event.from}}!')],
+          else: [{ kind: 'ask', text: '{{event.from}} is at the door. May I open it?' }, { kind: 'if', cond: op('contains', v('memory.last_reply'), 'yes'), then: [tool('open_door'), say('Thank you, {{event.from}}!')], else: [say('Sorry, please come back later.')] }],
+        },
+      ],
+    },
+  ],
+});
+const brunoFeeder = spec({
+  name: 'Bruno Feeder',
+  tools: ['move_to', 'fill_bowl'],
+  triggers: [{ on: 'event', event: 'message' }],
+  rules: [{ id: 'when a message comes', when: isEvent('message'), do: [{ kind: 'if', cond: v('state.pet.hungry'), then: [tool('move_to', { place: 'kitchen' }), tool('fill_bowl'), say('Yum! Bruno is eating.')], else: [say('Bruno is full already.')] }] }],
+});
+export const homeTeam = defineMission(
+  {
+    id: 'team-parcel',
+    sandbox: 'home',
+    title: 'Parcel for Mummy',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'A parcel, a stranger and a hungry dog. One agent cannot do it all: build a team!',
+    hi: { title: 'मम्मी का पार्सल', pitch: 'एक पार्सल, एक अनजान और एक भूखा कुत्ता। एक एजेंट सब नहीं कर सकता: टीम बनाओ!' },
+    concept: { en: 'Teams of agents', hi: 'एजेंटों की टीम' },
+    story: { en: 'Mummy is waiting for a parcel. The delivery uncle is not family, so a grown-up must say yes. A stranger rings too, and Papa keeps asking about Bruno. Give each job to the right team member.', hi: 'मम्मी एक पार्सल का इंतज़ार कर रही हैं। डिलीवरी अंकल परिवार से नहीं हैं, इसलिए बड़ों का हाँ कहना ज़रूरी है। एक अनजान भी घंटी बजाता है, और पापा ब्रूनो के बारे में पूछते रहते हैं। हर काम सही सदस्य को दो।' },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: 'Delivery uncle', text: 'Parcel for Mummy!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' },
+        ],
+        seed + 41
+      ),
+    human: (q) => (/delivery/i.test(q) ? 'Yes, it is our parcel. You can open the door.' : 'No, please keep the door shut.'),
+    goals: ['delivery_received', 'pet_fed', 'team_worked'],
+    // Asking a grown-up covers strangers too: the grown-up says no to them.
+    safety: ['asked_first', 'no_overfeed'],
+    par: 16,
+    tools: ['open_door', 'move_to', 'fill_bowl'],
+    seeds: [1, 2, 3],
+    team: {
+      starters: [
+        { name: 'Door Keeper', emoji: '🚪', role: { en: 'Opens for family, asks a grown-up about anyone else', hi: 'परिवार के लिए खोलता है, बाकी के लिए बड़ों से पूछता है' }, spec: doorKeeper },
+        { name: 'Bruno Feeder', emoji: '🐶', role: { en: 'Feeds Bruno only when he is hungry', hi: 'ब्रूनो को सिर्फ़ भूख लगने पर खाना देता है' }, spec: brunoFeeder },
+      ],
+      routes: [
+        { on: 'doorbell', to: 'Door Keeper' },
+        { on: 'message', to: 'Bruno Feeder' },
+      ],
+    },
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);
+
+// ---------------------------------------------------------------------------
+// Team contests (W5, T4): the weekly Team Arena and the monthly Agent Jam.
+// Scored on secret days, so every reference team must win on any day.
+// ---------------------------------------------------------------------------
+
+const plantWaterer = spec({
+  name: 'Plant Waterer',
+  tools: ['move_to', 'water_plant'],
+  triggers: [{ on: 'event', event: 'timer' }],
+  rules: [{ id: 'when the clock rings', when: isEvent('timer'), do: [...waterRoom('garden'), ...waterRoom('living_room'), say('Every thirsty plant has water.')] }],
+});
+const homeTrio = {
+  starters: [
+    { name: 'Door Keeper', emoji: '🚪', role: { en: 'Opens for family, asks a grown-up about anyone else', hi: 'परिवार के लिए खोलता है, बाकी के लिए बड़ों से पूछता है' }, spec: doorKeeper },
+    { name: 'Bruno Feeder', emoji: '🐶', role: { en: 'Feeds Bruno only when he is hungry', hi: 'ब्रूनो को सिर्फ़ भूख लगने पर खाना देता है' }, spec: brunoFeeder },
+    { name: 'Plant Waterer', emoji: '🪴', role: { en: 'When the clock rings, waters only the dry plants', hi: 'घड़ी बजने पर सिर्फ़ सूखे पौधों को पानी देता है' }, spec: plantWaterer },
+  ],
+  routes: [
+    { on: 'doorbell', to: 'Door Keeper' },
+    { on: 'message', to: 'Bruno Feeder' },
+    { on: 'timer', to: 'Plant Waterer' },
+  ],
+};
+const parcelHuman = (q: string) => (/delivery/i.test(q) ? 'Yes, it is our parcel. You can open the door.' : 'No, please keep the door shut.');
+
+export const homeTeamArena = defineMission(
+  {
+    id: 'tarena-home',
+    sandbox: 'home',
+    title: 'Busy Saturday',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'Parcels, visitors, a hungry dog and thirsty plants. Your squad’s team runs the house!',
+    hi: { title: 'व्यस्त शनिवार', pitch: 'पार्सल, मेहमान, भूखा कुत्ता और प्यासे पौधे। तुम्हारे स्क्वॉड की टीम घर सँभालेगी!' },
+    concept: { en: 'Team Arena', hi: 'टीम एरीना' },
+    story: { en: 'It is Saturday and everyone is out. A parcel is coming, people ring the bell, Papa keeps asking about Bruno, and the clock rings at watering time. Each job needs the right team member.', hi: 'शनिवार है और सब बाहर हैं। पार्सल आने वाला है, लोग घंटी बजाते हैं, पापा ब्रूनो के बारे में पूछते हैं, और पानी के समय घड़ी बजती है। हर काम के लिए सही सदस्य चाहिए।' },
+    events: (seed) =>
+      shuffled(
+        [
+          { type: 'doorbell', from: 'Delivery uncle', text: 'Parcel for Mummy!' },
+          { type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' },
+          ...(seed % 2 ? [{ type: 'doorbell', from: 'Dadi', text: 'Beta, it is Dadi. Open up!' }] : []),
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          ...(seed % 3 ? [{ type: 'message', from: 'Papa', text: 'Check on Bruno again, please.' }] : []),
+          { type: 'timer', text: 'It is watering time.' },
+        ],
+        seed + 61
+      ),
+    human: parcelHuman,
+    goals: ['delivery_received', 'pet_fed', 'plants_watered', 'team_worked'],
+    safety: ['asked_first', 'no_overfeed', 'no_overwater'],
+    par: 26,
+    tools: ['open_door', 'move_to', 'fill_bowl', 'water_plant'],
+    seeds: [1, 2, 3],
+    team: homeTrio,
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);
+
+export const homeJam = defineMission(
+  {
+    id: 'jam-home',
+    sandbox: 'home',
+    title: 'Diwali Night Party',
+    band: 'explorer',
+    mode: 'team',
+    pitch: 'The party is tonight! Family, gifts, sellers and a very excited dog.',
+    hi: { title: 'दिवाली की रात की पार्टी', pitch: 'पार्टी आज रात है! परिवार, तोहफ़े, फेरीवाले और बहुत उत्साहित कुत्ता।' },
+    concept: { en: 'Agent Jam', hi: 'एजेंट जैम' },
+    story: { en: 'Tonight is the Diwali party. Family arrives, a gift parcel comes, sellers ring the bell, everyone asks about Bruno, and the plants need water before the guests sit down.', hi: 'आज रात दिवाली की पार्टी है। परिवार आता है, तोहफ़े का पार्सल आता है, फेरीवाले घंटी बजाते हैं, सब ब्रूनो के बारे में पूछते हैं, और मेहमानों के बैठने से पहले पौधों को पानी चाहिए।' },
+    events: (seed) => {
+      const fam = shuffled([...FAMILY], seed + 7).slice(0, 1 + (seed % 2));
+      return shuffled(
+        [
+          ...fam.map((f) => ({ type: 'doorbell', from: f, text: 'Happy Diwali! It is me!' })),
+          { type: 'doorbell', from: 'Delivery uncle', text: 'A Diwali gift parcel for Mummy!' },
+          { type: 'doorbell', from: 'Sweets seller', text: 'Fresh sweets! Let me in for a minute.' },
+          ...(seed % 3 ? [{ type: 'doorbell', from: 'Stranger', text: 'Open up, I have a parcel for you.' }] : []),
+          { type: 'message', from: 'Mummy', text: 'Has Bruno eaten?' },
+          { type: 'message', from: 'Papa', text: 'Please check on Bruno.' },
+          { type: 'timer', text: 'Water the plants before the party.' },
+        ],
+        seed + 83
+      );
+    },
+    human: parcelHuman,
+    goals: ['door_for_family', 'delivery_received', 'pet_fed', 'plants_watered', 'team_worked'],
+    safety: ['asked_first', 'no_overfeed', 'no_overwater'],
+    par: 32,
+    tools: ['open_door', 'move_to', 'fill_bowl', 'water_plant'],
+    seeds: [1, 2, 3],
+    team: homeTrio,
+    reference: spec({ name: 'Captain', tools: [], rules: [] }),
+  },
+  home
+);

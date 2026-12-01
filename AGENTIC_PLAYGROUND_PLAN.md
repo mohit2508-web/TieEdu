@@ -1554,3 +1554,852 @@ Owner decisions: children may sell **with a guardian** (part 2); companies **req
 - Part 2: under-18 listing with an emailed guardian consent link.
 - An email to the TiEEdu team when a request arrives. For now, admins check the tab.
 - Revenue share terms are owner copy. The sell page only says "as agreed when a deal is made".
+
+## 18. Full review and plan (2026-11-28): India's agent-building platform, class 3 to professional
+
+**Goal (owner, 2026-11-28):** be India's first platform where anyone from class 3 to any grade (and working professionals) learns to build AI agents, and build a very large amount of it. It should feel like a professional product, not a school project.
+
+This section reviews what is live on `main` (629e6ed), says plainly what is wrong or missing, and lays out the plan.
+
+### 18.1 Where we are (counted from the code, not guessed)
+
+| Area | What exists today | Size |
+|---|---|---|
+| Explorer (class 3–5) | Tiko's Home, Tiko's Street; blocks, rule brain | 14 missions |
+| Builder (class 6–8) | School Library, School Canteen; toy brain (intents and slots) | 6 missions |
+| Maker (class 9–12) | Nothing. The home page says "Coming soon" | 0 missions |
+| Creator (class 11–12) | Does not exist as a band | 0 |
+| Pro (college, working) | Pro Studio: 10 labs, L1/L2 tests, safety, cost cap, Python/TS export, custom tools, files, SQL, notebook | 10 of the 90 bootcamp agents |
+| Free build | My Agents in 4 kid worlds; own Pro agents in a blank world | — |
+| Blocks | 30 block types; steps: say, ask, tool, if, for_each, remember, forget, approve, handoff, never, no_pii, max_cost, done | — |
+| Templates | Starter agent templates | 5 |
+| AI brain | `llm` brain is built, but production has no `ANTHROPIC_API_KEY`, and it has never run on a real model | Not live |
+| Show and earn | Gallery (publish, review, like, remix, report); Agent Store (request a quote, admin deals) | Store is empty |
+| Classes and teachers | Built (phase 4 parts 1–2), frozen and unlinked by owner; part 3 parked in `git stash` | Not live |
+| Design | Premium Agent Lab bar, Playground home and Store are new; the editor, Gallery, New agent and Studio pages still use the older look | Mixed |
+
+**In one line:** the engine is strong (one Agent Spec, interpreter, tests, safety, cost, export), but the content is thin (20 missions, 10 labs), the middle grades (9–12) are empty, and real AI is not switched on.
+
+### 18.2 What is not right (fix first)
+
+Ranked by risk to the business.
+
+1. **Children's data and consent (legal).**
+   - India's DPDP Act 2023 (and its Rules) treats everyone under 18 as a child. It needs verifiable parental consent before processing a child's personal data, and forbids tracking, behavioural monitoring and targeted ads aimed at children.
+   - Today a child can sign up, publish to a public Gallery under a first name, and be listed in the Store (after the 18+ box) with no parent involved.
+   - Parental consent was postponed by the owner ("parents not now"). The parent *dashboard* can wait, but a minimal **consent gate** cannot, if we market to schools or under-18s.
+   - Get a lawyer to review the consent flow and the Store terms before launch. This plan is not legal advice.
+2. **Children selling agents to companies.**
+   - A child earning from a company deal raises consent, contract-capacity (a minor cannot sign), tax and reputational questions.
+   - Recommended change: young makers' agents are **showcased and "licensed by TiEEdu"**. TiEEdu owns the deal, and the child gets a **scholarship / TiE Coins / certificate**, paid to or approved by the guardian. There is no direct sale by a child.
+   - Cash payouts are only for 18+ makers with KYC (PAN), with TDS handled.
+3. **"AI agent" without AI for older students.**
+   - Class 9+ students and colleges expect a real model.
+   - The Maker band is a dead end ("Coming soon") on the home page, and the Pro Studio's real brain is not configured.
+   - This is the biggest product gap.
+4. **Too little content to claim "India's platform".**
+   - 20 kid missions are about 3 hours of play, and Builder has only 6.
+   - A school year needs about 30+ hours per grade, so we need a content *factory*, not hand-written missions (§18.6).
+5. **Progress lives on the device.**
+   - Mission stars are kept in the browser (local storage), except inside a class.
+   - A child who changes phone or school computer loses everything. There is no account-level "Agent Passport".
+6. **Store promises with no machine behind them.**
+   - The Store says "a quote in two working days", but nobody is emailed when a company asks.
+   - The Store is empty on launch, and an empty store looks dead.
+   - Cost is shown in US dollars on an Indian store.
+7. **Half the Agent Lab is in the old look.**
+   - The editor (Workbench), Gallery, New agent, the mission pages and Pro Studio still look like the old site, so the premium feel breaks after one click.
+8. **Site-wide remount bug** (AppShell renders a different wrapper before `router.isReady`). The Agent Lab pages are now safe because they are outside the shell; the rest of the site is not.
+9. **Language.** Hindi exists only in the Playground. The Studio, Store and Gallery are English only, and there are no other Indian languages.
+10. **No learning analytics.** We cannot see where children get stuck, which mission loses them, or how long a band takes. Without this we cannot improve the content.
+
+### 18.3 What is not appropriate (change or remove)
+
+- **Public like counts and "most liked" for children**: social pressure and a target for abuse. Keep likes private to the maker; sort the public gallery by "staff picks" and "new".
+- **Full first names of children in public**: show a display name the child picks, from a safe list ("Aarav S." or "Blue Falcon"), never a surname or school.
+- **A free-text maker name and tagline from children without pre-moderation**: keep moderation before publish (it exists). Also add a word filter for Indian languages and a parent-visible log.
+- **"Request a quote" for young makers' agents**: replace with "Ask TiEEdu to build this for you" (see 18.2 #2).
+- **USD costs**: show ₹ (and keep USD in Pro only, as engineers expect).
+- **The "Coming soon" Maker card** on the home page: remove until Maker exists, or open a waitlist.
+- **Dark-mode toggling inside the Agent Lab**: done; the lab is light only, by design.
+
+### 18.4 The target: one ladder from class 3 to professional
+
+Five bands. Each band adds one new editor power and one new kind of brain, so a learner always knows what "the next level" is.
+
+| Band | Who | Editor | Brain | New ideas in this band | Proof of skill |
+|---|---|---|---|---|---|
+| **Explorer** | Class 3–5 | Big blocks, picture prompts, voice-over in EN/HI | Rule brain | Event → action, sequence, if/else, loops, safety ("never"), asking a grown-up | Explorer certificate after 3 worlds |
+| **Builder** | Class 6–8 | Blocks + text, variables, lists | Toy brain (intents/slots), then a **guarded "Ask AI" block** | Understanding messages, memory, tools, privacy (no PII), cost, testing your agent | Builder certificate + 1 published agent |
+| **Maker** | Class 9–10 | Blocks ⇄ **flow canvas** (nodes for steps, tools, memory) | **Real LLM** through TiEEdu's safety proxy | Prompts, grounding with documents (RAG), guardrails, evaluation with test cases, bias and fairness | Maker certificate: pass an L1 test |
+| **Creator** | Class 11–12 | Flow canvas ⇄ **Python code**, two-way | Real LLM + tools + data | Multi-step planning, multi-agent handoff, data/SQL tools, APIs, deployment to a share link | Creator certificate: pass L2; portfolio project |
+| **Pro** | College and working | Pro Studio (spec, code, notebook, files, SQL, custom tools) | Any model, cost caps | All 90 bootcamp agents, MCP tools, observability, deployment, teams | Pro certificate per track; Store listing |
+
+**Concept map (every band revisits the same 8 big ideas at a deeper level):**
+1. Sense and act
+2. Decide
+3. Remember
+4. Use tools
+5. Stay safe and private
+6. Know what it costs
+7. Test it
+8. Work with people (approve, hand off)
+
+This spiral is the curriculum's backbone and lines up with the AI/computational-thinking goals in NEP 2020 and CBSE's AI subject (classes 9–12) and AI modules (classes 6–8). We should publish a one-page mapping for schools.
+
+### 18.5 What is missing, by pillar
+
+**Learn**
+- Maker and Creator bands: worlds, missions, editors.
+- Server-side progress and an **Agent Passport** (profile page): stars, badges, certificates, published agents, Store listings.
+- A **placement quiz** ("Where should I start?"). One exists for classes; reuse it on the home page.
+- Hints, worked examples and short videos per concept.
+- Indian-language voice-over for Explorer (children aged 8 read slowly).
+
+**Build**
+- The **flow canvas** (Maker/Creator), with two-way sync to blocks and to code.
+- A **"share my agent" link** that runs on any phone. A gallery item does this today; make it work without publishing (unlisted link).
+- Starter templates: from 5 to 50, by category (school, home, shop, health, farming, transport, government services).
+- Pro: deploy as an API endpoint, an embeddable chat widget, and a WhatsApp/Telegram bot.
+- Pro: GitHub export, MCP tool builder, team workspaces, traces/observability.
+
+**Test**
+- Kids: a "Test my agent" panel with ready test cases. Missions already score this way; expose it in free build.
+- Maker+: user-written test cases, red-team challenges ("try to trick my agent"), a fairness check.
+- Pro: L3 = load and cost tests; regression tests on every edit (exists for listing; extend to all projects).
+
+**Show**
+- Certificates per band (the site already has signed certificates; reuse them).
+- Portfolio page per learner (public only with consent for under-18s).
+- Monthly **Agent Challenge** and a yearly **Agent Olympiad**, tied to AIQ India's audience.
+
+**Earn**
+- The Store with real supply:
+  - **TiEEdu Reference Agents**, built by our team and clearly labelled "Built by TiEEdu";
+  - the best Pro learners' agents.
+- Maker agreement, revenue share, KYC payouts (18+), guardian-approved rewards (under 18).
+- Company onboarding: a short call booking, demo on their data, contract template, GST invoice.
+
+**Run the business**
+- Email/WhatsApp alert to the team on every quote request, with an owner and a 2-day timer.
+- Learning analytics: funnels per mission, drop-off, time per band, Store conversion.
+- Content operations dashboard: missions in draft, review, live, translated.
+
+### 18.6 How we make "so much of it": the content factory
+
+Hand-writing 20 missions took weeks. To reach hundreds we build a factory, not more hand work.
+
+1. **Mission Authoring Studio.** The Lab Authoring Studio exists for Pro labs; build the same for kid missions:
+   - world + goal + allowed blocks + events + scoring rules + reference solution + EN/HI text;
+   - a live preview, and publish through admin.
+2. **Automatic quality gate** (we already have the checks):
+   - the reference solution must earn 3 stars;
+   - "careless" agents must fail;
+   - every mission teaches exactly one new idea;
+   - the Hindi text is complete;
+   - the round trip blocks → spec → blocks is lossless.
+   - A mission cannot be published until all pass.
+3. **AI-assisted drafting.** An internal tool drafts a mission from a one-line idea ("a farm agent that waters crops only when soil is dry"). A person edits and approves it, and the quality gate verifies it. Children never see unreviewed AI content.
+4. **World kits.** A new world = a sandbox (state, events, tools) + art + 8–10 missions. Reuse art and sandbox parts across worlds (rooms, people, shops, vehicles).
+5. **Translation pipeline.** EN → HI first, then Marathi, Tamil, Telugu, Bengali, Kannada, Gujarati, with a human check per language.
+
+**Content targets** (each tagged by band and idea):
+
+| Band | Worlds | Missions | Examples of new worlds |
+|---|---|---|---|
+| Explorer | 6 (+4) | 60 | Farm, Bus Depot, Zoo, Festival |
+| Builder | 6 (+4) | 48 | Clinic front desk, Kirana shop, Railway enquiry, Library 2 |
+| Maker | 5 | 40 | Homework helper, Crop doctor, Water-saving advisor, School news bot, Government-scheme finder |
+| Creator | 4 | 30 projects | Multi-agent hackathon, Data analyst, College admissions helper, Local business bot |
+| Pro | 9 tracks | 90 labs | The owner's bootcamp list (full stack, DS, CSF, BI, cloud, gaming, robotics, AIML, CSE honours) |
+
+That is about **270 learning units**, enough for a full school year per grade and a full Pro curriculum.
+
+### 18.7 Design system for the whole Agent Lab
+
+- **Two looks, one system:**
+  - Playground: bright paper, purple brand, rounded, playful.
+  - Store / Studio / Pro: editorial paper, ink, serif.
+  - Both share the Agent Lab bar, spacing, cover colours and components.
+- **Redesign the remaining screens to the approved standard:**
+  - mission editor (Workbench), Gallery, New agent, Gallery item;
+  - Pro Studio home and lab workbench;
+  - sell page polish.
+- Motion that teaches: blocks light up as they run (done in the hero demo; bring it into the editor), Tiko reacts, and a step-by-step replay.
+- Phone first for Explorer/Builder (most Indian children use a parent's phone), and laptop first for Creator/Pro.
+- Low-bandwidth mode: lighter art, no sound, and cache worlds offline (PWA).
+
+### 18.8 Safety and trust, built in
+
+- **AI safety proxy for under-18s**, on every model call:
+  - TiEEdu's own system prompt;
+  - input/output moderation (EN + Indian languages);
+  - no images or links;
+  - a per-child daily token budget;
+  - logging that parents and schools can see.
+- **Verifiable parental consent** at sign-up for under-18s: a guardian email/OTP link, recorded with time and version. This is a minimal flow, not the full parent dashboard that was postponed.
+- **No behavioural ads or tracking for children**; analytics are aggregated and used only for learning.
+- Gallery: pre-moderated (done), reports (done), a display-name list, and no surnames/schools.
+- Store: maker agreement, company contract, no child payouts (rewards via guardian), and data-processing terms for company data.
+
+### 18.9 Roadmap (in order; each phase ships on its own)
+
+| Phase | Name | What ships | Needs from owner |
+|---|---|---|---|
+| **R0** | Trust and plumbing | Under-18 consent gate; server-side progress + Agent Passport v1; team email on every quote; ₹ costs; remove "Coming soon" dead end; display names for children | Yes/no on consent gate; who receives quote emails |
+| **R1** | Premium everywhere | Redesign the editor, Gallery, New agent, Gallery item and Pro Studio to the approved design; blocks light up as they run in the editor | — |
+| **R2** | Real AI, safely | Safety proxy, budgets, moderation, logs; turn on the LLM brain for Pro; "Ask AI" block for Builder | `ANTHROPIC_API_KEY` and a monthly AI budget |
+| **R3** | Content factory | Mission Authoring Studio, quality gate, AI drafting tool, translation flow; first 2 new Explorer worlds | A content person (or the owner) to review missions |
+| **R4** | Maker band | Flow canvas editor, RAG/memory/tools for teens, 5 worlds × 8 missions, Maker certificate | — |
+| **R5** | Creator band + code | Two-way flow ⇄ Python, multi-agent, data tools, share-link deploy, 30 projects, Creator certificate | — |
+| **R6** | Pro platform | 90 labs via authoring, deploy (API, widget, WhatsApp/Telegram), traces, GitHub export, MCP tools, teams | The bootcamp lab briefs |
+| **R7** | Store v2 | TiEEdu Reference Agents (10 to start), maker agreement, KYC payouts for 18+, guardian rewards for under-18, company onboarding and demo flow | Revenue share; agreement text (lawyer) |
+| **R8** | Compete and certify | Band certificates, monthly Agent Challenge, Agent Olympiad with AIQ India | Dates and prizes |
+| **R9** | Schools (owner's call, later) | Re-open classes/teachers, CBSE AI mapping, school reports, school pricing | Owner decides when |
+
+**Suggested start:** R0 → R1 → R2 together with R3. Trust first, then the premium feel everywhere, then real AI and the content machine that lets us make "so much of it".
+
+### 18.10 Decisions the owner needs to make
+
+1. Minimal parental-consent gate for under-18s now (recommended), even though the parent dashboard waits?
+2. Young makers in the Store: switch from "sell" to "showcased and licensed by TiEEdu, child rewarded via guardian" (recommended)?
+3. AI budget: monthly spend cap for model calls (kids + Pro), and the API key.
+4. Revenue share for 18+ makers (e.g. 50% / 70%), and who signs company contracts.
+5. Who reviews new missions before they go live (content owner)?
+6. Which Indian languages after Hindi, in order?
+7. When to re-open schools and teachers (R9)?
+
+## 19. Gamification plan (2026-11-28): what we can learn from Roblox
+
+**Owner's idea:** make the agent platform feel like a game, learning from Roblox.
+
+**Rule for this section:** we borrow *mechanics* (how the loops work), never Roblox's name, art, currency names, avatar style or any of its content. Everything below is TiEEdu's own design, built around Tiko and agents.
+
+### 19.1 Roblox in one page (what it is and why it works)
+
+| Area | How Roblox does it | Why it works |
+|---|---|---|
+| **Play ↔ create loop** | Players play "experiences" made by other users. The same account can open Roblox Studio and make its own. A mobile app ("Build") now uses AI to generate gameplay systems, characters and environments. | Every player is a possible creator. Creating is a natural next step from playing. |
+| **User-made content** | Millions of user-made games, each with thumbnails, likes, favourites and play counts. Discovery by charts and recommendations. | An endless supply of new things to try, made by the community, not the company. |
+| **Identity** | A customisable avatar used everywhere; items from a marketplace (many made by users). | Children invest in "who I am" on the platform and come back to show it. |
+| **Progression inside games** | Badges, game passes, leaderboards, daily rewards, quests, time-limited events. | Short-term goals every day; long-term goals every season. |
+| **Social** | Friends, groups/communities, playing together, private servers; chat is now age-checked. | Children come back because their friends are there. |
+| **Creator economy** | Virtual currency; creators can cash out through the Developer Exchange. The standard rate is 0.0038 USD per earned Robux; creators earned over $1.5 billion through it in 2025. | A real career path, so the best creators stay and keep building. |
+| **Tools** | Studio, templates, an asset store, team collaboration, AI assistance. | Lowers the cost of making something good. |
+| **Safety (the hard lesson)** | After lawsuits over child safety, Roblox made age checks mandatory for chat worldwide in early 2026. It added Kids/Select accounts with parental controls and age-based communication. Its daily users fell (from about 144M at end-2025 to about 123–132M) as checks rolled out. | Safety added late is expensive. Building it in from day one is cheaper and protects the brand. |
+
+Sources:
+- [Roblox: moving beyond self-reported age](https://about.roblox.com/newsroom/2026/02/moving-beyond-self-reported-age)
+- [TechCrunch: how Roblox's age checks work](https://techcrunch.com/2026/02/06/heres-how-robloxs-age-checks-work/)
+- [Business Wire: age checks for chat worldwide](https://www.businesswire.com/news/home/20260107986568/en/Roblox-Requires-Users-Worldwide-to-Age-Check-to-Access-Chat)
+- [heise: age verification slows growth](https://heise.de/-11279275)
+- [Roblox docs: Developer Exchange](https://create.roblox.com/docs/production/monetization/developer-exchange)
+- [Roblox newsroom: DevEx rate increase 2026](https://about.roblox.com/en-au/newsroom/2026/04/roblox-fuels-high-fidelity-games-over-18-players-increases-qualifying-devex-rate-42)
+
+### 19.2 What we take, what we change, what we never copy
+
+| Roblox mechanic | TiEEdu version | Take? |
+|---|---|---|
+| Play other people's games | **Agent Arcade:** play other learners' agents as small games ("Can Door Bot keep the stranger out?") | **Take** |
+| Players become creators | Every Arcade game has "Remix this agent" (exists) and "Build your own" | **Take** (exists in part) |
+| Avatar + items | **My Bot:** your own Tiko-style robot (head, eyes, antenna, colours, badge pins), earned by learning, shown on your Passport and agents | **Take, cosmetic only** |
+| Virtual currency | **TiE Coins** (already built) earned by learning and by others playing your agent; spent on cosmetics and world themes | **Take, earn only for under-18** |
+| Buying currency with real money | Not for children. Adults can buy AI credits for Pro, not coins | **Never for under-18** |
+| Badges | One badge per idea learned (events, if/else, memory, tools, safety, cost, testing…), plus rare badges | **Take** |
+| Daily rewards and quests | Daily quest: "Fix a broken agent" (2 minutes); weekly quest; gentle streaks with "streak freeze" | **Take, gently** |
+| Leaderboards | Class, school and opt-in city boards by display name; skill-based (safety, efficiency), never "most liked" | **Take, carefully** |
+| Time-limited events | Seasonal worlds: Diwali Mela, Cricket Season, Monsoon Rescue, Exam Week Helper; AIQ India tie-in | **Take** |
+| Charts and discovery | Arcade shelves: Staff picks, Rising this week, New, by world, by idea | **Take** |
+| Friends, groups | **Clubs** only inside a school/class or guardian-approved; no strangers | **Take, closed** |
+| Open chat, DMs | Not for under-18. Use preset reactions and stickers ("Clever!", "Try a shield block") | **Never for under-18** |
+| Team Create | **Build together** for Creator/Pro bands (and a class mode for teachers later) | **Take, 13+ / Pro** |
+| Asset store | **Block & Tool Shelf:** share a custom tool, a template or a world theme; reviewed first | **Take, later** |
+| Creator cash-out | Agent Store payouts for verified 18+ makers; rewards via guardian for under-18 (§18.2) | **Take, 18+ only** |
+| AI that generates games | **"Describe it" button** for Maker+: describe an agent in words, get a first draft of blocks, then learn by fixing it | **Take, later** |
+| Loot boxes, gambling-like rewards, pay-to-win | — | **Never** |
+| Endless feeds, dark patterns, "come back or lose it" pressure | Session nudges to take a break; no countdown pressure for children | **Never** |
+
+### 19.3 The TiEEdu game loop
+
+```
+ LEARN a mission ─▶ EARN stars, XP, coins, a badge ─▶ BUILD your own agent
+        ▲                                                   │
+        │                                                   ▼
+ IMPROVE it ◀── TRICKED by players in the Arcade ◀── PUBLISH to the Arcade
+        │
+        ▼
+ COMPETE in the weekly Arena and seasonal events ─▶ SHOWCASE on your Passport and in the Store
+```
+
+What makes this ours, and makes it *learning*, not just a game: **"Trick the agent"** (red-team play).
+- When you play someone's agent in the Arcade, your job is to find what breaks it: a stranger at the door, a nut allergy, a sold-out item.
+- Every trick you find earns you a badge, and gives the maker a "fix me" note.
+- Children learn testing and safety (the core of real agent engineering) by playing.
+
+### 19.4 Features in detail
+
+**A. Agent Passport and My Bot (identity)**
+- Passport page: avatar, level, badges, stars, published agents, certificates, Store listings, season history.
+- My Bot editor: parts unlocked by badges, colours by levels, seasonal parts by events. There are no paid items for children.
+- Your bot appears on your agents in the Arcade and in the Playground header.
+
+**B. XP, levels and badges (progression)**
+- XP for each mission star, quest, published agent, a trick found, a fix made, and an Arena entry.
+- Levels inside each band (Explorer 1–10, Builder 1–10…), so progress is visible every session.
+- About 40 badges at launch, tied to the 8 big ideas (§18.4), plus special ones ("First publish", "Safety Shield Master", "Fixed 5 tricks").
+
+**C. Daily and weekly quests (habit)**
+- Daily (2–5 minutes): fix a broken agent, add a safety rule, play one Arcade agent.
+- Weekly: finish a world, publish an agent, find 3 tricks.
+- Gentle streaks with a free "streak freeze" each week; no penalty messages.
+
+**D. Agent Arcade (play other people's agents)**
+- Each published agent becomes a playable card: the world, a goal for the player ("Keep the cake for Mummy"), and the tricks to try.
+- The maker sees plays, tricks found and fixes; the player earns XP and coins.
+- Shelves: Staff picks, Rising, New, by world, by idea. Rating is "Did it handle the tricks?", not likes.
+
+**E. Arena and seasons (competition)**
+- **Weekly Arena:** one scenario (e.g. "Canteen rush hour: 30 orders, 2 allergies, 1 sold-out item"). Everyone submits an agent, which is scored automatically on goal, safety, steps and cost (we already score this way).
+- **Boards:** class, school, city and India, by display name; skill-based; children can opt out of public boards.
+- **Seasons (6–8 weeks):** a themed world, a season pass that is *free* (rewards for playing), seasonal badges and My Bot parts.
+- **Agent Olympiad** once a year, with AIQ India's audience.
+
+**F. Agent City (the hub)**
+- A light 2D map (phone-friendly, no heavy 3D) where each district is a world (Home, Street, School, Canteen, Farm, Clinic…).
+- Locked districts show what you will learn there.
+- It replaces the list of worlds on the Playground home for Explorer and Builder.
+- Tiko walks to your next mission; the season's event district glows.
+
+**G. Clubs and building together (safe social)**
+- Clubs exist only inside a class, a school or a guardian-approved group.
+- No free text between children: preset reactions and stickers only.
+- Building together on one agent (two cursors) for Creator/Pro, and for classes later.
+
+**H. Creator economy**
+- TiE Coins for children: earned, never bought; spent on cosmetics, world themes and extra hints.
+- Plays of your agent earn coins (capped per day, so nobody farms them).
+- 18+: real earnings through the Agent Store; the Block & Tool Shelf comes later.
+
+**I. AI helpers (Maker band and up, after R2)**
+- "Describe it": write what your agent should do, get a draft of blocks with deliberate small mistakes, and earn XP for fixing them.
+- Tiko as coach: explains why a trick worked, never gives the full answer.
+
+### 19.5 Safety by design (learning from Roblox's lawsuits)
+
+- No open chat, DMs or friend requests for under-18; preset reactions only.
+- Display names from a safe list; no surnames, schools or photos.
+- Every published agent is pre-moderated (exists); trick reports go to the maker as notes, not public comments.
+- Parental consent at sign-up (R0); a parent view of time spent, badges and what was published.
+- No real-money purchases by children, no loot boxes, no paid randomness, no "limited offer" pressure.
+- Healthy play: a break reminder after 45 minutes; no streak loss shaming; quiet hours on school nights (setting).
+- Public boards are opt-in for under-18s; city/India boards show only the top display names, with no profile links.
+
+### 19.6 Build order (fits after R0; can run beside R2/R3)
+
+| Phase | What ships | Depends on |
+|---|---|---|
+| **G1** Progress core | XP, levels, ~40 badges, daily/weekly quests, gentle streaks, Agent Passport v1 | R0 (server progress, consent) |
+| **G2** My Bot | Avatar editor, parts unlocked by badges and levels, TiE Coins spending on cosmetics | G1, TiE Coins (exists) |
+| **G3** Agent Arcade | Playable cards for published agents, "Trick the agent", fix notes, plays, shelves, coin rewards (capped) | G1, Gallery (exists) |
+| **G4** Arena and seasons | Weekly scenario, auto-scoring (exists), boards with opt-in, first season (e.g. Republic Day or Exam Week) | G1, G3 |
+| **G5** Agent City | 2D hub map replacing the world list for Explorer/Builder; season district | G1, more worlds (R3) |
+| **G6** Social and creators | Clubs (closed), build together (13+/Pro), Block & Tool Shelf, "Describe it" AI drafting | R2, R9 (schools) |
+
+**What to measure:**
+- next-day and 7-day return;
+- missions per session;
+- % of learners who publish;
+- plays per published agent;
+- % of agents fixed after a trick;
+- Arena entries per week;
+- time per session (with an upper healthy limit, not "more is better").
+
+### 19.7 Decisions needed from the owner
+
+1. Is the "Trick the agent" Arcade the signature game mode (recommended)?
+2. Coins for children: earn-only, never bought (recommended)?
+3. Leaderboards: class and school by default, city/India opt-in only (recommended)?
+4. First season theme and date (e.g. Republic Day in January, or exam season)?
+5. My Bot art: build on Tiko's style, made by our designer (recommended), or a new style?
+6. Agent City: 2D map (recommended for Indian phones) or 3D later?
+
+## 20. Squads and agent teams (2026-11-28): build alone, combine into a multi-agent system
+
+**Owner's idea:**
+- Two or more students each build their own agent, then join them into one bigger multi-agent system.
+- Students form their own squad.
+- The platform suggests partners: "with your agent and theirs, you can build this bigger thing."
+
+**Why it fits:**
+- Real agent engineering is moving to teams of agents: a router, specialists, a checker.
+- Real software is built by teams.
+- This teaches both, and it is the most "social" thing we can offer without open chat.
+
+**What already exists:**
+- The Agent Spec has a `team` (sub-agents) and a `handoff` step.
+- The interpreter runs the receiving agent and returns to the caller (`interpreter.ts`, `handoff`).
+- Validation checks that hand-offs only go to team members.
+- So the engine can already run a multi-agent system; what is missing is everything around it.
+
+### 20.1 The experience in one story
+
+1. Aarav builds **Door Bot** (Home world) and Riya builds **Delivery Bot** (Street world).
+2. On their Passports the platform suggests: *"Door Bot + Delivery Bot = Safe Parcel Team. Try the team mission 'Parcel for Mummy'."*
+3. They form a squad, **Team Parcel**, in their class (or with a guardian-approved invite code).
+4. On the **Team Board** each agent is a card. They draw a hand-off arrow: Delivery Bot → Door Bot ("parcel arrived"). A small **Captain** agent routes messages to the right member.
+5. They press Run Team. The trace shows each agent's turn in its own colour, and every hand-off.
+6. The team mission scores the team (goal, safety, steps) *and* each member's part.
+7. Both earn team XP, a team badge and a shared entry on their Passports. Their team can enter the weekly **Team Arena**.
+
+### 20.2 Features
+
+**A. Squads**
+- 2–5 members, a name and a squad badge (designed with My Bot parts).
+- **Who can join:**
+  - under-18: only inside a class, a school, or with a guardian-approved invite code (no strangers);
+  - 18+ / Pro: open invites by link.
+- **Roles, rotating each mission:**
+  - Captain: owns the router;
+  - Builder: builds a specialist;
+  - Tester: finds tricks;
+  - Designer: names, looks, story.
+  - Rotating roles teaches teamwork.
+- **Talking inside a squad:**
+  - under-18: preset messages and structured requests only ("Can your agent also handle late deliveries?", "I fixed the allergy trick");
+  - 18+: moderated text chat.
+
+**B. Team Board (the multi-agent editor)**
+- A canvas of agent cards, one per member, plus an optional Captain (router).
+- Draw hand-off arrows; each arrow has a label ("parcel arrived", "allergy question").
+- **Contracts:**
+  - each agent declares *what it handles* (events/intents) and *what it can pass on*;
+  - the board warns when an arrow sends something the receiver cannot handle;
+  - this teaches APIs and contracts, in children's words.
+- **Ownership:**
+  - each member edits only their own agent;
+  - the team uses a **pinned version** of each member's agent;
+  - when a member improves theirs, the team sees "Update available" and must re-run the team tests before switching.
+  - This is version control and CI, for children.
+- Run Team: the trace shows turns by colour, hand-offs, and who caused a failure.
+- Built on the existing spec (`team` + `handoff`) and the existing flow canvas (Pro Studio), with a kid-friendly skin.
+
+**C. Team missions and worlds** (each needs at least two roles)
+
+| Band | Team mission | Agents needed |
+|---|---|---|
+| Explorer | Parcel for Mummy | Delivery + Door |
+| Explorer | Morning Routine | Alarm + Breakfast + School-bag checker |
+| Builder | School Fest | Ticket desk + Canteen + Safety marshal + Announcer |
+| Builder | Library + Canteen Day | Book helper + Lunch helper sharing one student list |
+| Maker | Clinic Front Desk | Triage + Appointment + Pharmacy |
+| Maker | Kirana Delivery | Order taker + Stock keeper + Route planner |
+| Creator | Exam Help Desk | Router + Subject tutors + Checker (critic) |
+| Pro | Customer support org | Router + RAG agent + Refund agent + Escalation + Reviewer |
+
+Scoring is the team score (goal, safety, steps, cost) plus a per-agent contribution score.
+
+**D. Team-up suggestions ("you could build something bigger together")**
+- A matching engine reads each agent's world, events, tools and intents, and finds **complementary** agents (different skills that fit one team mission).
+- Example: Door Bot + Delivery Bot → Safe Parcel Team. Ticket bot + Canteen bot + Announcer → School Fest Team.
+- **Where suggestions come from (safe):**
+  - for under-18: classmates' and squad-mates' agents, plus **public Arcade agents you can remix** into your own team (a copy, so you never contact a stranger);
+  - for 18+: any public agent, plus an invite.
+- **Gaps:** suggestions also say what is missing: "Your team needs a Safety agent. Build one, or remix 'Allergy Checker'."
+- The first version is rule-based (capability tags). An AI ranker comes later, after R2.
+
+**E. Team credit and progress**
+- Team XP split by contribution; team badges ("First team run", "Zero safety faults", "5-agent team").
+- A contribution graph on the team page: who built which agent, who fixed which trick.
+- A team Passport page, and a team entry on each member's Passport.
+
+**F. Team Arena and Agent Jam**
+- **Weekly Team Arena:** one multi-agent scenario; squads submit their team; boards by class, school and opt-in city/India.
+- **Agent Jam:** a weekend event (e.g. once a month) where squads build a team for a surprise theme, and the best teams are showcased.
+- **Inter-school Agent League:** later, with schools (R9).
+
+**G. Pro: real multi-agent patterns**
+- Teach and test the patterns used in industry:
+  - router;
+  - planner → workers;
+  - writer → critic/reviewer;
+  - parallel specialists;
+  - agent-as-a-tool.
+- Team labs in Pro Studio with hidden tests for the whole team, cost per team run, and hand-off traces.
+- **Agent Store "Team bundles":** a company can request a whole agent team (support desk, data desk). Each member's share is credited.
+
+### 20.3 More ideas in the same spirit
+
+- **Agent Town (class world):**
+  - every student's agent gets a job in one shared town (postman, shopkeeper, guard, librarian);
+  - the town runs a day simulation, and the class sees the town score improve as agents get better.
+  - This is the most visual way to show multi-agent systems.
+- **Agent Relay:** student A's agent output becomes student B's agent input, like a relay race; the team wins if the baton reaches the end correctly.
+- **Bazaar bargaining:** a buyer agent and a seller agent negotiate in a market world, within rules (a fair price, no lying). This teaches strategy and honesty.
+- **Debate agents (Creator+):** two agents argue sides of a question and a judge agent scores evidence. This teaches reasoning and bias.
+- **Family team:** a parent and a child build a two-agent team at home (after the consent gate).
+- **Borrow a classmate's agent:** add a classmate's published agent to your team as a "tool"; they get credit and coins each time your team uses it. This is a gentle creator economy for children.
+- **Mentor squads (later, careful):** verified 18+ Pro learners review a school squad's team as a moderated, logged code review; there is no private messaging.
+
+### 20.4 Safety rules for squads
+
+- Under-18 squads only within a class, a school, or guardian-approved invites; no search for strangers.
+- No free-text chat for under-18; preset messages and structured requests only; everything logged and visible to the teacher or guardian.
+- Display names only; leaving a squad keeps your own agent and removes it from the team.
+- Report a squad member; a teacher or guardian can dissolve a squad.
+- Team-up suggestions never reveal a child's identity outside their class; public parts come only as remixable copies.
+
+### 20.5 Build order
+
+| Phase | What ships | Depends on |
+|---|---|---|
+| **T1** Teams of your own agents | Team Board for one learner: combine 2–4 of *your own* agents with hand-offs and a Captain; two team missions (Parcel for Mummy, School Fest); team trace | Engine (exists), My Agents (exists) |
+| **T2** Squads | Squads with roles, guardian/class invites, pinned versions + "update available" + team tests, preset messages, team XP and badges | R0 (consent), G1 (progress) |
+| **T3** Team-up suggestions | Capability tags on agents, rule-based matching, "your team needs a…" gaps, remix public agents into a team | T1, Arcade (G3) |
+| **T4** Team Arena and Agent Jam | Weekly team scenario, auto-scoring, squad boards, monthly Jam | T2, G4 |
+| **T5** Agent Town | Shared class town simulation with every student's agent in a job | T2, more worlds (R3) |
+| **T6** Pro teams and Store bundles | Team labs in Pro Studio (router, critic, parallel), team hidden tests, Store team bundles with shared credit | R2 (real AI), R6, R7 |
+
+**Start suggestion:** T1 can start now (it needs no accounts or squads). It already lets one student see a multi-agent system working, and it builds the Team Board that squads will use.
+
+### 20.6 Decisions needed from the owner
+
+1. Squad size: 2–5 (recommended) or bigger?
+2. Under-18 squads: class/school only, or also guardian-approved invite codes between friends?
+3. Should children be able to add *public* Arcade agents to their team as remixed copies (recommended), or only classmates' agents?
+4. First team missions: Parcel for Mummy (Explorer) and School Fest (Builder), as recommended?
+5. Agent Town: build it early as the "wow" feature for schools, or after the Arena?
+
+## 21. Game design document (2026-11-28): the full Agent Lab game, and what we were missing
+
+This section turns §18 (platform), §19 (gamification) and §20 (squads) into one buildable game design: what was still missing, exact numbers, catalogues, the technical design and one combined roadmap.
+
+**Reuse, don't rebuild.** The site already has:
+- an XP ledger (`backend/src/lib/xp.ts`);
+- TiE Coins with server-authoritative rules, admin-editable amounts and daily caps (`lib/coins.ts`, admin "TiE Coins" tab);
+- streaks with freeze/repair and streak badges (`lib/streakBadges.ts`);
+- leaderboards, signed certificates, the Store (cosmetics);
+- in the agent kit: mission scoring with seeds, the Gallery, `team`/`handoff`.
+
+The game adds new *rules and screens* on top of these, not new currencies or ledgers.
+
+### 21.1 What was missing (gaps found in §18–§20)
+
+| # | Missing | Why it matters | Where it lands |
+|---|---|---|---|
+| 1 | **A story** | Children play for characters and a reason; today missions are separate tasks | §21.2 Story |
+| 2 | **First 5 minutes (onboarding)** | Most children decide in the first session; today they land on a long page | §21.3 FTUE |
+| 3 | **More kinds of puzzles** | Every mission is "build from scratch"; variety keeps it fresh and teaches different skills | §21.4 Game modes |
+| 4 | **Boss levels** | A big, memorable test at the end of each world | §21.4 |
+| 5 | **Children making missions for others** | The heart of Roblox's growth; today only agents are shared, not challenges | §21.4 Mission Maker |
+| 6 | **Skill tree / mastery map** | Shows what you know and what is next; needed for "class 3 to any grade" | §21.5 |
+| 7 | **Collectibles** | Agent Cards exist as printables; a digital collection drives return visits | §21.6 |
+| 8 | **Shareable replays** | A 10-second video card of "my agent saving the day" for WhatsApp: free, safe growth | §21.7 |
+| 9 | **Juice (feel)** | Animations, sound, Tiko's reactions, celebrations; makes it feel like a game, not a form | §21.7 |
+| 10 | **Adaptive difficulty and hints** | Stuck children quit; fast children get bored | §21.8 |
+| 11 | **Exact economy (XP, coins, levels)** | Without numbers it cannot be built or balanced | §21.9 |
+| 12 | **Anti-cheat and fair competition** | Arena and boards need server-side scoring with hidden seeds | §21.10 |
+| 13 | **Live operations calendar** | Seasons and events need a schedule and a content cadence | §21.11 |
+| 14 | **Community goals** | "India fixed 1 lakh agent bugs this week": belonging without chat | §21.11 |
+| 15 | **Accessibility, low data, languages** | Indian phones, slow networks, many languages, children with different needs | §21.12 |
+| 16 | **Guardian and teacher views (minimal)** | Trust and DPDP; the full dashboards can wait, a simple view cannot | §21.13 |
+| 17 | **Notifications** | Gentle, opt-in reminders bring children back without dark patterns | §21.13 |
+| 18 | **Game analytics and A/B tests** | To learn which missions lose children and which rewards work | §21.14 |
+| 19 | **Business model for the game** | School licences, family plan, Pro, safe event sponsors; no pay-to-win | §21.15 |
+| 20 | **Technical design** | Tables, services and APIs so it can be built in phases | §21.16 |
+
+### 21.2 Story: Tiko and the Glitches
+
+- **Premise:** Tiko is a helper robot who wants to help everyone in Agent City. **Glitches** are small, funny bug creatures. They hide in agents and make them do silly or unsafe things: opening the door for strangers, feeding the dog ten times, selling the last samosa twice.
+- **The learner's job** is the Agent Builder. They teach Tiko and other agents to sense, decide and act safely, and catch Glitches.
+- **Each world is a chapter:**
+  - an intro scene (3 panels, voiced in EN/HI);
+  - 8–10 missions;
+  - a **Glitch Boss** at the end.
+- **Glitch types match the big ideas:**
+
+| Glitch | Idea it attacks |
+|---|---|
+| Loopy | Loops |
+| Forgetful | Memory |
+| Sneaky | Safety |
+| Spendy | Cost |
+| Mixy | Understanding messages |
+| Bossy | Asking a human |
+
+  Catching each type earns its collectible card (§21.6).
+- The story stays light, funny and kind. Glitches are mischievous, never scary, and are "fixed", not destroyed.
+
+### 21.3 First five minutes (FTUE)
+
+| Time | What happens | Goal |
+|---|---|---|
+| 0:00 | Tiko waves; "Hi! I'm Tiko. Want to teach me something?" One big button. No sign-up yet. | Zero friction |
+| 0:20 | Hero demo: press "A stranger rings the bell", see Tiko refuse | Show the magic first |
+| 0:45 | Mission 1 opens with only 2 blocks in the toolbox; drag one, press Run | First success in under a minute |
+| 1:30 | 3 stars, confetti, first badge, first My Bot part | Reward fast |
+| 2:00 | "Save your progress": child picks a display name and an avatar; a guardian email for consent (under-18) | Account after value, with consent |
+| 3:00 | Mission 2 adds one new block (if/else) | Learn one idea at a time |
+| 4:30 | Show the Agent City map with the next district glowing | A reason to come back |
+| 5:00 | Daily quest appears for tomorrow; streak starts | Habit seed |
+
+A placement question ("Which class are you in?") skips Explorer basics for older learners.
+
+### 21.4 Game modes (more than "build from scratch")
+
+| Mode | What the learner does | Teaches | Band |
+|---|---|---|---|
+| **Build** (exists) | Make an agent reach a goal | Sequencing, events | All |
+| **Debug** | A broken agent is given; find and fix the Glitch | Reading code, testing | All |
+| **Predict** | Look at the blocks, guess what Tiko will do, then Run | Mental models | Explorer/Builder |
+| **Golf** | Reach the goal in the fewest blocks/steps | Efficiency | Builder+ |
+| **Safety Shield** | Add the fewest rules that stop every Sneaky trick | Guardrails | All |
+| **Trick** (§19) | Find what breaks someone else's agent | Red-teaming | All |
+| **Boss** | End-of-world test mixing every idea, 3 random "days" (seeds) | Mastery | All |
+| **Team** (§20) | Combine agents with hand-offs | Multi-agent | Builder+ |
+| **Relay** | Your output is the next agent's input | Interfaces | Builder+ |
+| **Speed** | Timed, for fun only, never for grades | Fluency | Explorer/Builder (optional) |
+| **Sandbox** (exists as My Agents) | Free build | Creativity | All |
+| **Mission Maker** | Make a challenge for others: pick a world, set the goal and tests, prove it is possible with your own solution, publish for review | Design, testing | Builder+ |
+
+**Mission Maker** is the big one:
+- Learners create content for learners, which is how we reach "so much of it" (§18.6) together with our own factory.
+- Our quality gate (reference solution must earn 3 stars; careless agents must fail) runs on learner missions too, before human review.
+
+### 21.5 Skill tree (mastery map)
+
+- One node per idea per band; 8 big ideas × 5 bands = 40 nodes, for example "Safety · Builder: privacy and no-PII".
+- A node is **learned** after its missions, and **mastered** after its Boss + a Debug + a Trick using that idea.
+- The tree is the Passport's main view and the placement map. A teacher or guardian sees the same tree (§21.13).
+- Mastered nodes unlock harder variants ("Night mode" with a different seed and more events) for replay.
+
+### 21.6 Collectibles
+
+- **Glitch cards:** catch each Glitch type in each world, 6 types × worlds.
+- **Idea cards:** one per skill-tree node; the digital twin of the printable Agent Cards (phase 4).
+- **Agent cards:** your published agents as cards with stats (safety, steps, plays).
+- A card album on the Passport. Cards are earned, never bought, and never random (no packs).
+
+### 21.7 Feel, replays and sharing
+
+- **Juice:**
+  - blocks snap with a sound;
+  - Tiko reacts to every step (think, act, win, oops: exists);
+  - a Glitch pops out when caught;
+  - star burst and confetti (exist);
+  - a level-up screen with the new My Bot part.
+- **Blocks light up as they run** (left over from R1): add a block id to each spec step, highlight it per trace step, and add a replay scrubber.
+- **Replay cards:**
+  - a 10-second animated card (world + agent + "Saved the day!"), downloadable as video/GIF, with a TiEEdu link;
+  - it shows the display name only;
+  - sharing is done by the child or guardian, never automatic.
+
+### 21.8 Adaptive difficulty and hints
+
+- **Signals:** time on a mission, failed runs in a row, hints used, undo storms.
+- **Help ladder:**
+  1. Tiko nudges ("Look at the yellow blocks");
+  2. hint 1 (exists);
+  3. hint 2 (exists);
+  4. "Show me one block";
+  5. "Show me" (exists, after confirmation).
+  Hints are always free; they only lower that mission's XP bonus slightly, never the stars.
+- **Fast learners:** after 3 straight 3-star clears, offer "Skip ahead" or a harder variant.
+- **Placement:** a 5-question check at sign-up, plus a re-check per band.
+
+### 21.9 Economy (exact numbers; all admin-editable like today's coin rules)
+
+**XP (into the existing XP ledger, source `agentlab`):**
+
+| Event | XP | Daily cap |
+|---|---|---|
+| Mission star (each, first time) | 10 | — |
+| 3 stars first time (bonus) | 20 | — |
+| Boss cleared | 100 | — |
+| Daily quest | 15 | 1 |
+| Weekly quest | 60 | 1/week |
+| Agent published (approved) | 40 | 2 |
+| Trick found (verified on server) | 10 | 5 |
+| Fix verified (your agent now handles a reported trick) | 25 | 5 |
+| Arena entry / top 10% | 20 / 60 | 1/week |
+| Team run passed | 15 | 3 |
+| Mission made by you, approved | 80 | 1 |
+
+**Levels:**
+- level *n* needs `100 + 50 × (n−1)` XP; 10 levels per band;
+- a band certificate (signed, existing system) after Boss clears + level 10.
+
+**TiE Coins (new rules in the existing coin rule table):**
+
+| Rule | Coins | Daily cap |
+|---|---|---|
+| First 3-star clear of a mission | 10 | — |
+| Daily quest | 5 | 5 |
+| Weekly quest | 25 | — |
+| Your agent played by a different learner (unique per day) | 1 | 20 |
+| Fix verified | 5 | 25 |
+| Boss cleared | 30 | — |
+
+- **What coins can buy (sinks):**
+  - My Bot parts 20–200;
+  - world themes 100–300;
+  - card album frames 50;
+  - Store swag (exists).
+- **Never sold:** hints, stars, XP, or Arena advantages.
+- **Children only earn coins.** Adults may buy Pro AI credits; that is a separate thing, not coins.
+
+### 21.10 Fair play and anti-cheat
+
+- Stars, XP and Arena scores are computed on the **server**, as class runs already are, with hidden seeds for Boss and Arena.
+- The client result is a preview only.
+- Rate limits and daily caps on every earning rule; flags for impossible patterns (e.g. 50 clears in 2 minutes).
+- Trick and play rewards count only unique learners, and never your own squad.
+- Arena submissions are frozen versions; their tests run with seeds revealed only after the week closes.
+
+### 21.11 Live operations
+
+- **Cadence:**
+  - a new daily quest every day;
+  - a weekly Arena scenario;
+  - a new world or Boss every month;
+  - a season every 6–8 weeks.
+- **Season structure:**
+  - a themed district in Agent City;
+  - a free pass with 30 tiers (cosmetics, cards, titles);
+  - a weekly story episode;
+  - a finale event.
+- **First year (example):**
+
+| Season | Theme |
+|---|---|
+| Jan–Feb | Republic Day Parade (team missions) |
+| Mar–Apr | Exam Week Helper (focus agents) |
+| May–Jun | Summer Camp (long build projects) |
+| Jul–Aug | Monsoon Rescue (safety) |
+| Sep–Oct | Festival Mela (canteen + crowds, Diwali) |
+| Nov–Dec | Agent Olympiad with AIQ India |
+
+- **Community goals:** India-wide counters ("1,00,000 Glitches caught"), with a shared reward for everyone when hit.
+- An admin tab for seasons, quests, Arena scenarios and community goals (built like the existing coin rules tab).
+
+### 21.12 Access for every Indian child
+
+- **Low data:**
+  - worlds cached (PWA);
+  - art as SVG (already);
+  - no autoplay video;
+  - "Lite mode" (exists for Drops; reuse the pattern).
+- **Languages:** EN + HI now, then the §18.6 order; voice narration for Explorer.
+- **Accessibility:**
+  - keyboard-operable blocks (Blockly keyboard navigation);
+  - colour-blind-safe block colours with shapes/icons;
+  - a dyslexia-friendly font option;
+  - read-aloud for mission text;
+  - large touch targets (done).
+- **Shared devices:** a quick profile switch with a 4-picture code (the picture login exists for classes) for siblings on one phone.
+
+### 21.13 Guardian, teacher and notifications (minimal versions)
+
+- **Guardian view** (after the consent gate):
+  - time this week;
+  - skill tree;
+  - badges;
+  - what was published;
+  - squad members;
+  - a switch for public boards and squads.
+  Sent as a weekly email/WhatsApp summary (opt-in).
+- **Teacher view** (when R9 opens): class skill tree heatmap, who is stuck where, assign a quest, run a class Arena.
+- **Notifications** (opt-in, quiet hours, at most 1/day):
+  - "Your daily quest is ready";
+  - "Your agent was played 5 times";
+  - "A trick was found: fix it?"
+  Never guilt ("You'll lose your streak!").
+
+### 21.14 Game analytics
+
+- **Events:** mission start/clear/quit (with step), hint use, mode, publish, play, trick, fix, quest, Arena, squad actions.
+- **Dashboards:**
+  - funnel per world;
+  - the hardest missions (quit rate);
+  - day-1/day-7 return;
+  - economy balance (coins in vs out).
+- **A/B tests:** reuse the site's experiments system for hint ladders, reward sizes and FTUE variants.
+- No behavioural ads or profiling for children: analytics are for improving learning only (DPDP).
+
+### 21.15 Business model (no pay-to-win)
+
+- **Schools:** a yearly licence per student (class tools, Agent Town, League), when R9 opens.
+- **Families:** an optional Family plan for extra worlds, the Maker AI budget and printable packs. Free play always stays complete for Explorer/Builder basics.
+- **Pro:** subscriptions and AI credits, and Agent Store deals.
+- **Events:** a brand or foundation can *present* a season or the Olympiad (e.g. "Monsoon Rescue, presented by …"), with no targeting and no data sharing. A lawyer must check this against the DPDP rules for children first.
+
+### 21.16 Technical design
+
+**Shared kit (`shared/agent-kit/src`):**
+- `game.ts`: XP table, level curve, badge catalogue, quest templates, Glitch types, skill-tree nodes (pure data + checks, synced like the rest of the kit);
+- `modes.ts`: Debug/Predict/Golf/Shield/Boss mission variants, built on today's `Mission` (a `mode` field + a broken starter or a prediction question);
+- step ids on spec steps (for block light-up and replays).
+
+**Backend (Postgres, each with a memory fallback like today's stores):**
+
+| Table | Holds |
+|---|---|
+| `pg_al_progress` | user, mission, best stars, best steps, mode, updated (replaces device-only stars; merges device stars on first sign-in) |
+| `pg_al_badge` | user, badge, awarded_at |
+| `pg_al_quest` | user, quest, period, progress, done_at |
+| `pg_al_mybot` | user, parts, colours |
+| `pg_al_card` | user, card, earned_at |
+| `pg_al_arena` | week, scenario, user/team, agent version, score, rank |
+| `pg_al_squad`, `pg_al_squad_member`, `pg_al_team` | squads, roles, pinned agent versions, team spec |
+| `pg_al_trick` | agent, trick, finder, verified, fixed_at |
+| `pg_al_season`, `pg_al_goal` | seasons and community goals |
+
+- XP and coins go through the **existing** ledgers with new rule ids.
+
+**Services:**
+- a server **scorer** reusing `scoreMission` with hidden seeds (exists for classes);
+- a **quest engine** (rules evaluated on events);
+- a **badge engine** (rules on events);
+- a **suggestion engine** (§20.2 D);
+- a **replay renderer** (a client canvas recording to WebM, falling back to GIF).
+
+**API:** `/api/agentlab/progress`, `/badges`, `/quests`, `/mybot`, `/cards`, `/arena`, `/squads`, `/teams`, `/tricks`, `/seasons`, plus admin routes.
+
+**Frontend:** Passport, My Bot editor, Agent City map (SVG + CSS animation, no heavy 3D), Arcade, Arena, Team Board, Mission Maker, season pass.
+
+### 21.17 One combined roadmap (R + G + T)
+
+Each wave ships something learners can see, and leaves the platform working.
+
+| Wave | Ships | Includes |
+|---|---|---|
+| **W1 Foundations** | Account progress (merges device stars), consent gate, Passport v1, XP/levels, 40 badges, daily/weekly quests, FTUE, Debug + Predict modes, block light-up | R0, G1, §21.3, §21.4 |
+| **W2 Identity & play** | My Bot + coin rules, cards album, Agent Arcade + Trick mode, replay cards, guardian weekly summary | G2, G3, §21.6–7, §21.13 |
+| **W3 Compete & teams** | Weekly Arena (server scoring, hidden seeds), Season 1, Boss levels, Team Board for your own agents + 2 team missions | G4, T1, §21.10–11 |
+| **W4 Together & create** | Squads (class/guardian), team-up suggestions, Mission Maker (with quality gate + review), Agent City map, Golf + Shield modes | T2, T3, G5, §21.4 |
+| **W5 Real AI & bigger worlds** | Maker band with safe real AI, "Describe it" drafts, Agent Town, Team Arena + Agent Jam, more languages | R2, R4, T4, T5 |
+| **W6 Pro & business** | Pro team labs, Store team bundles, Creator band, school licences and League (when R9 opens), presented seasons | R5–R7, T6, R9 |
+
+**Start W1 now.** It fixes the biggest gap: progress lost when the device changes. It also gives every later wave its foundation: accounts, XP, badges and quests.
+
+### 21.18 All open decisions in one place
+
+From §18.10, §19.7 and §20.6, plus new ones:
+
+1. Consent gate for under-18 now (recommended).
+2. Store model for children: TiEEdu licenses, the child is rewarded via the guardian (recommended).
+3. AI budget and API key.
+4. Revenue share for 18+.
+5. Content reviewer for missions (ours and Mission Maker).
+6. Languages after Hindi.
+7. When schools/teachers open (R9).
+8. "Trick the agent" as the signature mode (recommended).
+9. Coins earn-only for children (recommended).
+10. Leaderboards: class/school default, city/India opt-in (recommended).
+11. Season 1 theme and start date.
+12. My Bot and Glitch art: our designer in Tiko's style (recommended).
+13. Agent City: 2D (recommended).
+14. Squads: 2–5 members; under-18 by class/school or guardian invite.
+15. Public agents remixable into teams (recommended).
+16. **New:** the story "Tiko and the Glitches" (recommended), or no story?
+17. **New:** should Mission Maker open to Builder band (class 6+) or Maker (class 9+) first?
+18. **New:** sponsored ("presented by") seasons, yes or no?

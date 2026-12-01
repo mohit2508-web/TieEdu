@@ -12,6 +12,11 @@ import { GalleryCard } from '@/components/playground/GalleryCard';
 import { listGallery, type GalleryItem } from '@/lib/playground/gallery';
 import { UI, readLang, saveLang, type Lang } from '@/lib/playground/i18n';
 import { getStars } from '@/lib/playground/progress';
+import { bestStars, useLabAccount, type LabMe } from '@/lib/agentlab/account';
+import { isFtueDone, markFtueDone } from '@/lib/agentlab/ftue';
+import { useRouter } from 'next/router';
+import { LevelBar } from '@/components/agentlab/LabBits';
+import { MyBot } from '@/components/agentlab/MyBot';
 import { WORLDS, missionArt } from '@/lib/playground/art';
 import { cn } from '@/lib/cn';
 
@@ -55,7 +60,7 @@ const H = {
     lv: [
       { name: 'Explorer', who: 'Class 3 to 5', text: 'Events, steps, if/else and safety with Tiko at home.', href: '#world-home', emoji: '🌱' },
       { name: 'Builder', who: 'Class 6 to 8', text: 'Tools, privacy and calling a grown-up in the school library.', href: '#world-school', emoji: '🔧' },
-      { name: 'Maker', who: 'Class 9 to 12', text: 'A real AI brain, knowledge and tests.', href: '', emoji: '🚀' },
+      { name: 'Maker', who: 'Class 9 to 12', text: 'Knowledge agents: documents, sources, honesty, safety and tests.', href: '#world-helpdesk', emoji: '🚀' },
       { name: 'Pro', who: 'College', text: 'Real agents with tools, data and hidden tests in Pro Studio.', href: '/studio', emoji: '💼' },
     ],
     soon: 'Coming soon',
@@ -100,7 +105,7 @@ const H = {
     lv: [
       { name: 'एक्सप्लोरर', who: 'कक्षा 3 से 5', text: 'घर पर टिको के साथ घटनाएँ, कदम, अगर/नहीं तो और सुरक्षा।', href: '#world-home', emoji: '🌱' },
       { name: 'बिल्डर', who: 'कक्षा 6 से 8', text: 'स्कूल लाइब्रेरी में टूल, निजता और बड़ों को बुलाना।', href: '#world-school', emoji: '🔧' },
-      { name: 'मेकर', who: 'कक्षा 9 से 12', text: 'असली AI दिमाग, ज्ञान और टेस्ट।', href: '', emoji: '🚀' },
+      { name: 'मेकर', who: 'कक्षा 9 से 12', text: 'नॉलेज एजेंट: दस्तावेज़, स्रोत, ईमानदारी, सुरक्षा और टेस्ट।', href: '#world-helpdesk', emoji: '🚀' },
       { name: 'प्रो', who: 'कॉलेज', text: 'Pro Studio में टूल, डेटा और छिपे टेस्ट वाले असली एजेंट।', href: '/studio', emoji: '💼' },
     ],
     soon: 'जल्द आ रहा है',
@@ -134,7 +139,12 @@ function MissionCard({ m, n, got, isNext, lang }: { m: Mission; n: number; got: 
         </span>
       )}
       <div className="flex flex-1 flex-col gap-1.5 p-4">
-        {m.concept && <span className="self-start rounded-full bg-secondary-soft px-2.5 py-0.5 text-xs font-bold text-heading">{m.concept[lang]}</span>}
+        <span className="flex flex-wrap gap-1.5">
+          {m.mode === 'debug' && <span className="rounded-full bg-[#FFE3DA] px-2.5 py-0.5 text-xs font-extrabold text-[#9A2A12]" data-testid="tag-debug">🐞 {lang === 'hi' ? 'गड़बड़ ढूँढो' : 'Debug'}</span>}
+          {m.mode === 'boss' && <span className="rounded-full bg-[#2A1E14] px-2.5 py-0.5 text-xs font-extrabold text-[#FFD36B]" data-testid="tag-boss">👾 {lang === 'hi' ? 'बॉस' : 'Boss'}</span>}
+          {m.mode === 'predict' && <span className="rounded-full bg-[#E4DBFA] px-2.5 py-0.5 text-xs font-extrabold text-[#3E2A70]" data-testid="tag-predict">🔮 {lang === 'hi' ? 'अंदाज़ा' : 'Predict'}</span>}
+          {m.concept && !m.mode && <span className="rounded-full bg-secondary-soft px-2.5 py-0.5 text-xs font-bold text-heading">{m.concept[lang]}</span>}
+        </span>
         <h3 className="text-lg font-extrabold leading-snug text-heading">{lang === 'hi' && m.hi ? m.hi.title : m.title}</h3>
         <p className="text-sm text-body">{lang === 'hi' && m.hi ? m.hi.pitch : m.pitch}</p>
         <div className="mt-auto flex items-center justify-between pt-2">
@@ -152,10 +162,60 @@ function MissionCard({ m, n, got, isNext, lang }: { m: Mission; n: number; got: 
   );
 }
 
+/** Signed in: your Passport at a glance and today's quest. Signed in without a Passport: make one. */
+function PassportStrip({ me, lang }: { me: LabMe; lang: Lang }) {
+  const hi = lang === 'hi';
+  if (!me.profile.display_name)
+    return (
+      <Link href="/agent-lab/start" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] border-2 border-[#CBB9E8] bg-[#F4F0FC] p-5" data-testid="pg-make-passport">
+        <span className="text-4xl" aria-hidden>
+          🛂
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-[19px] font-extrabold text-[#2A1E14]">{hi ? 'अपना लैब पासपोर्ट बनाओ' : 'Make your Lab Passport'}</b>
+          <span className="text-[15px] text-[#5A4A3B]">{hi ? 'XP, लेवल, क्वेस्ट और बैज कमाओ। 1 मिनट लगेगा।' : 'Earn XP, levels, quests and badges. It takes one minute.'}</span>
+        </span>
+        <span className="rounded-2xl bg-[#5B3F9E] px-5 py-3 font-extrabold text-white">{hi ? 'शुरू करो' : 'Start'}</span>
+      </Link>
+    );
+  const q = me.quests.daily;
+  return (
+    <section className="grid gap-4 rounded-[28px] border-2 border-[#EADFCC] bg-[#FFFFFF] p-5 sm:grid-cols-[auto_1fr_1fr] sm:items-center sm:gap-6" aria-label={hi ? 'तुम्हारा पासपोर्ट' : 'Your Passport'} data-testid="pg-passport">
+      <Link href="/agent-lab" className="flex items-center gap-3">
+        <MyBot look={me.bot} size={64} title={me.profile.display_name || 'My Bot'} />
+        <span>
+          <b className="block text-[20px] font-extrabold leading-tight text-[#2A1E14]">{me.profile.display_name}</b>
+          <span className="text-[14px] font-bold text-[#5B3F9E] underline-offset-4 hover:underline">{hi ? 'पासपोर्ट खोलो' : 'Open Passport'} →</span>
+        </span>
+      </Link>
+      <LevelBar level={me.level} xp={me.xp} lang={lang} />
+      <div className={cn('flex items-center gap-3 rounded-2xl px-4 py-3', q.done ? 'bg-[#EEF8E8]' : 'bg-[#FFF1D6]')}>
+        <span className="text-2xl" aria-hidden>
+          {q.done ? '✅' : '🎯'}
+        </span>
+        <span className="min-w-0 flex-1 text-[14px] leading-snug text-[#2A1E14]">
+          <b className="block text-[12px] font-extrabold uppercase tracking-wide text-[#6B5B4B]">{hi ? 'आज का क्वेस्ट' : 'Today’s quest'}</b>
+          {hi ? q.hi : q.text}
+        </span>
+        <b className="shrink-0 text-[15px] text-[#2A1E14]">{q.done ? `+${q.xp}` : `${q.progress}/${q.goal}`}</b>
+      </div>
+    </section>
+  );
+}
+
 export default function PlaygroundHome() {
   const [lang, setLang] = useState<Lang>('en');
   const [stars, setStars] = useState<Record<string, number>>({});
   const { session, home } = useClassHome();
+  const { me, state: labState } = useLabAccount();
+  const router = useRouter();
+  // First visit on this device, nothing played yet: meet Tiko first (§21.3).
+  useEffect(() => {
+    // Search engines and link previews see the real page, never the welcome.
+    if (session || labState === 'loading' || isFtueDone() || /bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return;
+    if (Object.keys(getStars()).length || (me && me.stats.runs > 0)) return markFtueDone();
+    router.replace('/playground/start');
+  }, [session, labState, me, router]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
   useEffect(() => {
     listGallery({ sort: 'popular' }).then(setGallery, () => setGallery([]));
@@ -165,12 +225,12 @@ export default function PlaygroundHome() {
     setStars(getStars());
   }, [session]);
   // In a class, stars come from the server (scored there), merged with this device's.
+  // Signed in, the account's stars (scored on the server) count too.
   const merged = useMemo(() => {
-    if (!home) return stars;
-    const out = { ...stars };
-    for (const [k, v] of Object.entries(home.stars)) out[k] = Math.max(out[k] || 0, v);
+    const out = bestStars(stars, session ? null : me);
+    if (home) for (const [k, v] of Object.entries(home.stars)) out[k] = Math.max(out[k] || 0, v);
     return out;
-  }, [stars, home]);
+  }, [stars, home, me, session]);
   const h = H[lang];
   const t = UI[lang];
 
@@ -199,10 +259,11 @@ export default function PlaygroundHome() {
         <title>Agent Playground: Build AI Agents with Blocks | TiEEdu</title>
         <meta name="description" content="Kids from class 3 to college build AI agents with drag-and-drop blocks. Teach Tiko the robot to help at home and at school, in English and Hindi." />
       </Head>
-      <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} stars={total} />
+      <AgentLabBar variant="play" lang={lang} onToggleLang={toggle} stars={total} level={!session && me?.profile.display_name ? me.level.level : undefined} />
       <main id="al-main" className="pg2 mx-auto flex w-full max-w-[1280px] flex-col gap-12 px-4 py-6 sm:px-6 sm:py-8">
         <ClassLive home={home} lang={lang} />
         {session && <ClassStrip session={session} home={home} lang={lang} />}
+        {!session && me && <PassportStrip me={me} lang={lang} />}
 
         {/* hero: a live demo instead of stickers */}
         <section className="al-dots flex flex-wrap items-center gap-9 rounded-[36px] bg-[#4B2F8F] p-6 shadow-[0_30px_60px_-30px_rgba(52,30,110,.6)] sm:p-11">
@@ -216,6 +277,9 @@ export default function PlaygroundHome() {
               </Link>
               <Link href="/playground/new" className="inline-flex items-center gap-2 rounded-[18px] border-2 border-white/45 px-5 py-4 font-bold text-white transition hover:bg-white/10">
                 <Plus className="h-5 w-5" aria-hidden /> {h.scratch}
+              </Link>
+              <Link href="/playground/city" className="inline-flex items-center gap-2 rounded-[18px] border-2 border-white/45 px-5 py-4 font-bold text-white transition hover:bg-white/10" data-testid="pg-city">
+                🏙️ {lang === 'hi' ? 'एजेंट सिटी' : 'Agent City'}
               </Link>
             </div>
             <ul className="mt-2 flex gap-7 text-sm text-[#E9E1FA]">
@@ -307,6 +371,92 @@ export default function PlaygroundHome() {
           </ol>
         </section>
 
+        <Link href="/playground/season" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] p-5 text-white" style={{ background: 'linear-gradient(90deg, #E2843A, #B5482A)' }} data-testid="pg-season">
+          <span className="text-4xl" aria-hidden>🎺</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'सीज़न 1: गणतंत्र दिवस परेड' : 'Season 1: Republic Day Parade'}</b>
+            <span className="text-[15px] text-[#FFE9D6]">
+              {me?.season?.live
+                ? lang === 'hi' ? `तुम टियर ${me.season.tier} पर हो। मुफ़्त पास में ऊपर चढ़ो।` : `You are on tier ${me.season.tier}. Climb the free pass.`
+                : lang === 'hi' ? '4 जनवरी से। मुफ़्त सीज़न पास, परेड वाले बॉट पार्ट्स।' : 'From 4 January. A free season pass and parade parts for your bot.'}
+            </span>
+          </span>
+          <span className="rounded-2xl bg-[#FFFFFF] px-5 py-3 font-extrabold text-[#B5482A]">{lang === 'hi' ? 'देखो' : 'See it'}</span>
+        </Link>
+        <Link href="/playground/arena" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#1F2A5C] p-5 text-white sm:p-6" data-testid="pg-arena">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🏟️
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'वीकली एरीना: इस हफ़्ते का चैलेंज' : 'Weekly Arena: this week’s challenge'}</b>
+            <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'एक बड़ा चैलेंज, 5 गुप्त दिन, एक बोर्ड। सबसे अच्छा, सबसे सुरक्षित एजेंट जीतता है।' : 'One big challenge, 5 secret days, one board. The best and safest agent wins.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खेलो' : 'Enter'}</span>
+        </Link>
+        <Link href="/playground/squad" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#2C3A85] p-5 text-white" data-testid="pg-squad">
+          <span className="text-4xl" aria-hidden>👫</span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'स्क्वॉड: दोस्तों के साथ बनाओ' : 'Squads: build with your friends'}</b>
+            <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'दोस्त के कोड से जुड़ो। बच्चे सिर्फ़ बच्चों के साथ, संदेश सिर्फ़ सूची से।' : 'Join with a friend’s code. Children only with children, messages from a list.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
+        <Link href="/playground/team" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#0B4F4A] p-5 text-white sm:p-6" data-testid="pg-team">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🤝
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'टीम बोर्ड: एजेंटों की टीम बनाओ' : 'Team Board: make a team of agents'}</b>
+            <span className="text-[15px] text-[#D8F0EC]">{lang === 'hi' ? 'अपने 2 से 4 एजेंट जोड़ो। कैप्टन हर काम सही सदस्य को भेजता है।' : 'Put 2 to 4 of your agents together. A Captain sends each job to the right one.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'शुरू करो' : 'Start'}</span>
+        </Link>
+        <Link href="/playground/town" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#0E5A6B] p-5 text-white sm:p-6" data-testid="pg-town">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🏙️
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'एजेंट टाउन: स्क्वॉड का अपना शहर' : 'Agent Town: your squad’s own town'}</b>
+            <span className="text-[15px] text-[#D5F1F5]">{lang === 'hi' ? 'चार काम, तुम्हारे एजेंट। हर दिन नया दिन, और एजेंट जितने अच्छे, शहर उतना बढ़ता है।' : 'Four jobs for your agents. A new day every day, and the town grows as your agents get better.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link href="/playground/team-arena" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#1F2A5C] p-5 text-white" data-testid="pg-team-arena">
+            <span className="text-4xl" aria-hidden>🏟</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'टीम एरीना: स्क्वॉड का हफ़्ता' : 'Team Arena: a squad challenge every week'}</b>
+              <span className="text-[15px] text-[#DCE3FF]">{lang === 'hi' ? 'स्क्वॉड मिलकर एजेंटों की टीम बनाता है। टॉप 3 को XP।' : 'Your squad builds a team of agents together. XP for the top 3.'}</span>
+            </span>
+          </Link>
+          <Link href="/playground/jam" className="al-lift flex flex-wrap items-center gap-4 rounded-[28px] bg-[#8A2A0E] p-5 text-white" data-testid="pg-jam">
+            <span className="text-4xl" aria-hidden>🔥</span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[20px] font-extrabold leading-tight">{lang === 'hi' ? 'एजेंट जैम: हर महीने का सरप्राइज़' : 'Agent Jam: a monthly surprise'}</b>
+              <span className="text-[15px] text-[#FFE3D6]">{lang === 'hi' ? 'महीने का पहला वीकेंड, एक गुप्त चैलेंज, सबसे अच्छी टीमें शोकेस में।' : 'First weekend of the month, a secret challenge, the best teams in the showcase.'}</span>
+            </span>
+          </Link>
+        </div>
+        <Link href="/playground/made" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#4B2F8F] p-5 text-white sm:p-6" data-testid="pg-made">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🧩
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'मिशन मेकर: अपना मिशन बनाओ' : 'Mission Maker: make your own mission'}</b>
+            <span className="text-[15px] text-[#E4DBFA]">{lang === 'hi' ? 'कहानी लिखो, क्या होगा चुनो, लक्ष्य रखो। दूसरे खेलें, तुम्हें XP मिले।' : 'Write a story, pick what happens, set the goals. Others play it, you earn XP.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खोलो' : 'Open'}</span>
+        </Link>
+        <Link href="/playground/arcade" className="al-lift al-dots flex flex-wrap items-center gap-5 rounded-[28px] bg-[#7A2E12] p-5 text-white sm:p-6" data-testid="pg-arcade">
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-4xl" aria-hidden>
+            🕹️
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[22px] font-extrabold leading-tight">{lang === 'hi' ? 'एजेंट आर्केड: एजेंट को चकमा दो' : 'Agent Arcade: trick the agent'}</b>
+            <span className="text-[15px] text-[#FFE3D6]">{lang === 'hi' ? 'दूसरों के एजेंट खेलो और उनसे सुरक्षा नियम तुड़वाने की कोशिश करो। हर चाल पर XP।' : 'Play other learners’ agents and try to make them break a safety rule. XP for every trick you find.'}</span>
+          </span>
+          <span className="rounded-2xl bg-[#FFA41B] px-5 py-3 font-extrabold text-[#2A1E14]">{lang === 'hi' ? 'खेलो' : 'Play'}</span>
+        </Link>
         <MyAgents lang={lang} />
 
         {/* missions, world by world */}
@@ -337,6 +487,17 @@ export default function PlaygroundHome() {
                   </div>
                 </div>
               </div>
+              {w.id === 'helpdesk' && (
+                <Link href="/agent-lab/certificate" className="al-lift flex flex-wrap items-center gap-3 rounded-[22px] border-2 border-[#FFA41B] bg-[#FFF1D6] px-4 py-3" data-testid="pg-maker-cert">
+                  <span className="text-2xl" aria-hidden>🎓</span>
+                  <span className="min-w-0 flex-1 text-[15px]">
+                    <b>{lang === 'hi' ? 'मेकर सर्टिफ़िकेट' : 'Maker Certificate'}</b>
+                    {' · '}
+                    {lang === 'hi' ? 'सारे मिशन, टेस्ट बेंच और मेकर चेक पूरे करो, और साइन किया हुआ सर्टिफ़िकेट पाओ।' : 'Finish every mission, a Test Bench and the Maker Check to earn a signed certificate.'}
+                  </span>
+                  <span className="font-extrabold text-[#0E5A6B]">{lang === 'hi' ? 'देखो →' : 'See how →'}</span>
+                </Link>
+              )}
               <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {missions.map((m, i) => (
                   <li key={m.id}>

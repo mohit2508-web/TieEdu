@@ -1,4 +1,5 @@
 import { Router, Request, Response, RequestHandler } from 'express';
+import { sharingAllowed } from '../agentkit/labStore';
 import { requireAdmin, requireAuth } from '../middleware/auth';
 import { StoreError, StoreStore, ownListing, publicListing, requestQuote, reviewListing, storeStore, submitListing, updateDeal, type StoreDeps } from '../agentkit/storeListings';
 import { projectStore } from '../agentkit/projectStore';
@@ -35,8 +36,9 @@ function ipLimit(perMinute: number): RequestHandler {
   };
 }
 
-export function createAgentStoreRouter(opts: { auth?: RequestHandler; admin?: RequestHandler[]; deps?: () => StoreDeps; limits?: boolean } = {}) {
+export function createAgentStoreRouter(opts: { auth?: RequestHandler; admin?: RequestHandler[]; deps?: () => StoreDeps; limits?: boolean; canShare?: (uid: string) => Promise<boolean> } = {}) {
   const router = Router();
+  const canShare = opts.canShare || ((u: string) => sharingAllowed(u));
   const deps = opts.deps || (() => ({ store: storeStore(), projects: projectStore(), grades: gradeStore(), gallery: galleryStore() }));
   const s = (): StoreStore => deps().store;
   const auth = opts.auth || requireAuth;
@@ -70,7 +72,11 @@ export function createAgentStoreRouter(opts: { auth?: RequestHandler; admin?: Re
     res.status(201).json({ ok: true });
   }));
   router.get('/mine', auth, route(async (req, res) => res.json({ listings: (await s().listListings({ userId: uid(req) })).map(ownListing) })));
-  router.post('/listings', auth, route(async (req, res) => res.status(201).json({ listing: ownListing(await submitListing(deps(), uid(req), req.body)) })));
+  router.post('/listings', auth, route(async (req, res) => {
+    // A child's agent (kind kid) is listed only after a guardian says yes.
+    if (req.body?.kind === 'kid' && !(await canShare(uid(req)))) throw new StoreError(403, 'Ask a grown-up to say yes first. Open your Passport to send them a link.');
+    res.status(201).json({ listing: ownListing(await submitListing(deps(), uid(req), req.body)) });
+  }));
   router.delete('/listings/:id', auth, route(async (req, res) => {
     const l = await s().getListing(req.params.id);
     if (!l || l.user_id !== uid(req)) throw new StoreError(404, 'Not found.');

@@ -42,7 +42,7 @@ test('Unplugged Kit: cards for every unit, five roles', () => {
 test('placement test bands', () => {
   const right = Object.fromEntries(PLACEMENT.map((q) => [q.id, q.answer]));
   const wrong = Object.fromEntries(PLACEMENT.map((q) => [q.id, (q.answer + 1) % q.options.length]));
-  assert.deepEqual(scorePlacement(right), { band: 'maker', scores: { explorer: 4, builder: 4, maker: 4 }, start: 'school-1-library-helper' });
+  assert.deepEqual(scorePlacement(right), { band: 'maker', scores: { explorer: 4, builder: 4, maker: 4 }, start: 'helpdesk-1-ask-the-handbook' });
   assert.deepEqual(scorePlacement(wrong)?.band, 'explorer');
   assert.equal(scorePlacement(wrong)?.start, 'home-hello');
   const explorerOnly = { ...wrong, ...Object.fromEntries(PLACEMENT.filter((q) => q.band === 'explorer').map((q) => [q.id, q.answer])) };

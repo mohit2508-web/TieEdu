@@ -38,7 +38,12 @@ export type ExprOp = (typeof EXPR_OPS)[number];
 /** Roots an expression may read. `slots` are what the toy brain pulled out of a message. */
 export const EXPR_ROOTS = ['event', 'state', 'memory', 'last', 'step', 'slots', 'item'] as const;
 
-export type Action =
+/**
+ * `src` is the id of the block an action came from (only when the editor asks
+ * for it), so the editor can light that block up while it runs.
+ */
+export type Action = ActionBody & { src?: string };
+type ActionBody =
   | { kind: 'tool'; tool: string; args?: Record<string, Expr> }
   | { kind: 'say'; text: string }
   | { kind: 'ask'; text: string }
@@ -46,13 +51,15 @@ export type Action =
   | { kind: 'forget'; key: string }
   | { kind: 'if'; cond: Expr; then: Action[]; else?: Action[] }
   | { kind: 'for_each'; list: Expr; where?: Expr; do: Action[] }
-  | { kind: 'handoff'; to: string; text?: string }
+  | { kind: 'handoff'; to: string; text?: string; /** Pass the event being handled to the member, so its own "when" blocks answer it (Team Board). */ forward?: boolean }
   | { kind: 'done' };
 
 export interface Rule {
   id?: string;
   when: Expr;
   do: Action[];
+  /** The id of the When block this rule came from (editor only). */
+  src?: string;
 }
 
 export type Trigger =
@@ -109,7 +116,8 @@ export function blankSpec(sandbox: string, name = 'My Agent', band: Band = 'expl
     name,
     band,
     sandbox,
-    brain: { kind: band === 'explorer' ? 'rule' : band === 'builder' ? 'toy' : 'llm' },
+    // The LLM brain is Pro only until the real AI brain opens for Maker (R2); Maker worlds use the toy brain.
+    brain: { kind: band === 'explorer' ? 'rule' : band === 'pro' ? 'llm' : 'toy' },
     triggers: [{ on: 'start' }, { on: 'any_event' }],
     tools: [],
     rules: [],
