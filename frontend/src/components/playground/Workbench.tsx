@@ -24,6 +24,7 @@ import { playMade, type MadePlayResult } from '@/lib/playground/made';
 import { TestBench } from './TestBench';
 import { badgeById } from '@/lib/agentkit';
 
+const FlowView = dynamic(() => import('./FlowView'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-[#FFF8EE]" /> });
 const BlocksEditor = dynamic(() => import('./BlocksEditor'), {
   ssr: false,
   loading: () => <div className="grid h-full place-items-center text-muted">Loading blocks…</div>,
@@ -349,6 +350,9 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
   const [madeRes, setMadeRes] = useState<MadePlayResult | null>(null);
   // Test Bench (Maker worlds): the learner's own tests.
   const [benchOpen, setBenchOpen] = useState(false);
+  // Flow view (Maker worlds): the same agent as a flowchart; a box click jumps to its block.
+  const [editorView, setEditorView] = useState<'blocks' | 'flow'>('blocks');
+  const [focus, setFocus] = useState<{ id: string; nonce: number } | null>(null);
   // The winning run, for a replay card (W2).
   const [winTrace, setWinTrace] = useState<Trace | null>(null);
   const [replayOpen, setReplayOpen] = useState(false);
@@ -915,7 +919,31 @@ export function Workbench({ mission, free, madeBy }: { mission: Mission; free?: 
         {/* right: the step strip and the blocks */}
         <section className={cn('min-h-0 min-w-0 flex-col md:flex', pane === 'build' ? 'flex' : 'hidden')} aria-label={t.build}>
           {stepStrip}
-          <div className="relative isolate z-0 min-h-[320px] flex-1" onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} lit={trace.length ? trace[at]?.src ?? null : null} />}</div>
+          {sandbox.band === 'maker' && (
+            <div className="flex items-center gap-1 border-b border-[#EADFCC] bg-[#FFFFFF] px-3 py-1.5" role="tablist" aria-label={lang === 'hi' ? 'एजेंट कैसे देखें' : 'How to see your agent'}>
+              {(['blocks', 'flow'] as const).map((v) => (
+                <button key={v} type="button" role="tab" aria-selected={editorView === v} onClick={() => setEditorView(v)} className={cn('rounded-full px-3.5 py-1.5 text-sm font-bold', editorView === v ? 'bg-[#2A1E14] text-white' : 'text-[#5A4A3B] hover:bg-[#F7EFE2]')} data-testid={`view-${v}`}>
+                  {v === 'blocks' ? (lang === 'hi' ? '🧩 ब्लॉक' : '🧩 Blocks') : lang === 'hi' ? '🔀 फ़्लो' : '🔀 Flow'}
+                </button>
+              ))}
+              {editorView === 'flow' && <span className="ml-2 hidden text-xs text-[#6B5B4B] sm:inline">{lang === 'hi' ? 'किसी बॉक्स पर क्लिक करो, उसका ब्लॉक खुलेगा।' : 'Click a box to open its block.'}</span>}
+            </div>
+          )}
+          <div className={cn('relative isolate z-0 min-h-[320px] flex-1', editorView === 'flow' && sandbox.band === 'maker' && 'hidden')} onPointerDown={() => (touched.current = true)} onKeyDown={() => (touched.current = true)}>{ws !== null && <BlocksEditor sandbox={sandbox} mission={mission} lang={lang} dark={dark} load={load} onChange={setWs} lit={trace.length ? trace[at]?.src ?? null : null} focus={focus} />}</div>
+          {editorView === 'flow' && sandbox.band === 'maker' && (
+            <div className="relative min-h-[320px] flex-1">
+              <FlowView
+                spec={runSpec}
+                sandbox={sandbox}
+                active={trace.length ? trace[at]?.src ?? null : null}
+                lang={lang}
+                onPick={(src) => {
+                  setEditorView('blocks');
+                  setFocus({ id: src, nonce: Date.now() });
+                }}
+              />
+            </div>
+          )}
         </section>
       </main>
 

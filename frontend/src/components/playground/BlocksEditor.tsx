@@ -19,6 +19,8 @@ export interface BlocksEditorProps {
   onChange: (ws: BWorkspace) => void;
   /** The block that is running now (from the trace), lit up while the agent runs. */
   lit?: string | null;
+  /** A block to select and scroll to (from the Flow view); a new `nonce` repeats it. */
+  focus?: { id: string; nonce: number } | null;
 }
 
 let cssInjected = false;
@@ -36,7 +38,7 @@ function showTopLeft(w: Blockly.WorkspaceSvg) {
   w.scroll(24 - box.left * s, 24 - box.top * s);
 }
 
-export default function BlocksEditor({ sandbox, mission, lang, dark, load, onChange, lit = null }: BlocksEditorProps) {
+export default function BlocksEditor({ sandbox, mission, lang, dark, load, onChange, lit = null, focus = null }: BlocksEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const ws = useRef<Blockly.WorkspaceSvg | null>(null);
   const latest = useRef<BWorkspace | null>(load.ws);
@@ -129,6 +131,24 @@ export default function BlocksEditor({ sandbox, mission, lang, dark, load, onCha
     }
     host.current?.setAttribute('data-lit', lit || '');
   }, [lit]);
+
+  // Jump to a block picked in the Flow view.
+  useEffect(() => {
+    const w = ws.current;
+    if (!w || !focus) return;
+    try {
+      // the editor may have been hidden while the Flow view was open
+      Blockly.svgResize(w);
+      const b = w.getBlockById(focus.id);
+      if (b) {
+        b.select();
+        w.centerOnBlock(focus.id);
+      }
+    } catch {
+      /* the block is gone: nothing to show */
+    }
+    host.current?.setAttribute('data-focus', focus.id);
+  }, [focus]);
 
   return <div ref={host} className={`pg-blockly ${dark ? 'pg-blockly-dark' : 'pg-blockly-light'}`} />;
 }
