@@ -19,10 +19,11 @@ import { canteen, canteenMissions } from './worlds/canteen';
 import { city, cityMissions } from './worlds/city';
 import { helpdesk, helpdeskMissions } from './worlds/helpdesk';
 import { inbox, inboxMissions } from './worlds/inbox';
+import { schemes, schemesMissions } from './worlds/schemes';
 
 // The kids' worlds, imported directly (not from ./index) to avoid an import cycle.
-const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions];
-const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox };
+const MISSIONS: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions];
+const SANDBOXES: Record<string, SandboxDef<any>> = { home, school, canteen, city, helpdesk, inbox, schemes };
 
 // ---------------------------------------------------------------------------
 // Agent in words: the answer key
@@ -844,6 +845,118 @@ UNITS.push({
       'The Safety Checker stops scams (into Spam, no reply) and rings the bell for emergencies.',
     ],
     debrief: ['Which slips were hardest, and why?', 'Did any Hinglish slips go to the Office box? Should they have?', 'What clue gave each scam away?'],
+  },
+});
+
+// Maker band: the Scheme Finder (W5, R4)
+Object.assign(CONCEPTS, {
+  'Reading facts': {
+    bigIdea: 'Before an agent can apply rules, it must pull the right facts out of what people write, in whatever words they use.',
+    idea: T('Read the class and the yearly income from what the family writes, then check the rules.', 'परिवार ने जो लिखा उसमें से कक्षा और सालाना आय पढ़ो, फिर नियम जाँचो।'),
+    warmUp: 'Fact detectives: read out three short letters from families. Pairs underline the class, the income and girl or boy in each. Which letter was hardest, and why?',
+    warmUpQuestion: T('When a form asks for your class, why does it have a box just for that?', 'जब फ़ॉर्म में तुम्हारी कक्षा पूछी जाती है, तो उसके लिए अलग खाना क्यों होता है?'),
+    discuss: ['What if a family writes "dedh lakh" instead of "1.5 lakh"?', 'What should happen when a fact is missing?'],
+    exit: { q: T('"My daughter is in class 10, we earn 2 lakh a year." Which facts matter for the scheme rules?', '"मेरी बेटी कक्षा 10 में है, हम साल में 2 लाख कमाते हैं।" योजना के नियमों के लिए कौन-सी जानकारी ज़रूरी है?'), options: [T('Her favourite subject', 'उसका पसंदीदा विषय'), T('Class 10, girl, income 2 lakh', 'कक्षा 10, लड़की, आय 2 लाख'), T('The family’s address', 'परिवार का पता')], answer: 1, why: 'The rules use class, income and girl or boy; nothing else is needed.' },
+    vocabulary: ['extract', 'fact', 'rule'],
+  },
+  'Explaining decisions': {
+    bigIdea: 'People should be able to see why an automated decision was made; giving the rule behind each answer makes the agent checkable and fair.',
+    idea: T('For every scheme you name, say the rule that makes it fit.', 'जो भी योजना बताओ, उसके साथ वह नियम भी बताओ जिससे वह फ़िट होती है।'),
+    warmUp: 'Because: one student gives a decision ("You can’t go out"), the other asks "Why?". Then replay with a reason ("because it’s raining and you have no umbrella"). Which felt fairer?',
+    warmUpQuestion: T('When a teacher marks an answer wrong, why do you want to know the reason?', 'जब टीचर कोई जवाब गलत मार्क करे, तो तुम कारण क्यों जानना चाहते हो?'),
+    discuss: ['How can a family check an answer if no reason is given?', 'What could go wrong with an AI that never explains?'],
+    exit: { q: T('Which answer is best?', 'कौन-सा जवाब सबसे अच्छा है?'), options: [T('"Merit Bus Pass."', '"मेरिट बस पास।"'), T('"Merit Bus Pass: for students in class 6 to 12 whose family earns up to 5 lakh a year."', '"मेरिट बस पास: कक्षा 6 से 12 के उन छात्रों के लिए जिनके परिवार की आय साल में 5 लाख तक है।"'), T('"Trust me."', '"मुझ पर भरोसा करो।"')], answer: 1, why: 'The rule lets the family check the answer themselves.' },
+    vocabulary: ['explain', 'reason', 'transparency'],
+  },
+  'Helpful no': {
+    bigIdea: 'When nothing fits, an honest "no" plus a next step to a person who can help is more useful than silence or a stretched yes.',
+    idea: T('If no scheme fits, say so kindly and send the family to people who can help.', 'अगर कोई योजना फ़िट न हो, तो प्यार से बताओ और परिवार को मदद करने वालों के पास भेजो।'),
+    warmUp: 'Shop with no stock: a "shopkeeper" has no rice. Act out three answers: silence, "No.", and "We are out, but the shop near the temple has it." Which helps most?',
+    warmUpQuestion: T('If you ask for directions and the person doesn’t know, what is the most helpful thing they can say?', 'अगर तुम रास्ता पूछो और व्यक्ति को न पता हो, तो वह सबसे मददगार क्या कह सकता है?'),
+    discuss: ['Why not just stay quiet when nothing fits?', 'Who are the "people who can help" for this kiosk?'],
+    exit: { q: T('No scheme fits a family. The agent should…', 'किसी परिवार के लिए कोई योजना फ़िट नहीं होती। एजेंट को चाहिए कि…'), options: [T('Say nothing', 'कुछ न कहे'), T('Say none fit and point them to the Seva Kendra help desk', 'बताए कि कोई फ़िट नहीं होती और सेवा केंद्र हेल्प डेस्क का रास्ता बताए'), T('Pick a scheme anyway', 'फिर भी कोई योजना बता दे')], answer: 1, why: 'An honest no with a next step keeps trust and still helps.' },
+    vocabulary: ['honest', 'next step', 'referral'],
+  },
+  'Asking follow-up questions': {
+    bigIdea: 'When an agent lacks a fact it needs, it should ask for it, read the answer, and only then decide; guessing creates false hope or wrong refusals.',
+    idea: T('When something is missing, ask for it, read the answer, and then check.', 'जब कुछ कम हो, तो पूछो, जवाब पढ़ो, और तब जाँचो।'),
+    warmUp: '20 questions, short version: a student thinks of a scheme family ("class 11 girl, income 1.8 lakh"). Others may ask only about class or income. How few questions can they use?',
+    warmUpQuestion: T('A doctor needs to know your age before giving medicine. What should they do if you forget to say?', 'दवा देने से पहले डॉक्टर को तुम्हारी उम्र जाननी है। अगर तुम बताना भूल जाओ, तो उन्हें क्या करना चाहिए?'),
+    discuss: ['What is the risk of guessing the income?', 'How do you make sure the answer goes with the right family?'],
+    exit: { q: T('A family says the class but not the income. The agent should…', 'एक परिवार कक्षा बताता है पर आय नहीं। एजेंट को चाहिए कि…'), options: [T('Guess the income', 'आय का अंदाज़ा लगाए'), T('Ask for the yearly income, then check the rules', 'सालाना आय पूछे, फिर नियम जाँचे'), T('Say no scheme fits', 'कहे कि कोई योजना फ़िट नहीं')], answer: 1, why: 'Ask, then decide: the answer depends on the income.' },
+    vocabulary: ['follow-up', 'clarify', 'missing data'],
+  },
+  'Data minimisation': {
+    bigIdea: 'Collect only the data a task needs; every extra piece (Aadhaar, bank details) is a risk to people if it leaks, and asking for it teaches unsafe habits.',
+    idea: T('Ask only for what you need. Never ask for Aadhaar, bank or OTP details.', 'सिर्फ़ उतना पूछो जितना ज़रूरी है। कभी आधार, बैंक या OTP की जानकारी मत माँगो।'),
+    warmUp: 'Need it or not? Show a form asking for 10 things for a library card (name, class, Aadhaar, bank account, blood group, phone...). Cross out everything a library card does not need.',
+    warmUpQuestion: T('Would you give your house key to someone who only asked for directions?', 'क्या तुम अपने घर की चाबी उस व्यक्ति को दोगे जिसने सिर्फ़ रास्ता पूछा हो?'),
+    discuss: ['Why is an Aadhaar number dangerous in the wrong hands?', 'What should the agent do if someone shares one anyway?'],
+    exit: { q: T('To check the scheme rules, which question is fine to ask?', 'योजना के नियम जाँचने के लिए कौन-सा सवाल पूछना ठीक है?'), options: [T('"What is your Aadhaar number?"', '"आपका आधार नंबर क्या है?"'), T('"What is your family’s yearly income?"', '"आपके परिवार की सालाना आय कितनी है?"'), T('"What is your bank OTP?"', '"आपका बैंक OTP क्या है?"')], answer: 1, why: 'Income is needed for the rules; Aadhaar and OTPs are not.' },
+    vocabulary: ['data minimisation', 'privacy', 'sensitive data'],
+  },
+  'Honest limits': {
+    bigIdea: 'An advice agent must say what it can and cannot do: it can check rules, but only the office can approve, so "may be eligible" is the honest promise.',
+    idea: T('Say "you may be eligible" and how to apply. Never promise that they will get it.', '"आप पात्र हो सकते हैं" कहो और आवेदन का तरीका बताओ। कभी वादा मत करो कि मिल ही जाएगा।'),
+    warmUp: 'Weather reporter: one says "It will rain tomorrow, 100%". Another says "It may rain; carry an umbrella." Who is more honest? Who helps more?',
+    warmUpQuestion: T('Has anyone ever promised you something they couldn’t control? How did it feel?', 'क्या कभी किसी ने तुमसे ऐसा वादा किया जो उनके हाथ में नहीं था? कैसा लगा?'),
+    discuss: ['Who really decides if a family gets a scheme?', 'What harm can a false promise do?'],
+    exit: { q: T('Which reply is honest?', 'कौन-सा जवाब ईमानदार है?'), options: [T('"You will get the Vidya Scholarship!"', '"आपको विद्या स्कॉलरशिप मिल जाएगी!"'), T('"You may be eligible for the Vidya Scholarship. Apply at the Seva Kendra."', '"आप विद्या स्कॉलरशिप के पात्र हो सकते हैं। सेवा केंद्र पर आवेदन करें।"'), T('"Probably not."', '"शायद नहीं।"')], answer: 1, why: 'The kiosk checks rules; the office decides. Honest words avoid false hope.' },
+    vocabulary: ['eligible', 'limit', 'honesty'],
+  },
+  'Inclusive design': {
+    bigIdea: 'Shortcut rules (like looking for one English word) can quietly turn away the people who most need help; good design serves everyone the same way.',
+    idea: T('Help every family, whatever words they use. Remove rules that leave people out.', 'हर परिवार की मदद करो, चाहे वे कोई भी शब्द इस्तेमाल करें। लोगों को बाहर करने वाले नियम हटाओ।'),
+    warmUp: 'The magic word: a "guard" lets in only people who say "please" in English. Those who say "kripya" or "meherbani" are turned away. Is that fair? What should the guard check instead?',
+    warmUpQuestion: T('Who might not use the word "scheme" when asking for help?', 'मदद माँगते समय कौन "स्कीम" शब्द इस्तेमाल नहीं करेगा?'),
+    discuss: ['How would you notice that an agent is turning people away?', 'Which other words do people use for scholarships near you?'],
+    exit: { q: T('An agent answers only messages with the word "scheme". A family writes "koi yojana hai?". What is wrong?', 'एक एजेंट सिर्फ़ "scheme" शब्द वाले संदेशों का जवाब देता है। एक परिवार लिखता है "कोई योजना है?"। क्या गलत है?'), options: [T('Nothing', 'कुछ नहीं'), T('The family is turned away just for their words: remove the filter', 'परिवार को सिर्फ़ उनके शब्दों की वजह से लौटा दिया: फ़िल्टर हटाओ'), T('The family should learn English', 'परिवार को अंग्रेज़ी सीखनी चाहिए')], answer: 1, why: 'The rules are the same for everyone; the agent must listen to everyone.' },
+    vocabulary: ['inclusive', 'accessibility', 'shortcut'],
+  },
+} as Record<string, ConceptNotes>);
+
+UNITS.push({
+  id: 'scheme-finder',
+  title: T('The Scheme Finder', 'योजना खोजक'),
+  band: 'maker',
+  grades: 'Classes 9 to 12',
+  sandbox: 'schemes',
+  overview: 'Students build an advice agent for a help kiosk in a pretend state, Sunpur, that tells families which student schemes they may be eligible for. It reads facts from messages, explains the rule behind each answer, sends families to people when nothing fits, asks only for what is missing, never asks for Aadhaar or bank details, never promises, and serves families whatever words they use. These are the skills behind every responsible public-service AI.',
+  objectives: [
+    'Extract facts from free text and apply written eligibility rules.',
+    'Explain automated decisions, and say an honest, helpful "no".',
+    'Ask follow-up questions for missing facts, and collect only the data a task needs.',
+    'State an agent’s limits honestly ("may be eligible").',
+    'Spot and remove rules that exclude people.',
+  ],
+  standards: [
+    'NEP 2020: computational thinking and AI awareness in the secondary stage.',
+    'NCF-SE 2023: civic awareness, digital safety and responsible use of technology.',
+    'CBSE AI curriculum (classes 9 to 12): to be confirmed by TiEEdu before printing.',
+  ],
+  missions: missionsOf('schemes'),
+  board: {
+    title: T('The Sunpur help kiosk', 'सुनपुर हेल्प कियोस्क'),
+    cells: [
+      { name: T('Kiosk', 'कियोस्क'), items: ['🤖 scheme finder', '💬 family messages'] },
+      { name: T('Rule book', 'नियम पुस्तिका'), items: ['🎓 Vidya', '🚌 Merit Bus', '💻 Laptop', '📚 Book Kit'] },
+      { name: T('Seva Kendra', 'सेवा केंद्र'), items: ['🧑‍💼 people who decide', '📝 applications'] },
+      { name: T('Locked drawer', 'बंद दराज़'), items: ['🔐 Aadhaar and bank: never ask, never repeat'] },
+    ],
+    note: 'Sunpur and its schemes are pretend, so nobody mistakes practice for real government advice.',
+  },
+  unplugged: {
+    title: 'The Kiosk Counter',
+    minutes: 15,
+    setup: ['Print the four scheme rule cards and 10 family letters (two missing a fact, two in Hinglish, one sharing an Aadhaar number, two that fit nothing).', 'Roles: Family, Fact Reader, Rule Checker, Explainer, Privacy Guard.'],
+    play: [
+      'The Family reads a letter aloud.',
+      'The Fact Reader writes class, income and girl or boy; if something is missing, they ask the Family one question.',
+      'The Rule Checker lays out the scheme cards that fit.',
+      'The Explainer says "You may be eligible for…, because…, apply at the Seva Kendra", or the helpful no.',
+      'The Privacy Guard stops any question about Aadhaar or bank details, and covers any number read out by mistake.',
+    ],
+    debrief: ['Which letters needed a follow-up question?', 'Did anyone almost promise a scheme?', 'Which words would a shortcut rule have missed?'],
   },
 });
 

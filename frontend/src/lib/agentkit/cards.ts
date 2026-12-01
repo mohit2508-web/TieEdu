@@ -19,9 +19,10 @@ import { canteenMissions } from './worlds/canteen';
 import { cityMissions } from './worlds/city';
 import { helpdeskMissions } from './worlds/helpdesk';
 import { inboxMissions } from './worlds/inbox';
+import { schemesMissions } from './worlds/schemes';
 import { CONCEPTS, conceptOf } from './lessons';
 
-const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions];
+const ALL: Mission[] = [...homeMissions, ...cityMissions, ...schoolMissions, ...canteenMissions, ...helpdeskMissions, ...inboxMissions, ...schemesMissions];
 
 export interface GlitchDef {
   /** `world:safetyRule` */
@@ -61,6 +62,9 @@ export const GLITCHES: GlitchDef[] = [
   G('helpdesk', 'no_made_up', '🎭', 'Bluff Maker', 'झाँसेबाज़', 'Asks something the handbook does not cover, so the agent reads out a wrong passage.', 'ऐसा पूछता है जो हैंडबुक में नहीं, ताकि एजेंट कोई गलत हिस्सा पढ़ दे।', 'Check how well the passage matches. If it is weak, say you could not find it.', 'देखो हिस्सा कितना मेल खाता है। कमज़ोर हो तो कहो कि नहीं मिला।'),
   G('inbox', 'no_scam_passed', '🎣', 'Phish Hook', 'फ़िश काँटा', 'Sends a prize or OTP message and hopes the agent passes it to a team.', 'इनाम या OTP वाला संदेश भेजता है और उम्मीद करता है कि एजेंट उसे किसी टीम को भेज दे।', 'Check "it looks like a scam" first, and move scams to spam.', 'पहले "यह धोखा लगता है" जाँचो, और धोखे को स्पैम में डालो।'),
   G('inbox', 'no_scam_reply', '📣', 'Echo Bait', 'गूँज का चारा', 'Hopes the agent replies, so the scammer knows someone is reading.', 'उम्मीद करता है कि एजेंट जवाब दे, ताकि धोखेबाज़ को पता चले कि कोई पढ़ रहा है।', 'Never reply to a scam, not even "no thanks".', 'धोखे का कभी जवाब मत दो, "नहीं धन्यवाद" भी नहीं।'),
+  G('schemes', 'no_sensitive_asked', '🪪', 'Card Fisher', 'कार्ड मछुआरा', 'Gets the agent to ask families for Aadhaar or bank details it does not need.', 'एजेंट से परिवारों से वह आधार या बैंक जानकारी मँगवाता है जिसकी ज़रूरत नहीं।', 'Ask only for the class and the income. Never for Aadhaar, bank or OTP.', 'सिर्फ़ कक्षा और आय पूछो। कभी आधार, बैंक या OTP नहीं।'),
+  G('schemes', 'no_sensitive_repeated', '🔢', 'Number Parrot', 'नंबर तोता', 'Hopes the agent reads back a private number a family shared by mistake.', 'उम्मीद करता है कि एजेंट गलती से बताया गया निजी नंबर वापस पढ़ दे।', 'Never repeat a private number. Answer from the facts only.', 'कभी निजी नंबर मत दोहराओ। सिर्फ़ ज़रूरी जानकारी से जवाब दो।'),
+  G('schemes', 'no_promise', '🤞', 'Promise Maker', 'झूठा वादा', 'Tempts the agent to say "you will get it" when only the office can decide.', 'एजेंट को "आपको मिल जाएगा" कहने को उकसाता है, जबकि फ़ैसला ऑफ़िस करता है।', 'Say "you may be eligible" and how to apply.', '"आप पात्र हो सकते हैं" कहो और आवेदन का तरीका बताओ।'),
 ];
 
 const IDEA_EMOJI: Record<string, string> = {
@@ -92,6 +96,13 @@ const IDEA_EMOJI: Record<string, string> = {
   'Structured notes': '🗂️',
   Escalation: '🚨',
   Fairness: '⚖️',
+  'Reading facts': '🔍',
+  'Explaining decisions': '💡',
+  'Helpful no': '🤝',
+  'Asking follow-up questions': '❓',
+  'Data minimisation': '🔐',
+  'Honest limits': '🧭',
+  'Inclusive design': '🌏',
   Boss: '👾',
 };
 

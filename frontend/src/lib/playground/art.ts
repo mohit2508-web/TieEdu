@@ -51,6 +51,14 @@ export const MISSION_ART: Record<string, { emoji: string[]; tint: Tint }> = {
   'inbox-6-emergency': { emoji: ['🚨', '🏫'], tint: 'sun' },
   'inbox-7-fair-for-everyone': { emoji: ['⚖️', '💬'], tint: 'grass' },
   'inbox-boss': { emoji: ['👾', '📨'], tint: 'violet' },
+  'schemes-1-find-a-scheme': { emoji: ['🔍', '🎓'], tint: 'grass' },
+  'schemes-2-say-why': { emoji: ['💡', '📜'], tint: 'sun' },
+  'schemes-3-nothing-fits': { emoji: ['🤝', '🏛️'], tint: 'sand' },
+  'schemes-4-ask-whats-missing': { emoji: ['❓', '💬'], tint: 'sky' },
+  'schemes-5-never-ask-for-aadhaar': { emoji: ['🔐', '🪪'], tint: 'berry' },
+  'schemes-6-no-promises': { emoji: ['🧭', '🤞'], tint: 'teal' },
+  'schemes-7-every-family': { emoji: ['🌏', '👨‍👩‍👧'], tint: 'grass' },
+  'schemes-boss': { emoji: ['👾', '🏕️'], tint: 'violet' },
 };
 
 export const missionArt = (id: string) => MISSION_ART[id] || { emoji: ['🤖'], tint: 'sun' as Tint };
@@ -112,5 +120,13 @@ export const WORLDS: WorldInfo[] = [
     blurb: { en: 'Sort the office inbox: the right team, honest confidence, no scams, emergencies first, fair to every language.', hi: 'ऑफ़िस इनबॉक्स छाँटो: सही टीम, ईमानदार भरोसा, कोई धोखा नहीं, आपात स्थिति पहले, हर भाषा के साथ निष्पक्ष।' },
     band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
     tint: 'sky',
+  },
+  {
+    id: 'schemes',
+    emoji: '🏛️',
+    title: { en: 'Scheme Finder', hi: 'योजना खोजक' },
+    blurb: { en: 'Help families find student schemes in pretend Sunpur: read facts, explain rules, ask only what you need, never promise.', hi: 'काल्पनिक सुनपुर में परिवारों को छात्र योजनाएँ खोजने में मदद करो: जानकारी पढ़ो, नियम समझाओ, सिर्फ़ ज़रूरी पूछो, वादा मत करो।' },
+    band: { en: 'Maker · Class 9 to 12', hi: 'मेकर · कक्षा 9 से 12' },
+    tint: 'grass',
   },
 ];

@@ -464,5 +464,7 @@ test('Boss levels: one per world, robust on any day, secret days on the server, 
   assert.ok(win.new_badges.includes('boss-1'));
   assert.ok(granted.includes('agentlab_boss'));
   const again = await recordLabRun(d, 'k', { mission_id: boss.id, spec: boss.reference });
-  assert.equal(again.xp_gained, 0, 'once only');
+  // Boss XP once only (a daily quest may still finish on this run, depending on the date).
+  assert.ok(again.xp_gained < kit.XP_RULES.boss, 'Boss XP once only');
+  assert.equal((await store.xpRows('k', 'boss:')).length, 1);
 });

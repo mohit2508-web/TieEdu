@@ -14,9 +14,10 @@ import { canteen } from './worlds/canteen';
 import { city } from './worlds/city';
 import { helpdesk } from './worlds/helpdesk';
 import { inbox } from './worlds/inbox';
+import { schemes } from './worlds/schemes';
 
 /** Worlds a free agent can live in, in the order the picker shows them. */
-export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox];
+export const FREE_WORLDS: SandboxDef[] = [home, school, canteen, city, helpdesk, inbox, schemes];
 
 export const FREE_PREFIX = 'free-';
 export const isFreeMission = (m: Pick<Mission, 'id'>) => m.id.startsWith(FREE_PREFIX);
@@ -94,6 +95,10 @@ export const FREE_WORLD_TEXT: Record<string, { title: Text; blurb: Text }> = {
   canteen: {
     title: { en: 'The School Canteen', hi: 'स्कूल कैंटीन' },
     blurb: { en: 'Samosas, juice and a busy lunch break. Build a helper that sells, keeps children safe and keeps stock.', hi: 'समोसे, जूस और भीड़ भरा लंच ब्रेक। ऐसा सहायक बनाओ जो बेचे, बच्चों को सुरक्षित रखे और स्टॉक सँभाले।' },
+  },
+  schemes: {
+    title: { en: 'Scheme Finder', hi: 'योजना खोजक' },
+    blurb: { en: 'A help kiosk for student schemes in pretend Sunpur. Read the facts, explain the rules, ask only what you need, and never promise.', hi: 'काल्पनिक सुनपुर में छात्र योजनाओं का हेल्प कियोस्क। जानकारी पढ़ो, नियम समझाओ, सिर्फ़ ज़रूरी बात पूछो, और कभी वादा मत करो।' },
   },
   inbox: {
     title: { en: 'School Inbox', hi: 'स्कूल इनबॉक्स' },
