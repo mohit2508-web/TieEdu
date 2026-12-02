@@ -108,7 +108,21 @@ for (const href of hrefs) {
 
 const cssHref = '../booklet.css';
 const name = `TiEEdu_Book_2026-27${edition === 'team' ? '_Team' : ''}${draft ? '_DRAFT' : ''}`;
-const common = { atlas, edition, draft, fillCount, qr, cssHref };
+// The cover and catalogue show the day the book was built, not a hand-typed date.
+const updated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const common = { atlas, edition, draft, fillCount, qr, cssHref, updated };
+
+// Owner rules for every public book (2026-12-02): no prices and no GLA Fellowship.
+if (edition === 'public') {
+  const probeHtml = Object.values(renderBook({ ...common, pages: null, markers: false })).join('\n').replace(/<[^>]+>/g, ' ');
+  const problems = [];
+  if (/₹/.test(probeHtml)) problems.push('a rupee amount (₹)');
+  if (/fellowship/i.test(probeHtml)) problems.push('the GLA Fellowship');
+  if (problems.length) {
+    console.error(`The public edition must not print ${problems.join(' or ')}. Fix the atlas or content.mjs.`);
+    process.exit(1);
+  }
+}
 
 // Pass 1: body only, to learn where each chapter starts. +1 for the cover page.
 const first = renderBook({ ...common, pages: null, markers: true });

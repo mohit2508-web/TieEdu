@@ -74,7 +74,7 @@ export function validateAtlas(atlas: Atlas): AtlasReport {
   }
 
   for (const d of atlas.downloads) {
-    if (!d.href.startsWith('/downloads/')) errors.push(`download ${d.id} must be served from /downloads/`);
+    if (!d.href.startsWith('/downloads/') && !d.href.startsWith('/books/')) errors.push(`download ${d.id} must be served from /downloads/ or /books/`);
   }
 
   const courseStat = atlas.stats.find((s) => s.id === 'courses');
@@ -96,7 +96,7 @@ export function validateAtlas(atlas: Atlas): AtlasReport {
  * unapproved numbers removed. Coming-soon features stay out unless `showComingSoon` is set.
  */
 export function publicAtlas(atlas: Atlas, opts: { showComingSoon?: boolean } = {}): Atlas {
-  const features = atlas.features.filter((f) => opts.showComingSoon || f.status !== 'coming-soon');
+  const features = atlas.features.filter((f) => !f.hidden && (opts.showComingSoon || f.status !== 'coming-soon'));
   const keep = new Set(features.map((f) => f.id));
   return {
     ...atlas,

@@ -9,9 +9,10 @@
  * Rules every entry keeps: no prices, no GLA Fellowship, nothing internal.
  */
 
-export type BookGroup = 'schools' | 'colleges' | 'students' | 'parents' | 'teachers' | 'recruiters';
+export type BookGroup = 'everyone' | 'schools' | 'colleges' | 'students' | 'parents' | 'teachers' | 'recruiters';
 
 export const BOOK_GROUPS: { id: BookGroup; label: string; accent: string }[] = [
+  { id: 'everyone', label: 'For everyone', accent: '#C9A24A' },
   { id: 'schools', label: 'For schools', accent: '#C38A26' },
   { id: 'colleges', label: 'For colleges', accent: '#A5452D' },
   { id: 'students', label: 'For students', accent: '#2B7660' },
@@ -41,6 +42,20 @@ export interface BookEntry {
 }
 
 export const BOOKS: BookEntry[] = [
+  {
+    slug: 'tieedu-book-2026-27',
+    kind: 'pdf',
+    title: 'The TiEEdu Book 2026–27',
+    subtitle: 'Everything TiEEdu does, and what to do next.',
+    description: 'Everything TiEEdu does, who each part is for, and exactly what to do next, for students, freshers, parents, colleges, teachers, schools and recruiters.',
+    audience: 'For students, freshers, parents, colleges, teachers, schools and recruiters',
+    group: 'everyone',
+    pages: 46,
+    pdf: '/downloads/TiEEdu_Book_2026-27.pdf',
+    downloadName: 'TiEEdu-Book-2026-27.pdf',
+    updated: '2026-12-02',
+    edition: 'Edition 1',
+  },
   {
     slug: 'agent-lab-for-schools',
     kind: 'designed',

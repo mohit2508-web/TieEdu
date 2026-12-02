@@ -43,7 +43,7 @@ const OPENER_LINE = {
   parents: 'See how your child is preparing — only with their invitation.',
   colleges: 'Your batch’s placement readiness in one screen.',
   teachers: 'Know who really did the work.',
-  schools: 'Your school on TiEEdu.',
+  schools: 'Every child can build an AI agent, safely.',
   recruiters: 'Hire on tested skills.',
   community: 'Study together, keep a streak, earn coins.',
   trust: 'Built so you can check us.',
@@ -57,13 +57,13 @@ const BRANCH_LABEL = {
 };
 const BRANCH_ORDER = ['career', 'cse', 'ai-ds', 'year1', 'ece', 'eee', 'mech', 'civil'];
 
-const priceText = (p) => (p.kind === 'free' ? 'Free' : p.kind === 'paid' ? `₹${p.fromInr.toLocaleString('en-IN')}` : p.note || '');
-/** Table cells: one or two words; the full note is on the feature card. */
-const shortPrice = (p) => (p.kind === 'mixed' ? (/free/i.test(p.note) ? 'Free + paid' : 'Varies') : priceText(p));
+/**
+ * The book prints no prices (owner, 2026-12-02): a feature that is free for everyone
+ * gets a "Free" chip, and nothing else carries a price. build.mjs refuses any ₹ in a
+ * public edition.
+ */
 function priceChip(p) {
-  const label = priceText(p);
-  if (!label) return '';
-  return `<span class="chip ${p.kind === 'free' ? 'free' : 'paid'}">${t(label)}</span>`;
+  return p.kind === 'free' ? '<span class="chip free">Free</span>' : '';
 }
 function statusChip(f) {
   if (f.status === 'login') return `<span class="chip login">${f.category === 'portals' ? 'Sign-in needed' : 'Free account'}</span>`;
@@ -74,7 +74,7 @@ function statusChip(f) {
 
 // ---------------------------------------------------------------------------
 
-export function renderBook({ atlas, edition, draft, fillCount, qr, pages, markers, cssHref }) {
+export function renderBook({ atlas, edition, draft, fillCount, qr, pages, markers, cssHref, updated }) {
   const cat = (id) => atlas.categories.find((c) => c.id === id);
   const feat = new Map(atlas.features.map((f) => [f.id, f]));
   const chapters = atlas.chapters;
@@ -133,13 +133,13 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
     const list = a.featureIds.map((id) => feat.get(id)).filter(Boolean);
     const compact = list.length > 12;
     const row = (f) =>
-      `<tr><td><strong>${esc(f.name)}</strong></td>${compact ? '' : `<td>${t(f.what)}</td>`}<td class="url">${esc(shown(f.href))}</td><td class="price">${t(shortPrice(f.pricing))}</td><td class="mono small">${pad(chNo(f.chapter))}</td></tr>`;
+      `<tr><td><strong>${esc(f.name)}</strong>${f.pricing.kind === 'free' ? ' <span class="chip free">Free</span>' : ''}</td>${compact ? '' : `<td>${t(f.what)}</td>`}<td class="url">${esc(shown(f.href))}</td><td class="mono small">${pad(chNo(f.chapter))}</td></tr>`;
     const cols = compact
-      ? '<colgroup><col style="width:42%"><col style="width:33%"><col style="width:16%"><col style="width:9%"></colgroup>'
-      : '<colgroup><col style="width:21%"><col style="width:39%"><col style="width:20%"><col style="width:14%"><col style="width:6%"></colgroup>';
+      ? '<colgroup><col style="width:50%"><col style="width:40%"><col style="width:10%"></colgroup>'
+      : '<colgroup><col style="width:25%"><col style="width:44%"><col style="width:24%"><col style="width:7%"></colgroup>';
     return `<h3><span class="eyebrow">Everything for you</span>${list.length} features, at a glance</h3>
     <table class="glance${compact ? ' compact' : ''}">${cols}
-      <thead><tr><th>Feature</th>${compact ? '' : '<th>What it does</th>'}<th>Where</th><th>Price</th><th>Ch</th></tr></thead>
+      <thead><tr><th>Feature</th>${compact ? '' : '<th>What it does</th>'}<th>Where</th><th>Ch</th></tr></thead>
       <tbody>${list.map(row).join('')}</tbody>
     </table>`;
   };
@@ -151,7 +151,7 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
     intro: () => `
       <p class="lead">${esc(intro.lead)}</p>
       ${intro.problem.map((p) => `<p>${esc(p)}</p>`).join('')}
-      <h3><span class="eyebrow">Who it is for</span>Seven kinds of readers, one platform</h3>
+      <h3><span class="eyebrow">Who it is for</span>${['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][atlas.audiences.length - 1] || atlas.audiences.length} kinds of readers, one platform</h3>
       <div class="grid3">${atlas.audiences.map((a) => `<div class="box tint"><h4>${esc(a.label)}</h4><p class="small">${t(a.promise)}</p></div>`).join('')}</div>
       <div class="keep"><h3><span class="eyebrow">What we hold ourselves to</span>Four promises</h3>
       <div class="grid2">${intro.principles.map((p) => `<div class="box"><h4>${esc(p.title)}</h4><p>${esc(p.text)}</p></div>`).join('')}</div></div>
@@ -211,10 +211,10 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
           const list = atlas.courses
             .filter((c) => c.branch === b)
             .sort((x, y) => (x.priceInr === null ? 0 : 1) - (y.priceInr === null ? 0 : 1) || x.title.localeCompare(y.title));
-          return `<tr><td colspan="5" style="background:var(--paper-2)"><strong>${esc(BRANCH_LABEL[b])}</strong> <span class="small">· ${list.length} course${list.length === 1 ? '' : 's'}</span></td></tr>${list
+          return `<tr><td colspan="4" style="background:var(--paper-2)"><strong>${esc(BRANCH_LABEL[b])}</strong> <span class="small">· ${list.length} course${list.length === 1 ? '' : 's'}</span></td></tr>${list
             .map(
               (c) =>
-                `<tr><td>${esc(c.title)}</td><td style="text-transform:capitalize">${esc(c.level)}</td><td class="mono">${c.hours} h</td><td style="text-transform:capitalize">${esc(c.certificate)}</td><td class="price">${c.priceInr === null ? '<span class="chip free">Free</span>' : `<span class="chip paid">₹${c.priceInr.toLocaleString('en-IN')}</span>`}</td></tr>`,
+                `<tr><td>${esc(c.title)}${c.priceInr === null ? ' <span class="chip free">Free</span>' : ''}</td><td style="text-transform:capitalize">${esc(c.level)}</td><td class="mono">${c.hours} h</td><td style="text-transform:capitalize">${esc(c.certificate)}</td></tr>`,
             )
             .join('')}`;
         })
@@ -222,15 +222,14 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
       const free = atlas.courses.filter((c) => c.priceInr === null).length;
       return `${blocksFor('courses')}
       <h3 class="page-break"><span class="eyebrow">The catalogue</span>All ${atlas.courses.length} courses — ${free} free</h3>
-      <p class="small">Open any course at tieedu.in/courses, or a branch at tieedu.in/courses/branch/&lt;branch&gt;. Prices as of ${esc(atlas.asOf)}.</p>
-      <table><thead><tr><th>Course</th><th>Level</th><th>Hours</th><th>Certificate</th><th>Price</th></tr></thead><tbody>${rows}</tbody></table>`;
+      <p class="small">Open any course at tieedu.in/courses, or a branch at tieedu.in/courses/branch/&lt;branch&gt;. Catalogue as of ${esc(updated || atlas.asOf)}.</p>
+      <table><thead><tr><th>Course</th><th>Level</th><th>Hours</th><th>Certificate</th></tr></thead><tbody>${rows}</tbody></table>`;
     },
 
     companies: () => {
       const full = atlas.companies.filter((c) => c.depth === 'full');
       const guides = atlas.companies.filter((c) => c.depth === 'guide');
       return `${blocksFor('companies')}
-      <div class="box tint keep"><h4>How company prep is priced</h4><p>Guides are free. Paid prep modules are ₹99 each, and buying more together costs less: 2 for ₹169, 3 for ₹219, all 4 for ₹249. The price you see is the price you pay.</p></div>
       <div class="keep"><h3><span class="eyebrow">Full prep hubs</span>${full.length} companies with modules and tests</h3>
       <table><thead><tr><th>Company</th><th>What the hub has</th><th>Where</th></tr></thead><tbody>${full
         .map((c) => `<tr><td><strong>${esc(c.name)}</strong></td><td>${t(c.prep || 'Guide')}</td><td class="url">tieedu.in/company/${esc(c.slug)}</td></tr>`)
@@ -252,7 +251,7 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
     trust: () => `${blocksFor('trust')}
       <h3><span class="eyebrow">Our rules</span>What you can hold us to</h3>
       <div class="grid2">
-        <div class="box"><h4>Honest prices</h4><p>The price you see is the price you pay. Refunds follow the written policy at tieedu.in/refund-policy.</p></div>
+        <div class="box"><h4>Clear refunds</h4><p>Anything paid is shown before you pay, and refunds follow the written policy at tieedu.in/refund-policy.</p></div>
         <div class="box"><h4>Your data</h4><p>We never sell it. Optional cookies and marketing stay off until you say yes. Details: tieedu.in/privacy.</p></div>
         <div class="box"><h4>Students stay anonymous</h4><p>Only verified recruiters can search, and contact details are shared only when the student accepts.</p></div>
         <div class="box"><h4>Parents by invitation</h4><p>A parent sees progress only through a private link the student creates, and the student can switch it off at any time.</p></div>
@@ -320,7 +319,7 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
         <h1>The TiEEdu Book <em>2026–27</em></h1>
         <p class="sub">Everything TiEEdu does, who each part is for, and exactly what to do next.${edition === 'team' ? ' Team edition.' : ''}</p>
         <div class="who">${atlas.audiences.map((a) => `<span>${esc(AUD_SHORT[a.id])}</span>`).join('')}</div>
-        <div class="foot"><span>tieedu.in</span><span>Updated ${esc(atlas.asOf)}</span></div>
+        <div class="foot"><span>tieedu.in</span><span>Updated ${esc(updated || atlas.asOf)}</span></div>
       </div>
     </section>`;
 
@@ -346,8 +345,9 @@ export function renderBook({ atlas, edition, draft, fillCount, qr, pages, marker
           <div><span class="k">Email</span>${t(atlas.contact.email)}</div>
           <div><span class="k">Website</span>tieedu.in</div>
           <div><span class="k">Phone</span>${t(atlas.contact.phone)}</div>
-          <div><span class="k">WhatsApp</span>${t(atlas.contact.whatsapp)}</div>
-          <div style="grid-column:1/-1"><span class="k">Address</span>${t(atlas.contact.address)}</div>
+          ${atlas.contact.whatsapp ? `<div><span class="k">WhatsApp</span>${t(atlas.contact.whatsapp)}</div>` : ''}
+          <div><span class="k">Books and guides</span>tieedu.in/books</div>
+          ${atlas.contact.address ? `<div style="grid-column:1/-1"><span class="k">Address</span>${t(atlas.contact.address)}</div>` : ''}
         </div>
         <div class="foot"><span>${esc(atlas.brand.tagline)}</span><span>The TiEEdu Book 2026–27${edition === 'team' ? ' · Team edition' : ''}</span></div>
       </div>

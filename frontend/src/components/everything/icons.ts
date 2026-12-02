@@ -5,6 +5,10 @@ import {
   Award,
   BadgeCheck,
   BookOpen,
+  Bot,
+  FlaskConical,
+  Gamepad2,
+  Store,
   Brain,
   Briefcase,
   Building2,
@@ -47,6 +51,11 @@ import {
 import type { AudienceId, CategoryId } from '@/lib/atlas/types';
 
 export const FEATURE_ICON: Record<string, LucideIcon> = {
+  'agent-lab': Bot,
+  'agent-arcade': Gamepad2,
+  'pro-studio': FlaskConical,
+  'agent-store': Store,
+  books: BookOpen,
   welcome: UserPlus,
   calendar: CalendarClock,
   compare: Scale,

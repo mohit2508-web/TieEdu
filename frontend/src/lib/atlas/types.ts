@@ -56,6 +56,8 @@ export interface Feature {
   highlight?: boolean;
   /** File under /atlas/ in public, added in Phase 2. */
   screenshot?: string;
+  /** Kept out of every public view (page and book), e.g. the GLA Fellowship (owner, 2026-12-02). */
+  hidden?: boolean;
 }
 
 export interface Download {
@@ -143,7 +145,8 @@ export interface Chapter {
 export interface Atlas {
   asOf: string;
   brand: { name: string; domain: string; tagline: string; framework: string[] };
-  contact: { email: string; phone: string; whatsapp: string; address: string };
+  /** WhatsApp and address are printed only once the owner gives them. */
+  contact: { email: string; phone: string; whatsapp?: string; address?: string };
   categories: Category[];
   audiences: Audience[];
   features: Feature[];

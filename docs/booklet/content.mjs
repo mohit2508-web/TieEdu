@@ -8,6 +8,7 @@ export const intro = {
   problem: [
     'Most students prepare from scattered videos and old PDFs, and only find out what they were missing on the day of the test.',
     'TiEEdu puts the whole route in one place: what each company asks, round by round; courses for the skills behind it; practice in the real pattern; and a clear picture of where you stand at every step.',
+    'For schools, the Agent Lab teaches children from Class 3 to 12 to build safe AI agents with blocks, in pretend worlds where every agent has safety rules it must never break.',
   ],
   principles: [
     { title: 'Proof over promises', text: 'Every certificate carries a public serial anyone can verify at tieedu.in/verify. Ratings come only from people who finished.' },
@@ -19,7 +20,7 @@ export const intro = {
     'Chapter 3 tells you which chapters are written for you.',
     'Every feature has the same layout: what it is, who it is for, how to start in three steps, and where to find it.',
     'Scan any QR code with your phone camera to open that page on tieedu.in.',
-    'Tags show the price (Free, ₹ amount, or Free + paid) and whether you need a free account or an institution sign-in.',
+    'Tags show whether a feature is free for everyone and whether you need a free account or an institution sign-in.',
   ],
 };
 
@@ -52,6 +53,8 @@ export const glossary = [
   ['Campus Track', 'The tracker a college uses to run its own training programme: batches, trainers, attendance, marks.'],
   ['Project Pulse', 'The coding-lab tool that shows teachers who really finished a task.'],
   ['AIQ India', 'TiEEdu’s free national AI quiz, held on Sunday 20 December 2026.'],
+  ['Agent Lab', 'Where children and students build AI agents with blocks and run them in safe pretend worlds, from Class 3 to college.'],
+  ['Agent Arcade', 'A game in the Agent Lab where learners try to trick each other’s agents into breaking a safety rule, so the maker can fix it.'],
 ];
 
 // ---------------------------------------------------------------------------
