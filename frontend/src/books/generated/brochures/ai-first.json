@@ -1,0 +1,576 @@
+{
+ "id": "ai-first",
+ "title": "AI.FIRST",
+ "who": "For students of every branch, freshers and professionals",
+ "note": "Everything in this guide is drawn from the AI.FIRST course itself, as served on tieedu.in/courses/ai-first.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "Why AI.FIRST",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Don't just use AI. Understand it, verify it, build with it and answer for it. Twelve modules, twelve proofs of work, one credential you have to defend.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "AI.FIRST is TiEEdu’s flagship AI course: 12 modules, 48 lessons, about 34 hours, and a premium certificate you earn by passing an exam and defending a capstone."
+    },
+    {
+     "t": "h3",
+     "html": "Who it is for"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "Students of every branch who want to be genuinely AI-ready for placements and higher studies",
+      "Freshers and professionals whose work is being reshaped by AI",
+      "Developers who want to build evaluated, safe AI apps and agents",
+      "Team leads, founders and administrators deciding how their organisation should adopt AI",
+      "Anyone who wants to stop guessing whether an AI answer is true"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "What you need"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "No coding or AI background needed for the Explorer and Leader pathways",
+      "Builder pathway: basic Python helps (variables, functions, pip) — Module 8 starts from your first API call",
+      "A laptop or phone with internet; free tiers of the tools are enough"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "The F.I.R.S.T. framework",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Five pillars take you from \"what is this?\" to \"I can lead with it\", in the order that builds judgement first and speed second.",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Pillar",
+      "Modules"
+     ],
+     "rows": [
+      [
+       "<b>F · Foundations</b><br/>How AI really works and where it is brittle.",
+       "1 What AI Actually Is · 2 Inside a Large Language Model"
+      ],
+      [
+       "<b>I · Interact</b><br/>The model and tool landscape, prompting and context.",
+       "3 The 2026 Model Landscape · 4 Prompting &amp; Context Engineering"
+      ],
+      [
+       "<b>R · Reliable</b><br/>Verify, evaluate and defend what you use.",
+       "5 Verifying AI Output · 6 AI for Research, Study &amp; Analysis"
+      ],
+      [
+       "<b>S · Systems</b><br/>Workflows, apps, data and agents.",
+       "7 No-Code AI Workflows · 8 Building with AI APIs · 9 Agents, Tools &amp; MCP"
+      ],
+      [
+       "<b>T · Transform</b><br/>Responsibility, security, career and the defended capstone.",
+       "10 Responsible AI · 11 AI Security &amp; Trust · 12 AI at Work &amp; Your Defence"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Every module: learn, do, prove, defend"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Learn</b> Short, first-principles lessons — each with a diagram and a quiz.",
+      "<b>Do</b> A worked example and a practice task on a real problem in every lesson.",
+      "<b>Prove</b> One proof-of-work artefact per module, in your pathway.",
+      "<b>Defend</b> The final exam, then a recorded capstone defence with a claims map."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Principles"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<b>Verify first.</b> No output is trusted until it passes a checklist you built.",
+      "<b>Proof over passing.</b> Twelve proofs of work and a defended capstone stand behind the credential, not a quiz score alone.",
+      "<b>Dated facts.</b> Fast-moving facts — models, prices, rules — are dated and hedged, and you learn to re-check them.",
+      "<b>India-ready.</b> Rupees, UPI, the DPDP Act, RBI, campus placements and hiring contexts throughout."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "The twelve modules",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Every lesson follows the same nine-step shape: objective, a real-world hook, the concept, a diagram, a worked example, a practice task, common mistakes, an interview angle and a summary. Each ends with a graded quiz.",
+     "cls": "small"
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 1 — What AI Actually Is <span class=\"tb-chip\">F · Foundations</span>"
+      },
+      {
+       "t": "p",
+       "html": "The map of AI, ML, deep learning and generative AI; how a machine learns from data; neural networks without the maths fog; and why the 2017–2026 wave happened."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "The AI Map: AI, ML, Deep Learning, Generative AI <i>· 40 min</i>",
+        "How Machines Learn: Data, Loss and Generalisation <i>· 42 min</i>",
+        "Neural Networks Without the Maths Fog <i>· 42 min</i>",
+        "From Rules to Foundation Models: Why This Wave Happened <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 2 — Inside a Large Language Model <span class=\"tb-chip\">F · Foundations</span>"
+      },
+      {
+       "t": "p",
+       "html": "Tokens and next-token prediction, embeddings and attention, how a chat model is made, and why sampling, context windows and cutoffs produce hallucinations."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Tokens and Next-Token Prediction <i>· 42 min</i>",
+        "Embeddings and Attention: How Meaning Gets In <i>· 44 min</i>",
+        "How a Chat Model Is Made: Pretraining to Preference Tuning <i>· 44 min</i>",
+        "Sampling, Context Windows, Cutoffs — and Why Models Hallucinate <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 3 — The 2026 Model Landscape <span class=\"tb-chip\">I · Interact</span>"
+      },
+      {
+       "t": "p",
+       "html": "Model families and open vs closed weights; multimodal models; reasoning models and agents; and choosing a model on quality, cost, latency and privacy with real token arithmetic."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Model Families, Open vs Closed Weights <i>· 42 min</i>",
+        "Multimodal AI: Vision, Voice, Images and Video <i>· 42 min</i>",
+        "Reasoning Models and Agents: What Changed <i>· 44 min</i>",
+        "Choosing a Model: Quality, Cost, Latency, Privacy <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 4 — Prompting &amp; Context Engineering <span class=\"tb-chip\">I · Interact</span>"
+      },
+      {
+       "t": "p",
+       "html": "The anatomy of a strong prompt, examples and output formats, reasoning and decomposition, and context engineering — documents, memory and a tested prompt library."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "The Anatomy of a Strong Prompt <i>· 42 min</i>",
+        "Examples, Few-Shot and Output Formats <i>· 42 min</i>",
+        "Reasoning Prompts and Decomposition <i>· 42 min</i>",
+        "Context Engineering: Documents, Memory and a Prompt Library <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 5 — Verifying AI Output <span class=\"tb-chip\">R · Reliable</span>"
+      },
+      {
+       "t": "p",
+       "html": "R · Reliable — the heart of the course. A taxonomy of AI errors, lateral reading and source checks, verifying numbers, code and citations, and building a mini evaluation with golden sets and rubrics."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "A Taxonomy of AI Errors <i>· 40 min</i>",
+        "Lateral Reading and Source Checking <i>· 42 min</i>",
+        "Verifying Numbers, Code and Citations <i>· 44 min</i>",
+        "Build a Mini Evaluation: Golden Sets and Rubrics <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 6 — AI for Research, Study &amp; Analysis <span class=\"tb-chip\">R · Reliable</span>"
+      },
+      {
+       "t": "p",
+       "html": "R · Reliable, in practice. Research with AI search and deep-research tools, learning with AI without outsourcing your brain, data analysis you can defend, and writing with AI honestly."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Research with AI Search and Deep-Research Tools <i>· 42 min</i>",
+        "Learning with AI Without Outsourcing Your Brain <i>· 42 min</i>",
+        "Data Analysis with AI You Can Defend <i>· 44 min</i>",
+        "Writing and Communicating with AI — Honestly <i>· 42 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 7 — No-Code AI Workflows <span class=\"tb-chip\">S · Systems</span>"
+      },
+      {
+       "t": "p",
+       "html": "S · Systems, no code required. Automation thinking, custom assistants with knowledge bases, building a multi-step AI workflow in a tool like n8n or Zapier, and making it reliable, affordable and safe."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Automation Thinking: Triggers, Steps and Human Checkpoints <i>· 40 min</i>",
+        "Custom Assistants and Knowledge Bases <i>· 42 min</i>",
+        "Building a Multi-Step AI Workflow <i>· 46 min</i>",
+        "Reliability, Cost and Safety in Automations <i>· 42 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 8 — Building with AI APIs <span class=\"tb-chip\">S · Systems</span>"
+      },
+      {
+       "t": "p",
+       "html": "S · Systems, with code. Your first API call, structured output and function calling, retrieval-augmented generation over your own documents, and shipping a small AI app with tests and cost control."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Your First API Call: Keys, Messages and Parameters <i>· 44 min</i>",
+        "Structured Output and Function Calling <i>· 46 min</i>",
+        "RAG: Grounding Answers in Your Documents <i>· 48 min</i>",
+        "Ship a Small AI App: Interface, Tests, Cost and Deploy <i>· 46 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 9 — Agents, Tools &amp; MCP <span class=\"tb-chip\">S · Systems</span>"
+      },
+      {
+       "t": "p",
+       "html": "S · Systems, advanced. What an agent really is, the Model Context Protocol for connecting tools, working with coding agents responsibly, and guardrails plus evaluation for systems that act."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "What an Agent Is: Loop, Tools, Memory, Stop Conditions <i>· 44 min</i>",
+        "MCP and Tool Integration <i>· 44 min</i>",
+        "Coding Agents and AI Pair Programming Done Right <i>· 44 min</i>",
+        "Guardrails and Evaluating Agents <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 10 — Responsible AI <span class=\"tb-chip\">T · Transform</span>"
+      },
+      {
+       "t": "p",
+       "html": "T · Transform — answer for it. Bias and fairness you can test, privacy and India's DPDP Act, copyright, disclosure and integrity, and the regulation and governance landscape from the EU AI Act to company AI policies."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Bias and Fairness You Can Test <i>· 44 min</i>",
+        "Privacy, Data and India's DPDP Act <i>· 44 min</i>",
+        "Copyright, IP, Disclosure and Integrity <i>· 42 min</i>",
+        "Regulation and Governance: From the EU AI Act to Your Organisation's Policy <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 11 — AI Security &amp; Trust <span class=\"tb-chip\">T · Transform</span>"
+      },
+      {
+       "t": "p",
+       "html": "T · Transform — answer for it. Prompt injection and jailbreaks, deepfakes and AI-powered scams, data leakage and shadow AI at work, and incident thinking — red-teaming your own AI before someone else does."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Prompt Injection and Jailbreaks <i>· 44 min</i>",
+        "Deepfakes, Voice Clones and AI-Powered Scams <i>· 42 min</i>",
+        "Data Leakage, Shadow AI and Secure Use at Work <i>· 42 min</i>",
+        "Incident Thinking: Red-Team Your Own AI <i>· 44 min</i>"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 12 — AI at Work &amp; Your Defence <span class=\"tb-chip\">T · Transform</span>"
+      },
+      {
+       "t": "p",
+       "html": "T · Transform — the capstone. AI and jobs as tasks not titles, building an AI-first portfolio from your twelve proofs of work, AI interview rounds, and the defence: presenting your capstone and answering for every claim in it."
+      },
+      {
+       "t": "ul",
+       "items": [
+        "AI and Jobs: Tasks, Not Titles <i>· 42 min</i>",
+        "Building Your AI-First Portfolio <i>· 42 min</i>",
+        "AI Interviews: Questions, Case Rounds and Explaining Your Work <i>· 42 min</i>",
+        "The Defence: Present and Answer for Your Capstone <i>· 46 min</i>"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "The readiness test: study only what you need",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Before you enrol, you can sit a 50-minute secure test: fullscreen, timed, with copy and paste blocked. It has 4 questions from each of Modules 1 to 11.",
+     "cls": "lead"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "Answer every question of a module correctly and that module is <b>tested out</b>: its lessons are marked complete and you do not have to study them.",
+      "Test out 3 or more modules and a shorter personalised path opens at a lower price, shown on the course page.",
+      "Module 12 cannot be tested out: it is where you build and defend your capstone.",
+      "You can take the test up to 3 times, 24 hours apart.",
+      "Score below 35% and TiEEdu suggests starting with the gentler <b>AI Literacy for Everyone</b> course first."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Three pathways, twelve proofs of work",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Each module ends with a proof of work in three versions. Pick the pathway that fits you; together the twelve proofs become your portfolio.",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Pathway",
+      "What you make"
+     ],
+     "rows": [
+      [
+       "<b>Explorer</b>",
+       "No code. Practical toolkits, checklists and verified research for real people."
+      ],
+      [
+       "<b>Builder</b>",
+       "Writes and ships code: evaluated apps, workflows and agents."
+      ],
+      [
+       "<b>Leader</b>",
+       "The memo, policy or plan a team would actually use."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "The exam, the capstone and your credential",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Final exam",
+      ""
+     ],
+     "rows": [
+      [
+       "Questions",
+       "25, drawn from a bank of 48"
+      ],
+      [
+       "Time",
+       "40 minutes"
+      ],
+      [
+       "Pass mark",
+       "65%"
+      ],
+      [
+       "Distinction",
+       "85% or more on your first attempt"
+      ],
+      [
+       "Retake",
+       "After 24 hours"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "AI.FIRST capstone — your defended portfolio"
+    },
+    {
+     "t": "p",
+     "html": "Submit one public folder link containing: (1) your twelve proofs of work PoW-01…PoW-12 in your pathway (Explorer, Builder or Leader); (2) the capstone for your pathway — Explorer: an AI-first toolkit for a real person or group; Builder: an evaluated AI app or agent with a red-team report and cost model; Leader: an AI adoption plan with impact assessment, AI-use policy and pilot design; (3) a claims map in which every important claim links to its evidence; (4) a 10-minute recorded defence (problem, design, evidence, risks, next steps) that answers at least three of the Module 12.4 hard questions; (5) an AI-use disclosure. Remove all personal and confidential data before sharing."
+    },
+    {
+     "t": "p",
+     "html": "One public link (Drive folder, GitHub repo or Notion page) — anyone with the link can view.",
+     "cls": "small"
+    },
+    {
+     "t": "h3",
+     "html": "Three credentials"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<b>AI.FIRST Certified</b>: pass the final exam and submit the defended capstone.",
+      "<b>AI.FIRST Certified with Distinction</b>: 85% or more on your first exam attempt.",
+      "<b>Verified proof-of-work portfolio</b>: the capstone link and the twelve proofs your certificate stands on."
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Anyone can check a TiEEdu certificate at <code class=\"tb-path\">tieedu.in/verify</code>.",
+     "cls": "small"
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "What you will be able to do",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "Explain how machine learning, neural networks and LLMs work — tokens, embeddings, attention, training and sampling",
+      "Choose a model on quality, cost, latency and privacy with real token arithmetic",
+      "Write prompts and engineer context that produce reliable, checkable output",
+      "Verify AI output: classify errors, read laterally, recompute numbers, test code and check citations",
+      "Build golden-set evaluations with rubrics and catch regressions before they ship",
+      "Automate real work with no-code AI workflows that are reliable, affordable and safe",
+      "Ship a small Python AI app with structured output, function calling and RAG",
+      "Design agents with MCP tools, guardrails and repeat-run evaluation",
+      "Handle bias, privacy (DPDP Act), copyright and regulation (EU AI Act) professionally",
+      "Defend against prompt injection, deepfake scams and data leakage, and run an AI incident response",
+      "Assemble twelve proofs of work into a portfolio and defend a capstone under questioning"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Interview questions it prepares you for"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "Why do large language models hallucinate, and what would you do about it in a product?",
+      "Explain RAG and how you would improve a RAG system giving wrong answers.",
+      "How would you choose an LLM for a production feature? Show the cost arithmetic.",
+      "How do you verify an AI-generated report before it goes out under your name?",
+      "How would you evaluate whether a prompt or model change is an improvement?",
+      "What is an AI agent, and how do you make one safe enough to deploy?",
+      "What is indirect prompt injection and how do you defend against it?",
+      "How do the DPDP Act and the EU AI Act affect how an Indian team builds with AI?",
+      "Tell me about a time AI gave you a wrong answer — and how you caught it."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Made for India"
+    },
+    {
+     "t": "p",
+     "html": "Worked examples use Indian colleges, placement cells, UPI, the DPDP Act, RBI and the cybercrime helpline 1930. Fast-moving facts such as model names, prices and regulation dates are dated and hedged, and you are taught to re-check them."
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "How to start",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open AI.FIRST",
+      "Take the readiness test if you want to test out",
+      "Enrol and learn at your pace"
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Open the course at <code class=\"tb-path\">tieedu.in/courses/ai-first</code>. The price is shown on the course page."
+    }
+   ]
+  }
+ ]
+}

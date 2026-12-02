@@ -194,7 +194,7 @@ Admin handbook, TiEEdu Book Team edition. Built by the same scripts into `docs/`
 | **2 · Facts first** ✅ 2026-12-02 | Fix A1–A9: add Agent Lab, course library and new course to the atlas; counts from data; contact block file; "Plans on request" lines; re-audit live routes | Atlas you can trust |
 | **3 · The TiEEdu Book as a designed book** ✅ 2026-12-02 | Port the booklet chapters into Edition-kit pages generated from the atlas; flipbook + PDF; facts registry, link and gate checks; `npm run books:build` | The master book, correct and premium |
 | **4 · Audience guides** ✅ 2026-12-02 | Student guide, Parent guide, Recruiter guide, TPO handbook rebuilt in the kit from the atlas | 4 designed guides |
-| **5 · Pitch brochures** | TiEEdu for Colleges, Company Prep Handbook, Course Catalogue, AI.FIRST, Agent Lab for Parents | 5 new books |
+| **5 · Pitch brochures** ✅ 2026-12-02 | TiEEdu for Colleges (14 pp), Company Prep Handbook (44), Course Catalogue (16), AI.FIRST (16), Agent Lab for Parents (10). Content built from live data by `scripts/build-brochure-content.mjs` (atlas, live course API, AI.FIRST course data, company profiles; salary figures and prices left out, the build refuses ₹ and Fellowship); rendered by the shared `guideEngine.tsx`; `build-book-pdfs.mjs` now retries and stops if the printed page count differs from the registry | 5 new books |
 | **6 · Reader upgrades** | Corner drag, thumbnails, last page, share, phone zoom | Better reading |
 | **7 · Hindi editions** | Agent Lab for Schools, Parent guide, Agent Lab for Parents | 3 Hindi books |
 | **8 · Launch kit** | OG images, posters, messages, footer and page links, owner sign-off per book | Ready to send |

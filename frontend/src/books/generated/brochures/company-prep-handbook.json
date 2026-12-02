@@ -1,0 +1,2369 @@
+{
+ "id": "company-prep-handbook",
+ "title": "Company Prep Handbook",
+ "who": "For students and freshers preparing for campus and off-campus hiring",
+ "note": "Company facts come from the TiEEdu company pages. Pay figures are left out: they change by drive, so check the live page and the offer letter.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "How to use this handbook",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Know every round before you walk into it. This handbook covers the 21 hiring programmes TiEEdu tracks: who can apply, each round in order, the online test pattern and syllabus where it is known, and how to reach the higher role.",
+     "cls": "lead"
+    },
+    {
+     "t": "note",
+     "label": "Checked or being verified",
+     "html": "Every company is marked. <b>Checked</b> means the pattern was confirmed against recent notices and candidate reports. <b>Being verified</b> means part of it still comes from a single source. Companies change their process from drive to drive, so read the live page before your test."
+    },
+    {
+     "t": "h3",
+     "html": "How TiEEdu helps you prepare"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<b>Company prep hubs</b>: Know every round before you walk into it: pattern, syllabus, interview questions, CTC and hiring process. <code class=\"tb-path\">tieedu.in/companies</code>",
+      "<b>Practice</b>: DSA sheet across 11 topics and company mocks in the real pattern. <code class=\"tb-path\">tieedu.in/practice</code>",
+      "<b>Test dates and countdown</b>: Every company test date in one place, a countdown to each, and a day-by-day plan to the next one. <code class=\"tb-path\">tieedu.in/calendar</code>",
+      "<b>Mock drives</b>: Practise a real placement drive: apply, take the assessment, sit the interview and see your result. <code class=\"tb-path\">tieedu.in/mock-drive</code>",
+      "<b>Drive day</b>: Everything for the day of a placement test: reporting time, documents checklist, 15-minute revision and a breathing timer. <code class=\"tb-path\">tieedu.in/drive-day</code>",
+      "<b>Accuracy guarantee</b>: If a round’s pattern was different from what TiEEdu showed, get your money back for that company’s content. <code class=\"tb-path\">tieedu.in/guarantee</code>"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "A plan, year by year"
+    },
+    {
+     "t": "table",
+     "head": [
+      "When",
+      "Goal",
+      "Do this"
+     ],
+     "rows": [
+      [
+       "<b>First year</b>",
+       "Build the base.",
+       "Finish one programming course; Start the daily challenge habit; Take your first free skill test"
+      ],
+      [
+       "<b>Second year</b>",
+       "Go deep on core subjects and DSA.",
+       "Follow a career track for your branch; Work through the DSA sheet; Collect certificates for your profile"
+      ],
+      [
+       "<b>Third year</b>",
+       "Learn the company patterns and get internships.",
+       "Pick target companies and read their guides; Apply for internships; Start the interview course"
+      ],
+      [
+       "<b>Final year</b>",
+       "Practise under real conditions.",
+       "Follow the countdown to each test date; Take mock drives and company tests; Use Drive day on the morning of each test"
+      ],
+      [
+       "<b>Offer and after</b>",
+       "Stay safe and keep going.",
+       "Check every offer with Offer check; After a no, run the debrief and try again; Share your skill passport with recruiters"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "The companies at a glance",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Programme",
+      "Rounds",
+      "On TiEEdu",
+      "Status"
+     ],
+     "rows": [
+      [
+       "TCS — NQT",
+       "5",
+       "Full prep hub",
+       "Checked"
+      ],
+      [
+       "Infosys Systems Engineer",
+       "3",
+       "Full prep hub",
+       "Checked"
+      ],
+      [
+       "Accenture Campus Hiring",
+       "4",
+       "Full prep hub",
+       "Checked"
+      ],
+      [
+       "Wipro iOS Developer Training",
+       "5",
+       "Full prep hub",
+       "Being verified"
+      ],
+      [
+       "Cognizant GenC / GenC Pro / GenC Next",
+       "3",
+       "Full prep hub",
+       "Checked"
+      ],
+      [
+       "Mphasis Fresher Hiring",
+       "4",
+       "Full prep hub",
+       "Being verified"
+      ],
+      [
+       "Wipro Elite NTH / Turbo",
+       "5",
+       "Full prep hub",
+       "Checked"
+      ],
+      [
+       "TCS CodeVita",
+       "3",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Infosys DSE, SP",
+       "4",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Hack With Infy",
+       "2",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Cognizant Digital Nurture 5.0",
+       "2",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Capgemini Exceller",
+       "4",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "HCLTech Graduate Fresher Hiring",
+       "3",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Tech Mahindra Fresher Hiring",
+       "6",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "LTM (formerly LTIMindtree) Fresher Hiring",
+       "3",
+       "Detailed guide",
+       "Being verified"
+      ],
+      [
+       "IBM Associate System Engineer",
+       "4",
+       "Detailed guide",
+       "Being verified"
+      ],
+      [
+       "Deloitte USI Analyst",
+       "3",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "NTT DATA Associate Software Engineer",
+       "3",
+       "Detailed guide",
+       "Being verified"
+      ],
+      [
+       "Hexaware GET / PGET",
+       "5",
+       "Detailed guide",
+       "Checked"
+      ],
+      [
+       "Persistent Systems Fresher Hiring",
+       "3",
+       "Detailed guide",
+       "Being verified"
+      ],
+      [
+       "Virtusa Coder / Power Coder",
+       "5",
+       "Detailed guide",
+       "Checked"
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Full prep hubs add prep modules and tests in the real pattern. Every company page is at <code class=\"tb-path\">tieedu.in/company/&lt;name&gt;</code>; the list is at <code class=\"tb-path\">tieedu.in/companies</code>.",
+     "cls": "small"
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "TCS — NQT",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "One test, three tracks: Ninja, Digital, Prime",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — one integrated test, three pay tiers"
+      ],
+      [
+       "<b>Roles</b>",
+       "Ninja, Digital, Prime"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech, MCA and M.Sc. in past drives"
+      ],
+      [
+       "<b>Batches</b>",
+       "2027 is the target batch, but each drive names its own batches (the Feb 2026 drive covered 2024, 2025 and 2026)"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "About 60% or 6.0 CGPA throughout academics (10th, 12th/diploma, graduation)"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Rules differ by drive: the 2027 priority-institute notice allowed at most one; other drives asked for none active at joining"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Must be declared and justified; check the current notice"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "The last three hiring drives opened in Feb or Mar. The 2027 drive is expected around Feb–Mar 2027 (not confirmed). Priority institutes may get an earlier college-routed NQT"
+      ],
+      [
+       "<b>Training</b>",
+       "Initial Learning Program (ILP) after joining"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Not stated in current notices — read the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>NQT Part A — Foundation</b> <i>Online test · 65 questions · 75 minutes · elimination round</i><br/>Numerical ability, Verbal ability, Reasoning ability",
+      "<b>NQT Part B — Advanced</b> <i>Coding · 115 minutes</i><br/>Advanced quant &amp; reasoning, Advanced coding (2 problems)",
+      "<b>Technical interview</b> <i>Interview</i><br/>Your coding language, OOP, DBMS &amp; SQL, OS &amp; networks, DSA, Project walk-through",
+      "<b>Managerial interview</b> <i>Interview</i><br/>Situational questions, Teamwork and conflict, Willingness to relocate and learn",
+      "<b>HR interview</b> <i>Interview</i><br/>Introduction, Relocation and shifts, Documents, Service agreement"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Online test pattern"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Section",
+      "Questions",
+      "Minutes",
+      "Difficulty"
+     ],
+     "rows": [
+      [
+       "Part A · Numerical Ability",
+       "About 20",
+       "25",
+       "Easy–Medium"
+      ],
+      [
+       "Part A · Verbal Ability",
+       "About 25",
+       "25",
+       "Easy–Medium"
+      ],
+      [
+       "Part A · Reasoning Ability",
+       "About 20",
+       "25",
+       "Medium"
+      ],
+      [
+       "Part B · Advanced Quantitative &amp; Reasoning",
+       "About 15",
+       "25",
+       "Medium–High"
+      ],
+      [
+       "Part B · Advanced Coding",
+       "2 problems",
+       "90",
+       "Medium–High"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Syllabus"
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Part A · Numerical Ability"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Number system: divisibility, HCF &amp; LCM, remainders, unit digits",
+        "Arithmetic: percentages, profit and loss, simple &amp; compound interest, ratio &amp; proportion, averages, mixtures &amp; alligations",
+        "Time &amp; work, pipes &amp; cisterns; time, speed &amp; distance, trains, boats &amp; streams",
+        "Permutations &amp; combinations, probability",
+        "Mensuration, progressions (AP/GP), basic algebra",
+        "Data interpretation: tables, bar, line and pie charts"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Part A · Verbal Ability"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Reading comprehension",
+        "Sentence completion and fill in the blanks",
+        "Error spotting and sentence correction",
+        "Para jumbles (sentence ordering)",
+        "Vocabulary: synonyms, antonyms, word usage"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Part A · Reasoning Ability"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Number and letter series, coding-decoding",
+        "Blood relations, direction sense",
+        "Seating arrangements and puzzles",
+        "Syllogisms, statements and conclusions",
+        "Data sufficiency, visual / non-verbal reasoning"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Part B · Advanced Quantitative &amp; Reasoning"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Harder number theory, P&amp;C and probability",
+        "Geometry and mensuration",
+        "Multi-step data interpretation",
+        "Complex arrangements, cubes and logical puzzles"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Part B · Advanced Coding (C, C++, Java or Python)"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Arrays and strings: two pointers, sliding window, prefix sums",
+        "Hashing: counting, frequency maps, duplicates",
+        "Sorting and searching, binary search on the answer",
+        "Recursion and basic dynamic programming",
+        "Math logic: primes, GCD, digit problems, number patterns",
+        "Reading input exactly as given, and printing output in the exact format"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Part B (Advanced) decides it: skip it and you are only in the running for Ninja; strong coding plus advanced aptitude gets a Digital interview, and the top of the score range gets Prime"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Pattern, eligibility and dates from the owner's TCS NQT 2027 guide (10 Nov 2026), based on recent TCS notices. Section question counts are reported, not official. Pay figures are third-party estimates from the 2026 cycle (UG hires); TCS does not publish a CTC for the NQT drive. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/tcs-nqt</code>"
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Infosys Systems Engineer",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Infosys's main mass-hiring role, with foundation training at Mysuru",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "Systems Engineer"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech, MCA, M.Sc (CSE, IT, AI/ML, DS, ECE, EEE and related)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current batch on campus; some drives accept earlier batches"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% or 6.0 CGPA throughout"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs when applying"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Up to 2 years"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Several fresher drives a year"
+      ],
+      [
+       "<b>Training</b>",
+       "Foundation training, often at the Mysuru campus"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "None reported — confirm in the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · 54 questions · 100 minutes · elimination round</i><br/>Quant, Logical reasoning, Verbal, Pseudocode",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Higher roles (DSE/SP) are separate drives with a coding round"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "CTC from recent-drive reports. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/infosys-systems-engineer</code>"
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Accenture Campus Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "One assessment decides ASE or Advanced ASE — coding is the swing round",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "ASE, Advanced ASE"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, MCA (or equivalent); branches set per job posting"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current graduating batch (set per drive)"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Set per drive — check the job posting"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs at application or onboarding"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Not specified publicly — check the drive notice"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus: Aug–Dec of final year; off-campus postings through the year"
+      ],
+      [
+       "<b>Training</b>",
+       "Post-joining technical training; a 40+ hour GenAI Scholars Program is reported"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "None mentioned in public guides — confirm in the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Cognitive and technical</b> <i>Online test · 90 questions · 90 minutes · elimination round</i><br/>Quant, Logical reasoning, Verbal, Pseudocode, Networking basics, MS Office",
+      "<b>Coding</b> <i>Coding · 2 problems · 45 minutes</i><br/>Arrays, Strings, Math, Basic logic",
+      "<b>Communication</b> <i>Spoken</i><br/>Read aloud, Listen and repeat, Short Q&amp;A",
+      "<b>Interview</b> <i>Interview · 20 minutes</i><br/>Project walk-through, HR answers"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Coding round score decides ASE vs Advanced ASE; AASE candidates usually get an extra technical interview"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "CTC and round order vary by drive; some 2026 guides list Communication before Coding. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/accenture</code>"
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Wipro iOS Developer Training",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "12 modules, 4 milestone assessments: Swift, UIKit, SwiftUI, concurrency, testing. Free.",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Training track: iOS development"
+      ],
+      [
+       "<b>Roles</b>",
+       "iOS Developer (training track)"
+      ],
+      [
+       "<b>Degrees</b>",
+       "Trainees on the iOS track"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current training batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Milestone assessments during training"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Current training batch: final test 15 Nov 2026"
+      ],
+      [
+       "<b>Training</b>",
+       "Modules 1–12 from 30 Oct to 15 Nov 2026; milestone practice tests on 7, 10, 12 and 14 Nov; final test 15 Nov."
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Milestone 1: Swift foundations</b> <i>Online test · 40 questions · 50 minutes</i><br/>Xcode &amp; Git, Swift basics, Collections &amp; enums, Struct vs class, Optionals, ARC, Closures, Protocols &amp; generics, Error handling, UIKit vs SwiftUI",
+      "<b>Milestone 2: Architecture &amp; concurrency</b> <i>Online test · 25 questions · 30 minutes</i><br/>MVC, MVVM, App &amp; view life cycle, GCD, async/await, Tasks, Actors",
+      "<b>Milestone 3: Networking &amp; UIKit</b> <i>Online test · 25 questions · 30 minutes</i><br/>URLSession, Codable, View hierarchy, Storyboards, Auto Layout, UITableView",
+      "<b>Milestone 4: SwiftUI &amp; project setup</b> <i>Online test · 25 questions · 30 minutes</i><br/>SwiftUI app structure, Layouts, State, Navigation, Targets &amp; build settings, Info.plist",
+      "<b>Final: testing &amp; Instruments</b> <i>Online test · 15 questions · 20 minutes</i><br/>XCTest &amp; mocks, Instruments"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Syllabus"
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 1 · Setup"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Xcode installation &amp; Simulator",
+        "Swift Playgrounds",
+        "Git &amp; GitHub in Xcode"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 2 · Swift basics"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Swift features",
+        "Constants, variables &amp; type inference",
+        "Operators",
+        "Collections",
+        "Enums",
+        "Struct vs class",
+        "Access control",
+        "Optionals",
+        "ARC (weak/unowned)"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 3 · Swift in depth"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Functions &amp; argument labels",
+        "Closures",
+        "map / filter / reduce",
+        "Protocols &amp; extensions",
+        "Generics",
+        "Extensions",
+        "Error handling"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Module 4 · UI paradigms"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "UIKit (imperative) vs SwiftUI (declarative)"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Modules 5–6 · Architecture &amp; concurrency"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "MVC",
+        "MVVM",
+        "App life cycle",
+        "View life cycle",
+        "GCD &amp; queues",
+        "async/await",
+        "Tasks &amp; task groups",
+        "Actors &amp; @MainActor"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Modules 7–8 · Networking &amp; UIKit"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "URLSession",
+        "Codable",
+        "UIView/UIViewController hierarchy",
+        "Storyboards, IBOutlets &amp; IBActions",
+        "Auto Layout",
+        "UI controls &amp; UITableView"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Modules 9–10 · SwiftUI &amp; project"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "SwiftUI app structure",
+        "Stacks, forms, grids",
+        "@State, @Binding, @Observable",
+        "NavigationStack &amp; TabView",
+        "Targets &amp; build settings",
+        "Info.plist permissions"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Modules 11–12 · Quality"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "XCTest &amp; mocks",
+        "Instruments: Time Profiler, Leaks"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "Curriculum and dates from the training schedule. The milestone test format is not published; these tests are practice tests written to the syllabus. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/wipro-ios-swift</code>"
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Cognizant GenC / GenC Pro / GenC Next",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Cognizant's main fresher entry — three pay bands from one process",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "GenC, GenC Pro, GenC Next"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech"
+      ],
+      [
+       "<b>Batches</b>",
+       "2026 batch on campus; 2025 and 2026 graduates off-campus"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% (GenC / Pro); 70% across academic levels for GenC Next"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No standing arrears"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus Aug–Dec; off-campus drives on Cognizant's Superset pages"
+      ],
+      [
+       "<b>Training</b>",
+       "Foundational training on joining, then continued upskilling"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "None — the GenC program states no service bond"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Communication + aptitude</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Communication",
+      "<b>Technical assessment</b> <i>Coding</i><br/>Coding (GenC Next), CS fundamentals",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "70%+ academics plus strong coding and interview performance → GenC Next"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Bands from 2026 campus material as reported. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/cognizant-genc</code>"
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "Mphasis Fresher Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Aptitude, programming MCQs and a spoken-English test, then coding and two interviews",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Campus / off-campus hiring"
+      ],
+      [
+       "<b>Roles</b>",
+       "Software Engineer, Advanced track"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech in CS, IT or ECE; MCA"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current graduating batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% (6.0 CGPA) in 10th, 12th and degree"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus season; occasional off-campus drives"
+      ],
+      [
+       "<b>Training</b>",
+       "~3 months structured training with certifications (reported)"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "A service agreement with a penalty is reported. Read the offer letter, and see the company page."
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · 135 minutes</i><br/>Quantitative Aptitude, Logical Reasoning, Verbal English, Computer Programming MCQs, SVAR spoken English",
+      "<b>Coding round (conditional / role-specific)</b> <i>Coding · 45 minutes</i><br/>Fixing logical errors, Fixing compilation errors, Completing partial functions, Arrays, strings, sorting, matrices",
+      "<b>Technical interview</b> <i>Interview</i><br/>CS fundamentals, Project work, Live coding / pseudocode, Language-specific concepts",
+      "<b>HR interview</b> <i>Interview</i><br/>Behavioural questions, Background verification, Location preference, Communication and fit"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Online test pattern"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Section",
+      "Questions",
+      "Minutes",
+      "Difficulty"
+     ],
+     "rows": [
+      [
+       "Quantitative Aptitude",
+       "20–25",
+       "35",
+       "Medium"
+      ],
+      [
+       "Logical Reasoning",
+       "20–25",
+       "35",
+       "Medium"
+      ],
+      [
+       "Verbal English",
+       "20–25",
+       "25",
+       "Medium"
+      ],
+      [
+       "Computer Programming MCQs",
+       "15–20",
+       "20",
+       "Medium–High"
+      ],
+      [
+       "Automata / hands-on coding (optional)",
+       "2–3",
+       "45",
+       "Medium"
+      ],
+      [
+       "SVAR spoken English test",
+       "Automated speaking &amp; listening",
+       "20",
+       "Easy"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Syllabus"
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Quantitative Aptitude"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Number systems: divisibility, LCM &amp; HCF, decimal fractions, numbers &amp; powers, remainder theorem",
+        "Arithmetic: percentages, profit and loss, simple &amp; compound interest, ratio &amp; proportion, averages, alligations &amp; mixtures",
+        "Time &amp; motion: time, speed and distance, boats &amp; streams, time and work, pipes &amp; cisterns",
+        "Modern maths: permutations &amp; combinations, probability, logarithms",
+        "Algebra &amp; geometry: mensuration (area, volume), coordinate geometry, progressions (AP/GP)",
+        "Data interpretation: pie charts, bar graphs, tables, line charts"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Logical Reasoning"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Deductive logic: syllogisms, selection decision tables, logical word sequence, statements and conclusions",
+        "Inductive logic: number &amp; letter series, coding-decoding, analogies and classification, pattern recognition",
+        "Analytical reasoning: blood relations, direction sense, seating arrangements (linear, circular, complex)",
+        "Critical reasoning: data sufficiency, inferred meaning, objective reasoning, odd man out",
+        "Clocks &amp; calendars: clock angles, leap years, calendar date calculations"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Verbal English"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Vocabulary: synonyms and antonyms, idioms and phrases, one-word substitutions, contextual usage",
+        "Grammar &amp; usage: error spotting, sentence improvement, prepositions &amp; articles, tenses, subject–verb agreement",
+        "Reading: reading comprehension (inference and fact-based), fill in the blanks, para jumbles / sentence ordering"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Computer Programming MCQs"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Programming fundamentals: data types, operators, loops and if-else, functions, recursion",
+        "Data structures: arrays, strings, linked lists, stacks, queues, binary trees, searching and sorting",
+        "OOP: inheritance, polymorphism, abstraction, encapsulation, constructors / destructors",
+        "DBMS &amp; SQL: relational concepts, primary / foreign keys, SELECT, JOIN, GROUP BY",
+        "Core CS: OS basics (process, threads, memory), pseudocode output prediction, finding code errors"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Automata Fix / Coding (C, C++, Java or Python)"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Logical error correction in given code",
+        "Compilation error correction without changing the algorithm",
+        "Code reuse: completing partial functions with given library functions or signatures",
+        "Focus areas: arrays, strings, sorting, matrix operations, basic maths logic"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "SVAR spoken English"
+      },
+      {
+       "t": "ul",
+       "items": [
+        "Pronunciation &amp; fluency: reading on-screen sentences aloud",
+        "Listening comprehension: repeating audio clips or answering questions on them",
+        "Extempore: speaking briefly on a simple everyday topic"
+       ]
+      }
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Rank in the assessments — roughly the top 10% get the Advanced offer"
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "Test pattern and syllabus from the owner's Mphasis OA syllabus (Nov 2026). CTC, eligibility and bond still come from one third-party guide. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/mphasis-freshers</code>"
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "title": "Wipro Elite NTH / Turbo",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "National Talent Hunt — one test for the Elite and Turbo tracks",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — national test"
+      ],
+      [
+       "<b>Roles</b>",
+       "Elite (Project Engineer), Turbo"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech (some integrated M.Tech)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Usually the current graduating batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% throughout in earlier drives — check the current notice"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "All backlogs cleared before joining"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Registration dates vary each year"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Service agreement discussed in the HR round — amount not published"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment: aptitude</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal",
+      "<b>Online assessment: essay</b> <i>written · 1 questions</i><br/>Essay writing",
+      "<b>Online assessment: coding</b> <i>Coding · 2 problems</i><br/>Arrays, Strings",
+      "<b>Technical interview</b> <i>Interview</i><br/>Java/OOP, DBMS, Networking basics, Project",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Higher test cut-off plus a tougher technical round → Turbo"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "CTC bands vary by source. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/wipro-elite-nth</code>"
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "title": "TCS CodeVita",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Global coding contest that can open TCS interview doors",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Coding contest — hiring pathway"
+      ],
+      [
+       "<b>Roles</b>",
+       "Interview call (not guaranteed)"
+      ],
+      [
+       "<b>Degrees</b>",
+       "UG/PG students in any science or engineering stream, worldwide"
+      ],
+      [
+       "<b>Batches</b>",
+       "Completing in 2027, 2028, 2029 or 2030"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "None"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Not a criterion"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Not applicable"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Registration usually Jul–Sep, rounds Aug–Dec"
+      ],
+      [
+       "<b>Training</b>",
+       "Not applicable"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Not applicable"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Round 1</b> <i>Coding · elimination round</i><br/>Competitive programming",
+      "<b>Round 2</b> <i>Coding · elimination round</i><br/>Greedy, DP, Graphs",
+      "<b>Grand Finale</b> <i>Coding</i><br/>Hard problems"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Your Round 1 / Round 2 rank"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Season 14 dates not yet confirmed; offer outcomes are anecdotal. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/tcs-codevita</code>"
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "title": "Infosys DSE, SP",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Infosys’s premium fresher roles: Digital Specialist Engineer and Specialist Programmer",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Specialist / premium fresher hiring"
+      ],
+      [
+       "<b>Roles</b>",
+       "DSE, SP L1, SP L3"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech, MCA, M.Sc (CSE, IT, AI/ML, DS, ECE, EEE and related)"
+      ],
+      [
+       "<b>Batches</b>",
+       "2026 batch for current drives"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% or 6.0 CGPA throughout"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs when applying"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Up to 2 years"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Several drives a year; HackWithInfy is an alternative route"
+      ],
+      [
+       "<b>Training</b>",
+       "Foundation training, often at the Mysuru campus"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "None reported — confirm in the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Pseudocode",
+      "<b>Coding assessment</b> <i>Coding · 3 problems · elimination round</i><br/>Greedy, DP, Graphs",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Coding score and interview depth decide DSE vs SP L1/L2/L3"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "2026 CTC verified from recruitment banners. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/infosys-dse-sp</code>"
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "title": "Hack With Infy",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Three problems, three hours — your score sets the role you interview for",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Coding contest — hiring pathway"
+      ],
+      [
+       "<b>Roles</b>",
+       "SE, DSE, Specialist Programmer"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech students"
+      ],
+      [
+       "<b>Batches</b>",
+       "Published each season — usually pre-final and final year"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Not a stated criterion"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Check the season notice"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Not applicable"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Varies by season"
+      ],
+      [
+       "<b>Training</b>",
+       "~3 months training at Infosys for selected candidates"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Not applicable to the contest"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online qualifier</b> <i>Coding · 3 problems · 180 minutes · elimination round</i><br/>Greedy, Dynamic programming",
+      "<b>Pre-placement interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Problems fully solved: 2–3 → Power Programmer; 2 → DSE; 1–2 → SE Specialist; partial → SE"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Role mapping and prizes from a prep site. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/infosys-hackwithinfy</code>"
+    }
+   ]
+  },
+  {
+   "number": 13,
+   "title": "Cognizant Digital Nurture 5.0",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Train in a full-stack track, then join as GenC, GenC Pro or GenC Next",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Skilling-to-hire program"
+      ],
+      [
+       "<b>Roles</b>",
+       "GenC, GenC Pro, GenC Next"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech — CS, IT, ECE, EEE, E&amp;I and circuit branches"
+      ],
+      [
+       "<b>Batches</b>",
+       "2027 graduating batch (DN 5.0 applications closed 18 May 2026)"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60% or equivalent CGPA throughout"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs during selection"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Applications around Apr–May of pre-final year"
+      ],
+      [
+       "<b>Training</b>",
+       "Java full stack: backend, front-end, databases, APIs, testing, DevOps/CI-CD"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "None — the GenC program states no service bond"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Communication",
+      "<b>Track training with assessments</b> <i>Coding</i><br/>Java, Front-end, Databases, APIs, Testing"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Performance during the program's assessments decides the GenC band"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Round-by-round format is not published. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/cognizant-digital-nurture</code>"
+    }
+   ]
+  },
+  {
+   "number": 14,
+   "title": "Capgemini Exceller",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Analyst to Senior Analyst — assessment score sets your band",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "Analyst, Analyst (differential), Senior Analyst"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, M.E./M.Tech (all branches), MCA, M.Sc (CS/IT)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current graduating batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Set per drive — ~60% is typical"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs expected"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus drives plus off-campus drives on Capgemini's Superset pages"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Not stated publicly — confirm in the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Communication test</b> <i>Spoken</i><br/>Spoken English, Listening",
+      "<b>Technical</b> <i>Online test</i><br/>Pseudocode, CS fundamentals",
+      "<b>Debugging + AI-assisted coding + GBA</b> <i>Coding</i><br/>Debugging, AI-assisted coding, Game-based aptitude, Behavioural",
+      "<b>Interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Higher assessment scores (and the coding/debugging round) map you to Analyst-differential or Senior Analyst"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "CTC from recent-drive reports. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/capgemini-exceller</code>"
+    }
+   ]
+  },
+  {
+   "number": 15,
+   "title": "HCLTech Graduate Fresher Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Standard fresher route plus an Elite AI-skilled track",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring + elite AI track"
+      ],
+      [
+       "<b>Roles</b>",
+       "Standard, Elite AI-skilled"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, MCA (CS and circuit branches)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Not stated publicly — check the drive notice"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "~60% throughout (typical)"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus season plus off-campus drives"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Service agreements used for some entry roles — check the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Technical MCQs, 1–2 coding problems",
+      "<b>Technical interview</b> <i>Interview</i><br/>Projects, One language, SQL, OOP",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "A demonstrable AI / GenAI / data / cybersecurity portfolio plus an extended technical screen → Elite track"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Elite AI track figures from one source. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/hcltech-freshers</code>"
+    }
+   ]
+  },
+  {
+   "number": 16,
+   "title": "Tech Mahindra Fresher Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Clear SuperCoder to move up to the higher offer",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "Standard, SuperCoder"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech (full-time)"
+      ],
+      [
+       "<b>Batches</b>",
+       "2024, 2025 and 2026 in recent drives"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60–70% depending on drive; marks are not rounded up"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs"
+      ],
+      [
+       "<b>Education gap</b>",
+       "Maximum 1 year between programmes"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Off-campus drives through the year; campus Aug–Dec"
+      ],
+      [
+       "<b>Training</b>",
+       "Entry Level Training Program (ELTP)"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "A service agreement with a penalty is reported. Read the offer letter, and see the company page."
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online aptitude + essay</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Essay writing",
+      "<b>Technical + psychometric</b> <i>Coding · 2 problems</i><br/>Programming MCQs, CS MCQs, Automata coding",
+      "<b>AI-based communication</b> <i>Spoken · elimination round</i><br/>Spoken English",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents",
+      "<b>SuperCoder challenge (invite-only)</b> <i>Coding · 2 problems · 90 minutes</i><br/>Hard problems"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Clearing SuperCoder lifts you to the higher offer"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "From a prep site; bond and cut-offs vary by drive. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/tech-mahindra</code>"
+    }
+   ]
+  },
+  {
+   "number": 17,
+   "title": "LTM (formerly LTIMindtree) Fresher Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Larsen &amp; Toubro's IT services arm, now branded LTM",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "Software Engineer, GET"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech — branches per job description"
+      ],
+      [
+       "<b>Batches</b>",
+       "Most recent graduating batches"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "~60% / 6.0 CGPA in graduation; ~60% in 10th and 12th"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Zero active backlogs when applying"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus season; off-campus test invites 1–3 weeks after applying"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Coding",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "No verified higher-paying fresher track"
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "Official round format not published; CTC is candidate-reported. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/ltm-ltimindtree</code>"
+    }
+   ]
+  },
+  {
+   "number": 18,
+   "title": "IBM Associate System Engineer",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "IBM's entry role for CS-stream graduates in its Client Innovation Centers",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Off-campus fresher hiring (rolling)"
+      ],
+      [
+       "<b>Roles</b>",
+       "Associate System Engineer"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech in CSE, IT, AI/ML, DS, Cyber Security; ECE/EEE/Mech/Civil not eligible"
+      ],
+      [
+       "<b>Batches</b>",
+       "2024 and 2025 pass-outs (2026 posting)"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "6.0 CGPA / 60% across semesters"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Rolling applications on IBM's careers portal"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Cognitive ability (game-based)</b> <i>Online test · elimination round</i><br/>Memory games, Pattern games",
+      "<b>Coding test</b> <i>Coding · 3 problems · elimination round</i><br/>Easy–medium problems",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "No separate higher track published"
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "CTC is an estimate; eligibility from one posting. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/ibm-associate-system-engineer</code>"
+    }
+   ]
+  },
+  {
+   "number": 19,
+   "title": "Deloitte USI Analyst",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Consulting-style Analyst role with a higher starting band",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Campus hiring (select colleges) + off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "Analyst"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech (branches per posting)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current graduating batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "60%+ throughout; some cycles higher"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus Aug–Dec at select colleges; off-campus postings"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Generally no traditional bond — check notice-period terms"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online assessment</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Technical MCQs",
+      "<b>Technical / case interview</b> <i>Interview</i><br/>Project, SQL, One language, Scenarios",
+      "<b>HR / fit interview</b> <i>Interview</i><br/>Fit questions"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "No separate higher track published"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "CTC from a prep site; varies by team. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/deloitte-usi-analyst</code>"
+    }
+   ]
+  },
+  {
+   "number": 20,
+   "title": "NTT DATA Associate Software Engineer",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Japanese IT major hiring CS/IT freshers in India",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Off-campus fresher hiring"
+      ],
+      [
+       "<b>Roles</b>",
+       "Associate Software Engineer"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.Tech / M.Tech in CS, IT or equivalent"
+      ],
+      [
+       "<b>Batches</b>",
+       "2024, 2025, 2026"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Postings through the year"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online coding + aptitude</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Coding",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "No separate higher track published"
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "Single closed listing; CTC not disclosed. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/ntt-data-ase</code>"
+    }
+   ]
+  },
+  {
+   "number": 21,
+   "title": "Hexaware GET / PGET",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Clear the coding round to move from GET to Premier GET",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Mass hiring — campus and off-campus"
+      ],
+      [
+       "<b>Roles</b>",
+       "GET, PGET"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech (branches per drive)"
+      ],
+      [
+       "<b>Batches</b>",
+       "Current graduating batch"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Set per drive"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Set per drive"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus season; drives announced on Superset"
+      ],
+      [
+       "<b>Training</b>",
+       "3–6 months training on stipend"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Aptitude + technical domain test</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Technical domain",
+      "<b>AI-based communication</b> <i>Spoken · elimination round</i><br/>Spoken English",
+      "<b>Coding assessment (PGET)</b> <i>Coding</i><br/>Coding",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Clearing the coding assessment → PGET"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "From a prep site. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/hexaware-get-pget</code>"
+    }
+   ]
+  },
+  {
+   "number": 22,
+   "title": "Persistent Systems Fresher Hiring",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Product-engineering work, offer set by interview performance",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Campus + off-campus hiring"
+      ],
+      [
+       "<b>Roles</b>",
+       "Software developer"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech, MCA in CS, IT or related"
+      ],
+      [
+       "<b>Batches</b>",
+       "2024, 2025, 2026 (recent drive)"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "No active backlogs preferred"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "Campus season; occasional off-campus drives"
+      ],
+      [
+       "<b>Service agreement</b>",
+       "Typically none (unconfirmed) — check the offer letter"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Online aptitude + coding</b> <i>Online test · elimination round</i><br/>Quant, Logical reasoning, Verbal, Coding",
+      "<b>Technical interview</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA",
+      "<b>HR interview</b> <i>Interview</i><br/>Relocation, Shifts, Documents"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Interview performance sets the offer within the band"
+    },
+    {
+     "t": "note",
+     "label": "Being verified",
+     "html": "Based on a single closed drive listing. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/persistent-systems</code>"
+    }
+   ]
+  },
+  {
+   "number": 23,
+   "title": "Virtusa Coder / Power Coder",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "The Power Coding round decides Coder or Power Coder",
+     "cls": "lead"
+    },
+    {
+     "t": "table",
+     "head": [
+      "At a glance",
+      ""
+     ],
+     "rows": [
+      [
+       "<b>Programme</b>",
+       "Campus hiring"
+      ],
+      [
+       "<b>Roles</b>",
+       "Coder, Power Coder"
+      ],
+      [
+       "<b>Degrees</b>",
+       "B.E./B.Tech in CSE and ECE"
+      ],
+      [
+       "<b>Batches</b>",
+       "2026 batch (on-campus)"
+      ],
+      [
+       "<b>Academic cut-off</b>",
+       "Set per drive"
+      ],
+      [
+       "<b>Backlogs</b>",
+       "Set per drive"
+      ],
+      [
+       "<b>When it usually opens</b>",
+       "On-campus season; off-campus drives occasionally"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The rounds"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<b>Aptitude</b> <i>Online test · 10 questions · 10 minutes · elimination round</i><br/>Quant, Logical reasoning, Verbal",
+      "<b>CS fundamentals + pseudocode</b> <i>pseudocode · 40 questions · 40 minutes · elimination round</i><br/>CS fundamentals, Pseudocode",
+      "<b>Coding challenge</b> <i>Coding · 4 problems · 50 minutes · elimination round</i><br/>Arrays, Strings, Logic",
+      "<b>Power coding challenge</b> <i>Coding · 3 problems · 80 minutes</i><br/>Hard problems",
+      "<b>Interview (technical + HR)</b> <i>Interview</i><br/>Project walk-through, OOP, DBMS, DSA"
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Getting the higher role",
+     "html": "Power coding challenge performance → Power Coder"
+    },
+    {
+     "t": "note",
+     "label": "Checked",
+     "html": "Source is inconsistent on round count. The live page has the latest: <code class=\"tb-path\">tieedu.in/company/virtusa-coder</code>"
+    }
+   ]
+  },
+  {
+   "number": 24,
+   "title": "On the day, and after",
+   "blocks": [
+    {
+     "t": "h3",
+     "html": "On test day"
+    },
+    {
+     "t": "p",
+     "html": "Everything for the day of a placement test: reporting time, documents checklist, 15-minute revision and a breathing timer."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open Drive day the morning of your test",
+      "Tick the documents checklist",
+      "Do the 15-minute revision"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "If you get a no"
+    },
+    {
+     "t": "p",
+     "html": "Got a no from a company? Note what happened in two minutes and get a plan for the next one."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open the debrief",
+      "Note which round and what happened",
+      "Follow the plan for your next attempt"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Stay safe from fake offers"
+    },
+    {
+     "t": "p",
+     "html": "Paste a job offer, email or WhatsApp message and check it for signs of a fake: fees, UPI requests, look-alike domains and more. It runs privately on your phone. <code class=\"tb-path\">tieedu.in/offer-check</code>"
+    },
+    {
+     "t": "tip",
+     "label": "A real company never asks for money",
+     "html": "No genuine employer asks you to pay a fee, send money by UPI, or buy a laptop to get an offer. If a message does, stop and check it."
+    }
+   ]
+  }
+ ]
+}

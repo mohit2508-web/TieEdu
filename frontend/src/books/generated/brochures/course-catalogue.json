@@ -1,0 +1,742 @@
+{
+ "id": "course-catalogue",
+ "title": "Course Catalogue",
+ "who": "For students of every branch, and freshers",
+ "note": "The course list is read from the live catalogue (33 courses). Prices are not printed; see each course page.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "How courses work",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "TiEEdu has 33 courses today, and 24 of them are free. Every course ends in a certificate with a serial anyone can check.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "Courses are grouped by branch: First Year, CSE, ECE, EEE, Mech, Civil, AI-DS and Career skills. Each course shows its level, hours and certificate tier."
+    },
+    {
+     "t": "table",
+     "head": [
+      "Certificate tier",
+      "Courses"
+     ],
+     "rows": [
+      [
+       "<b>Foundation</b>",
+       "11"
+      ],
+      [
+       "<b>Professional</b>",
+       "19"
+      ],
+      [
+       "<b>Premium</b>",
+       "3"
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Start where you are"
+    },
+    {
+     "t": "p",
+     "html": "A short test before a course: skip what you already know. Courses with a readiness test let you skip what you already know."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open Courses",
+      "Filter by your branch",
+      "Start a free course or check the price on a paid one"
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Prices",
+     "html": "Most courses are free. A few are paid; the price is shown on the course page before you enrol at <code class=\"tb-path\">tieedu.in/courses</code>."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Career tracks",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Sequenced course tracks that end in a verified Career Track certificate.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "Five tracks today: Placement-Ready CSE, CS Core, Web Foundations, Core ECE and Placement Pack. Each track is a fixed order of courses."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open Career Tracks",
+      "Pick the track for your branch",
+      "Finish the courses in order to earn the track certificate"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "First year",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Basic Electrical Engineering (BEE) <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "DC circuits, network theorems, AC fundamentals and machines — the universal first-year subject, exam-ready"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 5 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/basic-electrical-engineering</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Computer Science (CSE)",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "C Programming: From First Program to Pointers and Data Structures <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "A free, deep, hands-on C course — the language underneath almost everything else"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 13 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/c-programming</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Computer Networks <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "OSI to TCP/IP, subnetting, TCP internals, DNS/HTTP/DHCP, TLS security and modern delivery — exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/computer-networks</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Cryptography and Network Security <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Complete Exam Preparation — theory, numericals, PYQs and guess papers for 2, 5 and 10-mark questions."
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 46 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/cryptography-network-security</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "DBMS <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "ER models, SQL, normalization, transactions, concurrency control and crash recovery — exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/dbms</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Operating Systems <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Processes, scheduling, concurrency, deadlock, memory, paging, virtual memory and file systems — exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/operating-systems</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Python Programming: From First Script to Packages, Classes and Testing <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "A free, deep, hands-on Python course — the language the industry actually runs on"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 14 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/python-programming</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Advanced Data Structures: Choosing Well Under Real Constraints"
+      },
+      {
+       "t": "p",
+       "html": "Hashing, trees, heaps and graphs — built, benchmarked, and chosen with a procedure you can defend"
+      },
+      {
+       "t": "p",
+       "html": "Advanced · about 2 hours · Premium certificate · <code class=\"tb-path\">tieedu.in/courses/advanced-data-structures</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Coding Foundations: From Zero to Your First Program"
+      },
+      {
+       "t": "p",
+       "html": "A free, end-to-end introduction to how programs actually work"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 9 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/coding-foundations</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "DSA Mastery for Interviews"
+      },
+      {
+       "t": "p",
+       "html": "Complexity, arrays, trees, graphs and DP — the patterns that clear OAs and technical rounds"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 10 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/dsa-mastery</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Electronics (ECE)",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Digital Electronics <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Number systems, Boolean algebra, K-maps, combinational and sequential circuits — the ECE exam and Viva foundation"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 5 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/digital-electronics</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Signals &amp; Systems <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Convolution, Fourier series &amp; transform, sampling theorem, Laplace &amp; Z-transforms, Bode plots and modulation — ECE exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/signals-systems</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Mechanical",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Fluid Mechanics <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Fluid statics, Bernoulli, flow measurement, momentum forces, pipe losses, dimensional analysis and open-channel flow — ME exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/fluid-mechanics</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Thermodynamics <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Laws, entropy &amp; availability, gas and vapour power cycles, refrigeration, combustion and psychrometrics — ME exam + interview core"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/thermodynamics</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Civil",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "AutoCAD Fundamentals"
+      },
+      {
+       "t": "p",
+       "html": "Precision 2D drafting, layers and blocks, plotting and collaboration — skills architecture, civil and mechanical juniors are hired for"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/autocad-fundamentals</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "AI and Data Science",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Building Apps with LLMs <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Architecture, API engineering, UX, context, tools, extraction, evaluation, safety and cost — forty lessons to shipping an LLM feature that survives production"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 20 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/llm-app-development</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Generative AI Essentials <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Forty deep lessons from generative foundations to a production GenAI spec — mechanics, models, reliability, cost, applied pipelines, safety and compliance"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 15 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/genai-essentials</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Machine Learning Fundamentals <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "From \"what is a label\" to defending a deployed system — the forty-lesson path through modelling, evaluation, tuning, production and interviews"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 20 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/ml-fundamentals</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Prompt Engineering Masterclass <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "From first principles to production: structure, few-shot teaching, reasoning, structured outputs, code, long context, agents, evaluation and a prompt pack you can defend"
+      },
+      {
+       "t": "p",
+       "html": "Intermediate · about 12 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/prompt-engineering-masterclass</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "AI Literacy for Everyone"
+      },
+      {
+       "t": "p",
+       "html": "From \"what is AI\" to a toolkit you actually run — how the models work, how to prompt them, how to verify what comes back, and how to keep your name on work you can defend"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 12 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/ai-literacy-everyone</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "AI.FIRST — Future-Ready Intelligence, Skills &amp; Technology"
+      },
+      {
+       "t": "p",
+       "html": "Don't just use AI. Understand it, verify it, build with it and answer for it. Twelve modules, twelve proofs of work, one credential you have to defend."
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 34 hours · Premium certificate · <code class=\"tb-path\">tieedu.in/courses/ai-first</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Deep Learning with Neural Networks"
+      },
+      {
+       "t": "p",
+       "html": "Forty lessons from the perceptron to shipped transformers — backprop by hand, attention arithmetic, LLM training pipelines, PyTorch debugging, and a capstone you can defend line by line"
+      },
+      {
+       "t": "p",
+       "html": "Advanced · about 24 hours · Premium certificate · <code class=\"tb-path\">tieedu.in/courses/deep-learning-neural-networks</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Generative AI for Students"
+      },
+      {
+       "t": "p",
+       "html": "LLM fundamentals, prompting, RAG and applied workflows — the AI literacy every placement and product role expects"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 6 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/generative-ai-students</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Python for AI"
+      },
+      {
+       "t": "p",
+       "html": "Forty lessons from your first print() to a shipped end-to-end notebook — Python, NumPy, pandas, honest charts, core statistics and your first scikit-learn models"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 15 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/python-for-ai</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "title": "Career skills, for every branch",
+   "blocks": [
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Aptitude &amp; Reasoning Mastery <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Clear the OA round - the highest-frequency quant and reasoning topics from TCS, Infosys, Wipro and Capgemini, taught with the shortcuts that save minutes"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 4 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/aptitude-reasoning-mastery</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Design Thinking and Agile Methodology <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Solve real problems for real people — from empathy to prototype to product — and deliver change with Agile and Scrum."
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 11 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/design-thinking-agile</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Engineering Mathematics I <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "The Year-1 maths every branch shares — limits and series, optimisation, integration, matrices and eigenvalues, taught with the exam shortcuts that save minutes"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 6 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/engineering-maths-one</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Excel for Students <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Three hours from pasted data to a defensible tracker — formulas, charts and the clean-up pass that fixes other people's exports"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 3 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/excel-for-students</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Git &amp; GitHub Mastery <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "From first commit to confident collaboration — snapshots, branching, PRs, hooks and disaster recovery"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 5 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/git-github-mastery</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Linux &amp; Shell Basics <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Navigate the filesystem, filter text like a pro, manage processes and write your first real bash scripts"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 5 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/linux-shell-basics</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Resume + LinkedIn Building <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "The fastest first certificate — build a resume that survives the six-second skim and a LinkedIn recruiters can find"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 2 hours · Foundation certificate · <code class=\"tb-path\">tieedu.in/courses/resume-linkedin-building</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "SQL &amp; Databases Mastery <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "Query, join, aggregate, design and tune the database every placement test and production service depends on"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 5 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/sql-databases-mastery</code>",
+       "cls": "small"
+      }
+     ]
+    },
+    {
+     "t": "card",
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Web Development Bootcamp <span class=\"tb-chip tb-free\">Free</span>"
+      },
+      {
+       "t": "p",
+       "html": "HTML, modern CSS, JavaScript, forms, APIs and performance — the frontend stack every product team hires for"
+      },
+      {
+       "t": "p",
+       "html": "Beginner · about 8 hours · Professional certificate · <code class=\"tb-path\">tieedu.in/courses/web-dev-bootcamp</code>",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "title": "Prove what you learned",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<b>Certificates</b>: Every course and skill test you pass gives a certificate with a serial anyone can check. <code class=\"tb-path\">tieedu.in/my-certificates</code>",
+      "<b>Certificate verification</b>: Check that a TiEEdu certificate is genuine: enter its serial to see who earned it, for what, and when. <code class=\"tb-path\">tieedu.in/verify</code>",
+      "<b>Skill tests</b>: 112 free skill tests — programming, core CS, aptitude, data and cloud — with a score by topic and a certificate anyone can verify. <code class=\"tb-path\">tieedu.in/skill-test</code>",
+      "<b>Skill passport</b>: One page with all your verified skills, ready to share. <code class=\"tb-path\">tieedu.in/skill-test/skill-passport</code>",
+      "<b>Get found by recruiters</b>: Let verified recruiters find you by your tested skills. Your name and contact stay private until you accept. <code class=\"tb-path\">tieedu.in/talent</code>"
+     ]
+    }
+   ]
+  }
+ ]
+}

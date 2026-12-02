@@ -24,8 +24,8 @@ const { PDFDocument } = requireBe('pdf-lib');
 
 // Designed books and their PDF paths, read from the registry (the one list of books).
 const registry = fs.readFileSync(path.join(root, 'frontend', 'src', 'books', 'registry.ts'), 'utf8');
-const books = [...registry.matchAll(/slug: '([^']+)',\s*kind: 'designed',\s*title: '([^']+)'[\s\S]*?pdf: '([^']+)'/g)]
-  .map((m) => ({ slug: m[1], title: m[2], pdf: m[3] }))
+const books = [...registry.matchAll(/slug: '([^']+)',\s*kind: 'designed',\s*title: '([^']+)'[\s\S]*?pages: (\d+),\s*pdf: '([^']+)'/g)]
+  .map((m) => ({ slug: m[1], title: m[2], pages: Number(m[3]), pdf: m[4] }))
   .filter((b) => !only || b.slug === only);
 if (!books.length) throw new Error('no designed books found in the registry');
 
@@ -36,18 +36,24 @@ for (const b of books) {
   const probe = await fetch(url).catch(() => null);
   if (!probe || !probe.ok) throw new Error(`${url} did not open (is the site running?)`);
   const tmp = path.join(work, `${b.slug}.pdf`);
-  execFileSync(
-    chrome,
-    [
-      '--headless=new', '--disable-gpu', '--no-first-run', '--no-pdf-header-footer',
-      // let the book load its fonts and measure its pages before printing
-      '--virtual-time-budget=25000', '--run-all-compositor-stages-before-draw',
-      `--user-data-dir=${path.join(work, 'profile')}`,
-      `--print-to-pdf=${tmp}`, url,
-    ],
-    { stdio: 'ignore' }
-  );
-  const doc = await PDFDocument.load(fs.readFileSync(tmp));
+  // A cold dev server can print before the book has measured itself; try again, then stop.
+  let doc;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    execFileSync(
+      chrome,
+      [
+        '--headless=new', '--disable-gpu', '--no-first-run', '--no-pdf-header-footer',
+        // let the book load its fonts and measure its pages before printing
+        '--virtual-time-budget=25000', '--run-all-compositor-stages-before-draw',
+        `--user-data-dir=${path.join(work, 'profile')}`,
+        `--print-to-pdf=${tmp}`, url,
+      ],
+      { stdio: 'ignore' }
+    );
+    doc = await PDFDocument.load(fs.readFileSync(tmp));
+    if (doc.getPageCount() === b.pages) break;
+    if (attempt === 3) throw new Error(`${b.slug}: printed ${doc.getPageCount()} pages, the registry says ${b.pages}`);
+  }
   doc.setTitle(b.title.replace(/\\u2013|–/g, '-'));
   doc.setAuthor('TiEEdu');
   doc.setCreator('TiEEdu Books');

@@ -22,6 +22,11 @@ const DESIGNED: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>>
   'parent-guide': dynamic(() => import('@/books/guideBook').then((m) => m.ParentGuide), { loading: () => <BookLoading /> }),
   'recruiter-guide': dynamic(() => import('@/books/guideBook').then((m) => m.RecruiterGuide), { loading: () => <BookLoading /> }),
   'tpo-handbook': dynamic(() => import('@/books/guideBook').then((m) => m.TpoHandbook), { loading: () => <BookLoading /> }),
+  'tieedu-for-colleges': dynamic(() => import('@/books/brochureBook').then((m) => m.CollegesBrochure), { loading: () => <BookLoading /> }),
+  'company-prep-handbook': dynamic(() => import('@/books/brochureBook').then((m) => m.CompanyHandbook), { loading: () => <BookLoading /> }),
+  'course-catalogue': dynamic(() => import('@/books/brochureBook').then((m) => m.CourseCatalogue), { loading: () => <BookLoading /> }),
+  'ai-first': dynamic(() => import('@/books/brochureBook').then((m) => m.AiFirstGuide), { loading: () => <BookLoading /> }),
+  'agent-lab-for-parents': dynamic(() => import('@/books/brochureBook').then((m) => m.AgentLabParents), { loading: () => <BookLoading /> }),
 };
 
 // pdf.js runs in the browser only

@@ -1,0 +1,332 @@
+{
+ "id": "agent-lab-for-parents",
+ "title": "Agent Lab for Parents",
+ "who": "For parents and guardians of children in Class 3 to 12",
+ "note": "The Agent Lab is free to use. Facts in this guide match the Agent Lab for Schools book and the live Lab.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "What your child does in the Agent Lab",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Children and students build AI agents with blocks and run them in safe pretend worlds, from Class 3 to college.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "An AI agent is a helper that decides what to do and then does it. In the Agent Lab, your child snaps blocks together to give an agent its rules, then watches it work in a pretend world they already know: a home, a street, a school library or a canteen. Every world has safety rules the agent must never break."
+    },
+    {
+     "t": "p",
+     "html": "Each block glows as it runs, so your child sees exactly what the agent is “thinking”. Mistakes become funny Glitches to catch, never red error text."
+    },
+    {
+     "t": "tip",
+     "label": "No coding needed",
+     "html": "Explorers use picture blocks. Older students move on to flowcharts and, later, Python."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Five stages that grow with your child",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Stage",
+      "Class",
+      "After a year, your child can…"
+     ],
+     "rows": [
+      [
+       "<b>Explorer</b>",
+       "3 to 5",
+       "Break a job into ordered steps; use if/else and repeat; spot when to ask a grown-up first; explain a “never” rule and why."
+      ],
+      [
+       "<b>Builder</b>",
+       "6 to 8",
+       "Build agents that remember and use tools; keep personal details private by design; test an agent and fix the bug; work in a squad."
+      ],
+      [
+       "<b>Maker</b>",
+       "9 to 10",
+       "Answer from sources and admit “I don’t know”; defend against hidden instructions and scams; write tests; judge fairness and hand-offs."
+      ],
+      [
+       "<b>Creator</b>",
+       "11 to 12 (coming)",
+       "Design agents that plan and call APIs; move between flowcharts and Python; use real AI safely within limits."
+      ],
+      [
+       "<b>Pro</b>",
+       "College",
+       "Engineering labs in Pro Studio: build agents, pass hidden tests and export the code."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "The worlds",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "World",
+      "Stage",
+      "What the agent does"
+     ],
+     "rows": [
+      [
+       "Tiko’s Home",
+       "Explorer",
+       "Feed Bruno, water the plants, keep the door safe, ask a grown-up first."
+      ],
+      [
+       "Tiko’s Street",
+       "Explorer",
+       "Traffic lights, safe crossings, a lost-and-found and the bus bell."
+      ],
+      [
+       "The School Library",
+       "Builder",
+       "Find and lend books, never share another student’s phone number."
+      ],
+      [
+       "The School Canteen",
+       "Builder",
+       "Take orders, handle sold-out items, protect a friend with an allergy."
+      ],
+      [
+       "School Help Desk",
+       "Maker",
+       "Answer from the handbook with sources; hand urgent cases to a person."
+      ],
+      [
+       "School Inbox",
+       "Maker",
+       "Sort messages, spot prize scams, raise emergencies to the principal."
+      ],
+      [
+       "Scheme Finder",
+       "Maker",
+       "Match families to schemes honestly; never ask for Aadhaar."
+      ],
+      [
+       "Study Planner",
+       "Maker",
+       "Plan exam weeks, hard subjects first, no cramming, rest time."
+      ],
+      [
+       "Trip Shopper",
+       "Maker",
+       "Plan a class trip within its budget, from trusted sellers, asking before big spends."
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Children also play in the Agent Arcade, where they try to trick agents other learners built into breaking a safety rule. Every trick found becomes a private “fix me” note for the maker."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Safety, built in",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Safeguard",
+      "What it means for your child"
+     ],
+     "rows": [
+      [
+       "No real AI for young children",
+       "Explorer and Builder agents run on simple, predictable brains."
+      ],
+      [
+       "Safety rules in every world",
+       "Breaking a “never” rule costs stars."
+      ],
+      [
+       "No open chat",
+       "Squads use preset messages and join by code only. Your child cannot talk to strangers."
+      ],
+      [
+       "Guardian consent first",
+       "Nothing a child makes is shared without a guardian’s yes."
+      ],
+      [
+       "People review everything",
+       "Every published agent and mission is checked."
+      ],
+      [
+       "Lab names, not real names",
+       "Safe made-up names; no photos or contact details."
+      ],
+      [
+       "Scores checked on our server",
+       "Stars and certificates are re-run, so they cannot be faked."
+      ],
+      [
+       "Built for Indian privacy law",
+       "Designed around the DPDP Act 2023."
+      ]
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Never a money game",
+     "html": "Every reward is earned by building better, safer agents, never by spending money."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "What you see as a parent",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<b>Consent first.</b> Nothing is shared without a guardian’s yes.",
+      "<b>A weekly summary</b>, opt-in, and off with one click.",
+      "<b>Replay cards</b> of what your child built, saved on the device and shared only if your family chooses.",
+      "<b>The Agent Passport</b>: levels, badges, collected cards and the worlds your child has finished."
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Children move a robot of their own, My Bot, around a light 3D Agent City. On slow phones it shows a simple map instead."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Try it together at home",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "The Agent Lab is free. Open <code class=\"tb-path\">tieedu.in/playground</code> on any modern browser, in English or Hindi.",
+     "cls": "lead"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open the Agent Lab",
+      "Pick your class",
+      "Finish your first mission"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Then trick an agent together"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Open the Arcade",
+      "Pick an agent",
+      "Build a trick and run it"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Questions parents ask"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Question",
+      "Answer"
+     ],
+     "rows": [
+      [
+       "Does my child need to know coding?",
+       "No. Explorers use picture blocks; older students move to flowcharts and Python."
+      ],
+      [
+       "Can my child talk to strangers?",
+       "No. There is no open chat; teamwork uses preset messages."
+      ],
+      [
+       "Do we need to pay for an AI account?",
+       "No. Real AI for older students runs through TiEEdu, with limits."
+      ],
+      [
+       "Which devices and languages?",
+       "Any modern browser; English and Hindi today."
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "What is coming next",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "The Agent Lab grows every term. These are planned, not yet live:"
+    },
+    {
+     "t": "two",
+     "cols": [
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "Next"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "A Teacher’s Room for every school",
+          "Real AI through a safety filter",
+          "The Creator stage, Class 11–12",
+          "Explorer and Builder certificates",
+          "Seasons for the whole school"
+         ]
+        }
+       ]
+      },
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "Later"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "School dashboard and reports",
+          "More Indian languages",
+          "Voice narration for Class 3",
+          "An Agent Olympiad",
+          "Bazaar and Debate modes"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Bring the Agent Lab to your child’s school"
+    },
+    {
+     "t": "p",
+     "html": "Share the Agent Lab for Schools book with the school: <code class=\"tb-path\">tieedu.in/books/agent-lab-for-schools</code>. Schools can contact TiEEdu at <b>contact@tieedu.in</b> or <b>+91 90272 32332</b> to plan a two-week pilot."
+    }
+   ]
+  }
+ ]
+}

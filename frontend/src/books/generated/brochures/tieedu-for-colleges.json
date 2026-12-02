@@ -1,0 +1,387 @@
+{
+ "id": "tieedu-for-colleges",
+ "title": "TiEEdu for Colleges",
+ "who": "For Vice-Chancellors, Directors, Deans, Principals, T&P Heads and Heads of Department",
+ "note": "Facts in this brochure match the TPO Portal Handbook, the College Leadership Guide and the live site.",
+ "audience": "college",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "What TiEEdu does for your college",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "See every student’s readiness for the companies coming to campus, run mock drives, nudge students and export reports.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "TiEEdu prepares students for campus placements company by company: the real rounds, the questions asked, and skill tests in the actual pattern. Your placement cell gets one screen to see who is ready and who needs help."
+    },
+    {
+     "t": "two",
+     "cols": [
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "For your students"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "Round-by-round preparation for each company, with readiness scores.",
+          "Daily practice, mock drives, mock interviews and an English confidence coach.",
+          "Courses for every branch, most of them free, each ending in a verifiable certificate.",
+          "Their college’s placement history and advice from seniors."
+         ]
+        }
+       ]
+      },
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "For your placement cell"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "Batch readiness across target companies, in one screen.",
+          "Targeted nudges to students who need them, approved by the T&amp;P Head.",
+          "Placement history, year-on-year results and a report for management and NAAC.",
+          "Training batches, attendance and marks in Campus Track."
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "The 3T method for a whole batch",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Everything on TiEEdu follows one method: <b>Plan, Train, Test, Track</b>. For a college it means the same path for every student, and one place to see where each student stands."
+    },
+    {
+     "t": "table",
+     "head": [
+      "Stage",
+      "What it means",
+      "What your students use"
+     ],
+     "rows": [
+      [
+       "<b>Plan</b>",
+       "Know your target, your dates and what to do next.",
+       "Onboarding, Test dates and countdown, Company comparison, Career tracks"
+      ],
+      [
+       "<b>Train</b>",
+       "Learn the skills and the company patterns.",
+       "Course catalogue, Readiness test and test-out, AI.FIRST, Company prep hubs, Interview training course"
+      ],
+      [
+       "<b>Test</b>",
+       "Practise under real test conditions.",
+       "Daily 10-minute challenge, Practice, Mock drives, Mock interview, Peer mock interview"
+      ],
+      [
+       "<b>Track</b>",
+       "See progress and fix what is weak.",
+       "My courses, Streak and badges, After a rejection, Drive day, Parent view and weekly email"
+      ]
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Where it starts",
+     "html": "A student’s readiness for a company is built from their skill tests on that company’s interview rounds. The placement cell sees the same number the student sees."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "The TPO portal",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "The placement cell’s dashboard: batch readiness, campus drives, alerts, student nudges and reports.",
+     "cls": "lead"
+    },
+    {
+     "t": "p",
+     "html": "Nudges to students go out only after the TPO Head approves them. Reports are aggregates only — no individual student data in the PDFs. Sign in at <code class=\"tb-path\">tieedu.in/tpo/login</code>."
+    },
+    {
+     "t": "h3",
+     "html": "Who sees what"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Role",
+      "Can see",
+      "Cannot"
+     ],
+     "rows": [
+      [
+       "T&amp;P Head and Officers",
+       "Batch readiness with names, campus drives, alerts, nudges and reports.",
+       "See students’ answers or attempt-level scores."
+      ],
+      [
+       "Management (VC, Dean, Director)",
+       "The Dashboard, batch readiness by roll number, and the management / NAAC report.",
+       "See contact details, change anything, or message students."
+      ],
+      [
+       "Head of Department",
+       "The Dashboard and batch readiness by roll number.",
+       "Change anything or message students."
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Access for management and HoDs is read-only by design: decisions stay with your placement cell, and nothing you open changes what students see.",
+     "cls": "small"
+    },
+    {
+     "t": "h3",
+     "html": "Reading readiness"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Group",
+      "Meaning",
+      "What it usually calls for"
+     ],
+     "rows": [
+      [
+       "Ready",
+       "Average readiness 70% or more",
+       "Mock drives and interview practice."
+      ],
+      [
+       "In progress",
+       "50–70%, practising",
+       "Keep the routine going; target weak rounds."
+      ],
+      [
+       "At risk",
+       "Below 50%, or no practice for 14 days",
+       "A nudge from the placement cell; mentoring."
+      ],
+      [
+       "Not started",
+       "No tests or lessons yet",
+       "Orientation; a first skill test."
+      ]
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "A blank is not a zero",
+     "html": "When a student has not tested for a company, their cell is empty. Averages only include real scores."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Reports for management and NAAC",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "In the Reports tab, choose a period (12 months by default) and, if you want, a batch. Preview it on screen and download a PDF."
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<b>Students and readiness</b>: how many are on TiEEdu, how many practised in the period, and the four readiness groups.",
+      "<b>Readiness by branch.</b>",
+      "<b>Practice in the period</b>: skill tests, lessons, practice days and certificates earned.",
+      "<b>Placement results by year</b>: students selected per year and company, and the change from the previous year, as recorded by your placement cell."
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Using it for NAAC",
+     "html": "The report is designed as supporting evidence for Criterion 5 (Student Support and Progression). It does not compute NAAC’s own metrics; your IQAC should use it alongside your official placement records."
+    },
+    {
+     "t": "h3",
+     "html": "How results are counted"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "Placement results come only from what your placement cell records. A company with no number is listed, not counted as zero.",
+      "Year-on-year change is shown only between two years that both have recorded numbers, and no percentage is calculated from zero.",
+      "Practice counts real activity in the chosen period, for your college’s students only."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Training and coursework tools",
+   "blocks": [
+    {
+     "t": "h3",
+     "html": "Campus Track"
+    },
+    {
+     "t": "p",
+     "html": "A training tracker for a college’s own placement programme: batches, trainers, attendance, marks, readiness and reports. Programme heads see every batch; trainers see only their own; students see only their own scores and remarks. It can carry the college’s own name and logo."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "TiEEdu sets up your programme and sends logins",
+      "Trainers mark attendance and marks",
+      "Heads and students see progress live"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Project Pulse"
+    },
+    {
+     "t": "p",
+     "html": "Know who really finished the task: one GitHub repo per class, an autograder, and signals that flag copied or last-minute work for the teacher to review."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Teacher creates a class and a task",
+      "Students join with the class code and push their work",
+      "Teacher reviews each submission with its signals"
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "For your students, at no cost"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<b>Skill tests</b>: 112 free skill tests — programming, core CS, aptitude, data and cloud — with a score by topic and a certificate anyone can verify. <code class=\"tb-path\">tieedu.in/skill-test</code>",
+      "<b>Interview training course</b>: 50 free masterclass modules: first impressions, the STAR technique, HR questions and offers. <code class=\"tb-path\">tieedu.in/interview-course</code>",
+      "<b>Mock interview</b>: Practise HR and technical interview questions and get feedback on every answer. <code class=\"tb-path\">tieedu.in/mock-interview</code>",
+      "<b>English coach</b>: Practise speaking English for interviews and get gentle feedback, explained in English and Hinglish. <code class=\"tb-path\">tieedu.in/english-coach</code>",
+      "<b>Fake offer checker</b>: Paste a job offer, email or WhatsApp message and check it for signs of a fake: fees, UPI requests, look-alike domains and more. It runs privately on your phone. <code class=\"tb-path\">tieedu.in/offer-check</code>",
+      "<b>Pro Studio</b>: Engineering labs for college students and professionals: build AI agents, pass hidden tests and export the code. <code class=\"tb-path\">tieedu.in/studio</code>"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "How students’ privacy is protected",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Protection",
+      "Detail"
+     ],
+     "rows": [
+      [
+       "No answers or attempt-level scores",
+       "The portal shows readiness, counts and last activity, never students’ answers."
+      ],
+      [
+       "Names only where needed",
+       "Only the T&amp;P Head and Officers see names in batch readiness; others see roll numbers."
+      ],
+      [
+       "No small-group numbers",
+       "Groups under 5 (reports, company averages) or 10 (public campus page, students’ Today screen) show no figures."
+      ],
+      [
+       "Controlled messaging",
+       "Nudges need the T&amp;P Head’s approval, are limited to 2 per student a week, and students can turn them off."
+      ],
+      [
+       "Student choice",
+       "Leaderboards, parent updates and recruiter visibility are each opt-in by the student."
+      ],
+      [
+       "Audit",
+       "Role changes, nudge decisions and report downloads are logged."
+      ]
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Reports carry totals only",
+     "html": "No names, no roll numbers, no individual results. Any branch with fewer than 5 students is combined into “Other branches”. Every download is recorded in the audit log."
+    },
+    {
+     "t": "h3",
+     "html": "Your college’s public page"
+    },
+    {
+     "t": "p",
+     "html": "Your placement cell can turn on a public page at <code class=\"tb-path\">tieedu.in/campus/&lt;your-college&gt;</code>, in your college’s colours, for students and parents. It shows aggregates only, and none until at least 10 students have joined. It can be turned off at any time."
+    },
+    {
+     "t": "h3",
+     "html": "Recruiters"
+    },
+    {
+     "t": "p",
+     "html": "Recruiters are verified by TiEEdu before they can search. Candidates stay anonymous until they accept a recruiter’s request."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "How to start",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Try the live demo on TiEEdu for colleges",
+      "Book a 20-minute demo",
+      "Get TPO portal invites for your team"
+     ]
+    },
+    {
+     "t": "p",
+     "html": "See it first: <code class=\"tb-path\">tieedu.in/colleges</code> has a live demo screen. Plans are shared on request."
+    },
+    {
+     "t": "card",
+     "hi": true,
+     "blocks": [
+      {
+       "t": "h4",
+       "html": "Talk to TiEEdu"
+      },
+      {
+       "t": "p",
+       "html": "Email <b>contact@tieedu.in</b> · Phone <b>+91 90272 32332</b>"
+      },
+      {
+       "t": "p",
+       "html": "Read the full TPO Portal Handbook at <code class=\"tb-path\">tieedu.in/books/tpo-handbook</code>.",
+       "cls": "small"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
