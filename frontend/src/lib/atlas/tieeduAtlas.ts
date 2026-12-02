@@ -883,7 +883,7 @@ export const atlas: Atlas = {
     { id: 'brochure', title: 'Institutional brochure 2026–27', href: '/downloads/TieEdu_Institutional_Brochure_2026-27.pdf', source: 'brochure/TieEdu_Institutional_Brochure_2026-27.pdf', for: ['college'] },
     { id: 'roadmap', title: 'Placement Prep Path — 2-year roadmap', href: '/downloads/Placement_Prep_Path_2Year_Roadmap_EN.pdf', source: 'Placement_Prep_Path_2Year_Roadmap_EN.pdf', for: ['student', 'parent'] },
     { id: 'agent-lab-schools', title: 'Agent Lab for Schools', href: '/books/agent-lab-for-schools.pdf', source: 'frontend/src/books/agentLabForSchools.tsx', for: ['school', 'parent'] },
-    { id: 'booklet', title: 'The TiEEdu Book 2026–27', href: '/downloads/TiEEdu_Book_2026-27.pdf', source: 'docs/booklet/ (built in Phase 3)', for: ['student', 'fresher', 'parent', 'college', 'teacher', 'school', 'recruiter'] },
+    { id: 'booklet', title: 'The TiEEdu Book 2026–27', href: '/books/tieedu-book-2026-27.pdf', source: 'frontend/src/books/tieeduBook.tsx (printed by scripts/build-book-pdfs.mjs)', for: ['student', 'fresher', 'parent', 'college', 'teacher', 'school', 'recruiter'] },
   ],
 
   faq: [

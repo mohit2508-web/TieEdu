@@ -173,9 +173,9 @@ if (publish) {
     console.error('--publish copies only a final public edition.');
     process.exit(1);
   }
-  const dest = path.join(fe, 'public', 'downloads', 'TiEEdu_Book_2026-27.pdf');
-  fs.copyFileSync(outFile, dest);
-  console.log(`published → ${path.relative(root, dest)}`);
+  // Since phase 3 of BOOKS_LIBRARY_PLAN.md the public TiEEdu Book is the designed flipbook
+  // (frontend/src/books/tieeduBook.tsx); its PDF is printed by scripts/build-book-pdfs.mjs.
+  console.log('Not copied: the public book is now the designed flipbook. Print its PDF with: node scripts/build-book-pdfs.mjs --only tieedu-book-2026-27');
 }
 
 try {

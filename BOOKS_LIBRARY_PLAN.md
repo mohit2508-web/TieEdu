@@ -58,6 +58,8 @@ Tools already in the repo: the flipbook engine (`components/flipbook/FlipBook.ts
 
 No book goes on the shelf until its rows here are closed.
 
+**Phase 3 result (2026-12-02):** the TiEEdu Book is a designed flipbook (`frontend/src/books/tieeduBook.tsx`, 66 pages) generated from the atlas and `src/lib/atlas/bookContent.ts` (the story, method and glossary, shared with the Chrome booklet). Pages are packed by **measured** height in the browser after fonts load, so nothing overflows; the print view sets `data-ready` when final. QR codes are pre-built by `scripts/build-book-qr.mjs` into `src/books/generated/bookQr.json`. PDFs of designed books are printed by `scripts/build-book-pdfs.mjs` (site running; `--only <slug>`). The public PDF is `/books/tieedu-book-2026-27.pdf`; the old printed copy in /downloads is removed and `docs/booklet/build.mjs --publish` no longer copies there.
+
 **Phase 2 result (2026-12-02):** A1–A11 closed. Atlas courses are synced from the live catalogue by `node scripts/sync-atlas-courses.mjs` (33 courses, 24 free; `--check` fails if they drift). Agent Lab, Agent Arcade, Pro Studio, Agent Store and Books and guides added; the schools chapter now leads with the Agent Lab. Fellowship is `hidden` (out of /everything and every book). The book prints no prices (no price columns, no pricing box, no ₹ anywhere; `docs/booklet/build.mjs` refuses a public edition with ₹ or Fellowship). Cover date is the build date. The final public edition (46 pages, no [FILL]) is published to `/downloads/TiEEdu_Book_2026-27.pdf` and is on the shelf under **For everyone**. Every typed number left in the atlas was checked against the live site on 2026-12-02 (112 skill tests, 50 interview modules, 5 tracks, 7 hubs, 11 DSA topics and 65 problems).
 
 ---
@@ -188,7 +190,7 @@ Admin handbook, TiEEdu Book Team edition. Built by the same scripts into `docs/`
 |---|---|---|
 | **1 · Shelf for everything** ✅ 2026-12-02 (a543a0d) | PDF-book mode (existing PDFs as flipbooks); registry fields (category, audience, edition, updated, public); shelf grouped by reader; the 7 public help guides on the shelf with Download; sound v2; `/books` in sitemap and footer | Every existing guide readable and downloadable as a book |
 | **2 · Facts first** ✅ 2026-12-02 | Fix A1–A9: add Agent Lab, course library and new course to the atlas; counts from data; contact block file; "Plans on request" lines; re-audit live routes | Atlas you can trust |
-| **3 · The TiEEdu Book as a designed book** | Port the booklet chapters into Edition-kit pages generated from the atlas; flipbook + PDF; facts registry, link and gate checks; `npm run books:build` | The master book, correct and premium |
+| **3 · The TiEEdu Book as a designed book** ✅ 2026-12-02 | Port the booklet chapters into Edition-kit pages generated from the atlas; flipbook + PDF; facts registry, link and gate checks; `npm run books:build` | The master book, correct and premium |
 | **4 · Audience guides** | Student guide, Parent guide, Recruiter guide, TPO handbook rebuilt in the kit from the atlas | 4 designed guides |
 | **5 · Pitch brochures** | TiEEdu for Colleges, Company Prep Handbook, Course Catalogue, AI.FIRST, Agent Lab for Parents | 5 new books |
 | **6 · Reader upgrades** | Corner drag, thumbnails, last page, share, phone zoom | Better reading |

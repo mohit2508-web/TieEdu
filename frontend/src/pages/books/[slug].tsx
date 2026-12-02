@@ -17,6 +17,7 @@ function BookLoading() {
 
 const DESIGNED: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>> = {
   'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
+  'tieedu-book-2026-27': dynamic(() => import('@/books/tieeduBook'), { loading: () => <BookLoading /> }),
 };
 
 // pdf.js runs in the browser only

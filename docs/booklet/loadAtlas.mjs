@@ -13,13 +13,13 @@ export const frontendDir = path.join(repoRoot, 'frontend');
 export function loadAtlas() {
   const ts = createRequire(path.join(frontendDir, 'package.json'))('typescript');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tieedu-atlas-'));
-  for (const name of ['tieeduAtlas', 'validate']) {
+  for (const name of ['tieeduAtlas', 'validate', 'bookContent']) {
     const src = fs.readFileSync(path.join(frontendDir, 'src', 'lib', 'atlas', `${name}.ts`), 'utf8');
     const out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
     fs.writeFileSync(path.join(dir, `${name}.js`), out.outputText);
   }
   const req = createRequire(path.join(dir, 'x.js'));
-  const mod = { ...req('./tieeduAtlas.js'), ...req('./validate.js') };
+  const mod = { ...req('./tieeduAtlas.js'), ...req('./validate.js'), ...req('./bookContent.js') };
   try {
     fs.rmSync(dir, { recursive: true, force: true });
   } catch {
