@@ -18,6 +18,10 @@ function BookLoading() {
 const DESIGNED: Record<string, React.ComponentType<{ mode?: 'book' | 'print' }>> = {
   'agent-lab-for-schools': dynamic(() => import('@/books/agentLabForSchools'), { loading: () => <BookLoading /> }),
   'tieedu-book-2026-27': dynamic(() => import('@/books/tieeduBook'), { loading: () => <BookLoading /> }),
+  'student-guide': dynamic(() => import('@/books/guideBook').then((m) => m.StudentGuide), { loading: () => <BookLoading /> }),
+  'parent-guide': dynamic(() => import('@/books/guideBook').then((m) => m.ParentGuide), { loading: () => <BookLoading /> }),
+  'recruiter-guide': dynamic(() => import('@/books/guideBook').then((m) => m.RecruiterGuide), { loading: () => <BookLoading /> }),
+  'tpo-handbook': dynamic(() => import('@/books/guideBook').then((m) => m.TpoHandbook), { loading: () => <BookLoading /> }),
 };
 
 // pdf.js runs in the browser only

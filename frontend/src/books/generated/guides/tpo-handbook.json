@@ -1,0 +1,471 @@
+{
+ "id": "tpo-handbook",
+ "title": "TPO Handbook",
+ "subtitle": "How your placement cell uses TiEEdu: see your batch's readiness, record placement results, nudge students, and produce reports for management and NAAC.",
+ "who": "For T&P Heads, T&P Officers, Placement Data Officers, trainers and mentors",
+ "version": "TiEEdu · Version of October 2026. Screens marked “coming soon” in the portal are not covered here until they open.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "Getting into the portal",
+   "blocks": [
+    {
+     "t": "p",
+     "cls": "lead",
+     "html": "The Campus TPO Portal lives at <code class=\"tb-path\">/tpo</code> on the TiEEdu site. It uses the same account as the student site — one account per person — but only works for people your college has given a portal role."
+    },
+    {
+     "t": "h3",
+     "html": "Accepting an invite"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Your T&amp;P Head (or the TiEEdu team, for the first Head of a college) sends you an invite link: <code class=\"tb-path\">/tpo/invite/…</code>. Invites last 7 days.",
+      "<strong>If you have no TiEEdu account</strong>, the invite page asks for your name and a password and signs you straight into the portal.",
+      "<strong>If you already have an account</strong> with that email, sign in first; the page then attaches the role to your account. An invite can only be accepted by the account whose email it was sent to."
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Note",
+     "html": "Each failure has its own message — invalid, already used, expired, signed in as a different account. If you see “expired”, ask for a new invite; it is not a fault."
+    },
+    {
+     "t": "h3",
+     "html": "Signing in later"
+    },
+    {
+     "t": "p",
+     "html": "Go to <code class=\"tb-path\">/tpo/login</code> and use your normal TiEEdu email and password. The portal then checks that your account holds an active role for a college. If it says <em>“ask your T&amp;P Head for an invite”</em>, your account exists but has no portal role yet."
+    },
+    {
+     "t": "h3",
+     "html": "More than one college"
+    },
+    {
+     "t": "p",
+     "html": "If you work with several colleges, choose the college at the top of the portal. Every screen, export and nudge applies only to the college selected. Data from one college is never shown under another."
+    },
+    {
+     "t": "h3",
+     "html": "The Dashboard"
+    },
+    {
+     "t": "p",
+     "html": "The Dashboard shows who you are, the active college, your role and the exact permissions your role carries. If you cannot open a screen, this list is the answer — share it with your T&amp;P Head or TiEEdu support."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Who can do what",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Each person holds one role per college. The portal only shows tabs your role can use."
+    },
+    {
+     "t": "table",
+     "head": [
+      "Role",
+      "Typical person",
+      "Can do"
+     ],
+     "rows": [
+      [
+       "<strong>T&amp;P Head</strong>",
+       "Training &amp; Placement Head",
+       "Everything for the college: batch readiness, campus page, campus intel, <strong>approve and send nudges</strong>, reports, drives, settings, unlocking a placement season."
+      ],
+      [
+       "<strong>T&amp;P Officer</strong>",
+       "Placement officers",
+       "Batch readiness with student names, companies and drives, <strong>draft nudges</strong> (the Head approves), alerts."
+      ],
+      [
+       "<strong>Placement Data Officer</strong>",
+       "Data / records staff",
+       "Batch readiness, <strong>reports</strong>, student and drive data imports (done with the TiEEdu team until the Imports screen opens), locking a season, the audit log."
+      ],
+      [
+       "<strong>Management</strong>",
+       "VC, Dean, Director",
+       "Read-only aggregates and <strong>reports</strong>. No student contact details, no changes. See the separate College Leadership Guide."
+      ],
+      [
+       "<strong>HoD</strong>",
+       "Head of Department",
+       "Read-only dashboard and analytics."
+      ],
+      [
+       "<strong>Master / Vendor Trainer</strong>",
+       "Training partners",
+       "Training, tiers and interview records (vendor trainers see only their own batches)."
+      ],
+      [
+       "<strong>Faculty Mentor</strong>",
+       "Mentors",
+       "Projects and interview records for their mentees."
+      ]
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Good practice",
+     "html": "Give each person the smallest role that lets them do their job. Only Officers and the Head see students' names in batch readiness; others see roll numbers."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Batch readiness",
+   "blocks": [
+    {
+     "t": "p",
+     "cls": "lead",
+     "html": "Tab: <strong>Batch readiness</strong>. Your whole batch on one screen: students down the side, the companies your batch is preparing for across the top, each cell the readiness score that student sees on their own Today screen."
+    },
+    {
+     "t": "h3",
+     "html": "Reading the screen"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Companies</strong> are chosen automatically: the ones most students in your batch are preparing for (set a test date for, or bought a pack for), up to eight.",
+      "<strong>Readiness</strong> comes from each student's skill tests on that company's interview rounds. A blank cell means the student has not tested for that company yet — it is not a zero.",
+      "<strong>Segments</strong> tell you who needs attention:"
+     ]
+    },
+    {
+     "t": "table",
+     "head": [
+      "Segment",
+      "Meaning"
+     ],
+     "rows": [
+      [
+       "<strong>Ready</strong>",
+       "Average readiness of 70% or more."
+      ],
+      [
+       "<strong>In progress</strong>",
+       "Practising, between 50% and 70%."
+      ],
+      [
+       "<strong>At risk</strong>",
+       "Below 50%, or no practice in the last 14 days."
+      ],
+      [
+       "<strong>Not started</strong>",
+       "No tests or lessons yet."
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Exporting"
+    },
+    {
+     "t": "p",
+     "html": "The CSV export is built in your browser from exactly what is on screen, so it never contains more than you can already see."
+    },
+    {
+     "t": "h3",
+     "html": "Who appears"
+    },
+    {
+     "t": "p",
+     "html": "Students appear once they are on your college roster (imported by your Data Officer or the TiEEdu team) and have a TiEEdu account linked to it."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Your college's public page",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "On the Batch readiness tab, the <strong>Campus page</strong> card turns on a public page for your college at <code class=\"tb-path\">/campus/&lt;your-college&gt;</code>, in your college's colour. It is meant for your students and their parents and tells them how to join."
+    },
+    {
+     "t": "ul",
+     "items": [
+      "It shows <strong>aggregates only</strong>, and none at all until at least <strong>10</strong> students have linked.",
+      "A company's average appears only when at least <strong>5</strong> students have a score for it.",
+      "You can turn the page off at any time."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Campus intel",
+   "blocks": [
+    {
+     "t": "p",
+     "cls": "lead",
+     "html": "Tab: <strong>Campus intel</strong>. Two things your students value most: what happened at each company at your college before, and advice from seniors who went through it."
+    },
+    {
+     "t": "h3",
+     "html": "Placement history"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Choose the company and the year.",
+      "Enter how many students were selected, and if you know them, the CGPA cut-off and backlogs allowed. Leave a field blank if you do not know it — never guess.",
+      "Add a short note if useful (up to 300 characters) and save. Saving the same company and year again updates it."
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Students of your college see this on each company's page."
+    },
+    {
+     "t": "h3",
+     "html": "Year on year"
+    },
+    {
+     "t": "p",
+     "html": "At the top of Campus intel, the <strong>Year on year</strong> card compares your recorded results: students selected per year, the change from the year before, and a company-by-year table."
+    },
+    {
+     "t": "note",
+     "label": "How it counts",
+     "html": "Only recorded numbers are counted. A company with no number shows as “—” and is not treated as zero. A change is shown only between two years that both have recorded numbers. The same figures appear in the management / NAAC report."
+    },
+    {
+     "t": "h3",
+     "html": "Notes from seniors"
+    },
+    {
+     "t": "p",
+     "html": "Placed students can leave notes for juniors. Nothing is shown until you approve it. Approve or reject each note under <strong>Notes from seniors</strong>; rejected notes are never shown."
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Nudges",
+   "blocks": [
+    {
+     "t": "p",
+     "cls": "lead",
+     "html": "Tab: <strong>Nudges</strong>. Send a short message to a group of your own students — for example, everyone <em>at risk</em> in CSE, batch 2027."
+    },
+    {
+     "t": "h3",
+     "html": "Sending a nudge"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<strong>Who:</strong> pick one or more segments (Not started, At risk, In progress, Ready). Optionally narrow by branch and batch. The page shows how many students are in those groups.",
+      "<strong>Message:</strong> choose a preset — <em>Come back to practice</em>, <em>Start preparing</em>, <em>Company test coming up</em> (choose the company), or <em>Keep it up</em>.",
+      "<strong>Add a line</strong> if you like, up to 200 characters — for example “Mock drive on Friday at 10 am in Lab 3.” Links, phone numbers and email addresses are not allowed.",
+      "Check <strong>“Students will see”</strong>, then press <strong>Send for approval</strong> (Officers) or <strong>Send now</strong> (Head)."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "The approval rule"
+    },
+    {
+     "t": "table",
+     "head": [
+      "You are",
+      "What happens"
+     ],
+     "rows": [
+      [
+       "T&amp;P Officer",
+       "Your nudge waits for the T&amp;P Head. Nothing reaches students until it is approved. You can withdraw it while it waits."
+      ],
+      [
+       "T&amp;P Head",
+       "Your own nudges go out when you send them. Officers' nudges appear under <strong>Waiting for your approval</strong>: <em>Approve and send</em>, or <em>Don't send</em> with an optional reason the officer will see."
+      ]
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "What students receive"
+    },
+    {
+     "t": "ul",
+     "items": [
+      "The message, signed “<em>&lt;Your college&gt; placement cell</em>”, in the app and as a phone notification if they have notifications on. Nudges are never sent by email.",
+      "At most <strong>2 college nudges per student in any 7 days</strong>. Students over the limit are skipped automatically.",
+      "Students can <strong>turn college nudges off</strong>. The portal shows how many have, never who. They are skipped automatically.",
+      "The audience is worked out again when the nudge is sent, so an approval a day later reaches the students who are in that group then."
+     ]
+    },
+    {
+     "t": "p",
+     "html": "The <strong>History</strong> list shows every nudge, who drafted and decided it, and how many students it reached, opted out or were over the weekly limit. Every step is also written to the placement audit log."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Reports for management and NAAC",
+   "blocks": [
+    {
+     "t": "p",
+     "cls": "lead",
+     "html": "Tab: <strong>Reports</strong> (T&amp;P Head, Data Officer and Management). A placement readiness report you can preview on screen and download as a PDF."
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Choose the period (the default is the last 12 months) and, if you want, one batch.",
+      "Press <strong>Update</strong> to preview, then <strong>Download PDF</strong>."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "What is in it"
+    },
+    {
+     "t": "ol",
+     "items": [
+      "Students on TiEEdu, how many practised in the period, and the readiness segments.",
+      "Readiness by branch.",
+      "Practice in the period: skill tests, lessons, practice days, certificates.",
+      "Placement results by year, with the change from the previous year, as recorded in Campus intel."
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Privacy",
+     "html": "The report contains totals only — no student names, roll numbers or individual results. Any branch with fewer than 5 students is combined into “Other branches” so no individual can be identified. Each download is recorded in the audit log."
+    },
+    {
+     "t": "p",
+     "html": "The report is suitable as <strong>supporting evidence for NAAC Criterion 5 (Student Support and Progression)</strong>. It does not calculate NAAC's own metrics for you."
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "Mock drives",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Tab: <strong>Drives</strong>. Run a mock placement drive for your students in the real pattern — online test through interview — and see their results. Officers and the Head can create and run drives for the selected college only; drives of other colleges are never visible."
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "title": "What students see from you",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Students see",
+      "Where",
+      "They control"
+     ],
+     "rows": [
+      [
+       "Your placement history and approved senior notes",
+       "Each company's page",
+       "—"
+      ],
+      [
+       "Your nudges",
+       "Today screen, notifications",
+       "Can turn college nudges off"
+      ],
+      [
+       "“14 students from your college practised today”",
+       "Today screen",
+       "Shown only when at least 10 students are in the number"
+      ],
+      [
+       "Your college leaderboard",
+       "<code class=\"tb-path\">/college-leaderboard</code>",
+       "Opt-in only, first name or initials, weekly points"
+      ],
+      [
+       "Your campus page",
+       "<code class=\"tb-path\">/campus/&lt;college&gt;</code>",
+       "—"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "title": "Privacy rules built into the portal",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Students' answers and attempt-by-attempt scores are never shown</strong> — readiness, counts and last active only.",
+      "Names appear only to roles that hold the student-details permission (Head and Officers); everyone else sees roll numbers.",
+      "No college number appears anywhere for groups too small to be anonymous (5 for reports and company averages, 10 for the campus page and the Today line).",
+      "Nudges need the Head's approval, are capped per student, and can be turned off by the student.",
+      "Every nudge decision, report download and role change is in the placement audit log."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "title": "Troubleshooting and support",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "You see",
+      "What it means / what to do"
+     ],
+     "rows": [
+      [
+       "“Ask your T&amp;P Head for an invite”",
+       "Your account has no portal role. Ask your Head (or TiEEdu support for a first Head)."
+      ],
+      [
+       "“Placement backend unavailable” / “College data is temporarily unavailable”",
+       "A temporary server problem. Try again in a few minutes."
+      ],
+      [
+       "A tab is missing",
+       "Your role does not include it. Check the permissions on the Dashboard."
+      ],
+      [
+       "“No college selected”",
+       "Choose your college at the top of the portal."
+      ],
+      [
+       "A student is missing from batch readiness",
+       "They are not on the roster yet, or have not linked their TiEEdu account. Ask your Data Officer."
+      ],
+      [
+       "“No students match that group right now”",
+       "The segments and filters you picked contain nobody. Widen them."
+      ],
+      [
+       "A nudge reached fewer students than expected",
+       "Check History: some had turned nudges off or already had two college nudges that week."
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "For anything else, contact TiEEdu support from the address in the site footer, with your college name and the permissions list from your Dashboard."
+    }
+   ]
+  }
+ ]
+}

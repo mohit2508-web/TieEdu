@@ -1,0 +1,163 @@
+{
+ "id": "parent-guide",
+ "title": "अभिभावक गाइडParent Guide",
+ "subtitle": "अपने बच्चे की प्लेसमेंट की तैयारी कैसे देखें — और हर हफ़्ते अपडेट कैसे पाएँ।How to follow your child's placement preparation, and get a weekly update.",
+ "who": "For parents and guardians · माता-पिता और अभिभावकों के लिए",
+ "version": "TiEEdu · October 2026.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "यह पेज क्या है · What the page is",
+   "blocks": [
+    {
+     "t": "two",
+     "cols": [
+      {
+       "hi": true,
+       "blocks": [
+        {
+         "t": "p",
+         "html": "आपके बच्चे ने आपको एक निजी लिंक भेजा है। उस पेज पर दिखता है:"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "पिछले चार हफ़्तों में कितने पाठ और टेस्ट पूरे किए",
+          "लगातार कितने दिन से पढ़ाई जारी है",
+          "सर्टिफ़िकेट — हर एक को जाँचा जा सकता है",
+          "जिन कंपनियों की तैयारी कर रहे हैं, उनकी तैयारी कितनी हुई"
+         ]
+        },
+        {
+         "t": "p",
+         "html": "इसमें उनके जवाब, हर टेस्ट के नंबर, या वे कब लॉग इन करते हैं — यह <strong>नहीं</strong> दिखता।"
+        }
+       ]
+      },
+      {
+       "blocks": [
+        {
+         "t": "p",
+         "html": "Your child sent you a private link. The page shows:"
+        },
+        {
+         "t": "ul",
+         "items": [
+          "Lessons and tests finished in the last four weeks",
+          "Their study streak",
+          "Certificates — each one can be verified",
+          "Readiness for the companies they are preparing for"
+         ]
+        },
+        {
+         "t": "p",
+         "html": "It does <strong>not</strong> show their answers, each test's marks, or when they log in."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Note · ध्यान दें",
+     "html": "<span class=\"tb-hi\" lang=\"hi\">लिंक आपका बच्चा कभी भी बदल या बंद कर सकता है।</span> Your child can replace or turn off the link at any time."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "हर हफ़्ते अपडेट पाएँ · Weekly updates",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "If your child has turned on weekly updates, the page offers them by <strong>WhatsApp</strong> and/or <strong>email</strong>, in Hindi or English. Every Sunday you get one short message, for example:"
+    },
+    {
+     "t": "card",
+     "hi": true,
+     "blocks": [
+      {
+       "t": "p",
+       "html": "“इस हफ़्ते Rahul ने 4 टेस्ट और 6 पाठ पूरे किए। लगातार 5 दिन से अभ्यास जारी है। Infosys की तैयारी: 62% (पिछले हफ़्ते से 12% ज़्यादा)।”"
+      }
+     ]
+    },
+    {
+     "t": "two",
+     "cols": [
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "WhatsApp"
+        },
+        {
+         "t": "ol",
+         "steps": true,
+         "items": [
+          "<span class=\"tb-hi\" lang=\"hi\">अपना 10 अंकों का मोबाइल नंबर डालें।</span> Enter your 10-digit mobile number.",
+          "<span class=\"tb-hi\" lang=\"hi\">भाषा चुनें और सहमति पर टिक करें।</span> Choose a language and tick to agree.",
+          "<span class=\"tb-hi\" lang=\"hi\">“शुरू करें” दबाएँ।</span> Press “Start updates”."
+         ]
+        }
+       ]
+      },
+      {
+       "card": true,
+       "blocks": [
+        {
+         "t": "h4",
+         "html": "<span class=\"tb-hi\" lang=\"hi\">ईमेल</span> · Email"
+        },
+        {
+         "t": "ol",
+         "steps": true,
+         "items": [
+          "<span class=\"tb-hi\" lang=\"hi\">अपना ईमेल डालें, भाषा चुनें, सहमति पर टिक करें।</span> Enter your email, choose a language, tick to agree.",
+          "<span class=\"tb-hi\" lang=\"hi\">एक पुष्टि ईमेल आएगी — उसमें बटन दबाएँ।</span> You get one confirmation email — press its button.",
+          "<span class=\"tb-hi\" lang=\"hi\">पुष्टि के बाद ही साप्ताहिक ईमेल आएँगी।</span> Weekly emails start only after you confirm."
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": "p",
+     "cls": "small",
+     "html": "Numbers in the message are always real figures from your child's account; a change from last week is shown only once there is a last week to compare with."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "अपडेट बंद करना · Stopping updates",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<span class=\"tb-hi\" lang=\"hi\">हर संदेश में बंद करने का लिंक होता है।</span> Every message has a link to stop.",
+      "<span class=\"tb-hi\" lang=\"hi\">आपका बच्चा भी अपडेट बंद कर सकता है, या लिंक बदल सकता है — तब सब बंद हो जाता है।</span> Your child can also turn updates off or change the link; that stops everything.",
+      "<span class=\"tb-hi\" lang=\"hi\">अगर आपने पुष्टि ईमेल का बटन नहीं दबाया, तो आपको कोई और ईमेल नहीं आएगी।</span> If you never press the confirmation button, you will not get another email."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "आप कैसे मदद कर सकते हैं · How you can help",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<span class=\"tb-hi\" lang=\"hi\">रोज़ थोड़ा अभ्यास, बहुत ज़्यादा एक दिन से बेहतर है — स्ट्रीक इसी को दिखाती है।</span> A little practice every day beats a lot on one day — that is what the streak shows.",
+      "<span class=\"tb-hi\" lang=\"hi\">“तैयारी %” एक कंपनी के राउंड पर उनके टेस्ट से बनती है; कम होने का मतलब है कि अभी उस राउंड पर काम करना है।</span> Readiness comes from their tests on a company's rounds; a low number means that round needs work, not that they will fail.",
+      "<span class=\"tb-hi\" lang=\"hi\">रिजेक्शन आम है। ज़्यादातर छात्रों को ऑफ़र से पहले कई “ना” मिलते हैं।</span> Rejections are normal: most students hear several “no”s before an offer.",
+      "<span class=\"tb-hi\" lang=\"hi\">कोई भी असली कंपनी नौकरी के लिए पैसे नहीं माँगती। शक हो तो TiEEdu पर “Offer checker” से जाँचें।</span> No real employer asks for money for a job. If in doubt, use the offer checker on TiEEdu."
+     ]
+    }
+   ]
+  }
+ ]
+}

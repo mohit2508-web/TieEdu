@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import FlipBook, { type FlipBookContentsItem } from '@/components/flipbook/FlipBook';
-import { EditionEndpaper, EditionStyles } from '@/components/flipbook/EditionPages';
-import { serif } from '@/lib/agentlab/fonts';
+import React from 'react';
+import { EditionEndpaper } from '@/components/flipbook/EditionPages';
+import { EditionDocument, H3, Page, h3h, lines, node, openerItem, pad, type Item, type Table } from '@/components/flipbook/EditionEngine';
 import { atlas as sourceAtlas } from '@/lib/atlas/tieeduAtlas';
 import { publicAtlas, stripFills } from '@/lib/atlas/validate';
 import { glossary, intro, method } from '@/lib/atlas/bookContent';
@@ -15,8 +14,8 @@ import QR from './generated/bookQr.json';
  *
  * Every page is generated from the atlas (src/lib/atlas), so the book always matches
  * /everything: features, readers, courses, companies and FAQ come from data, and the
- * story, method and glossary from bookContent.ts. Pages are 560 x 792 (A4); content is
- * packed onto pages by estimated height and checked by the browser test for overflow.
+ * story, method and glossary from bookContent.ts. Pages are 560 x 792 (A4), packed by
+ * the TiEEdu Edition engine (components/flipbook/EditionEngine.tsx).
  *
  * Book rules (owner, 2026-12-02): no prices (only a "Free" chip), no GLA Fellowship
  * (hidden in the atlas), nothing internal.
@@ -66,10 +65,7 @@ const BRANCH_ORDER = ['career', 'cse', 'ai-ds', 'year1', 'ece', 'eee', 'mech', '
 const NUMBER_WORD = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 const shown = (href: string) => `tieedu.in${href === '/' ? '' : href}`;
-const pad = (n: number | undefined) => String(n ?? 0).padStart(2, '0');
 const chNo = (id: string) => A.chapters.find((c) => c.id === id)?.number;
-/** Rough line count for a text at a given number of characters per line. */
-const lines = (text: string | undefined, cpl: number) => (text ? Math.max(1, Math.ceil(text.length / cpl)) : 0);
 const updated = new Date(`${A.asOf}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /* ------------------------------------------------------------------ small parts */
@@ -109,69 +105,6 @@ function FeatureCard({ f }: { f: Feature }) {
 }
 const featureHeight = (f: Feature) =>
   64 + 26 + 18 + lines(f.what, 52) * 19 + (f.detail ? lines(f.detail, 60) * 16 + 8 : 0) + 18 + f.steps.reduce((n, s) => n + lines(s, 46) * 21, 0) + 14;
-
-/* ------------------------------------------------------------------ layout items */
-type Table = { key: string; head: React.ReactNode; cols?: React.ReactNode };
-type Item = { h: number; node?: React.ReactNode; row?: React.ReactNode; table?: Table; keep?: boolean };
-const node = (h: number, n: React.ReactNode, keep = false): Item => ({ h, node: n, keep });
-const TABLE_HEAD = 36;
-
-/** Packs items onto pages: first page has room for the chapter opener. */
-function paginate(items: Item[], firstCap: number, cap: number): Item[][] {
-  const pages: Item[][] = [[]];
-  let room = firstCap;
-  let lastTable: string | null = null;
-  const cost = (it: Item, tableOnPage: string | null) => it.h + (it.table && it.table.key !== tableOnPage ? TABLE_HEAD : 0);
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    let need = cost(it, lastTable);
-    if (it.keep && items[i + 1]) need += cost(items[i + 1], it.table ? it.table.key : null);
-    if (need > room && pages[pages.length - 1].length) {
-      pages.push([]);
-      room = cap;
-      lastTable = null;
-    }
-    const c = cost(it, lastTable);
-    pages[pages.length - 1].push(it);
-    room -= c;
-    lastTable = it.table ? it.table.key : null;
-  }
-  return pages;
-}
-
-/** Renders a page's items, joining consecutive rows of one table into a <table>. */
-function renderItems(items: Item[]) {
-  const out: React.ReactNode[] = [];
-  let i = 0;
-  while (i < items.length) {
-    const it = items[i];
-    if (it.table) {
-      const key = it.table.key;
-      const rows: React.ReactNode[] = [];
-      const t = it.table;
-      while (i < items.length && items[i].table?.key === key) {
-        rows.push(<React.Fragment key={i}>{items[i].row}</React.Fragment>);
-        i++;
-      }
-      out.push(
-        <table key={`t${i}`} className="tb-table">
-          {t.cols}
-          <thead>{t.head}</thead>
-          <tbody>{rows}</tbody>
-        </table>
-      );
-    } else {
-      out.push(<React.Fragment key={i}>{it.node}</React.Fragment>);
-      i++;
-    }
-  }
-  return out;
-}
-
-const H3 = ({ eyebrow, children }: { eyebrow: string; children: React.ReactNode }) => (
-  <h3 className="tb-h3"><span className="tb-eyebrow">{eyebrow}</span>{children}</h3>
-);
-const h3h = 58;
 
 /* ------------------------------------------------------------------ chapter content */
 function audHead(a: Audience): Item[] {
@@ -480,68 +413,6 @@ for (const id of ['parents', 'teachers', 'schools', 'recruiters']) {
 for (const id of ['practice', 'proof', 'community']) BODY[id] = () => cardsFor(id);
 
 /* ------------------------------------------------------------------ assemble */
-/**
- * Pagination. On first render the pages are packed by estimated heights (so the book
- * renders on the server too); in the browser every block is then measured for real,
- * after the fonts load, and the book is packed again by measured height, so pages fill
- * properly and nothing runs past a page. The print view (and so the PDF) uses the same
- * measured layout; `data-ready` on the root tells scripts when it is final.
- */
-const BODY_H = 702; // 792 page − 46 top − 44 bottom padding
-const SAFETY = 10;
-const GAP = 10; // .tb-body gap
-const ESTIMATE = { cap: 676, firstCap: 520 };
-
-type Measured = { items: Record<string, number[]>; openers: Record<string, number>; heads: Record<string, number> };
-type ChapterItems = { id: string; title: string; number: number; items: Item[] };
-
-const chapterItems = (): ChapterItems[] => A.chapters.map((c) => ({ id: c.id, title: c.title, number: c.number, items: (BODY[c.id] || (() => []))() }));
-
-/** Packs by measured heights: rows of a table pay for the table head when the table starts on a page. */
-function paginateMeasured(items: Item[], heights: number[], heads: Record<string, number>, firstCap: number, cap: number): Item[][] {
-  const pages: Item[][] = [[]];
-  let room = firstCap;
-  let lastTable: string | null = null;
-  const cost = (i: number, tableOnPage: string | null) => {
-    const it = items[i];
-    return heights[i] + (it.table && it.table.key !== tableOnPage ? (heads[it.table.key] || TABLE_HEAD) + GAP : 0);
-  };
-  for (let i = 0; i < items.length; i++) {
-    let need = cost(i, lastTable);
-    if (items[i].keep && i + 1 < items.length) need += cost(i + 1, items[i].table ? items[i].table!.key : null);
-    if (need > room && pages[pages.length - 1].length) {
-      pages.push([]);
-      room = cap;
-      lastTable = null;
-    }
-    room -= cost(i, lastTable);
-    pages[pages.length - 1].push(items[i]);
-    lastTable = items[i].table ? items[i].table!.key : null;
-  }
-  return pages;
-}
-
-function Page({ n, head, children, tone = 'paper' }: { n: number; head?: string; children: React.ReactNode; tone?: 'paper' | 'cream' }) {
-  return (
-    <div className={`tb-pg tb-${tone}`}>
-      <div className="tb-run"><span>The TiEEdu Book 2026–27</span><span>{head}</span></div>
-      <div className="tb-body">{children}</div>
-      <div className="tb-folio">{n}</div>
-    </div>
-  );
-}
-
-function Opener({ id }: { id: string }) {
-  const c = A.chapters.find((x) => x.id === id)!;
-  return (
-    <div className="tb-opener" style={{ ['--acc' as string]: ACCENT[id] || '#C9A24A' }}>
-      <span className="tb-opener-n">Chapter {pad(c.number)}</span>
-      <h2>{c.title}</h2>
-      <p className="tb-opener-line">{OPENER_LINE[id] || ''}</p>
-    </div>
-  );
-}
-
 const RING = (
   <svg viewBox="0 0 300 300" aria-hidden className="tb-ring">
     <g transform="rotate(-90 150 150)" fill="none" strokeWidth="18" strokeLinecap="round">
@@ -556,6 +427,7 @@ const RING = (
     <text x="150" y="180" textAnchor="middle" fill="#E9CF86" fontSize="12" fontWeight="700" letterSpacing="1">PLAN · TRAIN · TEST · TRACK</text>
   </svg>
 );
+const RUN = 'The TiEEdu Book 2026–27';
 
 const cover = (
   <div key="cover" className="tb-pg tb-cover">
@@ -574,7 +446,7 @@ const cover = (
 );
 
 const titlePage = (
-  <Page key="title" n={3}>
+  <Page key="title" n={3} run={RUN}>
     <div className="tb-title">
       <span className="tb-wm" style={{ fontSize: 30 }}>TiEEdu</span>
       <span className="tb-rule" />
@@ -587,6 +459,22 @@ const titlePage = (
       </div>
       <p className="tb-title-tag">{A.brand.tagline}</p>
     </div>
+  </Page>
+);
+
+const contentsPage = (startOf: Record<string, number>) => (
+  <Page key="contents" n={4} run={RUN} head="Contents">
+    <p className="tb-eyebrow">Inside</p>
+    <h2 className="tb-h2">Contents</h2>
+    <ol className="tb-toc">
+      {A.chapters.map((c) => (
+        <li key={c.id}>
+          <b>{pad(c.number)}</b>
+          <span>{c.title}</span>
+          <i>{(startOf[c.id] ?? 0) + 1}</i>
+        </li>
+      ))}
+    </ol>
   </Page>
 );
 
@@ -610,276 +498,29 @@ const backCover = (
   </div>
 );
 
-const FRONT = 4; // cover, endpaper, title page, contents
 const CREAM = new Set(['intro', 'map', 'courses', 'proof', 'trust', 'faq']);
 
-/** Builds every page: from estimates (no measure yet) or from measured heights. */
-function buildBook(measured: Measured | null) {
-  const specs: { chapter: string; head: string; opener: boolean; items: Item[] }[] = [];
-  for (const c of chapterItems()) {
-    const pagesOf = measured
-      ? paginateMeasured(c.items, measured.items[c.id], measured.heads, BODY_H - SAFETY - (measured.openers[c.id] || 150), BODY_H - SAFETY)
-      : paginate(c.items, ESTIMATE.firstCap, ESTIMATE.cap);
-    pagesOf.forEach((p, i) => specs.push({ chapter: c.id, head: `${pad(c.number)} ${c.title}`, opener: i === 0, items: p }));
-  }
-  const startOf: Record<string, number> = {};
-  specs.forEach((s, i) => {
-    if (s.opener && startOf[s.chapter] === undefined) startOf[s.chapter] = FRONT + i;
-  });
-  const contentsPage = (
-    <Page key="contents" n={4} head="Contents">
-      <p className="tb-eyebrow">Inside</p>
-      <h2 className="tb-h2">Contents</h2>
-      <ol className="tb-toc">
-        {A.chapters.map((c) => (
-          <li key={c.id}>
-            <b>{pad(c.number)}</b>
-            <span>{c.title}</span>
-            <i>{(startOf[c.id] ?? 0) + 1}</i>
-          </li>
-        ))}
-      </ol>
-    </Page>
-  );
-  const chapterPages = specs.map((s, i) => (
-    <Page key={`c${i}`} n={FRONT + i + 1} head={s.head} tone={CREAM.has(s.chapter) ? 'cream' : 'paper'}>
-      {s.opener && <Opener id={s.chapter} />}
-      {renderItems(s.items)}
-    </Page>
-  ));
-  const body: React.ReactNode[] = [cover, <EditionEndpaper key="end1" />, titlePage, contentsPage, ...chapterPages];
-  // a book has an even number of pages: a notes page fills the gap before the endpaper and back cover
-  if ((body.length + 2) % 2 === 1) {
-    body.push(
-      <Page key="notes" n={body.length + 1} head="Notes">
-        <h2 className="tb-h2">Notes</h2>
-        <div className="tb-notes">{Array.from({ length: 22 }, (_, i) => <span key={i} />)}</div>
-      </Page>
-    );
-  }
-  const pages: React.ReactNode[] = [...body, <EditionEndpaper key="end2" />, backCover];
-  const contents: FlipBookContentsItem[] = [
-    { label: 'Cover', page: 0 },
-    { label: 'Contents', page: 3 },
-    ...A.chapters.filter((c) => startOf[c.id] !== undefined).map((c) => ({ label: `${pad(c.number)} ${c.title}`, page: startOf[c.id] })),
-    { label: 'Back cover', page: pages.length - 1 },
-  ];
-  return { pages, contents };
-}
-
-/** Renders every block off screen at page width and reports real heights. */
-function Measurer({ onDone }: { onDone: (m: Measured) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const chapters = useMemo(chapterItems, []);
-  useEffect(() => {
-    let live = true;
-    const run = () => {
-      const root = ref.current;
-      if (!root || !live) return;
-      const m: Measured = { items: {}, openers: {}, heads: {} };
-      root.querySelectorAll<HTMLElement>('[data-ch]').forEach((page) => {
-        const id = page.dataset.ch!;
-        const opener = page.querySelector<HTMLElement>('[data-opener]');
-        m.openers[id] = (opener?.offsetHeight || 140) + GAP;
-        const hs: number[] = [];
-        page.querySelectorAll<HTMLElement>('[data-i]').forEach((el) => {
-          if (el.tagName === 'TABLE') {
-            const head = el.querySelector('thead') as HTMLElement | null;
-            const tbody = el.querySelector('tbody') as HTMLElement | null;
-            if (head && el.dataset.t && !m.heads[el.dataset.t]) m.heads[el.dataset.t] = head.offsetHeight;
-            hs[Number(el.dataset.i)] = tbody ? tbody.offsetHeight : 30;
-          } else {
-            hs[Number(el.dataset.i)] = el.offsetHeight + GAP;
-          }
-        });
-        m.items[id] = hs;
-      });
-      onDone(m);
-    };
-    const fonts = (document as Document & { fonts?: { ready: Promise<unknown> } }).fonts;
-    if (fonts?.ready) fonts.ready.then(() => requestAnimationFrame(run));
-    else requestAnimationFrame(run);
-    return () => {
-      live = false;
-    };
-  }, [onDone]);
-  return (
-    <div ref={ref} className="tb-measure" aria-hidden>
-      {chapters.map((c) => (
-        <div key={c.id} data-ch={c.id} className="tb-pg tb-measure-page">
-          <div className="tb-measure-body">
-            <div data-opener="1" className="tb-measure-item"><Opener id={c.id} /></div>
-            {c.items.map((it, i) =>
-              it.table ? (
-                <table key={i} data-i={i} data-t={it.table.key} className="tb-table">
-                  {it.table.cols}
-                  <thead>{it.table.head}</thead>
-                  <tbody>{it.row}</tbody>
-                </table>
-              ) : (
-                <div key={i} data-i={i} className="tb-measure-item">{it.node}</div>
-              )
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
+/** The whole book as one stream: each chapter opens on a new page with its opener band. */
+const ITEMS: Item[] = A.chapters.flatMap((c) => [
+  openerItem({ id: c.id, number: c.number, title: c.title, tone: CREAM.has(c.id) ? 'cream' : 'paper', line: OPENER_LINE[c.id], accent: ACCENT[c.id] }),
+  ...(BODY[c.id] || (() => []))(),
+]);
+const FRONT = (startOf: Record<string, number>) => [cover, <EditionEndpaper key="end1" />, titlePage, contentsPage(startOf)];
+const BACK = [<EditionEndpaper key="end2" />, backCover];
+const FRONT_CONTENTS = [{ label: 'Contents', page: 3 }];
 
 export default function TiEEduBook({ mode = 'book' }: { mode?: 'book' | 'print' }) {
-  const [measured, setMeasured] = useState<Measured | null>(null);
-  const onDone = useCallback((m: Measured) => setMeasured(m), []);
-  const { pages, contents } = useMemo(() => buildBook(measured), [measured]);
   return (
-    <div className={serif.variable} style={{ ['--bk-serif' as string]: serif.style.fontFamily }} data-ready={measured ? '1' : undefined} data-pages={pages.length}>
-      {!measured && <Measurer onDone={onDone} />}
-      {mode === 'print' ? (
-        <div className="tb-print">{pages.map((p, i) => <div key={i} className="tb-sheet">{p}</div>)}</div>
-      ) : (
-        <FlipBook title="The TiEEdu Book 2026–27" pages={pages} contents={contents} downloadHref={TIEEDU_BOOK_PDF} downloadName="TiEEdu-Book-2026-27.pdf" />
-      )}
-      <EditionStyles />
-      <style jsx global>{`
-        @page{size:560px 792px;margin:0}
-        .tb-print{display:grid;justify-content:center;gap:24px;padding:24px 0;background:#3A2A1C;min-height:100vh}
-        .tb-sheet{width:560px;height:792px;overflow:hidden;break-after:page;box-shadow:0 20px 40px -20px rgba(0,0,0,.6)}
-        .tb-sheet:last-child{break-after:auto}
-        .tb-print *{animation:none!important}
-        body:has(.tb-print) .consent-bar{display:none!important}
-        @media print{.consent-bar{display:none!important}html,body{margin:0;background:none}.tb-print{display:block;padding:0;background:none}.tb-sheet{box-shadow:none}}
-
-        .tb-pg{position:relative;width:100%;height:100%;box-sizing:border-box;padding:46px 40px 44px;background:#FBF7EF;color:#1F1B15;font-family:var(--font-body,system-ui),sans-serif;font-size:13px;line-height:1.5;overflow:hidden}
-        .tb-pg *{box-sizing:border-box}
-        .tb-pg p{margin:0 0 8px}
-        .tb-pg :where(p:not([class])){font-size:13.5px;line-height:1.55;color:#2E271E}
-        .tb-measure{position:absolute;left:-20000px;top:0;width:560px;visibility:hidden;pointer-events:none}
-        .tb-measure-page{width:560px!important;height:auto!important;overflow:visible!important}
-        .tb-measure-body{display:flex;flex-direction:column}
-        .tb-measure-item{display:flow-root}
-        .tb-howto{text-align:left;max-width:420px;margin:0 auto 18px}
-        .tb-cream{background:#F4ECDC}
-        .tb-body{display:flex;flex-direction:column;gap:10px;height:100%}
-        .tb-run{position:absolute;top:18px;left:40px;right:40px;display:flex;justify-content:space-between;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9C8F78}
-        .tb-folio{position:absolute;bottom:16px;left:0;right:0;text-align:center;font:italic 13px var(--bk-serif),Georgia,serif;color:#9C8F78}
-        .tb-wm{font-family:var(--font-display,sans-serif);font-weight:800;color:#F84109;letter-spacing:-.02em;font-size:22px}
-        .tb-tag{display:inline-block;margin-left:10px;background:linear-gradient(100deg,#A67B2C,#EBD08A 30%,#B98B35 55%,#F3DF9F 75%,#A97E2E);color:#2A1E05;font:800 9.5px/1 var(--font-display,sans-serif);padding:6px 8px;border-radius:6px;vertical-align:4px;letter-spacing:.06em}
-        .tb-eyebrow{display:block;font:700 10.5px/1.2 var(--font-display,sans-serif);letter-spacing:.08em;text-transform:uppercase;color:#8A661C;margin:0 0 4px}
-        .tb-h2{font:400 38px/1.05 var(--bk-serif),Georgia,serif;margin:0 0 12px}
-        .tb-h3{font:600 17px/1.25 var(--font-display,sans-serif);margin:8px 0 2px;color:#0D3A2F}
-        .tb-lead{font-size:15px;line-height:1.55;color:#3D3528}
-        .tb-small{font-size:11.5px;color:#62594A}
-        .tb-mono{font-family:var(--font-mono,ui-monospace),monospace;font-size:10.5px;color:#0D3A2F;word-break:break-word}
-        .tb-cap{text-transform:capitalize}
-        .tb-mt{margin-top:6px}
-        .tb-rule{display:block;width:80px;height:2px;margin:22px auto;background:linear-gradient(100deg,#A67B2C,#EBD08A 30%,#B98B35 55%,#F3DF9F 75%,#A97E2E)}
-        .tb-chip{display:inline-flex;align-items:center;font-size:10px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap;vertical-align:1px}
-        .tb-free{background:#DCEDE5;color:#2B7660}
-        .tb-login{background:#F2E4BE;color:#8A661C}
-        .tb-thin{background:#EDE6F2;color:#6B2D5E}
-        .tb-cat{background:#EFE7D6;color:#5A4E3C}
-        .tb-cat-plan{background:#F6E3BC;color:#6A4708}.tb-cat-train{background:#CFE8DE;color:#174D3E}.tb-cat-test{background:#F3D3C8;color:#6E2414}.tb-cat-track{background:#EAD7E5;color:#5A2350}
-        .tb-cat-prove{background:#F2E4BE;color:#6A4708}.tb-cat-placements{background:#F3D3C8;color:#6E2414}.tb-cat-community{background:#CFE8DE;color:#174D3E}.tb-cat-portals{background:#DDE2DA;color:#0D3A2F}
-        .tb-qr{display:inline-block}
-        .tb-qr svg{width:100%;height:100%;display:block}
-        /* opener */
-        .tb-opener{position:relative;border-radius:16px;padding:20px 22px;background:radial-gradient(120% 140% at 85% 10%,#165845,#0D3A2F 60%);color:#fff;margin-bottom:6px;overflow:hidden}
-        .tb-opener::after{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--acc)}
-        .tb-opener-n{display:block;font:700 10.5px/1 var(--font-display,sans-serif);letter-spacing:.14em;text-transform:uppercase;color:#E9CF86}
-        .tb-opener h2{font:400 34px/1.05 var(--bk-serif),Georgia,serif;color:#FFF8E6;margin:8px 0 6px}
-        .tb-opener .tb-opener-line{margin:0;color:#CFE0D6;font-size:13px}
-        /* boxes */
-        .tb-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .tb-box{background:#FFFDF8;border:1px solid #E5D9C3;border-top:3px solid #E5D9C3;border-radius:12px;padding:11px 13px}
-        .tb-box-gold{border-top-color:#C9A24A;background:#FFF9EC}
-        .tb-box h4,.tb-feat h4,.tb-faq h4{font:700 14px/1.25 var(--font-display,sans-serif);margin:0 0 4px;color:#0D3A2F}
-        .tb-box p{font-size:12px;color:#4A4236;margin:0}
-        .tb-list{margin:4px 0 0;padding-left:16px;font-size:12px;display:grid;gap:2px}
-        /* audience */
-        .tb-aud{display:grid;grid-template-columns:1fr 132px;gap:14px;border-left:4px solid;padding:4px 0 4px 14px}
-        .tb-aud-title{font:400 26px/1.1 var(--bk-serif),Georgia,serif;margin:0 0 6px}
-        .tb-aud-promise{font-size:13.5px;color:#3D3528}
-        .tb-aud-h{font:700 13px/1 var(--font-display,sans-serif);margin:6px 0 6px!important;color:#0D3A2F}
-        .tb-big-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:6px}
-        .tb-big-steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;font-size:13px}
-        .tb-big-steps li::before{content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#C9A24A;color:#20160A;font:800 11px var(--font-display,sans-serif)}
-        .tb-aud-qr{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:#FFFDF8;border:1px solid #E5D9C3;border-radius:12px;padding:12px 8px;align-self:start}
-        .tb-aud-qr span{font-size:10px;color:#62594A}
-        .tb-aud-qr b{font-family:var(--font-mono,ui-monospace),monospace;font-size:8.5px;color:#0D3A2F;word-break:break-all;font-weight:600}
-        /* tables */
-        .tb-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11.5px;background:#FFFDF8;border:1px solid #E5D9C3;border-radius:10px;overflow:hidden}
-        .tb-table th{background:#0D3A2F;color:#F6EFDD;text-align:left;font:700 10.5px/1.2 var(--font-display,sans-serif);padding:8px 8px}
-        .tb-table td{padding:6px 8px;border-bottom:1px solid #EFE6D4;vertical-align:top;line-height:1.35}
-        .tb-table tr:last-child td{border-bottom:0}
-        .tb-tr-group td{background:#F4ECDC;font-size:11px;color:#5A4E3C}
-        /* feature card */
-        .tb-feat{display:grid;grid-template-columns:1fr 92px;gap:12px;background:#FFFDF8;border:1px solid #E5D9C3;border-radius:14px;padding:12px 14px}
-        .tb-chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
-        .tb-feat h4{font-size:16px}
-        .tb-url{font-family:var(--font-mono,ui-monospace),monospace;font-size:10.5px;color:#2B7660;margin:0 0 4px!important}
-        .tb-what{font-size:13px;color:#1F1B15}
-        .tb-detail{font-size:11.5px;color:#62594A}
-        .tb-for{font-size:11px;color:#7A705F;margin:0 0 4px!important}
-        .tb-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:3px}
-        .tb-steps li{counter-increment:s;display:grid;grid-template-columns:20px 1fr;gap:6px;font-size:12px;align-items:start}
-        .tb-steps li::before{content:counter(s);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#F2E4BE;color:#6A4708;font:800 10px var(--font-display,sans-serif)}
-        .tb-feat-side{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:4px}
-        .tb-feat-side span{font-size:9.5px;color:#7A705F}
-        /* method */
-        .tb-stage{background:#FFFDF8;border:1px solid #E5D9C3;border-radius:12px;padding:12px 13px;position:relative}
-        .tb-stage-n{font:italic 400 28px/1 var(--bk-serif),Georgia,serif;color:#C9A24A}
-        .tb-stage h4{font:700 16px/1.2 var(--font-display,sans-serif);margin:4px 0}
-        .tb-stage p{font-size:12px;color:#4A4236}
-        .tb-stage ul{margin:6px 0 0;padding:6px 0 0 16px;border-top:1px solid #EFE6D4;font-size:11.5px;display:grid;gap:1px}
-        .tb-stage-plan h4{color:#8A5A08}.tb-stage-train h4{color:#2B7660}.tb-stage-test h4{color:#A5452D}.tb-stage-track h4{color:#6B2D5E}
-        /* journey */
-        .tb-journey{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
-        .tb-journey-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0D3A2F;color:#E9CF86;font:italic 400 17px var(--bk-serif),Georgia,serif}
-        /* contents */
-        .tb-toc{list-style:none;margin:0;padding:0}
-        .tb-toc li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:baseline;padding:3.5px 0;border-bottom:1px solid #E5D9C3;font-size:13px;font-weight:600}
-        .tb-toc b{font:italic 400 16px var(--bk-serif),Georgia,serif;color:#8A661C}
-        .tb-toc i{font-style:normal;color:#7A705F;font-weight:600}
-        /* title */
-        .tb-title{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-        .tb-title h1{font:400 54px/1.02 var(--bk-serif),Georgia,serif;margin:0 0 18px}
-        .tb-title h1 em{color:#8A661C}
-        .tb-title-tag{font:italic 400 16px var(--bk-serif),Georgia,serif;color:#8A661C}
-        /* quick-start */
-        .tb-qs{position:relative;border:1.5px dashed #C9B48A;border-top:5px solid;border-radius:14px;padding:16px 18px;background:#FFFDF8}
-        .tb-scissors{position:absolute;top:-14px;left:16px;background:#FBF7EF;padding:0 4px;color:#8A661C;font-size:14px}
-        .tb-qs-title{font:400 24px/1.1 var(--bk-serif),Georgia,serif;margin:0 0 10px}
-        .tb-qs-bottom{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;margin-top:12px}
-        /* faq + glossary */
-        .tb-faq{border-bottom:1px solid #E5D9C3;padding-bottom:8px}
-        .tb-faq p{font-size:12.5px;color:#3D3528;margin:0}
-        .tb-gloss{display:grid;grid-template-columns:112px 1fr;gap:10px;font-size:11.5px;line-height:1.4;padding:1px 0 3px;border-bottom:1px solid #EFE6D4}
-        .tb-gloss b{color:#0D3A2F}
-        /* notes */
-        .tb-notes{display:grid;gap:22px;margin-top:8px}
-        .tb-notes span{display:block;border-bottom:1px solid #E5D9C3;height:4px}
-        /* covers */
-        .tb-cover{background:radial-gradient(120% 90% at 70% 30%,#165845,#0D3A2F 55%,#082920);color:#fff;padding:0}
-        .tb-frame{position:absolute;inset:16px;border:1.5px solid rgba(233,207,134,.6);border-radius:8px;box-shadow:inset 0 0 0 6px #0D3A2F,inset 0 0 0 7px rgba(233,207,134,.3)}
-        .tb-cover-in{position:absolute;inset:46px 42px 40px;display:flex;flex-direction:column;justify-content:space-between}
-        .tb-cover-ring{display:grid;place-items:center}
-        .tb-ring{width:250px;height:250px}
-        .tb-cover-h{font:400 52px/1.02 var(--bk-serif),Georgia,serif;color:#FFF8E6;margin:0}
-        .tb-cover-h em{color:#E9CF86}
-        .tb-cover-sub{color:#D5E6DC;font-size:14.5px;margin:12px 0 14px!important;max-width:400px}
-        .tb-cover-who{display:flex;flex-wrap:wrap;gap:6px}
-        .tb-cover-who span{border:1px solid rgba(233,207,134,.45);border-radius:99px;padding:3px 10px;font-size:10.5px;color:#F6EFDD}
-        .tb-cover-foot{display:flex;justify-content:space-between;margin:16px 0 0!important;padding-top:10px;border-top:1px solid rgba(233,207,134,.3);font-size:10.5px;color:#B9CFC4;letter-spacing:.04em}
-        .tb-back-in{justify-content:flex-start;gap:26px}
-        .tb-back-h{font:400 40px/1.05 var(--bk-serif),Georgia,serif;color:#FFF8E6;margin:0}
-        .tb-back-h em{color:#E9CF86}
-        .tb-back-qr{display:grid;grid-template-columns:170px 1fr;gap:18px;align-items:center}
-        .tb-back-qr .tb-qr{background:#FBF7EF;padding:10px;border-radius:14px;box-sizing:content-box}
-        .tb-back-qr p{color:#D5E6DC;font-size:13.5px;margin:0}
-        .tb-back-contact{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:auto}
-        .tb-back-contact div{font-size:13.5px;color:#FFF8E6}
-        .tb-back-contact span{display:block;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#E9CF86;margin-bottom:2px}
-      `}</style>
-    </div>
+    <EditionDocument
+      title="The TiEEdu Book 2026–27"
+      run={RUN}
+      items={ITEMS}
+      front={FRONT}
+      back={BACK}
+      frontContents={FRONT_CONTENTS}
+      pdf={TIEEDU_BOOK_PDF}
+      downloadName="TiEEdu-Book-2026-27.pdf"
+      mode={mode}
+    />
   );
 }

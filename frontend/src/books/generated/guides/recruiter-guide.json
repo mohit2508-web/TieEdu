@@ -1,0 +1,137 @@
+{
+ "id": "recruiter-guide",
+ "title": "Recruiter Guide",
+ "subtitle": "Find students by verified, tested skills — and reach the ones who want to hear from you.",
+ "who": "For hiring managers and HR at small and growing companies",
+ "version": "TiEEdu · Version of October 2026. Recruiter search is free while it is in early access.",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "How it works",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<strong>Apply</strong> at <code class=\"tb-path\">/recruiters</code> with your company name, website and work email.",
+      "<strong>TiEEdu verifies</strong> your company before you can search.",
+      "<strong>Search</strong> students who chose to be found, by skill, minimum score, graduation year, branch and city.",
+      "<strong>Ask to connect</strong> with a role, location and pay range.",
+      "If the student <strong>accepts</strong>, you receive their name and email."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Applying",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "Sign in with any TiEEdu account, then add your company details.",
+      "Use an email <strong>on your company's own domain</strong> (e.g. <code class=\"tb-path\">hr@yourcompany.in</code>). Personal addresses such as Gmail or Yahoo are not accepted.",
+      "We check that the website is a real company and the email matches it. You will see “Application received” until then. If we cannot approve, you see our reason and can apply again."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Searching",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Each result is an anonymous card:"
+    },
+    {
+     "t": "table",
+     "head": [
+      "You see",
+      "You do not see (until they accept)"
+     ],
+     "rows": [
+      [
+       "Candidate number (e.g. <em>Candidate #A7F2C9</em>)",
+       "Name"
+      ],
+      [
+       "Skill-test scores and levels, verified by TiEEdu",
+       "Email or phone"
+      ],
+      [
+       "Certificate titles, verified by TiEEdu",
+       "College"
+      ],
+      [
+       "Branch, graduation year and city, as the student listed them",
+       "Photo, certificate links"
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Scores come from timed TiEEdu skill tests, not self-reported claims. Only students with at least one tested skill appear. Filter by a skill and a minimum score to shortlist quickly."
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Asking to connect",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "Press <strong>Ask to connect</strong> on a card.",
+      "Fill in the <strong>role</strong>, <strong>location</strong> and <strong>pay range</strong> — students decide on these — and an optional short note. Do not include links, phone numbers or emails; they are shared when the student accepts.",
+      "The student sees your company name, website and offer, and either shares their name and email with you or declines."
+     ]
+    },
+    {
+     "t": "table",
+     "head": [
+      "Limit",
+      "Why"
+     ],
+     "rows": [
+      [
+       "20 requests per rolling week",
+       "Keeps requests considered rather than bulk."
+      ],
+      [
+       "One open request per candidate",
+       "No reminders or repeats while they decide."
+      ],
+      [
+       "30 days after a decline before asking the same candidate again",
+       "Respects their answer."
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "You can withdraw a waiting request. Accepted candidates appear at the top of your page with their name, email and certificate verification links."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Conduct",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "Contact candidates only about the role you described, and only by the email they shared.",
+      "Never ask candidates for money, a deposit, or fees of any kind.",
+      "Accounts can be suspended for misuse; suspension withdraws all open requests."
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Questions: contact TiEEdu from the address in the site footer."
+    }
+   ]
+  }
+ ]
+}

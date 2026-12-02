@@ -1,0 +1,299 @@
+{
+ "id": "student-guide",
+ "title": "Student Guide",
+ "subtitle": "Everything TiEEdu does to get you placed — and how to use it, one company and one day at a time.",
+ "who": "For students preparing for campus placements",
+ "version": "TiEEdu · Version of October 2026. Tip: switch the site to Hinglish from the footer (English | Hinglish).",
+ "chapters": [
+  {
+   "number": 1,
+   "title": "Start in five minutes",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "<strong>Sign up</strong> with your email. If your college uses TiEEdu, follow your placement cell's instructions for joining, so your account is linked to your college.",
+      "<strong>Tell us your graduation year</strong> on Today — it is the one question we ask.",
+      "<strong>Pick a company</strong> you are preparing for and take its free readiness check.",
+      "<strong>Add the test date</strong> if you know it. You get a day-by-day plan to that date.",
+      "<strong>Do today's daily challenge</strong> — ten minutes, three questions — to start your streak."
+     ]
+    },
+    {
+     "t": "tip",
+     "label": "Install it",
+     "html": "Add TiEEdu to your home screen for notifications and a faster app. On iPhone this needs iOS 16.4 or newer."
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Today — your home screen",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Your route and next step</strong>: the one thing to do now.",
+      "<strong>From your college</strong>: e.g. “14 students from your college practised today”, and nudges from your placement cell.",
+      "<strong>This week</strong>: your streak, lessons, tests and points, and your test dates.",
+      "<strong>Continue</strong> where you left off, <strong>last 7 days</strong>, and <strong>your companies</strong> with readiness for each."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Streaks"
+    },
+    {
+     "t": "p",
+     "html": "A day counts when you finish a lesson, a test or the daily challenge. Miss one day in a week and a freeze covers it automatically."
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Companies — prepare round by round",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "Each company page (<code class=\"tb-path\">/companies</code>) shows its rounds in order — online test, technical, HR and so on — with what each round asks, notes and worked examples, and a skill test in the real pattern."
+    },
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Readiness</strong> per round and overall comes from your tests. Your weakest round is the one to fix next.",
+      "Every figure says whether it is <strong>checked</strong> or <strong>being verified</strong>.",
+      "<strong>From your college</strong>: past results and notes from seniors, if your placement cell has added them.",
+      "<strong>Compare</strong> two companies side by side.",
+      "The full <strong>pack</strong> for a company is paid; free previews show what is inside. Some packs carry an <strong>accuracy guarantee</strong>: if a round's pattern was different from what we showed, you can claim within 30 days (see <code class=\"tb-path\">/guarantee</code>)."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Practise",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "Tool",
+      "Where",
+      "What you get"
+     ],
+     "rows": [
+      [
+       "<strong>Skill tests</strong>",
+       "<code class=\"tb-path\">/skill-test</code>",
+       "Timed tests that show exactly which topics cost you marks; certificates for strong scores."
+      ],
+      [
+       "<strong>Daily challenge</strong>",
+       "<code class=\"tb-path\">/daily</code>",
+       "One aptitude, one coding and one HR question a day, the same for everyone."
+      ],
+      [
+       "<strong>Mock drives</strong>",
+       "<code class=\"tb-path\">/mock-drive</code>",
+       "A full drive in the real pattern, online test to interview."
+      ],
+      [
+       "<strong>Mock interview</strong>",
+       "<code class=\"tb-path\">/mock-interview</code>",
+       "Five HR or technical questions, answered by typing or speaking, with feedback on each answer."
+      ],
+      [
+       "<strong>English coach</strong>",
+       "<code class=\"tb-path\">/english-coach</code>",
+       "Speak for half a minute; gentle tips on pace, filler words and common slips, explained in Hinglish too. No marks, no judging."
+      ],
+      [
+       "<strong>Peer mock interview</strong>",
+       "<code class=\"tb-path\">/peer-mock</code>",
+       "Interview a friend with our questions and rubric, then swap."
+      ]
+     ]
+    },
+    {
+     "t": "note",
+     "label": "Speaking your answers",
+     "html": "The mic buttons use your browser's own speech recognition (Chrome, Edge and Android). Only the words are kept — never your voice."
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Plan",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Test dates</strong> (<code class=\"tb-path\">/calendar</code>): add a company's test date to get a countdown and a day-by-day plan. Each entry also links to that company's study group.",
+      "<strong>Study plan</strong> (<code class=\"tb-path\">/study-plan</code>): a week-by-week plan across your courses.",
+      "<strong>Drive-day mode</strong>: on the day itself — a documents checklist, a 15-minute revision and a one-minute breathing exercise."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Together",
+   "blocks": [
+    {
+     "t": "h3",
+     "html": "Study groups"
+    },
+    {
+     "t": "p",
+     "html": "Join the group for a company you are preparing for (<code class=\"tb-path\">/study-groups</code>). You appear by first name or initials — never your email or college. Members see who practised this week, and can send each other one of three friendly preset nudges. You can turn nudges off or leave at any time."
+    },
+    {
+     "t": "h3",
+     "html": "Peer mock interviews"
+    },
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "One of you taps <strong>Get a code</strong> and shares the 6-character code.",
+      "The other enters it. Talk in person or on a call.",
+      "The interviewer asks three questions and rates each answer on content, clarity and confidence, with an optional note.",
+      "Both earn points (30 for interviewing, 20 for being interviewed) — at least 5 minutes, up to 2 sessions a day, once a day with the same friend. Then swap."
+     ]
+    },
+    {
+     "t": "h3",
+     "html": "Leaderboards"
+    },
+    {
+     "t": "p",
+     "html": "Your college has its own weekly leaderboard (<code class=\"tb-path\">/college-leaderboard</code>). You are on it only if you turn it on, by first name or initials. It restarts every Monday."
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Getting hired",
+   "blocks": [
+    {
+     "t": "h3",
+     "html": "Get found by recruiters"
+    },
+    {
+     "t": "p",
+     "html": "At <code class=\"tb-path\">/talent</code> you can let recruiters TiEEdu has checked find you by your tested skills. They see an anonymous <em>Candidate #…</em> card: your scores, certificates, and the branch, year and city you add. <strong>Your name and email are shared only with a recruiter whose request you accept</strong>, and you can stop showing at any time."
+    },
+    {
+     "t": "h3",
+     "html": "Offer wall"
+    },
+    {
+     "t": "p",
+     "html": "Read how seniors got their offers, and share yours once you are placed (<code class=\"tb-path\">/offers</code>). Stories appear after review, under the name you choose."
+    },
+    {
+     "t": "h3",
+     "html": "Is this job offer real?"
+    },
+    {
+     "t": "p",
+     "html": "Paste a message into the <strong>offer checker</strong> (<code class=\"tb-path\">/offer-check</code>) to see the warning signs of a fake offer — for example, being asked to pay a “security deposit”. Real employers never ask you to pay."
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "After a rejection",
+   "blocks": [
+    {
+     "t": "p",
+     "html": "A no is information, not a verdict. At <code class=\"tb-path\">/debrief</code> note which round you reached and what went wrong, and get a plan of three to five next steps for the next company. Your note stays private."
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "title": "Parents — sharing your progress",
+   "blocks": [
+    {
+     "t": "ol",
+     "steps": true,
+     "items": [
+      "On Today, under <strong>For your parents</strong>, create a private link. It shows your weekly effort, streak, certificates and readiness — never your answers or when you log in.",
+      "If you like, tick <strong>Let my parent get a weekly update</strong>. Your parent then signs up on that page for WhatsApp or email, in Hindi or English.",
+      "Replace or turn off the link at any time; any updates stop at once."
+     ]
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "title": "Your privacy and settings",
+   "blocks": [
+    {
+     "t": "table",
+     "head": [
+      "You control",
+      "Where"
+     ],
+     "rows": [
+      [
+       "Notifications on this device",
+       "Account"
+      ],
+      [
+       "Nudges from your college",
+       "Account, or the switch under any college nudge"
+      ],
+      [
+       "Study-time reminders (one a day at your usual time, never at night)",
+       "Account"
+      ],
+      [
+       "English or Hinglish",
+       "Site footer"
+      ],
+      [
+       "Light or dark",
+       "Site footer"
+      ],
+      [
+       "Parent link and weekly updates",
+       "Today → For your parents"
+      ],
+      [
+       "Recruiter visibility",
+       "<code class=\"tb-path\">/talent</code>"
+      ],
+      [
+       "College leaderboard",
+       "<code class=\"tb-path\">/college-leaderboard</code>"
+      ],
+      [
+       "Study groups",
+       "Each group's settings"
+      ]
+     ]
+    },
+    {
+     "t": "p",
+     "html": "Your college's placement cell sees your readiness, test and lesson counts and when you were last active — not your answers."
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "title": "Points, streaks and certificates",
+   "blocks": [
+    {
+     "t": "ul",
+     "items": [
+      "<strong>Points (XP)</strong> come from lessons, quizzes, exams, the daily challenge and peer interviews. They are recorded once per achievement, so nothing can be earned twice.",
+      "<strong>Certificates</strong> from courses and skill tests each have a public verification page you can share with employers.",
+      "Your <strong>Passport</strong> (on Today) gathers your skills, certificates and readiness into one card you can share as an image."
+     ]
+    }
+   ]
+  }
+ ]
+}
