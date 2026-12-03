@@ -1,13 +1,14 @@
 import React from 'react';
-import Head from 'next/head';
 import Link from 'next/link';
+import type { GetStaticProps } from 'next';
 import { ArrowRight, BadgeCheck, Check, Clock, Download, GraduationCap, Laptop, Lock, MessageCircle, Minus, Phone, School, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { HeroDemo } from '@/components/playground/HeroDemo';
 import { Tiko } from '@/components/playground/Tiko';
 import { SchoolLeadForm } from '@/components/schools/SchoolLeadForm';
 import { SchoolSitePreview } from '@/components/schools/SchoolSitePreview';
-import { serif } from '@/lib/agentlab/fonts';
-import { ADMISSION_FLOW, COMPARE, EVERYTHING, FAQ, LADDER, PERIOD, SAFETY, SCHOOLS_CONTACT, SCHOOL_STATS, STEPS, type Status } from '@/lib/schools/content';
+import { Pill, SchoolsShell, eyebrow, h2, wrap } from '@/components/schools/SchoolsShell';
+import { ADMISSION_FLOW, COMPARE, EVERYTHING, FAQ, PERIOD, SAFETY, SCHOOLS_CONTACT, STEPS } from '@/lib/schools/content';
+import type { LadderStep, SchoolStat } from '@/lib/schools/stats';
 import { cn } from '@/lib/cn';
 
 /**
@@ -17,31 +18,10 @@ import { cn } from '@/lib/cn';
  * clear action — book a free demo. Light only; emerald, gold and ivory.
  */
 
-const SITE = 'https://tieedu.in';
 const TITLE = 'AI Lab for Schools, Class 3–12 | Grow admissions with TiEEdu';
 const DESC = 'India’s agent-building AI Lab for schools: children from Class 3 to 12 design, test and launch real AI helpers, safely. Lesson plans, teacher tools, parent updates and signed certificates. Book a free demo.';
 
-const NAV = [
-  { href: '#admissions', label: 'Admissions' },
-  { href: '#programme', label: 'Programme' },
-  { href: '#teachers', label: 'Teachers' },
-  { href: '#safety', label: 'Safety' },
-  { href: '#faq', label: 'FAQ' },
-];
-
-const eyebrow = 'text-[12px] font-semibold uppercase tracking-[2.4px]';
-const h2 = 'al-serif text-[40px] leading-[1.02] tracking-[-0.5px] text-[#16201B] sm:text-[56px]';
-const wrap = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8';
-
-function Pill({ status }: { status: Status }) {
-  return status === 'live' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#E3EFE8] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0E4D3C]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#0E4D3C]" aria-hidden /> Live
-    </span>
-  ) : (
-    <span className="inline-flex items-center rounded-full bg-[#F6ECD6] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#7A5A12]">Coming this term</span>
-  );
-}
+const more = 'inline-flex items-center gap-1.5 self-start text-[15px] font-semibold underline underline-offset-4';
 
 function Mark({ v }: { v: boolean | 'some' }) {
   if (v === true) return <Check className="mx-auto h-5 w-5 text-[#0E4D3C]" aria-label="Yes" />;
@@ -49,7 +29,7 @@ function Mark({ v }: { v: boolean | 'some' }) {
   return <X className="mx-auto h-5 w-5 text-[#B9AFA0]" aria-label="No" />;
 }
 
-export default function SchoolsPage() {
+export default function SchoolsPage({ stats, ladder }: { stats: SchoolStat[]; ladder: LadderStep[] }) {
   const faqLd = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
@@ -57,48 +37,7 @@ export default function SchoolsPage() {
   };
 
   return (
-    <div className={cn(serif.variable, 'min-h-[100dvh] bg-[#FAF6EE] text-[#16201B]')}>
-      <Head>
-        <title>{TITLE}</title>
-        <meta name="description" content={DESC} />
-        <link rel="canonical" href={`${SITE}/schools`} />
-        <meta property="og:title" content="Make your school the AI school of your city — TiEEdu for Schools" />
-        <meta property="og:description" content={DESC} />
-        <meta property="og:url" content={`${SITE}/schools`} />
-        <meta property="og:type" content="website" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
-      </Head>
-
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-[#FFFFFF] focus:px-3 focus:py-2">
-        Skip to content
-      </a>
-
-      {/* top bar */}
-      <header className="sticky top-0 z-40 border-b border-[#E7DDCB] bg-[#FAF6EE]/90 backdrop-blur" style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className={cn(wrap, 'flex items-center gap-4 py-3')}>
-          <Link href="/" className="flex shrink-0 items-baseline gap-2" aria-label="TiEEdu home">
-            <span className="text-[22px] font-extrabold tracking-tight text-[#F84109]">TiEEdu</span>
-            <span className="al-serif hidden text-[22px] leading-none text-[#16201B] min-[420px]:inline">for Schools</span>
-          </Link>
-          <nav aria-label="On this page" className="ml-6 hidden gap-6 lg:flex">
-            {NAV.map((n) => (
-              <a key={n.href} href={n.href} className="border-b border-transparent py-1 text-[15px] text-[#4F5A54] hover:border-[#16201B] hover:text-[#16201B]">
-                {n.label}
-              </a>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <a href={SCHOOLS_CONTACT.tel} className="hidden min-h-[44px] items-center gap-2 rounded-full px-3 text-[15px] font-semibold text-[#16201B] hover:bg-[#EFE7D8] md:inline-flex">
-              <Phone className="h-4 w-4" aria-hidden /> {SCHOOLS_CONTACT.phone}
-            </a>
-            <a href="#demo" className="inline-flex min-h-[44px] items-center rounded-full bg-[#0E4D3C] px-5 text-[15px] font-semibold text-[#FAF6EE] hover:bg-[#0A3A2D]" data-testid="schools-top-cta">
-              Book a free demo
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <main id="main">
+    <SchoolsShell title={TITLE} description={DESC} path="/schools" jsonLd={faqLd}>
         {/* S1 hero */}
         <section className="relative overflow-hidden border-b border-[#E7DDCB]">
           <div className={cn(wrap, 'grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.05fr_1fr]')}>
@@ -119,7 +58,7 @@ export default function SchoolsPage() {
                 </a>
               </div>
               <dl className="grid max-w-[560px] grid-cols-2 gap-x-6 gap-y-4 border-t border-[#E7DDCB] pt-6 sm:grid-cols-4" data-testid="school-stats">
-                {SCHOOL_STATS.map((s) => (
+                {stats.map((s) => (
                   <div key={s.label} className="flex flex-col">
                     <dt className="order-2 text-[13px] text-[#4F5A54]">{s.label}</dt>
                     <dd className="al-serif order-1 text-[40px] leading-none text-[#16201B]">{s.n}</dd>
@@ -182,7 +121,12 @@ export default function SchoolsPage() {
                 </div>
               ))}
             </div>
-            <p className="text-[14px] text-[#BFD5C9]">The admission tools are rolling out to partner schools this term. We will never promise you a number we cannot show.</p>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p className="text-[14px] text-[#BFD5C9]">The admission tools are rolling out to partner schools this term. We will never promise you a number we cannot show.</p>
+              <Link href="/schools/admissions" className={cn(more, 'text-[#E2BF6E]')}>
+                How the admission tools work <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -202,6 +146,9 @@ export default function SchoolsPage() {
                   </li>
                 ))}
               </ul>
+              <Link href="/schools/website" className={cn(more, 'text-[#0E4D3C]')}>
+                See every page of the website <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
             </div>
             <SchoolSitePreview />
           </div>
@@ -215,10 +162,15 @@ export default function SchoolsPage() {
                 <span className={cn(eyebrow, 'text-[#0E4D3C]')}>The programme</span>
                 <h2 className={h2}>One ladder, Class 3 to 12.</h2>
               </div>
-              <p className="text-[18px] leading-relaxed text-[#4F5A54]">Every child starts at the right level after a short placement check and climbs one step at a time — from drag-and-drop blocks to flow diagrams to real code.</p>
+              <div className="flex flex-col gap-4">
+                <p className="text-[18px] leading-relaxed text-[#4F5A54]">Every child starts at the right level after a short placement check and climbs one step at a time — from drag-and-drop blocks to flow diagrams to real code.</p>
+                <Link href="/schools/agent-lab" className={cn(more, 'text-[#0E4D3C]')}>
+                  Inside the Agent Lab <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
             </div>
             <ol className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
-              {LADDER.map((b, i) => (
+              {ladder.map((b, i) => (
                 <li
                   key={b.id}
                   className={cn('flex flex-col gap-3 rounded-[24px] border p-6', b.id === 'pro' ? 'border-[#0E4D3C] bg-[#0E4D3C] text-[#FAF6EE]' : 'border-[#E7DDCB] bg-[#FFFDF8]')}
@@ -325,8 +277,8 @@ export default function SchoolsPage() {
                   </li>
                 ))}
               </ul>
-              <Link href="/teach/lessons" className="self-start text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
-                See the lesson plans
+              <Link href="/schools/teachers" className={cn(more, 'text-[#0E4D3C]')}>
+                Everything teachers get <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
           </div>
@@ -343,7 +295,12 @@ export default function SchoolsPage() {
                 </span>
                 <h2 className="al-serif text-[42px] leading-[1.02] tracking-[-0.5px] sm:text-[60px]">Built for children first.</h2>
               </div>
-              <p className="text-[18px] leading-relaxed text-[#C9D2CC]">Parents trust you with their children. We built the Lab so you never have to worry about what happens inside it.</p>
+              <div className="flex flex-col gap-4">
+                <p className="text-[18px] leading-relaxed text-[#C9D2CC]">Parents trust you with their children. We built the Lab so you never have to worry about what happens inside it.</p>
+                <Link href="/schools/safety" className={cn(more, 'text-[#E2BF6E]')}>
+                  How we keep children safe <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </div>
             </div>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {SAFETY.map((s) => (
@@ -359,6 +316,9 @@ export default function SchoolsPage() {
                 <span className={cn(eyebrow, 'text-[#0E4D3C]')}>For parents</span>
                 <h3 className="al-serif text-[36px] leading-[1.05] sm:text-[44px]">Parents see the progress every Sunday.</h3>
                 <p className="text-[16px] leading-relaxed text-[#4F5A54]">A short weekly email (parents choose to get it), 10-second replay videos of their child’s agent, and certificates they can share — so parents see the value every week.</p>
+                <Link href="/schools/parents" className={cn(more, 'text-[#0E4D3C]')}>
+                  What parents see <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
               </div>
               <div className="rounded-[20px] border border-[#E7DDCB] bg-[#FFFDF8] p-5 shadow-sm" aria-label="Example of the weekly parent email (sample)">
                 <p className="text-[12px] font-bold uppercase tracking-wider text-[#7A5A12]">Sample · Sunday email</p>
@@ -366,7 +326,7 @@ export default function SchoolsPage() {
                 <div className="mt-4 grid grid-cols-3 gap-3 text-center">
                   {[
                     ['4', 'days played'],
-                    ['9', 'stars'],
+                    ['9', 'new stars'],
                     ['2', 'new badges'],
                   ].map(([n, l]) => (
                     <span key={l} className="rounded-xl bg-[#F3ECDF] py-3">
@@ -375,7 +335,7 @@ export default function SchoolsPage() {
                     </span>
                   ))}
                 </div>
-                <p className="mt-4 text-[14px] text-[#4F5A54]">Best moment: the canteen helper asked a grown-up before a ₹150 order.</p>
+                <p className="mt-4 text-[14px] text-[#4F5A54]">Found 1 safety trick in another learner’s agent. Ask them: “How does your agent stay safe?”</p>
               </div>
             </div>
           </div>
@@ -465,6 +425,9 @@ export default function SchoolsPage() {
             <div className="flex flex-col gap-5">
               <span className={cn(eyebrow, 'text-[#0E4D3C]')}>How we start</span>
               <h2 className={h2}>Four simple steps.</h2>
+              <Link href="/schools/pilot" className={cn(more, 'text-[#0E4D3C]')}>
+                How a pilot works <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
             </div>
             <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((s) => (
@@ -548,41 +511,11 @@ export default function SchoolsPage() {
             </div>
           </div>
         </section>
-      </main>
-
-      <footer className="border-t border-[#E7DDCB]">
-        <div className={cn(wrap, 'flex flex-wrap items-center justify-between gap-4 py-8 text-[14px] text-[#4F5A54]')}>
-          <span>
-            <span className="font-extrabold text-[#F84109]">TiEEdu</span> for Schools · {SCHOOLS_CONTACT.email} · {SCHOOLS_CONTACT.phone}
-          </span>
-          <span className="flex flex-wrap gap-5">
-            <Link href="/playground" className="hover:text-[#16201B]">
-              Agent Lab
-            </Link>
-            <Link href="/books" className="hover:text-[#16201B]">
-              Books
-            </Link>
-            <Link href="/privacy" className="hover:text-[#16201B]">
-              Privacy
-            </Link>
-            <Link href="/terms" className="hover:text-[#16201B]">
-              Terms
-            </Link>
-          </span>
-        </div>
-      </footer>
-
-      {/* WhatsApp on phones */}
-      <a
-        href={SCHOOLS_CONTACT.whatsapp}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="WhatsApp the TiEEdu schools team"
-        className="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#1F8F4E] text-white shadow-[0_12px_30px_rgba(0,0,0,.25)] md:hidden"
-        style={{ marginBottom: 'var(--safe-bottom, 0px)' }}
-      >
-        <MessageCircle className="h-7 w-7" aria-hidden />
-      </a>
-    </div>
+    </SchoolsShell>
   );
 }
+
+export const getStaticProps: GetStaticProps = async () => {
+  const { schoolStats, ladder } = await import('@/lib/schools/stats');
+  return { props: { stats: schoolStats(), ladder: ladder() } };
+};

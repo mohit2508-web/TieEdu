@@ -1,10 +1,8 @@
 /**
- * Words and numbers for /schools (SCHOOLS_LANDING_PAGE_PLAN.md). Counts come
- * from the Agent Lab code, never typed by hand. No prices, no launch dates,
+ * Words for /schools (SCHOOLS_LANDING_PAGE_PLAN.md). Counts come from the
+ * Agent Lab code at build time (lib/schools/stats.ts), never typed by hand. No prices, no launch dates,
  * no school names or quotes until they are real (owner's rules, plan §8).
  */
-
-import { BADGES, BANDS, FREE_WORLDS, MISSIONS, UNITS } from '@/lib/agentkit';
 
 export const SCHOOLS_CONTACT = {
   email: 'contact@tieedu.in',
@@ -13,22 +11,14 @@ export const SCHOOLS_CONTACT = {
   whatsapp: 'https://wa.me/919027232332?text=' + encodeURIComponent('Hello TiEEdu, I would like a demo of the AI Lab for our school.'),
 };
 
-export const SCHOOL_STATS = [
-  { n: MISSIONS.length, label: 'missions' },
-  { n: FREE_WORLDS.length, label: 'worlds' },
-  { n: UNITS.length, label: 'ready lesson units' },
-  { n: BADGES.length, label: 'badges' },
-];
-
 /** What each band builds; band names and classes come from the kit. */
-const BAND_TEXT: Record<string, { builds: string; skills: string }> = {
+export const BAND_TEXT: Record<string, { builds: string; skills: string }> = {
   explorer: { builds: 'Helpers that keep a pretend home safe, open the door only for family and ask a grown-up first.', skills: 'Sequences, if-then, safety rules' },
   builder: { builds: 'Agents for the city, the school and the canteen: rules, memory, teams of agents that hand work over.', skills: 'Logic, memory, teamwork, testing' },
   maker: { builds: 'A school help desk, an inbox sorter, a study planner, a trip shopper with a budget — with tests and privacy.', skills: 'Grounding, privacy, human in the loop' },
   creator: { builds: 'From flow diagrams to real code. Students design missions for others and publish their best agents.', skills: 'Design, code, evaluation' },
   pro: { builds: 'Real AI agents for real problems, tested on hidden questions — the road to college and careers.', skills: 'Real AI, tools, quality checks' },
 };
-export const LADDER = BANDS.map((b) => ({ ...b, ...(BAND_TEXT[b.id] || { builds: '', skills: '' }) }));
 
 export type Status = 'live' | 'coming';
 export interface Offer {
