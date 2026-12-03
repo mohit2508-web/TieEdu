@@ -1,0 +1,99 @@
+import Head from 'next/head';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { api, ApiError } from '@/lib/api';
+import { Wordmark } from './ui';
+
+export interface Me {
+  staff: { staffId: string; email: string; name: string; roles: { role: string; label: string }[] };
+  permissions: string[];
+  assignableRoles: string[];
+}
+
+const MeContext = createContext<Me | null>(null);
+export const useMe = () => useContext(MeContext)!;
+export const canDo = (me: Me, p: string) => me.permissions.includes('*') || me.permissions.includes(p);
+
+const NAV: { href: string; label: string; perm?: string }[] = [
+  { href: '/ops', label: 'Home' },
+  { href: '/ops/tasks', label: 'Tasks', perm: 'ex.task.view' },
+  { href: '/ops/orgs', label: 'Organisations', perm: 'ex.org.view' },
+  { href: '/ops/access', label: 'Access register', perm: 'ex.access.request' },
+  { href: '/ops/staff', label: 'Exam team', perm: 'ex.staff.view' },
+  { href: '/ops/audit', label: 'Audit log', perm: 'ex.audit.view' },
+];
+
+/** Every /ops page: checks the staff session, shows the side menu by permission. */
+export default function OpsShell({ title, children }: { title: string; children: ReactNode }) {
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+  const checked = useRef(false);
+
+  // Once per page load. Depending on `router` would re-run on every route
+  // change and fire a second redirect that aborts the first.
+  useEffect(() => {
+    if (!router.isReady || checked.current) return;
+    checked.current = true;
+    api<Me>('/staff/me').then(setMe, (e) => {
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) router.replace(`/ops/login?next=${encodeURIComponent(router.asPath)}`);
+    });
+  }, [router.isReady, router]);
+
+  const logout = async () => {
+    await api('/staff/auth/logout', { body: {} }).catch(() => {});
+    router.replace('/ops/login');
+  };
+
+  return (
+    <>
+      <Head>
+        <title>{`${title} · TiEEdu Exam Ops`}</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Head>
+      {!me ? (
+        <div className="flex min-h-screen items-center justify-center text-sm text-ink-soft">Checking your session…</div>
+      ) : (
+        <MeContext.Provider value={me}>
+          <div className="min-h-screen md:flex">
+            <aside className="border-b border-rule bg-card md:min-h-screen md:w-60 md:border-b-0 md:border-r">
+              <div className="px-5 py-4">
+                <Wordmark small />
+                <p className="mt-0.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">Ops console</p>
+              </div>
+              <nav aria-label="Ops" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:overflow-visible">
+                {NAV.filter((n) => !n.perm || canDo(me, n.perm)).map((n) => {
+                  const active = n.href === '/ops' ? router.pathname === '/ops' : router.pathname.startsWith(n.href);
+                  return (
+                    <Link
+                      key={n.href}
+                      href={n.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${active ? 'bg-teal text-white' : 'text-ink hover:bg-paper'}`}
+                    >
+                      {n.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+              <div className="hidden border-t border-rule px-5 py-4 text-xs text-ink-soft md:block">
+                <p className="font-semibold text-ink">{me.staff.name}</p>
+                <p className="truncate">{me.staff.email}</p>
+                <p className="mt-1">{me.staff.roles.map((r) => r.label).join(', ')}</p>
+                <button onClick={logout} className="mt-3 font-semibold text-teal underline">
+                  Sign out
+                </button>
+              </div>
+            </aside>
+            <main className="flex-1 px-5 py-8 md:px-10">
+              <div className="mx-auto max-w-6xl">{children}</div>
+              <button onClick={logout} className="mt-10 text-sm font-semibold text-teal underline md:hidden">
+                Sign out
+              </button>
+            </main>
+          </div>
+        </MeContext.Provider>
+      )}
+    </>
+  );
+}

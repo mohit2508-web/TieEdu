@@ -53,3 +53,9 @@ backend/scripts/backups/
 frontend/.test-build/
 ~$*
 backend/data/aiq-pglite/
+
+# ---- TiEEdu Exam (exam/) ----
+exam/api/dist/
+exam/api/.env
+exam/api/.dev-pglite/
+exam/web/.env*

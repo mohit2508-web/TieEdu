@@ -1,0 +1,121 @@
+/**
+ * TiEEdu Exam: staff roles and permissions (TIEEDU_EXAM_PORTAL_PLAN.md §3.3).
+ *
+ * A separate catalogue from tieedu.in's /admin, /tpo and Fellowship HQ. Every
+ * permission starts with `ex.` so a test can prove the catalogues never share
+ * a name: an /admin grant must never open the exam console, and the reverse.
+ *
+ * As in Fellowship HQ, only permissions for screens that EXIST are listed.
+ * Roles are the real job titles of the exam team and are all defined now, so
+ * grants made today keep their meaning as later phases add permissions.
+ */
+
+export type StaffRole =
+  | 'super_admin'
+  | 'ops_manager'
+  | 'onboarding'
+  | 'content_lead'
+  | 'question_editor'
+  | 'proctor_lead'
+  | 'proctor'
+  | 'integrity_reviewer'
+  | 'support'
+  | 'auditor'
+  | 'finance';
+
+export const STAFF_ROLES: StaffRole[] = [
+  'super_admin',
+  'ops_manager',
+  'onboarding',
+  'content_lead',
+  'question_editor',
+  'proctor_lead',
+  'proctor',
+  'integrity_reviewer',
+  'support',
+  'auditor',
+  'finance',
+];
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+  super_admin: 'Exam Super Admin',
+  ops_manager: 'Exam Ops Manager',
+  onboarding: 'Org Onboarding / KYC',
+  content_lead: 'Content Lead',
+  question_editor: 'Question Editor',
+  proctor_lead: 'Proctor Lead',
+  proctor: 'Live Proctor',
+  integrity_reviewer: 'Integrity Reviewer',
+  support: 'Candidate Support',
+  auditor: 'Auditor (read-only)',
+  finance: 'Finance',
+};
+
+export const EX_PERMISSIONS = [
+  'ex.staff.view',
+  'ex.staff.manage',
+  'ex.org.view',
+  'ex.org.manage',
+  'ex.org.verify',
+  'ex.access.view',
+  'ex.access.request',
+  'ex.access.approve',
+  'ex.audit.view',
+  'ex.task.view',
+  'ex.task.manage',
+] as const;
+export type ExPermission = (typeof EX_PERMISSIONS)[number];
+
+export const WILDCARD = '*';
+
+export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD)[]> = {
+  super_admin: [WILDCARD],
+  ops_manager: [
+    'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
+    'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
+  ],
+  onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
+  content_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view'],
+  question_editor: ['ex.org.view', 'ex.task.view'],
+  proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view'],
+  proctor: ['ex.task.view'],
+  integrity_reviewer: ['ex.task.view'],
+  support: ['ex.org.view', 'ex.task.view'],
+  auditor: ['ex.staff.view', 'ex.org.view', 'ex.access.view', 'ex.audit.view', 'ex.task.view'],
+  finance: ['ex.org.view', 'ex.task.view'],
+};
+
+/** Roles whose grant only takes effect after a second person approves (§5). */
+export const ROLES_NEEDING_APPROVAL: StaffRole[] = ['super_admin', 'ops_manager', 'auditor'];
+
+/** At most this many active super admins (§3.3). */
+export const MAX_SUPER_ADMINS = 2;
+
+export function permissionsFor(roles: StaffRole[]): Set<string> {
+  const out = new Set<string>();
+  for (const r of roles) for (const p of ROLE_PERMISSIONS[r] || []) out.add(p);
+  if (out.has(WILDCARD)) return new Set([WILDCARD, ...EX_PERMISSIONS]);
+  return out;
+}
+
+export const can = (perms: Set<string>, p: ExPermission) => perms.has(WILDCARD) || perms.has(p);
+
+/** Which roles a person holding `roles` may hand out. */
+export function assignableRoles(roles: StaffRole[]): StaffRole[] {
+  if (roles.includes('super_admin')) return [...STAFF_ROLES];
+  if (roles.includes('ops_manager')) return STAFF_ROLES.filter((r) => !ROLES_NEEDING_APPROVAL.includes(r));
+  return [];
+}
+
+export const isStaffRole = (r: unknown): r is StaffRole => typeof r === 'string' && (STAFF_ROLES as string[]).includes(r);
+
+/** Organisation types and the roles of an org's own people (§3.1, §3.2). */
+export const ORG_TYPES = ['company', 'college', 'tieedu', 'contest_host'] as const;
+export type OrgType = (typeof ORG_TYPES)[number];
+
+export const ORG_MEMBER_ROLES = ['org_owner', 'recruiter', 'author', 'reviewer', 'org_proctor', 'org_viewer'] as const;
+export type OrgMemberRole = (typeof ORG_MEMBER_ROLES)[number];
+
+/** What a TiEEdu staff member may be given on one org's data (§5 access register). */
+export const ACCESS_SCOPES = ['org_read', 'org_manage', 'question_bank', 'results'] as const;
+export type AccessScope = (typeof ACCESS_SCOPES)[number];

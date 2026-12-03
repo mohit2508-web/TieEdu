@@ -1,0 +1,220 @@
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import type { Db } from '../db/db';
+import type { ExamConfig } from '../config';
+import { STAFF_ROLE_LABELS, STAFF_ROLES, ORG_MEMBER_ROLES, ACCESS_SCOPES, assignableRoles } from '../auth/permissions';
+import { HttpError, type StaffCtx } from '../services/context';
+import { readSession, revokeSession, type SessionRow } from '../services/sessions';
+import * as staff from '../services/staff';
+import * as orgs from '../services/orgs';
+import * as access from '../services/access';
+import * as ops from '../services/ops';
+import * as candidates from '../services/candidates';
+
+/**
+ * TiEEdu Exam HTTP API (TIEEDU_EXAM_PORTAL_PLAN.md §8.4).
+ *
+ * Sessions live in httpOnly, SameSite=Strict cookies. Every request that
+ * changes something must also send `X-Exam-Client: web`; a cross-site form
+ * cannot set that header, so this blocks CSRF on top of SameSite.
+ */
+
+export const STAFF_COOKIE = 'ex_staff';
+export const CANDIDATE_COOKIE = 'ex_cand';
+
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { db: Db; now?: () => Date };
+
+declare module 'express-serve-static-core' {
+  interface Request {
+    staff?: StaffCtx;
+    staffSession?: SessionRow;
+    candidateSession?: SessionRow;
+  }
+}
+
+const ah = (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) =>
+  fn(req, res).then((out) => {
+    if (!res.headersSent) res.json(out ?? { ok: true });
+  }, next);
+
+export function createApp(deps: Deps) {
+  const { db } = deps;
+  const now = deps.now ?? (() => new Date());
+  const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', deps.trustProxy);
+  app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+  app.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  app.use((req, _res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.get('x-exam-client') !== 'web') {
+      return next(new HttpError(403, 'Missing client header.', 'csrf'));
+    }
+    next();
+  });
+
+  const ip = (req: Request) => req.ip || req.socket.remoteAddress || 'unknown';
+  const ua = (req: Request) => req.get('user-agent') || null;
+  const setCookie = (res: Response, name: string, token: string, maxAgeMs: number) =>
+    res.cookie(name, token, { httpOnly: true, sameSite: 'strict', secure: deps.cookieSecure, path: '/', maxAge: maxAgeMs });
+
+  // ---- staff session guards ------------------------------------------------
+  const staffSession = (stages: SessionRow['stage'][]) => async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const s = await readSession(db, req.cookies?.[STAFF_COOKIE], 'staff', now());
+      if (!s || !stages.includes(s.stage)) throw new HttpError(401, 'Sign in again.', 'signin');
+      req.staffSession = s;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+  const requireStaff = async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const s = await readSession(db, req.cookies?.[STAFF_COOKIE], 'staff', now());
+      if (!s || s.stage !== 'full') throw new HttpError(401, 'Sign in again.', 'signin');
+      const ctx = await staff.staffContext(db, s, ip(req), now());
+      if (!ctx) throw new HttpError(401, 'Your account is no longer active.', 'signin');
+      // Super admin sessions only work from the allowed network, on every request.
+      if (ctx.roles.includes('super_admin') && deps.superAdminIps.length > 0 && !deps.superAdminIps.includes(ip(req))) {
+        throw new HttpError(403, 'Super admin access is only allowed from the approved office network.');
+      }
+      req.staffSession = s;
+      req.staff = ctx;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+  const requireCandidate = async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const s = await readSession(db, req.cookies?.[CANDIDATE_COOKIE], 'candidate', now());
+      if (!s) throw new HttpError(401, 'Sign in again.', 'signin');
+      req.candidateSession = s;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+
+  const r = express.Router();
+
+  r.get('/health', ah(async () => {
+    await db.query('SELECT 1');
+    return { ok: true, service: 'tieedu-exam-api' };
+  }));
+
+  // ---- staff auth ----------------------------------------------------------
+  r.post('/staff/auth/login', ah(async (req, res) => {
+    const out = await staff.login(db, { email: req.body?.email, password: req.body?.password, ip: ip(req), userAgent: ua(req), superAdminIps: deps.superAdminIps }, now());
+    setCookie(res, STAFF_COOKIE, out.token, 10 * 60_000);
+    return { stage: out.stage };
+  }));
+  r.get('/staff/auth/enroll', staffSession(['2fa_enroll']), ah(async (req) => staff.startEnrollment(db, req.staffSession!, deps.dataKey)));
+  r.post('/staff/auth/enroll', staffSession(['2fa_enroll']), ah(async (req, res) => {
+    const out = await staff.confirmEnrollment(db, req.staffSession!, req.cookies[STAFF_COOKIE], req.body?.code, deps.dataKey, ip(req), ua(req), now());
+    setCookie(res, STAFF_COOKIE, out.token, 12 * 3600_000);
+    return { recoveryCodes: out.recoveryCodes };
+  }));
+  r.post('/staff/auth/verify', staffSession(['2fa_verify']), ah(async (req, res) => {
+    const out = await staff.verifySecondFactor(db, req.staffSession!, req.cookies[STAFF_COOKIE], { code: req.body?.code, recoveryCode: req.body?.recoveryCode }, deps.dataKey, ip(req), ua(req), now());
+    setCookie(res, STAFF_COOKIE, out.token, 12 * 3600_000);
+    return { ok: true };
+  }));
+  r.post('/staff/auth/logout', ah(async (req, res) => {
+    await revokeSession(db, req.cookies?.[STAFF_COOKIE], now());
+    res.clearCookie(STAFF_COOKIE, { path: '/' });
+    return { ok: true };
+  }));
+  r.get('/staff/invite/:token', ah(async (req) => staff.describeInvite(db, req.params.token, now())));
+  r.post('/staff/invite/:token', ah(async (req) => staff.acceptInvite(db, req.params.token, req.body?.password, ip(req), now())));
+  r.get('/staff/me', requireStaff, ah(async (req) => {
+    const s = await staff.getStaff(db, req.staff!.staffId);
+    return {
+      staff: staff.publicStaff(s!, req.staff!.roles.map((role) => ({ role, status: 'active' }))),
+      permissions: [...req.staff!.perms],
+      assignableRoles: assignableRoles(req.staff!.roles),
+    };
+  }));
+
+  // ---- ops console ---------------------------------------------------------
+  r.get('/ops/catalogue', requireStaff, ah(async () => ({
+    staffRoles: STAFF_ROLES.map((role) => ({ role, label: STAFF_ROLE_LABELS[role] })),
+    orgMemberRoles: ORG_MEMBER_ROLES,
+    accessScopes: ACCESS_SCOPES,
+  })));
+  r.get('/ops/summary', requireStaff, ah(async (req) => ops.summary(db, req.staff!)));
+
+  r.get('/ops/staff', requireStaff, ah(async (req) => ({ staff: await staff.listStaff(db, req.staff!) })));
+  r.post('/ops/staff', requireStaff, ah(async (req) => staff.createStaff(db, req.staff!, req.body || {}, deps.webUrl)));
+  r.post('/ops/staff/:id/reinvite', requireStaff, ah(async (req) => staff.reinvite(db, req.staff!, req.params.id, deps.webUrl)));
+  r.post('/ops/staff/:id/roles', requireStaff, ah(async (req) => staff.grantRole(db, req.staff!, req.params.id, req.body?.role)));
+  r.post('/ops/staff/:id/roles/:role/approve', requireStaff, ah(async (req) => staff.decideRole(db, req.staff!, req.params.id, req.params.role, true)));
+  r.post('/ops/staff/:id/roles/:role/reject', requireStaff, ah(async (req) => staff.decideRole(db, req.staff!, req.params.id, req.params.role, false)));
+  r.post('/ops/staff/:id/roles/:role/revoke', requireStaff, ah(async (req) => staff.revokeRole(db, req.staff!, req.params.id, req.params.role)));
+  r.post('/ops/staff/:id/disable', requireStaff, ah(async (req) => staff.setDisabled(db, req.staff!, req.params.id, true)));
+  r.post('/ops/staff/:id/enable', requireStaff, ah(async (req) => staff.setDisabled(db, req.staff!, req.params.id, false)));
+  r.post('/ops/staff/:id/reset-2fa', requireStaff, ah(async (req) => staff.resetTwoFactor(db, req.staff!, req.params.id)));
+
+  r.get('/ops/orgs', requireStaff, ah(async (req) => ({ orgs: await orgs.listOrgs(db, req.staff!, req.query) })));
+  r.post('/ops/orgs', requireStaff, ah(async (req) => orgs.createOrg(db, req.staff!, req.body || {})));
+  r.get('/ops/orgs/:id', requireStaff, ah(async (req) => orgs.getOrg(db, req.staff!, req.params.id)));
+  r.patch('/ops/orgs/:id', requireStaff, ah(async (req) => orgs.updateOrg(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/orgs/:id/submit', requireStaff, ah(async (req) => orgs.submitOrg(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/orgs/:id/verify', requireStaff, ah(async (req) => orgs.decideOrg(db, req.staff!, req.params.id, true, req.body || {})));
+  r.post('/ops/orgs/:id/reject', requireStaff, ah(async (req) => orgs.decideOrg(db, req.staff!, req.params.id, false, req.body || {})));
+  r.post('/ops/orgs/:id/suspend', requireStaff, ah(async (req) => orgs.suspendOrg(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/orgs/:id/members', requireStaff, ah(async (req) => orgs.addMember(db, req.staff!, req.params.id, req.body || {})));
+  r.delete('/ops/orgs/:id/members/:memberId', requireStaff, ah(async (req) => orgs.removeMember(db, req.staff!, req.params.id, req.params.memberId)));
+
+  r.get('/ops/access', requireStaff, ah(async (req) => ({ grants: await access.listGrants(db, req.staff!, req.query) })));
+  r.post('/ops/access', requireStaff, ah(async (req) => access.requestGrant(db, req.staff!, req.body || {})));
+  r.post('/ops/access/:id/approve', requireStaff, ah(async (req) => access.decideGrant(db, req.staff!, req.params.id, true, req.body || {})));
+  r.post('/ops/access/:id/reject', requireStaff, ah(async (req) => access.decideGrant(db, req.staff!, req.params.id, false, req.body || {})));
+  r.post('/ops/access/:id/revoke', requireStaff, ah(async (req) => access.revokeGrant(db, req.staff!, req.params.id, req.body || {})));
+
+  r.get('/ops/tasks', requireStaff, ah(async (req) => ({ tasks: await ops.listTasks(db, req.staff!, req.query) })));
+  r.post('/ops/tasks/:id/close', requireStaff, ah(async (req) => ops.closeTask(db, req.staff!, req.params.id, req.body || {})));
+
+  r.get('/ops/audit', requireStaff, ah(async (req) => ops.listAudit(db, req.staff!, req.query)));
+  r.get('/ops/audit/verify', requireStaff, ah(async (req) => ops.verifyAudit(db, req.staff!)));
+
+  // ---- candidates ------------------------------------------------------------
+  r.post('/candidate/auth/signup', ah(async (req, res) => {
+    const out = await candidates.signup(db, req.body || {}, ip(req), ua(req), now());
+    setCookie(res, CANDIDATE_COOKIE, out.token, 7 * 24 * 3600_000);
+    return { examId: out.examId };
+  }));
+  r.post('/candidate/auth/login', ah(async (req, res) => {
+    const out = await candidates.login(db, req.body || {}, ip(req), ua(req), now());
+    setCookie(res, CANDIDATE_COOKIE, out.token, 7 * 24 * 3600_000);
+    return { examId: out.examId };
+  }));
+  r.post('/candidate/auth/logout', ah(async (req, res) => {
+    await revokeSession(db, req.cookies?.[CANDIDATE_COOKIE], now());
+    res.clearCookie(CANDIDATE_COOKIE, { path: '/' });
+    return { ok: true };
+  }));
+  r.get('/candidate/me', requireCandidate, ah(async (req) => {
+    const c = await candidates.me(db, req.candidateSession!);
+    if (!c) throw new HttpError(401, 'Sign in again.', 'signin');
+    return { candidate: c };
+  }));
+
+  app.use('/v1', r);
+  app.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, code: err.code });
+    if ((err as { type?: string })?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON.' });
+    if ((err as { type?: string })?.type === 'entity.too.large') return res.status(413).json({ error: 'Request too large.' });
+    console.error('[exam-api]', err);
+    return res.status(500).json({ error: 'Something went wrong. Try again.' });
+  });
+  return app;
+}

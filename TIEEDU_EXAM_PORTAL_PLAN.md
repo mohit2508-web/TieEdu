@@ -1,0 +1,635 @@
+# TiEEdu Exam: Separate Exam and Assessment Portal Plan
+
+> Written 2026-12-03. Status: **plan only, nothing built.**
+> Working name: **TiEEdu Exam**, served at `exam.tieedu.in`.
+> One line: every test, exam, hiring assessment and contest, from TiEEdu, from companies and from colleges, runs on one separate, highly secure portal run by its own team.
+
+---
+
+## 0. Summary
+
+| Question | Answer in this plan |
+|---|---|
+| What is it? | A separate product, with its own app, API, database, servers, admin logins and team. Companies, colleges and TiEEdu all run their assessments on it. |
+| Who uses it? | **Candidates** (students, freshers, any job seeker); **organisations**: companies (hiring), colleges (internal exams), TiEEdu (its own tests, mocks and contests) and contest hosts; and the **TiEEdu Exam Ops team**, which runs the platform. |
+| What runs on it? | Hiring drives (multi-round), company assessments, TiEEdu graded tests and mocks, college exams, contests (AIQ, coding, quizzes) and certification exams. |
+| What stays on tieedu.in? | Learning and practice: courses, practice problems, daily challenge, prep guides, Drops. Every **graded** exam moves to TiEEdu Exam. |
+| How do the two talk? | One-click SSO (a TiEEdu login lands the candidate signed in on TiEEdu Exam) and signed result webhooks back to TiEEdu. This is the protocol already designed in `DRIVE_ASSESSMENT_BRIDGE_PLAN.md`; TiEEdu Exam becomes that plan's "provider". |
+| Anti-cheating | Five proctoring levels (§7), from "open" up to "lockdown app + test centre". Each drive picks a level. Every attempt is fully recorded and reviewed. |
+| Scale target | **3,000 candidates at the same moment** (3x the 1,000+ ask), proven by a load test before the first paid drive. |
+| Trust | Verified company pages, question confidentiality, an append-only audit log, two-person rules, India DPDP Act compliance, published SLA. |
+
+### The honest line about "0% cheating"
+
+No online exam system in the world can promise 0% cheating. A person can always have a second phone held by a friend outside the camera's view. Anyone who promises 0% is lying, and the first company that catches a cheater would stop trusting us.
+
+What we **can** promise, and what companies actually buy:
+
+1. **Every known cheating method is blocked or detected.** That covers tab switching, a second screen, extensions, copy-paste, remote desktop, virtual machines, impersonation, a phone in view, a second person in the room, answer sharing, leaked papers and copied code.
+2. **Every attempt is fully recorded**, so any doubt can be checked with evidence.
+3. **For the highest-stakes drives**, Level 4 (test centre + lockdown app + invigilator) makes cheating practically impossible.
+
+The site copy and sales pitch must say "**proctored with AI + human review, every attempt recorded**", never "0% cheating" or "100% cheat-proof". The claims checker from Fellowship HQ (`backend/src/fellowship/claims.ts`) should block those phrases on the portal.
+
+---
+
+## 1. Why a separate portal
+
+| Reason | Detail |
+|---|---|
+| Trust | Companies want an exam platform that is not mixed with a learning site. A separate brand, domain, team and audit trail is what makes them trust it. |
+| Security | One breach on tieedu.in must not expose question papers or proctoring video. Separate DB, separate secrets, separate admin realm. |
+| Load | Today one 4 vCPU / 8 GB VPS runs tieedu backend, frontend, school app and contestos. A 1,000-candidate drive on that box would take the learning site down too, and the reverse. |
+| Team | A dedicated exam team needs its own logins and permissions. The main TiEEdu admin role gets **no** power inside TiEEdu Exam. |
+| Product | Companies, colleges and contest hosts are customers of the exam portal, not learners. Their workspaces, pages and billing are different. |
+
+---
+
+## 2. Current state audit (what exists that we reuse)
+
+| Area | What exists today | Use in TiEEdu Exam |
+|---|---|---|
+| Fellowship assessment engine | `backend/src/fellowship/assessment*.ts`, `testStore.ts`, `scoring.ts`, `grading*.ts`: question bank, four-step review, passages, blueprints with two-person publish, runner, control room, double scoring, two-person release (Postgres). | **Port as the core engine.** It is the most complete and most correct test engine in the repo. |
+| Secure mode | `frontend/src/hooks/useSecureMode.ts`: copy/paste block, tab/blur/fullscreen strikes, auto-submit. | Becomes Level 1. Extend with the multi-screen check, devtools heuristics and server-side event logging. |
+| Code runner | `backend/src/lib/codeRunner.ts` (Piston), `routes/code.routes.ts`; c/cpp/java/python. | Move to a dedicated judge worker pool with a queue (§9). Piston also needs the output-limit fix noted in memory. |
+| Skill tests | `routes/skill-test.routes.ts` + JSON store (`db.json`). | Migrate the graded tests; certificates keep working through the result webhook. |
+| Company mock tests | `backend/src/data/companyTests/*` (TCS NQT, Infosys, Wipro, Mphasis, readiness tests). | Move as **TiEEdu mock** assessments. They are TiEEdu mocks, never shown as the company's own test (§4.4). |
+| Drives | `routes/drives.routes.ts`, `driveAdmin.routes.ts`, `/mock-drive`, `/drives`, `db/driveBridgeMigrate.ts`. | Hiring drive model and student registration UX. The bridge protocol (opaque launch token + signed events) is reused as-is. |
+| TPO portal / Campus Track | `/tpo`, `/track`, `placement_*`, `trk_*`. | Colleges see their students' drive registrations and results through the bridge (aggregates-only rules apply). |
+| AIQ quiz | `/aiq`, `routes/aiq.routes.ts`, rank card + signed certificate. | First big contest to host once Phase E7 is live. **AIQ on 20 Dec 2026 stays on the current /aiq.** The exam portal will not be ready by then. |
+| Contests / Arena | `contests.routes.ts`, `arena.routes.ts`; also a `contestos-backend` PM2 app on the VPS. | Owner to confirm what contestos is (§14). If it is a contest engine, decide whether to fold it in. |
+| Audit ledger | `scripts/audit-ledger.test.ts` (hash-chained audit). | Reuse the pattern for the append-only exam audit log. |
+| Claims checker, approvals, tasks with escalation | `backend/src/fellowship/claims.ts`, approvals, tasks. | Reuse for honest copy, two-person rules and "nothing gets stuck" ops. |
+
+---
+
+## 3. Who is who (actors and roles)
+
+### 3.1 Organisations (tenants)
+
+Every customer is an **Organisation** with a type:
+
+| Type | Example | What it can do |
+|---|---|---|
+| `company` | Any employer | Public verified page, hiring drives, own assessments, use the TiEEdu library, shortlist, reports. |
+| `college` | GLA, any college | Internal exams (mid-sem, placement screening), host drives for its students, see its students' results. |
+| `tieedu` | TiEEdu itself (one org) | Own graded tests, company-style mocks, certification exams, national contests. |
+| `contest_host` | Clubs, sponsors, TiEEdu events | Public contests with registration, leaderboards, prizes, certificates. |
+
+One org can have several **workspaces** later (e.g. a large company with separate business units). Phase 1 is one workspace per org.
+
+### 3.2 Org staff roles (inside each organisation)
+
+| Role | Can do |
+|---|---|
+| Org Owner | Everything in the org, add/remove staff, billing, agreements. One or two people. |
+| Recruiter / Drive Manager | Create drives, map rounds, invite candidates, see results, shortlist. |
+| Question Author | Write questions in the org's private bank. Cannot publish alone. |
+| Reviewer | Review and approve questions and papers (must be a different person from the author). |
+| Proctor (org side) | Watch their own drive's live room, only if the org wants to proctor itself. |
+| Viewer | Read-only reports (e.g. HR head, hiring manager). |
+
+### 3.3 TiEEdu Exam Ops team (the separate team)
+
+These are **separate credentials**. They are not tieedu.in admin accounts, and every staff login has mandatory 2FA (TOTP or passkey).
+
+| Role | Does |
+|---|---|
+| Exam Super Admin (2 people max) | Platform settings, creates ops staff, emergency actions. Login only from allow-listed IPs + passkey. |
+| Exam Ops Manager | Owns drive calendar, approves drives going live, assigns proctors, signs off results release. |
+| Org Onboarding / KYC | Verifies companies and colleges (§4.2), grants org access, handles agreements. |
+| Content Lead + Question Editors | TiEEdu's own question bank, quality, difficulty calibration. |
+| Proctor Lead | Builds proctor rosters, handles escalations, final say on integrity flags with a second reviewer. |
+| Live Proctors | Watch candidates in the control room (1 proctor per 25–50 candidates at Level 2+). |
+| Integrity Reviewers | Post-exam review of amber/red attempts with evidence. |
+| Candidate Support | Tickets, technical issues on exam day, appeals intake. |
+| Auditor (read-only) | Reads everything, changes nothing. Monthly audit. |
+| Finance | Invoices, credits, usage per org (connects to `PAYMENTS_AND_BILLING_PLAN.md`). |
+
+A **break-glass account** is kept sealed (credentials split between two people). Every use is alerted to all super admins.
+
+### 3.4 Candidates
+
+- One **Exam ID** per person (e.g. `TXM-7K3P9Q`), linked to their TiEEdu ID if they have one.
+- Candidates without a TiEEdu account can still be invited by a company (off-campus hiring). They sign up on TiEEdu Exam directly with email + phone OTP.
+- One profile is reused for every drive: name, photo, verified ID, college, branch, batch, CGPA, backlogs, resume link.
+
+---
+
+## 4. The big modules
+
+```
+exam.tieedu.in
+├── Public site        → home, companies directory, company pages, open drives, contests, verify a scorecard
+├── Candidate app      → profile, my drives, admit cards, system check, exam runner, results, scorecards, appeals
+├── Org workspace      → page editor, drives, assessments, question bank, candidates, live room, results, reports, staff, billing
+├── Ops console        → onboarding/KYC, drive approvals, calendar, proctor rosters, control room, integrity review, support, audit, finance
+├── Proctor console    → live grid, flag queue, messaging, warn/pause/terminate
+├── Centre console     → (Level 4) centre setup, seat map, invigilator check-in, attendance
+└── Secure browser     → (Level 3) lockdown app on candidate's laptop
+```
+
+### 4.1 Public site and company pages ("portfolio pages")
+
+- `/companies`: directory of **verified** organisations, with search and filters (industry, location, hiring now).
+- `/c/[slug]`: the company's own page, edited by the company. It shows about, culture, roles they hire for, tech stack, locations, past drives on TiEEdu Exam (counts only), open drives with a Register button, FAQs, and a "TiEEdu Verified" badge with the verification date.
+- `/drives`: all open drives (public ones), filterable by role, CTC band, batch, location, eligibility.
+- `/contests`: upcoming and past contests, leaderboards.
+- `/verify/[code]`: anyone can verify a scorecard or certificate (signed, like the existing certificate keys).
+- SEO: every company page and open drive is server-rendered with job-posting schema (reuse the SEO work from `SEO_GROWTH_PLAN.md`).
+
+### 4.2 Org onboarding and verification (trust gate)
+
+1. The org signs up (or TiEEdu sends an invite link).
+2. **Work-email domain check**: the owner's email must match the company domain, and Gmail is not allowed for companies.
+3. **KYC documents**: GSTIN or CIN (company), AISHE code or affiliation (college). An Onboarding staff member checks them and a second staff member approves (two-person rule).
+4. The org accepts the **platform agreement** (data processing, question confidentiality, fair-use, candidate privacy) inside the app, with a timestamped record.
+5. The org becomes **Verified**: its page goes public, and it can run drives open to everyone. Unverified orgs can only run **private, invite-only** tests with a small cap (e.g. 50 candidates) until verified.
+6. Anything suspicious (fake company, job-scam pattern, fee demanded from candidates) leads to suspension. **Rule: no org may charge candidates a fee to sit a hiring test.**
+
+### 4.3 Hiring drives and round mapping
+
+A **Drive** = one hiring event of one org.
+
+```
+Drive: "Acme SDE Fresher Hiring 2027"
+├── Eligibility: batch 2027, B.Tech/MCA, CGPA ≥ 6.5, backlogs ≤ 1, colleges = [all | list]
+├── Registration: open link / college-targeted / invite CSV / TiEEdu-promoted
+├── Round 1: Online Assessment  → assessment "Acme OA v3" (Aptitude 30m + Coding 60m), Level 2, slots 10 Jan 10:00 / 14:00
+├── Round 2: Technical Assessment → assessment "Acme Tech", Level 3, shortlisted from R1 (top 20% or cutoff 65)
+├── Round 3: Interview (outside the exam engine; schedule + result entry only)
+└── Outcome: offer / reject / waitlist (optional, the company enters it)
+```
+
+- **Round gating**: a round unlocks for a candidate only when the previous round's result is released and they are shortlisted.
+- **Shortlist rules**: cutoff score, top N, top N%, per-section minimums, integrity status must be green or cleared, manual override with a reason (logged).
+- **Slots**: capacity per slot, so load spreads out; candidates pick a slot or get one assigned; reschedule window.
+- **Admit card**: PDF + in-app, with Exam ID, slot, level, rules, system check status, QR.
+- **Communication**: email + WhatsApp (reuse the student WhatsApp work once Meta templates are approved) for registration, slot reminder T-24h / T-1h, result.
+- **Drive approval**: a drive with more than 500 candidates or Level 3/4 needs Exam Ops Manager approval before it goes live, so the team can plan proctors and servers.
+
+### 4.4 Assessments and question bank
+
+**Question sources** (an assessment can mix them):
+
+| Source | Who sees the questions |
+|---|---|
+| Org's private bank | Only that org's authors/reviewers + assigned TiEEdu content staff under NDA. Encrypted at rest. |
+| TiEEdu Library | Ready-made, calibrated sections (aptitude, reasoning, verbal, CS fundamentals, coding by difficulty). Orgs pick sections and **never see the raw questions**, only topic and difficulty, so the library does not leak. |
+| TiEEdu mocks | Company-style mocks made by TiEEdu (e.g. "NQT-style mock"). Always labelled "by TiEEdu"; never presented as the real company's test. |
+
+**Question types**
+
+| Phase | Types |
+|---|---|
+| E1 | MCQ single, MCQ multi, numeric, fill-in, passage-based sets, coding (c/cpp/java/python; hidden + sample test cases; partial marks), SQL (run against a sandbox DB) |
+| E6+ | Subjective/essay (rubric, double human marking), file upload, typing test, audio/video answer (communication round), front-end coding, psychometric/personality, case study |
+| Later | Adaptive tests (difficulty adjusts), parametric questions (numbers generated per candidate) |
+
+**Paper building**: **blueprints**, not fixed papers. A blueprint says "Section A: 10 aptitude (4 easy, 4 medium, 2 hard) from pool X". Each candidate gets a different but equally difficult paper. This is the single strongest anti-leak control, because a leaked photo of one paper does not help the next candidate.
+
+**Quality gate** (from Fellowship): author → reviewer → (for org/TiEEdu library) content lead → publish. A paper is published by two different people. After every drive there is an item analysis (difficulty, discrimination, "everyone got it wrong", option never chosen). Bad questions can be voided before release, and scores are recomputed with an audit note.
+
+### 4.5 Candidate journey (exam day)
+
+1. **Before**: register → complete profile → upload a photo + ID once (verified) → download/open the admit card → run the **system check** (camera, mic, browser version, screen count, network speed, secure browser installed for Level 3) → take a free **demo test** to learn the interface.
+2. **Lobby** opens 30 min before the slot. The candidate signs in and the paper is pre-loaded **encrypted**.
+3. **Identity**: live photo, face matched against the registered photo; ID card held up to the camera (Level 2+); proctor approval for flagged mismatches.
+4. **Environment**: Level 2+ requires a 360° room scan with the webcam, desk scan, and the **phone as a side camera** (scan a QR, the phone streams the side view of the desk and screen) where the drive enables it.
+5. **Rules**: read and accept (recorded).
+6. **Start**: at slot time the server releases the paper key. The timer is **server-side**; the screen only displays it.
+7. **During**: autosave of every answer (debounced, plus every 10 s); the proctor can message the candidate; there is a visible watermark with the Exam ID (§7.3); network drops are handled (§9.4).
+8. **Submit**, or auto-submit at time end / strike limit. The candidate gets a submission receipt with a hash of their answers (proof for disputes).
+9. **After**: provisional result or "result on [date]"; scorecard when the org releases; **appeal window** (question objection / integrity flag appeal) of 48–72 h.
+
+### 4.6 Results, scorecards and reports
+
+- **Scoring**: auto for objective + coding; double human marking for subjective; moderation if the two markers differ beyond a threshold.
+- **Two-person release**: results go out only after the drive manager + Exam Ops (for proctored drives) approve.
+- **Scorecard** (candidate): total, section scores, percentile, time per section, integrity status (Verified / Under review), a shareable signed link. Orgs choose whether to show the rank.
+- **Org reports**: funnel (invited → registered → appeared → passed each round), score distribution, section analysis, college-wise counts, integrity summary, exports (CSV/XLSX/PDF), and an evidence timeline per candidate.
+- **College view**: aggregates only (owner's E1/E2/E4 rules). Colleges see how many of their students appeared and qualified, and individual results only for students who consent.
+- **Back to TiEEdu**: signed result events feed the skill passport, certificates, the TPO portal and Campus Track.
+
+### 4.7 Contests
+
+- Public registration, team or solo, practice round, live leaderboard (frozen in the last N minutes), plagiarism check before final ranks, certificates (participation / merit / winner), prizes and sponsor branding.
+- Formats: quiz (AIQ-style), coding contest (ICPC/IOI-style scoring), hackathon submission round.
+- National events become TiEEdu's growth engine (§11).
+
+### 4.8 College exams
+
+- A college org can run internal exams (placement screening, mid-term MCQs, lab exams) with rosters imported from CSV, section/batch-wise slots, and Level 4 centre mode in its own labs.
+- Uses the same engine; the college's questions stay private to that college.
+
+---
+
+## 5. Access control and "who gets exam access" (the record)
+
+All of this is recorded and queryable:
+
+| Record | What is kept |
+|---|---|
+| **Access register** | Every grant: who got access, to which org/drive/bank, which role, granted by, approved by, start/expiry, revoked by/when. Grants to TiEEdu staff on a company's data **expire automatically** (default 30 days). |
+| **Candidate access** | For each drive and round: why the candidate can sit it (eligible + registered / invited by X / shortlisted by rule Y / manual add by Z with reason). |
+| **Audit log** | Append-only, **hash-chained** (each row includes the hash of the previous one), so nobody, not even the super admin, can quietly edit history. Covers every login, question view, paper publish, score change, result release, integrity decision and export. |
+| **Drive runbook** | Per drive: the T-7, T-1, T-0 and T+1 checklist, who ticked each item, and the incidents raised. |
+| **Incident log** | Outages, mass flags and leaks: what happened, impact, decision, compensation (re-test / time extension). |
+| **Monthly integrity report** | Flags per level, confirmed cheating cases, appeals upheld, false-positive rate. It is shared with orgs to build trust. |
+
+### Two-person rules (maker ≠ checker)
+
+| Action | Maker | Checker |
+|---|---|---|
+| Verify a new org | Onboarding staff | Second onboarding staff / Ops Manager |
+| Publish a paper / blueprint | Author or drive manager | Reviewer |
+| Release results | Drive manager | Exam Ops (proctored drives) |
+| Change a released score | Anyone with rights | Ops Manager + note to candidate |
+| Mark an attempt invalid for cheating | Integrity reviewer 1 | Integrity reviewer 2 / Proctor Lead |
+| Terminate a live attempt | Live proctor | Proctor Lead (can be done after the fact within 10 min) |
+| Export candidate personal data | Org owner | Logged + candidate-visible in their data log |
+| Grant TiEEdu staff access to an org's private bank | Ops Manager | Org Owner must accept |
+
+---
+
+## 6. Operations: how the TiEEdu Exam team runs it day to day
+
+### 6.1 Drive lifecycle (what the ops team does)
+
+| When | Ops task |
+|---|---|
+| Org onboarded | KYC, agreement, a kickoff call, a demo drive with 5 internal testers. |
+| T-14 days | Drive approved; level confirmed; capacity reserved on the calendar; proctor roster requested (Level 2+). |
+| T-7 | Paper published (two-person); a dry run by the org on the real paper; candidates get admit cards; system check reminder. |
+| T-2 | Proctor roster final; judge workers scaled; load estimate checked against capacity. |
+| T-1 | Final reminders; non-ready candidates (failed system check) are called/WhatsApped. |
+| T-0 | Control room staffed 1 h before; lobby opens; live dashboard: online, started, flags, errors, server health. |
+| T+1 | Integrity review of amber/red; item analysis; result release (two-person); incident report if any. |
+| T+3 | Appeals closed; final report to the org; drive closed; evidence retention timer starts. |
+
+### 6.2 Control room (live)
+
+- A grid of all live candidates: status (lobby / in exam / submitted / disconnected), time left, flag count and colour.
+- A flag queue sorted by severity, with the video snapshot, event, and buttons: dismiss / warn / message / pause / terminate (two-person).
+- Per-candidate actions with a mandatory reason: extend time (for a verified tech issue), reopen after a crash, move to another slot.
+- Health panel: API latency, error rate, judge queue length, autosave lag, object storage upload rate.
+- Broadcast message to all candidates in a slot (e.g. "Q14 has a typo, read 'n ≥ 1'").
+
+### 6.3 Nothing gets stuck
+
+Reuse Fellowship's tasks-with-escalation. If a KYC is not checked in 24 h, a drive approval is not given in 48 h, a red flag is unreviewed 24 h after the exam, or an appeal is unanswered in 72 h, it escalates to the Ops Manager, then the Super Admin. There is also a daily ops digest email.
+
+### 6.4 Support
+
+- Candidate help: in-app chat during the exam (to proctors), a ticket form outside it, an FAQ, and a "my exam crashed" fast lane.
+- Org help: a named account manager for orgs with more than N candidates per year.
+- Published policy: what happens on a power cut, a network drop or a platform outage (re-test rules), so nobody argues on the day.
+
+---
+
+## 7. Anti-cheating design (the core)
+
+### 7.1 Proctoring levels (each drive picks one)
+
+| Level | Name | Where | What it adds | Good for |
+|---|---|---|---|---|
+| L0 | Open | Any device | Server timer, randomised paper | Practice, demo, low-stakes quiz |
+| L1 | Secure browser mode | Chrome/Edge desktop | Fullscreen lock, tab/blur strikes, copy/paste/right-click block, **multi-screen block**, devtools heuristics, all events logged on the server | College quizzes, early screening |
+| L2 | AI + human proctored | Chrome/Edge desktop + webcam + mic | L1 + webcam on-device AI, periodic snapshots, **entire-screen share** (verified), ID + face match, room scan, optional **phone side camera**, live proctors, post-exam review | Most hiring OAs, contests with prizes |
+| L3 | Lockdown app | Windows/macOS laptop with the TiEEdu Secure Browser | L2 + the OS is locked: no other app, no extensions, no screen sharing/remote-desktop apps, no VMs, no second display, no clipboard, no screenshots | Final rounds, high-value hiring, certification |
+| L4 | Test centre | College lab / partner centre | L3 + physical invigilator, seat map, QR attendance, ID check at the door, phones deposited, centre network allow-list | Mass hiring with the strictest integrity; "as close to zero as physically possible" |
+
+**Mobile phones are never allowed as the exam device at L1+.** A phone is allowed only as the L2 side camera.
+
+### 7.2 Threat → control matrix
+
+| Cheating method | Control | Level |
+|---|---|---|
+| Switching tab / window to Google or ChatGPT | Visibility + blur + fullscreen events → strike → auto-submit at limit; server logs every event | L1 |
+| Second monitor | `screen.isExtended` + Window Management API check at start and during; the exam won't start with an extended display; at L3 the app counts displays at OS level | L1 / L3 |
+| Browser extensions (AI helpers, answer overlays) | A web page **cannot** reliably see extensions, so at L1/L2 detection is partial (DOM mutation watch, injected-element detection, known extension fingerprints). **The lockdown app has no extensions at all**, so for real protection use L3. | L2 partial / L3 full |
+| Copy-paste of questions / answers | Blocked + logged; in the code editor, large pastes and typing-speed bursts are flagged | L1 |
+| Screenshot / screen recording / sharing the screen to a friend | L2: the entire-screen share reveals other windows; L3: the OS blocks capture and sharing apps (Zoom, AnyDesk, TeamViewer, Discord, OBS) must be closed or the exam won't start | L2 / L3 |
+| Remote desktop (friend controls the PC) | L3 detects remote-desktop processes and sessions; L2 flags mouse/keyboard pattern changes | L3 |
+| Virtual machine / sandbox tricks | L3 VM detection | L3 |
+| DevTools / editing the page / API calls | DevTools heuristics; **the server never trusts the client**: the paper is served one item at a time, answers are validated server-side, the timer is server-side, there is no answer key in the browser, and API calls need a per-attempt signed session + request signing | All |
+| Impersonation (someone else sits the test) | Registered photo + ID once; live face match at start and at random times during the test; a proctor reviews mismatches; at L4 the ID is checked at the door | L2+ |
+| Phone in hand / reading from a phone | Webcam object detection (phone, book, paper); gaze-away and head-turn patterns; **phone side camera** shows desk and hands | L2 |
+| Second person in the room / whispering | Multiple-face detection; audio voice-activity detection + spikes; room scan at start; random re-scan requests | L2 |
+| Someone outside the camera dictating | Audio detection; side camera; the time-pressure design (fewer seconds per question); L4 for the strictest drives | L2 / L4 |
+| Sharing answers live between candidates | **Different paper per candidate** (blueprint randomisation + shuffled options + parametric values); same-slot pairs analysed after the exam (§7.4) | All |
+| Leaked paper (photos posted on Telegram) | Per-candidate variants; **invisible + visible watermark** with Exam ID on every question screen, so a leaked photo identifies who leaked it; leak watch on public channels for big drives; leaked items retired | All |
+| Copied / AI-generated code | Code similarity across all candidates (token/AST fingerprinting, MOSS-style), against known public solutions and our own past answers; edit-history replay (we store keystroke-level snapshots of the editor) shows "typed vs pasted"; reviewer sees a diff | All |
+| Getting extra time by "crashing" | Server timer keeps running; crash recovery resumes the same attempt; extensions only through a proctor with a reason | All |
+| Bot / automated answering | Request signing, rate limits, interaction-pattern checks | All |
+
+### 7.3 Question confidentiality
+
+- Questions are stored encrypted. The paper is decrypted per item for the candidate session only.
+- The answer key never leaves the server.
+- The screen watermark (faint, tiled) shows Exam ID + time, and there is an invisible per-candidate variation in wording/values (a "canary").
+- Org staff see their own questions; TiEEdu library questions are never shown in raw form to orgs.
+- Every view of a question by staff is audit-logged.
+
+### 7.4 After the exam: integrity analytics
+
+Each attempt gets an **integrity rating**: Green, Amber or Red.
+
+The rating comes from: strikes; AI webcam events (weighted, with the evidence attached); face-match confidence; screen-share gaps; network pattern; the same IP/device fingerprint for two candidates; answer-pattern similarity (pairs sharing many identical **wrong** answers); response-time anomalies (hard questions solved in seconds); code similarity; paste events.
+
+- **Green**: released normally.
+- **Amber**: one reviewer checks; most get cleared.
+- **Red**: two reviewers must agree before the attempt is marked invalid. The candidate gets the reason and can appeal once; the appeal goes to a third person.
+- The org sees the decision and evidence, and decides whether to offer a **re-test** (often at L3/L4).
+
+The AI only **flags**; **a human always decides.** This protects honest candidates from false positives, and it is what lets us defend every decision to a company.
+
+### 7.5 Lockdown app plan (L3)
+
+- **Step 1 (fast, proven):** integrate **Safe Exam Browser (SEB)**. It is open source, free, and used by universities worldwide on Windows, macOS and iPadOS. We generate an SEB config per drive; our server checks SEB's config-key and browser-exam-key request headers, so the exam only opens inside the right SEB config. Candidates install SEB once (guided in the system check).
+- **Step 2 (later, own brand):** the **TiEEdu Secure Browser** (Electron/Tauri), with content protection (screen-capture block), display count, process blocklist, VM and remote-desktop detection, its own webcam pipeline and auto-update. It is worth building only after volume proves the need.
+- Linux and Chromebooks are not supported at L3. The system check tells the candidate early, and the org can allow a centre slot instead.
+
+### 7.6 Privacy rules for proctoring (DPDP Act 2023)
+
+- Explicit consent screen before camera, mic and screen capture (what is recorded, why, how long, who sees it).
+- **On-device AI**: face/phone/person detection runs in the browser (TF.js / MediaPipe). The server receives events and small snapshots, not continuous video, by default. Full recording is optional per drive.
+- Face matching uses embeddings, which are deleted with the attempt evidence.
+- Retention: proctoring media for 90 days (or until appeals close + 30 days), scores for 3 years, all configurable per org within platform limits. Deletion is automatic and logged.
+- No Aadhaar numbers are stored. ID check is visual (college ID / any govt ID), and DigiLocker can be considered later.
+- Candidates can download their own data log and request deletion after the retention window.
+- A grievance officer is named on the site.
+
+---
+
+## 8. Architecture
+
+### 8.1 Separation
+
+| Part | Choice |
+|---|---|
+| Code | Same monorepo, new top-level `exam/` folder: `exam/api` (Node + Express + TypeScript, same style as `backend/`), `exam/web` (Next.js), `exam/proctor-ai` (browser ML bundle), `exam/judge` (code-run workers), `exam/shared` (types). No imports from `backend/` at runtime; shared code is copied into `exam/shared` deliberately. |
+| Database | Own PostgreSQL database `tieedu_exam` (tables `ex_*`), own credentials, **separate server** from tieedu.in. Primary + streaming replica. |
+| Cache / realtime | Redis: sessions, rate limits, live control-room state, judge queue (BullMQ). |
+| Files | S3-compatible object storage (Contabo Object Storage, already used for backups): snapshots, screen frames, ID photos, code archives. Uploaded **directly from the browser with pre-signed URLs**, never through the API. Encrypted, private, short-lived read links for reviewers. |
+| Code execution | Separate judge servers running Piston (or Judge0) in sandboxes, behind a queue. No internet, CPU/memory/time/output limits. |
+| Edge | Cloudflare in front (DDoS protection, static caching, WAF rules). |
+| Auth | Own auth realm: candidate login (email/phone OTP + password, or SSO from TiEEdu); staff login with mandatory 2FA/passkey; super admin IP allow-list. Different JWT secret from tieedu.in. |
+| Domains | `exam.tieedu.in` (candidates + public), `exam.tieedu.in/org` (workspaces), `ops.exam.tieedu.in` (ops console, extra IP/2FA rules). |
+
+### 8.2 Diagram
+
+```mermaid
+flowchart LR
+  subgraph Main["tieedu.in (learning)"]
+    TA[TiEEdu API]
+  end
+  subgraph Exam["TiEEdu Exam (separate servers)"]
+    CF[Cloudflare]
+    WEB[exam/web Next.js]
+    API1[exam/api x2+]
+    R[(Redis)]
+    PG[(Postgres primary)]
+    PGR[(Replica: reports)]
+    Q[[Judge queue]]
+    J[Judge workers]
+    OS[(Object storage: evidence)]
+  end
+  C[Candidate browser / SEB] --> CF --> WEB
+  C --> CF --> API1
+  C -->|pre-signed upload| OS
+  API1 --> R
+  API1 --> PG --> PGR
+  API1 --> Q --> J
+  TA <-->|SSO introspect + signed result events| API1
+```
+
+### 8.3 Data model (main tables, `ex_*`)
+
+| Group | Tables |
+|---|---|
+| Orgs | `ex_org`, `ex_org_verification`, `ex_org_agreement`, `ex_org_page`, `ex_org_member`, `ex_access_grant` |
+| Staff | `ex_staff`, `ex_staff_role`, `ex_staff_2fa`, `ex_staff_session` |
+| Candidates | `ex_candidate`, `ex_candidate_profile`, `ex_candidate_identity` (photo/ID refs + verification), `ex_candidate_link` (TiEEdu user id), `ex_consent` |
+| Content | `ex_bank`, `ex_question`, `ex_question_version`, `ex_question_review`, `ex_passage`, `ex_test_case`, `ex_blueprint`, `ex_blueprint_section`, `ex_assessment`, `ex_assessment_publish` |
+| Drives | `ex_drive`, `ex_drive_round`, `ex_eligibility_rule`, `ex_slot`, `ex_registration`, `ex_invite`, `ex_admit_card`, `ex_shortlist_rule`, `ex_round_status` |
+| Attempts | `ex_attempt` (server `started_at/ends_at`, level, status), `ex_attempt_paper` (the candidate's item list + variant seeds), `ex_answer` (latest per item), `ex_answer_event` (append-only history), `ex_code_submission`, `ex_code_run` |
+| Proctoring | `ex_proctor_session`, `ex_proctor_event` (type, severity, ts, evidence ref), `ex_evidence` (object key, hash), `ex_proctor_action` (warn/pause/terminate + who), `ex_integrity_score`, `ex_integrity_review`, `ex_appeal` |
+| Results | `ex_score`, `ex_section_score`, `ex_result_release`, `ex_scorecard` (signed), `ex_item_stats` |
+| Contests | `ex_contest`, `ex_contest_team`, `ex_leaderboard_snapshot`, `ex_certificate` |
+| Centres (L4) | `ex_centre`, `ex_centre_seat`, `ex_centre_checkin` |
+| Ops | `ex_audit` (hash-chained), `ex_task`, `ex_incident`, `ex_runbook_item`, `ex_notification` |
+| Billing | `ex_plan`, `ex_usage` (candidates assessed per org per month), `ex_invoice` (via the shared billing engine) |
+
+### 8.4 API surfaces
+
+- `/v1/public/*`: companies, drives, contests, verify.
+- `/v1/candidate/*`: profile, registrations, system check, attempt start/resume, `answers` (batched autosave), `events` (proctor events), `upload-url`, submit, results, appeals.
+- `/v1/org/*`: page, staff, banks, questions, blueprints, assessments, drives, rounds, slots, invites, candidates, live room (read), results, shortlist, exports.
+- `/v1/ops/*`: verification, approvals, calendar, proctor roster, control room actions, integrity review, incidents, audit, finance.
+- `/v1/bridge/*`: SSO introspect + signed events to and from tieedu.in (protocol from `DRIVE_ASSESSMENT_BRIDGE_PLAN.md` §9–§11).
+- Realtime: WebSocket (or SSE + polling fallback) for control-room updates, proctor messages and the start signal.
+- Later: a **public Org API** (API keys + webhooks) so companies can push candidates from their ATS and pull results.
+
+---
+
+## 9. Scale: 1,000+ candidates at once (target 3,000)
+
+### 9.1 Load estimate for 1,000 concurrent candidates (L2, 2-hour exam)
+
+| Flow | Rate | Notes |
+|---|---|---|
+| Logins in the lobby | ~1,000 over 30 min | The lobby opens early, so there is no rush at T-0 |
+| Exam start | 1,000 in ~1 min | The paper is pre-loaded encrypted; at T-0 only a small key is fetched, which is cheap |
+| Autosave | ~100 writes/s | Batched, debounced; one upsert + one append per batch |
+| Proctor events | ~20–50/s | Small JSON |
+| Snapshots | ~50 uploads/s × ~25 KB | Straight to object storage; ~9 GB per 2-hour exam |
+| Screen frames (L2) | ~30 uploads/s × ~60 KB | ~7 GB per exam |
+| Code runs (coding round) | ~8–15/s at peak | The heaviest part; needs a judge pool + queue |
+
+The API and database part is modest; a well-built Node service on 2 × 4 vCPU handles it with headroom. **Code execution and media** are the real load, and both are kept off the API servers.
+
+### 9.2 Server plan (starting point; the load test decides)
+
+| Box | Size (start) | Purpose |
+|---|---|---|
+| exam-app-1, exam-app-2 | 4–8 vCPU / 8–16 GB each | exam/web + exam/api (PM2 cluster), behind Nginx/Cloudflare |
+| exam-db | 8 vCPU / 16–32 GB, NVMe | Postgres primary + Redis |
+| exam-db-replica | 4 vCPU / 8 GB | Reports, analytics, failover |
+| judge-1..N | 8 vCPU / 16 GB each | Code execution; add boxes for big coding drives (2 boxes for ~1,000 coders, to be confirmed by load test) |
+| Object storage | Pay per GB | Evidence + files |
+
+These boxes are completely separate from the current tieedu.in VPS.
+
+### 9.3 Performance rules
+
+- Server-side timer: `ends_at` stored; requests after `ends_at + 30 s` grace are rejected; a background job auto-submits.
+- Idempotent autosave (client sequence numbers), so retries never duplicate or overwrite newer answers.
+- "Run code" limited (e.g. 1 run per 10 s per candidate); "Submit" gets priority in the queue; candidates see their queue position, never a hang.
+- Reports read from the replica, never the primary, during live exams.
+- No deploys during live slots (deploy freeze calendar from the drive calendar).
+
+### 9.4 Resilience
+
+- **Network drop**: the candidate keeps answering offline; answers are kept in encrypted IndexedDB and synced on reconnect. Time keeps running (policy), and a long disconnect is flagged.
+- **Browser crash / laptop restart**: sign in again → resume the **same** attempt, same paper, with the remaining server time.
+- **Platform outage**: automatic incident; affected candidates get a time extension or a re-test per published policy; the incident is logged.
+- **Backups**: Postgres continuous WAL archiving + nightly full backup to object storage; a restore drill every month.
+### 9.5 Stage A: start on the current server (owner choice, 2026-12-03)
+
+The first months run on the **current Contabo VPS** (4 vCPU / 8 GB / 100 GB, shared with tieedu backend, frontend, school app, contestos and Postgres). The code is written so that moving to its own servers later (Stage B) is only an env/DNS change.
+
+**How it runs on the shared box**
+
+- `exam/api` and `exam/web` are their own PM2 processes, with their own Nginx site for `exam.tieedu.in`.
+- A separate database `tieedu_exam` on the same Postgres 16 instance, with its own DB user, so the main app's user cannot read exam tables.
+- Proctoring media (snapshots, screen frames, ID photos) go **straight to Contabo Object Storage**, never to the server disk (only ~81 GB free).
+- Code runs share the existing Piston with a hard cap on parallel runs (e.g. 2–3 at once) and a queue, so a coding test cannot freeze the main site.
+- **Deploy freeze**: no deploy or restart of any app on the box during a live exam slot.
+- A memory cap per PM2 process, plus an alert if CPU stays above 80% or RAM above 85% during an exam.
+
+**Safe limits on the shared box (estimates; the first load test on this server replaces them with real numbers)**
+
+| Exam type | Safe at the same time |
+|---|---|
+| MCQ / aptitude, L0–L1 | ~200–300 candidates |
+| With coding rounds | ~50–80 candidates coding |
+| L2 webcam proctoring (on-device AI, media to object storage) | ~150–200 candidates |
+
+**Main risks of Stage A (accepted for the start)**
+
+1. **One box, one failure**: if the VPS goes down mid-exam, both the exam and tieedu.in go down. A published re-test policy covers this.
+2. **Shared CPU**: a traffic spike on tieedu.in (a sale, a viral Drop) slows the exam, and the reverse. Big exams are scheduled away from known spikes.
+3. **Code execution** is the first thing that runs out: 4 vCPU cannot run hundreds of coding candidates.
+
+**When to move to Stage B (own servers), whichever comes first**
+
+- A drive needs more than ~300 candidates at once, or more than ~80 coding at once.
+- The first **paid company drive** at L2 or above. A paying company should not share a box with the learning site.
+- CPU above 70% for long stretches during exams, or any exam-day incident caused by load.
+- **Owner's plan (2026-12-03): when a trigger is hit, upgrade the current server** to a bigger Contabo plan (more vCPU/RAM). This fixes CPU and RAM limits. It does not fix the "one box, one failure" risk, so for big paid drives also consider moving only the code-runner (judge) to a second small VPS, which is the cheapest extra step. A dedicated exam VPS (§9.2) stays the long-term option.
+
+- **Before the first paid drive:** a k6/Artillery load test of **3,000 simulated candidates** doing the full flow (login → lobby → start → autosave → events → code runs → submit), plus a failover drill (kill one app server mid-test).
+
+---
+
+## 10. Security baseline
+
+- OWASP top-10 review on every phase; dependency scanning; secrets in env/secret manager only; CSP and strict headers; CSRF protection; rate limits per IP and per account.
+- Request signing for attempt APIs (per-attempt key issued at start), so bots and copied API calls fail.
+- Encryption at rest for question banks and evidence; TLS everywhere.
+- Staff: 2FA required, session timeout, new-device alerts, IP allow-list for super admins, least privilege, access grants expire.
+- An **external penetration test** before general launch, and once a year after that.
+- Bug bounty / responsible-disclosure page.
+- Later trust badges: ISO 27001 roadmap once revenue allows. Until then, publish a clear security page saying what is done.
+
+---
+
+## 11. Making it trusted and making it spread ("viral")
+
+| Lever | How |
+|---|---|
+| Free start for companies | The first 2–3 drives free (up to a candidate cap), so trying it costs nothing. |
+| Verified company pages | Companies get a free, SEO-ranked careers page on a student-heavy platform, which is a reason to sign up even before running a test. |
+| One profile, many drives | Candidates fill the profile once and apply anywhere, so every new drive is one click for them. |
+| Shareable signed scorecards | "I scored 92 percentile in Acme OA, verified by TiEEdu Exam", shareable on LinkedIn with a verify link. Each share advertises the portal. |
+| National contests | AIQ-style events, coding contests, college-vs-college leaderboards, sponsors. These bring thousands of candidates who then see hiring drives. |
+| College partnership | Free exam hosting for colleges (internal exams) brings the whole student body onto the portal; companies follow the students. |
+| TiEEdu funnel | Every TiEEdu mock, readiness test and certification runs on TiEEdu Exam, so all TiEEdu learners already have Exam IDs. |
+| Public integrity report | A monthly "how we keep exams clean" report with numbers. Trust is the product. |
+| Case studies | "Company X hired N freshers via TiEEdu Exam", with permission only. |
+
+Pricing ideas (owner decides, §14): per candidate assessed (₹ per attempt, cheaper at volume), per drive packs, an annual plan for frequent hirers, a free tier for colleges, contest sponsorship.
+
+---
+
+## 12. What moves from tieedu.in to TiEEdu Exam
+
+| Current item | Move? | How it shows on tieedu.in after |
+|---|---|---|
+| Skill tests (graded) + certificates | Yes (E8) | A "Take test" button → SSO → result webhook issues the certificate as now |
+| Company mocks (TCS NQT, Infosys, Wipro, Mphasis, readiness) | Yes (E8), labelled TiEEdu mock | The company page links to "Take the mock on TiEEdu Exam" |
+| Mock Drive / drives (bridge) | Yes (E3/E8); this portal *is* the provider | Student sees drives and status on tieedu.in, takes them on Exam |
+| AIQ quiz | After 20 Dec 2026; next edition on Exam (E7) | /aiq keeps its landing and history |
+| Contests / Arena | Yes (E7) | Listing on tieedu.in, play on Exam |
+| Fellowship entry test | Yes (E8) | HQ creates the assessment through the org API (TiEEdu org) |
+| CNS / AI.FIRST readiness / test-out | Yes (E8) | Same SSO + webhook |
+| Practice, daily challenge, Arcade practice agents, course quizzes | **No.** They stay as learning | – |
+
+Old attempts stay readable on tieedu.in; there is no forced data migration of history unless the owner wants it.
+
+---
+
+## 13. Build phases
+
+Each phase ends with unit tests, live checks against a real Postgres (PGlite for CI), a browser check, `next lint` + `tsc`, and an entry in a build log at the end of this file.
+
+| Phase | Scope | Done when |
+|---|---|---|
+| **E0 Foundations** | `exam/` folder skeleton, separate DB + migrations, auth realm (candidate + staff with 2FA), roles + permissions, access register, hash-chained audit, tasks/escalation, ops console shell, org model, deploy scripts for separate servers | A staff member with 2FA logs in; creating an org and granting access is audited; the audit chain verifies |
+| **E1 Content engine** | Port the Fellowship question bank, review flow, passages, blueprints, two-person publish; question types MCQ/multi/numeric/fill/coding/SQL; TiEEdu library; item stats | A blueprint generates different balanced papers per candidate; publish needs two people |
+| **E2 Runner (L0/L1) + scale core** | Exam runner UI, lobby, encrypted pre-load + key release, server timer, batched idempotent autosave, offline + resume, L1 secure mode with multi-screen block, judge queue + workers, submission receipt, system check + demo test | Load test: 1,000 simulated candidates pass with p95 autosave under 300 ms; kill-tab/resume works |
+| **E3 Orgs, pages, drives** | Org onboarding + KYC + agreement, verified public pages + directory, drives, rounds, eligibility, slots, registration, invites (CSV/link), admit cards, emails/WhatsApp, results, shortlist rules, round gating, reports + exports, bridge SSO with tieedu.in | A test company runs a 2-round drive end to end with 50 test candidates |
+| **E4 Proctoring L2** | Consent, ID + face match, room scan, webcam on-device AI events, snapshots + screen share to object storage, phone side camera, control room, proctor console, warn/pause/terminate, integrity scoring, review queue, appeals, retention jobs | A red-team pass of 20 cheating scripts (§7.2): every one is either blocked or flagged with evidence |
+| **E5 Lockdown + centres (L3/L4)** | SEB integration (config generation + header verification), system-check install guide, centre console, seat map, QR check-in, invigilator app, network allow-list | An exam opens only inside the right SEB config; a centre exam with 30 seats runs in a college lab |
+| **E6 Integrity analytics + more item types** | Answer-pattern collusion, code similarity, edit-history replay, watermark + canary leak tracing, subjective double marking, file/typing/audio answers | Planted collusion pairs and copied code in a test set are caught |
+| **E7 Contests + growth** | Contests, teams, live leaderboard with freeze, plagiarism-gated final ranks, certificates, shareable signed scorecards, public integrity report, SEO for pages/drives | One public contest with 500+ real participants |
+| **E8 Migration + college exams** | Move skill tests, mocks, Fellowship entry test, CNS/AI.FIRST readiness onto Exam via the TiEEdu org; result webhooks feed certificates, passport, TPO, Campus Track; college workspace for internal exams | Every graded TiEEdu test runs on Exam; tieedu.in shows results as before |
+| **E9 Hardening + launch** | 3,000-candidate load test, failover drill, external pen test, DPDP pack (policy, consent text, grievance officer, retention), SLA + incident policy published, pilot with 1 friendly company + 1 college, then general launch | Pen test findings fixed; pilot drive completes with no data loss |
+| E10 (later) | Own TiEEdu Secure Browser app, public Org API + ATS integrations, adaptive tests, more languages | – |
+
+Order note: E0→E3 gives a usable portal (no webcam yet) that TiEEdu itself can use for mocks and college quizzes. E4–E5 are what companies pay for, so **no paid company drive is sold above L1 until E4 is done and red-teamed**.
+
+---
+
+## 14. Decisions the owner needs to make
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Brand and domain: "TiEEdu Exam" at `exam.tieedu.in`? Or a separate brand/domain? | **Decided 2026-12-03 (owner): it stays inside TiEEdu.** It is a TiEEdu product under the TiEEdu brand at `exam.tieedu.in`, not a separate company/brand/domain. |
+| 2 | Separate servers: approve a new set of servers (§9.2) for the exam portal? | **Decided 2026-12-03 (owner): start on the current server (Stage A, §9.5)**, and move to own servers when a §9.5 trigger is hit. |
+| 3 | Same repo (`exam/` folder) or a new repo? | **Decided 2026-12-03 (owner): inside the TiEEdu repo**, in the `exam/` folder with its own deploy and database. |
+| 4 | Who is on the exam team at launch (names for Super Admin ×2, Ops Manager, Onboarding, Proctor Lead, proctors)? | At least 2 super admins + 1 ops manager + 1 proctor lead + proctors per drive size. |
+| 5 | Proctors: TiEEdu's own staff, the company's own staff, or both? | Both allowed; TiEEdu staff by default for paid L2+ drives. |
+| 6 | Can candidates join without a TiEEdu account (off-campus hiring)? | Yes, with direct Exam signup; link the TiEEdu ID if they have one. |
+| 7 | Subjective answers: human marking only, or AI suggestions for markers? | Human marking with rubrics first (same as the Pulse "no AI marking" choice); revisit later. |
+| 8 | Full video recording, or snapshots + event clips only? | Snapshots + 10-second clips around flags by default; full video as an option for L3/L4 drives. |
+| 9 | Evidence retention period | 90 days, or appeals closed + 30 days. |
+| 10 | Pricing model for companies and colleges | Free first 2–3 drives; per-candidate pricing; colleges free for internal exams. |
+| 11 | What is `contestos-backend` on the VPS? Fold it into this portal or keep it? | Owner to tell; fold in if it is our contest engine. |
+| 12 | Which company and college will pilot? | One friendly company + GLA. |
+| 13 | Legal: platform agreement, privacy policy, DPDP consent text, grievance officer name | Needs a lawyer review before launch. |
+
+---
+
+## 15. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Overclaiming "0% cheating" damages trust | Claims checker blocks it; sell levels + evidence + human review |
+| AI false positives hurt honest candidates | AI only flags; two humans decide; appeals; publish the false-positive rate |
+| A big drive fails on the day | Load test at 3x, slots, deploy freeze, failover, published re-test policy, ops on call |
+| Question bank leaks | Blueprints + variants, watermark + canary tracing, retire leaked items, strict staff access with audit |
+| Fake companies / job scams use the portal | KYC + two-person verification, no candidate fees, report-abuse button, fast suspension |
+| Privacy complaint (webcam data) | Consent, on-device AI, short retention, data log for candidates, grievance officer |
+| Scope is very large | Strict phase order; E0–E3 first gives value early; no paid L2+ sales before E4 is red-teamed |
+| Candidates on old laptops / weak internet | System check days before, a light mode at L1, centre slots (L4) as a fallback |
+
+---
+
+## 16. Build log
+
+### E0 Foundations (built 2026-12-03, branch `feat/exam-portal`)
+
+- `exam/api`: its own Express API and its own database (`ex_*` tables, numbered migrations). Config reads only `EXAM_*` variables and refuses to start if `EXAM_DATABASE_URL` equals the main site's `DATABASE_URL`.
+- Staff realm: opaque, revocable sessions (only the hash is stored); invite links; 12+ character passwords; **mandatory TOTP 2FA** with replay refusal and 8 recovery codes; lockout; the super-admin IP allow-list is checked at sign-in and on every request.
+- 11 roles and the `ex.*` catalogue (a test proves no name is shared with /admin, /tpo or HQ). Approval-gated roles, a cap of 2 super admins, the bootstrap-pair rule with a home-page warning, and protection for the last super admin.
+- Organisations with KYC rules (work-email domain, GSTIN/CIN, AISHE), maker → checker verification, suspension, members. TiEEdu itself is seeded as a verified org.
+- Access register with second-person approval and automatic expiry; `hasOrgAccess()` for later phases (question banks always need a grant). Requesters see their own requests.
+- Tasks with two-level escalation; a 5-minute sweep (expiry, escalation, clean-up).
+- Hash-chained audit log, append-only by trigger; `npm run audit:verify`.
+- Candidates: sign-up and sign-in with an Exam ID.
+- `exam/web`: ops console (home, tasks, organisations, access register, exam team, audit log with chain check), staff sign-in with QR 2FA set-up, invite page, a public placeholder home with honest copy, and candidate sign-up, sign-in and account pages.
+- Checks: 23 rule tests + 16 live HTTP checks on PGlite (`npm test`). Browser check in Chromium: 33/33 (full two-person flows across 3 staff, candidate sign-up, no sideways scroll at 390 px, no JS errors). Next build and lint are clean.
+- Found and fixed during the browser check: a double redirect on /ops when signed out; requesters could not open the access register; labels wrapped their controls, so a select's accessible name included its option text.
+- Not done in E0: emailing invite links (they are copied by hand for now), the org owner's own acceptance of access grants (E3), the daily digest email, and running on the real server (needs the DB, env and Nginx steps in `exam/README.md`).
