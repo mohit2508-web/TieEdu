@@ -78,6 +78,7 @@ const A4_ALT_SUBJECT: Record<EmailTemplateId, string> = {
   'fellowship-note': 'About the TiEEdu Fellowship',
   'agentlab-consent': 'Your child’s Agent Lab request',
   'agentlab-weekly': 'This week in the Agent Lab',
+  'school-lead': 'New school lead',
 };
 
 export interface AutomationPassResult {

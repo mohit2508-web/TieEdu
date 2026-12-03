@@ -749,7 +749,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   // Classroom slides (projector) and printables (paper) bring their own layout.
   || /^\/teach\/(slides|print)\/[^/]+$/.test(pathname)
   // Books open full screen like a real book; the shelf is its own dark room.
-  || /^\/books(\/[^/]+)?$/.test(pathname);
+  || /^\/books(\/[^/]+)?$/.test(pathname)
+  // The schools landing page has its own top bar and calls to action.
+  || /^\/schools(\/[^/]+)?$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {

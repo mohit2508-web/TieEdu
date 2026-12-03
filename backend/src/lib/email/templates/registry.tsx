@@ -326,6 +326,22 @@ const AgentLabConsent: React.FC<TemplateProps> = (p) => {
   );
 };
 
+/* ------------------------------------------------------------- school-lead */
+
+/** To the TiEEdu team: a school asked for a demo on /schools. Internal and transactional. */
+const SchoolLead: React.FC<TemplateProps> = (p) => (
+  <Layout preview={`${V(p, 'school', 'A school')} in ${V(p, 'city', 'India')} asked for a demo.`} unsubUrl={p.unsubUrl} transactional={p.transactional}>
+    <Headline>{`New school lead: ${V(p, 'school', 'a school')}`}</Headline>
+    <P>{`${V(p, 'person', 'Someone')} from ${V(p, 'school', 'a school')}, ${V(p, 'city', '')} asked for a demo on tieedu.in/schools.`}</P>
+    <Check>{`Phone / WhatsApp: ${V(p, 'phone', '—')}`}</Check>
+    <Check>{`Email: ${V(p, 'email', '—')}`}</Check>
+    <Check>{V(p, 'details', '—')}</Check>
+    <P>{`Message: ${V(p, 'message', '—')}`}</P>
+    <Button href={p.href(V(p, 'cta_url', '/admin#tab=schoolleads'))}>Open the lead in admin</Button>
+    <Note>Call within one working day. This email goes only to the TiEEdu team.</Note>
+  </Layout>
+);
+
 /* --------------------------------------------------------- agentlab-weekly */
 
 /** To a guardian who opted in: one child's week in the Agent Lab. Only the Lab name, only what happened. */
@@ -411,6 +427,11 @@ export const TEMPLATES: Record<EmailTemplateId, TemplateDef> = {
     preheader: (p) => `Played on ${V(p, 'days', '0')} days this week. Stars, quests and badges inside.`,
     Component: AgentLabWeekly,
   },
+  'school-lead': {
+    subject: (p) => `New school lead: ${V(p, 'school', 'a school')}`.slice(0, 80),
+    preheader: (p) => `${V(p, 'person', 'Someone')} · ${V(p, 'city', '')} · ${V(p, 'phone', '')}`,
+    Component: SchoolLead,
+  },
   'agentlab-consent': {
     subject: (p) => `${V(p, 'child_name', 'Your child')} wants to share an AI agent`.slice(0, 50),
     preheader: () => 'A parent or guardian needs to say yes before anything is shared.',
@@ -443,4 +464,5 @@ export const TEMPLATE_LIST: { id: EmailTemplateId; label: string }[] = [
   { id: 'fellowship-note', label: 'Fellowship note (written and sent from Fellowship HQ)' },
   { id: 'agentlab-consent', label: 'Agent Lab guardian consent (transactional)' },
   { id: 'agentlab-weekly', label: 'Agent Lab weekly summary for a guardian (opt-in)' },
+  { id: 'school-lead', label: 'New school lead (to the TiEEdu team)' },
 ];
