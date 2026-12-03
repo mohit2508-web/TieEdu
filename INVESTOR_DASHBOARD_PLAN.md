@@ -81,7 +81,7 @@ Existing page-view tracking only covers email leads. A new count-only beacon:
   ships, and the screen says "Tracking since <date>".
 - Admin, investor, HQ, auth, API paths are never counted.
 
-## 5. Screens (`/investor/*`)
+## 5. Screens (`/console/*`, shown to investors as "TiEEdu Administrator"; old `/investor` links redirect)
 
 Own shell (no site navbar), Warm Paper tokens, light and dark, phone-friendly.
 Left rail on desktop, scrollable tab strip on phone. Header: live dot + "Last
@@ -107,7 +107,7 @@ updated", date range (7d / 30d / 90d / 12m / all), investor name, sign out.
 7. **Report** — print-ready one-page monthly report with the investor's name as a
    watermark; "Print / Save as PDF" uses the browser.
 
-Plus **Manage** (`/investor/manage`, admin only): investors (add, settings, ref
+Plus **Manage** (`/console/manage`, admin only): investors (add, settings, ref
 code, deactivate), deals (add/edit/link to HQ lead or school), updates, view log.
 
 ## 6. Data model (JSON store, `loadDb`/`saveDb`)

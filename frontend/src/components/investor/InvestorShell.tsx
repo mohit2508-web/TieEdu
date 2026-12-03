@@ -46,14 +46,14 @@ const SS_RANGE = 'tieedu_inv_range';
 const SS_AS = 'tieedu_inv_as';
 
 const NAV = [
-  { href: '/investor', label: 'Overview', icon: Gauge },
-  { href: '/investor/revenue', label: 'Revenue', icon: IndianRupee },
-  { href: '/investor/deals', label: 'Schools & colleges', icon: Building2 },
-  { href: '/investor/reach', label: 'Website reach', icon: Globe2 },
-  { href: '/investor/product', label: 'Learners', icon: Users },
-  { href: '/investor/updates', label: 'Updates', icon: Megaphone },
-  { href: '/investor/report', label: 'Monthly report', icon: FileText, print: true },
-  { href: '/investor/manage', label: 'Manage', icon: Settings2, admin: true },
+  { href: '/console', label: 'Overview', icon: Gauge },
+  { href: '/console/revenue', label: 'Revenue', icon: IndianRupee },
+  { href: '/console/deals', label: 'Schools & colleges', icon: Building2 },
+  { href: '/console/reach', label: 'Website reach', icon: Globe2 },
+  { href: '/console/product', label: 'Learners', icon: Users },
+  { href: '/console/updates', label: 'Updates', icon: Megaphone },
+  { href: '/console/report', label: 'Monthly report', icon: FileText, print: true },
+  { href: '/console/manage', label: 'Manage', icon: Settings2, admin: true },
 ];
 
 const Center: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -176,7 +176,7 @@ const Gate: React.FC<{ meErr: InvError | null; children: React.ReactNode }> = ({
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && !user) router.replace(`/login?next=${encodeURIComponent(router.asPath || '/investor')}`);
+    if (!loading && !user) router.replace(`/login?next=${encodeURIComponent(router.asPath || '/console')}`);
   }, [loading, user, router]);
 
   if (meErr) {
@@ -268,7 +268,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
   const isAdmin = me?.kind === 'admin';
   const canPrint = isAdmin || me?.can_print;
   const items = NAV.filter((n) => (n.admin ? isAdmin : n.print ? canPrint : true));
-  const isActive = (href: string) => (href === '/investor' ? router.pathname === '/investor' : router.pathname.startsWith(href));
+  const isActive = (href: string) => (href === '/console' ? router.pathname === '/console' : router.pathname.startsWith(href));
   const who = me?.investor;
   const down = snap && (['hq', 'schools'] as const).filter((k) => snap.sources[k] === 'down');
 
@@ -277,7 +277,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
       <VizStyle />
       <header className="sticky top-0 z-40 border-b border-line bg-[var(--bg-surface)]/90 backdrop-blur-xl print:hidden">
         <div className="px-4 h-14 flex items-center gap-3">
-          <Link href="/investor" className="flex items-center gap-2 min-w-0 focus-ring rounded-md">
+          <Link href="/console" className="flex items-center gap-2 min-w-0 focus-ring rounded-md">
             <span className="w-8 h-8 rounded-xl bg-brand-ink text-white flex items-center justify-center shrink-0">
               <BarChart3 className="w-4 h-4" />
             </span>
@@ -316,7 +316,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
           <button
             onClick={async () => {
               await logout();
-              router.replace('/login?next=/investor');
+              router.replace('/login?next=/console');
             }}
             aria-label="Sign out"
             className="w-8 h-8 rounded-lg flex items-center justify-center text-danger hover:bg-signal-soft focus-ring shrink-0"
@@ -415,7 +415,7 @@ export const Banner: React.FC<{ tone: 'warn' | 'info'; children: React.ReactNode
   </div>
 );
 
-/** Wrap every /investor page in this: data provider, guard, shell, noindex. */
+/** Wrap every /console page in this: data provider, guard, shell, noindex. */
 export const InvestorPage: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <Provider>
     <Head>

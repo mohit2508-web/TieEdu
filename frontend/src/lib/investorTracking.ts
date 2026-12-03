@@ -23,7 +23,7 @@ const PENDING_REF = 'tieedu_inv_ref_pending';
 const ENTRY_KEY = 'tieedu_inv_entry';
 const REF_DAYS = 60;
 const REF_RE = /^INV-[A-Z0-9]{4,8}$/;
-const SKIP = ['/admin', '/investor', '/hq', '/tpo', '/track', '/login', '/signup', '/api', '/_next', '/account', '/school', '/parent'];
+const SKIP = ['/admin', '/console', '/investor', '/hq', '/tpo', '/track', '/login', '/signup', '/api', '/_next', '/account', '/school', '/parent'];
 
 function keepRef(code: string) {
   try {
