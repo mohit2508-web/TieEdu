@@ -607,7 +607,7 @@ export default function CoursePage({
         <meta property="og:description" content={metaDescription} />
         {pageSlug && <meta property="og:url" content={`${SITE_URL}/courses/${pageSlug}`} />}
         {pageSlug && <meta property="og:type" content="website" />}
-            {coverImage && <meta property="og:image" content={coverImage} />}
+            {coverImage && <meta property="og:image" content={coverImage} key="og:image" />}
 
         {/* Structured data for the signed-out view of a paid course.
             Without this the only HTML a crawler got was a spinner, so a paid

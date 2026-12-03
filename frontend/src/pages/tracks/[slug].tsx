@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import type { GetServerSideProps } from 'next';
+import { serverApiBase } from '@/lib/companyPagesApi';
 import { ArrowLeft, ArrowRight, Award, CheckCircle2, Circle, Download, ExternalLink, Lock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { fetchTrack, claimTrackCertificate } from '@/lib/tracksApi';
@@ -103,13 +105,26 @@ function CourseRow({
   );
 }
 
-export default function TrackDetailPage() {
+/**
+ * The public track (no per-user progress) is rendered on the server so search
+ * engines get the title, description and course list; the client refetches
+ * with the session to add the learner's progress and certificate.
+ */
+export const getServerSideProps: GetServerSideProps<{ initialTrack: LearningTrack | null }> = async (context) => {
+  const slug = String(context.params?.slug || '');
+  const res = await fetch(`${serverApiBase()}/tracks/${encodeURIComponent(slug)}`).catch(() => null);
+  if (res?.status === 404) return { notFound: true };
+  const data = res?.ok ? await res.json().catch(() => null) : null;
+  return { props: { initialTrack: data?.track ?? null } };
+};
+
+export default function TrackDetailPage({ initialTrack = null }: { initialTrack?: LearningTrack | null }) {
   const router = useRouter();
   const { user } = useAuth();
   const slug = typeof router.query.slug === 'string' ? router.query.slug : null;
 
-  const [track, setTrack] = useState<LearningTrack | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [track, setTrack] = useState<LearningTrack | null>(initialTrack);
+  const [loading, setLoading] = useState(!initialTrack);
   const [error, setError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
@@ -120,12 +135,14 @@ export default function TrackDetailPage() {
     let cancelled = false;
     const load = async () => {
       try {
-        setLoading(true);
+        // With the server copy on screen, refresh quietly instead of flashing a skeleton.
+        if (!initialTrack) setLoading(true);
         setError(null);
         const data = await fetchTrack(slug);
         if (!cancelled) setTrack(data);
       } catch (e: any) {
-        if (!cancelled) setError(e?.message || 'Track not found');
+        // A failed refresh keeps the server copy rather than replacing it with an error.
+        if (!cancelled && !initialTrack) setError(e?.message || 'Track not found');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -134,7 +151,7 @@ export default function TrackDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug, user?.id]);
+  }, [slug, user?.id, initialTrack]);
 
   const claim = async () => {
     if (!slug) return;
@@ -206,8 +223,22 @@ export default function TrackDetailPage() {
   return (
     <>
       <Head>
-        <title>{track.title} · Career Track · TiEEdu</title>
+        <title>{`${track.title} Career Track | TiEEdu`}</title>
         <meta name="description" content={track.tagline} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'ItemList',
+              name: `${track.title} Career Track`,
+              description: track.tagline,
+              itemListElement: courses
+                .filter((c) => c.published && c.slug)
+                .map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.title, url: `https://tieedu.in/courses/${c.slug}` })),
+            }).replace(/</g, '\\u003c'),
+          }}
+        />
       </Head>
 
       <div className="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">

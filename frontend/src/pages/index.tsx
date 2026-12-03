@@ -113,7 +113,7 @@ export default function Home() {
         <meta property="og:title" content="TiEEdu — Placement preparation for engineering students" />
         <meta property="og:url" content="https://tieedu.in/" />
         <meta property="og:type" content="website" />
-        <meta property="og:image" content="https://tieedu.in/email/logo.png" />
+        <meta property="og:image" content="https://tieedu.in/email/logo.png" key="og:image" />
         {/* Brand identity for search: tells Google that "TiEEdu" is this site,
             its logo and its official profiles (helps the brand-name search). */}
         <script

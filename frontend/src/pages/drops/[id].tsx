@@ -195,7 +195,7 @@ export default function DropPage({ initialDrop, initialId }: { initialDrop: Drop
         <meta property="og:title" content={drop.headline} />
         <meta property="og:description" content={description} />
         <meta property="og:url" content={canonical} />
-        {ogImage && <meta property="og:image" content={ogImage} />}
+        {ogImage && <meta property="og:image" content={ogImage} key="og:image" />}
         <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
         <meta name="twitter:title" content={drop.headline} />
         <meta name="twitter:description" content={description} />

@@ -72,6 +72,18 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
   const guideTopics: string[] =
     guideResult.status === 'fulfilled' && Array.isArray(guideResult.value?.topics) ? guideResult.value.topics : [];
   if (companyResult.status === 'fulfilled') initialCompany = companyResult.value;
+  if (!initialCompany) {
+    // A slow or busy API must not hand a crawler a title-less skeleton. Try
+    // once more; a real 404 becomes a 404, anything else a 503 so search
+    // engines come back later instead of indexing the empty page.
+    const retry = await fetch(`${api}/companies/${slug}`).catch(() => null);
+    if (retry?.status === 404) return { notFound: true };
+    initialCompany = retry?.ok ? await retry.json().catch(() => null) : null;
+    if (!initialCompany) {
+      context.res.statusCode = 503;
+      context.res.setHeader('Retry-After', '120');
+    }
+  }
   const live = pageResult.status === 'fulfilled' && pageResult.value.enabled ? pageResult.value : null;
   return {
     props: {
@@ -113,6 +125,55 @@ const CompanyGuideLinks: React.FC<{ slug: string; name: string; topics: string[]
         ))}
       </ul>
     </nav>
+  ) : null;
+
+type FaqItem = { q: string; a: string };
+
+/**
+ * FAQ for a company that has no redesigned page. Built only from the company's
+ * own checked fields, so every answer is a figure already on the page; a field
+ * that is empty adds no question rather than a vague one.
+ */
+function legacyCompanyFaq(c: Company, guideTopics: string[]): FaqItem[] {
+  const out: FaqItem[] = [];
+  const lpa = (n: number) => `₹${n % 1 === 0 ? n.toFixed(0) : n} LPA`;
+  const checked = c.fact_checked_at ? ` (last checked ${c.fact_checked_at})` : '';
+  if (c.ctc_min) {
+    const range = c.ctc_max && c.ctc_max !== c.ctc_min ? `${lpa(c.ctc_min)} to ${lpa(c.ctc_max)}` : lpa(c.ctc_min);
+    out.push({ q: `What is the ${c.name} salary for freshers?`, a: `${c.name} pays freshers ${range}${checked}. The exact CTC depends on the role you are selected for.` });
+  }
+  if (c.avg_rounds) {
+    out.push({
+      q: `How many rounds are there in the ${c.name} hiring process?`,
+      a: `The ${c.name} fresher hiring process has ${c.avg_rounds} round${c.avg_rounds === 1 ? '' : 's'}${checked}.${guideTopics.includes('hiring-process') ? ' The hiring process guide explains each round.' : ''}`,
+    });
+  }
+  if (c.careers_link) {
+    out.push({ q: `Where do I apply for ${c.name} jobs?`, a: `Apply on the official ${c.name} careers site: ${c.careers_link}. Never pay anyone for a job offer or interview slot.` });
+  }
+  if (c.hq || c.founded_year) {
+    out.push({
+      q: `Where is ${c.name} headquartered?`,
+      a: [c.hq ? `${c.name} is headquartered in ${c.hq}.` : '', c.founded_year ? `It was founded in ${c.founded_year}.` : ''].filter(Boolean).join(' '),
+    });
+  }
+  return out;
+}
+
+/** The FAQ as visible text, so the FAQPage schema describes what is on the page. */
+const CompanyFaq: React.FC<{ name: string; items: FaqItem[] }> = ({ name, items }) =>
+  items.length ? (
+    <section aria-labelledby="company-faq" className="bg-white border border-[var(--border-subtle)] rounded-2xl p-6">
+      <h2 id="company-faq" className="text-base font-bold text-[var(--text-heading)] mb-4">{name}: frequently asked questions</h2>
+      <dl className="space-y-4">
+        {items.map((it) => (
+          <div key={it.q}>
+            <dt className="text-sm font-semibold text-[var(--text-heading)]">{it.q}</dt>
+            <dd className="mt-1 text-sm text-[var(--text-body)] break-words">{it.a}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   ) : null;
 
 export default function CompanyVaultPage({
@@ -498,6 +559,8 @@ export default function CompanyVaultPage({
   const cpPage = initialPage && company.slug === initialSlug ? initialPage : null;
   const cpTitle = cpPage ? String(cpPage.settings?.seo_title || '').replace(/\{company\}/g, company.name) : '';
   const cpDescription = cpPage ? String(cpPage.settings?.seo_description || '').replace(/\{company\}/g, company.name) : '';
+  // The redesigned page writes its own FAQ schema; only the old layout needs this one.
+  const legacyFaq = cpPage ? [] : legacyCompanyFaq(company, guideTopics);
 
   const moduleOfItem = (item: ContentItem) =>
     modules.find(mod => (mod.items || []).some(i => i.id === item.id));
@@ -567,6 +630,18 @@ export default function CompanyVaultPage({
       <Head>
         <title>{cpTitle || company.seo_title || `${company.name} Interview Questions 2026 | TiEEdu`}</title>
         <meta name="description" content={cpDescription || company.seo_description || ''} />
+        {legacyFaq.length > 0 && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                '@context': 'https://schema.org',
+                '@type': 'FAQPage',
+                mainEntity: legacyFaq.map((it) => ({ '@type': 'Question', name: it.q, acceptedAnswer: { '@type': 'Answer', text: it.a } })),
+              }).replace(/</g, '\\u003c'),
+            }}
+          />
+        )}
       </Head>
 
       <div
@@ -938,6 +1013,10 @@ export default function CompanyVaultPage({
                 onShare={() => setIsSubmitReportOpen(true)}
               />
             </section>
+
+            <CompanyGuideLinks slug={company.slug} name={company.name} topics={guideTopics} />
+
+            <CompanyFaq name={company.name} items={legacyFaq} />
 
             <RelatedVaults currentCompanySlug={company.slug} companies={allCompanies} />
           </main>

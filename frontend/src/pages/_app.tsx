@@ -26,7 +26,7 @@ import { useLeadTracking } from '@/hooks/useLeadTracking';
 import { useInvestorTracking } from '@/lib/investorTracking';
 import { CookieConsent } from '@/components/legal/CookieConsent';
 import { DeviceLimitSheet } from '@/components/auth/DeviceLimitSheet';
-import { canonicalFor, isNoindexPath } from '@/lib/seo';
+import { canonicalFor, isNoindexPath, SITE_ORIGIN } from '@/lib/seo';
 import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { TrackScopeGuard, isTrackPath } from '@/components/track/TrackScopeGuard';
@@ -148,6 +148,8 @@ export default function App({ Component, pageProps }: AppProps) {
           <link rel="canonical" href={canonicalFor(router.asPath)} key="canonical" />
         )}
         <meta property="og:site_name" content="TiEEdu" key="og:site_name" />
+        {/* Fallback share image; a page with its own sets the same key. */}
+        <meta property="og:image" content={`${SITE_ORIGIN}/email/logo.png`} key="og:image" />
         <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
       </Head>
       {/*
