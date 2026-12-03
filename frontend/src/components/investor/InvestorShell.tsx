@@ -186,12 +186,12 @@ const Gate: React.FC<{ meErr: InvError | null; children: React.ReactNode }> = ({
         <div className="w-12 h-12 rounded-2xl bg-signal-soft border border-signal/30 flex items-center justify-center">
           <Lock className="w-6 h-6 text-danger" />
         </div>
-        <h1 className="display-2">{verify ? 'Verify your email first' : 'No investor access'}</h1>
+        <h1 className="display-2">{verify ? 'Verify your email first' : 'No administrator access'}</h1>
         <p className="text-base text-[--text-muted] max-w-[460px]">
           {verify
-            ? 'For your security, the investor dashboard opens only after TiEEdu has confirmed you own this email address.'
+            ? 'For your security, the Administrator Console opens only after TiEEdu has confirmed you own this email address.'
             : meErr.status === 403
-              ? 'This account is not on the investor list. If you are an investor, ask the TiEEdu team to add the email you sign in with.'
+              ? 'This account is not on the administrator list. Ask the TiEEdu team to add the email you sign in with.'
               : meErr.message}
         </p>
         {user?.email && (
@@ -209,7 +209,7 @@ const Gate: React.FC<{ meErr: InvError | null; children: React.ReactNode }> = ({
     return (
       <Center>
         <div className="w-9 h-9 border-[3px] border-money/40 border-t-signal rounded-full animate-spin" />
-        <p className="text-sm font-semibold text-[--text-muted]">Opening the investor dashboard…</p>
+        <p className="text-sm font-semibold text-[--text-muted]">Opening the Administrator Console…</p>
       </Center>
     );
   }
@@ -282,7 +282,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
               <BarChart3 className="w-4 h-4" />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block font-display text-[15px] font-extrabold tracking-tight text-brand-ink whitespace-nowrap">TiEEdu Investor Room</span>
+              <span className="block font-display text-[15px] font-extrabold tracking-tight text-brand-ink whitespace-nowrap">TiEEdu Administrator</span>
               <span className="block text-[11px] font-semibold text-[--text-muted] truncate">{title}</span>
             </span>
           </Link>
@@ -324,7 +324,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
             <LogOut className="w-4 h-4" />
           </button>
         </div>
-        <nav className="lg:hidden px-2 overflow-x-auto no-scrollbar" aria-label="Investor sections">
+        <nav className="lg:hidden px-2 overflow-x-auto no-scrollbar" aria-label="Console sections">
           <ul className="flex items-center gap-1 min-w-max pb-2">
             {items.map((item) => {
               const Icon = item.icon;
@@ -348,7 +348,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
 
       <div className="flex-1 flex min-w-0">
         <aside className="hidden lg:flex flex-col w-[244px] shrink-0 border-r border-line bg-[var(--bg-surface)] print:hidden">
-          <nav className="sticky top-14 p-3 flex flex-col gap-4" aria-label="Investor sections">
+          <nav className="sticky top-14 p-3 flex flex-col gap-4" aria-label="Console sections">
             <ul className="space-y-1">
               {items.map((item) => {
                 const Icon = item.icon;
@@ -369,7 +369,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
             </ul>
             <div className="rounded-2xl border border-line p-3 text-[--text-muted] space-y-1.5 [&_p]:text-xs [&_p]:leading-relaxed">
               <p className="flex items-center gap-1.5 font-bold text-heading">
-                <Lock className="w-3.5 h-3.5" /> View only
+                <Gauge className="w-3.5 h-3.5" /> Live data
               </p>
               <p>Every number is counted live from TiEEdu&apos;s own records. Student identities are never shown.</p>
               {who && (
@@ -384,7 +384,7 @@ const Shell: React.FC<{ title: string; wide?: boolean; children: React.ReactNode
         <main className="flex-1 min-w-0">
           <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-6 space-y-4">
             {snap?.test_data && (
-              <Banner tone="warn">Test data: test payments are included on this server. Real investors never see this setting.</Banner>
+              <Banner tone="warn">Test data: test payments are included on this server. Administrators never see this on the live site.</Banner>
             )}
             {isAdmin && as && who && (
               <Banner tone="info">
@@ -419,7 +419,7 @@ export const Banner: React.FC<{ tone: 'warn' | 'info'; children: React.ReactNode
 export const InvestorPage: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <Provider>
     <Head>
-      <title>{`${title} · TiEEdu Investor Room`}</title>
+      <title>{`${title} · TiEEdu Administrator`}</title>
       <meta name="robots" content="noindex, nofollow" />
     </Head>
     <Shell title={title}>{children}</Shell>
