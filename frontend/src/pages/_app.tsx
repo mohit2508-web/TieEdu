@@ -23,6 +23,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { RouteTransition } from '@/components/layout/RouteTransition';
 import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt';
 import { useLeadTracking } from '@/hooks/useLeadTracking';
+import { useInvestorTracking } from '@/lib/investorTracking';
 import { CookieConsent } from '@/components/legal/CookieConsent';
 import { DeviceLimitSheet } from '@/components/auth/DeviceLimitSheet';
 import { canonicalFor, isNoindexPath } from '@/lib/seo';
@@ -52,6 +53,8 @@ export default function App({ Component, pageProps }: AppProps) {
   // Email identity + page-view beacons (EMAIL_MARKETING_PLAN.md Phase 3).
   // Server decides what is actually recorded — no cookie, no tracking.
   useLeadTracking(router);
+  // Anonymous reach counts + investor ref links (INVESTOR_DASHBOARD_PLAN.md §3–4), Analytics consent only.
+  useInvestorTracking(router);
 
   // Counts this browser session as one visit; popups only appear to returning visitors.
   useEffect(() => recordVisit(), []);

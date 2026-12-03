@@ -1,3 +1,4 @@
+import { resolveRefCode } from '../investor/store';
 import { Router, Request, Response } from 'express';
 import { loadDb, saveDb } from '../data/db';
 import { requireAuth } from '../middleware/auth';
@@ -533,6 +534,14 @@ checkoutRouter.post('/create-order', async (req: Request, res: Response) => {
     created_at: new Date().toISOString(),
     ...(gift ? { gift } : {}),
   };
+  // Investor attribution (INVESTOR_DASHBOARD_PLAN.md §3): the browser sends the
+  // ref code it kept from an investor's link; only an active investor's code is
+  // stamped, never whatever string arrived.
+  const viaInvestor = resolveRefCode(req.body?.inv_ref);
+  if (viaInvestor) {
+    order.inv_ref = viaInvestor.ref_code;
+    order.inv_id = viaInvestor.id;
+  }
 
   // Gateway round-trip for razorpay BEFORE persisting (no phantom orders).
   let created: CreatedOrder;

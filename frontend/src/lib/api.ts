@@ -1,3 +1,4 @@
+import { currentInvestorRef } from '@/lib/investorTracking';
 import { Company, ComparisonMatrix, InterviewReport, PricingPlan, PricingCatalog } from '@/types';
 import { getAccessToken, getUserId, apiRefresh, setAuthSession, AuthUser } from './auth';
 import { API_BASE_URL, apiAssetUrl, isApiAssetUrl } from './assetUrl';
@@ -361,9 +362,11 @@ export const createOrderApi = async (payload: {
   coupon_code?: string;
   gift?: { recipient_name: string; recipient_email: string; message: string };
 }) => {
+  // Investor attribution: the server credits the order only if the code is an active investor's.
+  const inv_ref = currentInvestorRef();
   const res = await apiFetch(`${API_BASE_URL}/checkout/create-order`, {
     method: 'POST',
-    body: JSON.stringify(payload),
+    body: JSON.stringify(inv_ref ? { ...payload, inv_ref } : payload),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));

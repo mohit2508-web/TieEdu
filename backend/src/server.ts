@@ -15,6 +15,8 @@ import { gamificationRouter } from './routes/gamification.routes';
 import { pdfLibraryRouter } from './routes/pdfLibrary.routes';
 import { campusRouter } from './routes/campus.routes';
 import { analyticsRouter } from './routes/analytics.routes';
+import { investorRouter, investorAdminRouter } from './routes/investor.routes';
+import { startReachFlusher } from './investor/reach';
 import { interviewCourseRouter } from './routes/interviewCourse.routes';
 import { dailyChallengeRouter } from './routes/dailyChallenge.routes';
 import { offersRouter, offersAdminRouter } from './routes/offers.routes';
@@ -245,6 +247,8 @@ app.use('/api/admin/support', requireAdmin, supportAdminRouter);
 app.use('/api/admin/messages', requireAdmin, messagingAdminRouter);
 app.use('/api/admin/recruiters', requireAdmin, talentAdminRouter);
 app.use('/api/admin/experiments', requireAdmin, experimentsAdminRouter);
+// Investor Dashboard owner screen (INVESTOR_DASHBOARD_PLAN.md §7) — before the catch-all /api/admin.
+app.use('/api/admin/investors', requireAdmin, investorAdminRouter);
 app.use('/api/admin', requireAdmin, adminRouter);
 // Mounted after the catch-all above so its own requirePermission guards apply.
 // It also inherits requireAdmin from that mount, which is intentional and
@@ -315,6 +319,9 @@ app.use('/api/gamification', gamificationRouter);
 // optionalAuth so guests can preview a plan; enrolment/progress routes add requireAuth themselves.
 app.use('/api/campus', campusRouter);
 app.use('/api/analytics', analyticsRouter);
+// Read-only investor dashboard + anonymous reach beacon.
+app.use('/api/investor', investorRouter);
+startReachFlusher();
 app.use('/api/interview-course', interviewCourseRouter);
 app.use('/api/daily-challenge', dailyChallengeRouter);
 app.use('/api/offers', optionalAuth, offersRouter);
