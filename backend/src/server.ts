@@ -118,6 +118,8 @@ import { labCertRouter } from './routes/labcert.routes';
 import { runLabCertBoot } from './agentkit/labCertStore';
 import { agentStoreRouter } from './routes/agentStore.routes';
 import { runStoreBoot } from './agentkit/storeListings';
+import { schoolLeadsRouter } from './routes/schoolLeads.routes';
+import { runSchoolLeadBoot } from './schools/leads';
 import { runAuthoringBoot } from './agentkit/authoringStore';
 import { runPlaygroundBoot } from './agentkit/studioStore';
 import { initSql } from './agentkit/sqljs';
@@ -289,6 +291,8 @@ app.use('/api/labcert', labCertRouter);
 // TiEEdu Agent Store: listings, "Request this agent" quotes, deals pipeline (plan §17 phase E).
 // Not /api/store: that is the TiE Coins swag store.
 app.use('/api/agent-store', agentStoreRouter);
+// School leads from the /schools page: demo requests, worked in the admin tab.
+app.use('/api/school-leads', schoolLeadsRouter);
 // Mock Drive & Assessment Bridge. The provider-facing endpoints are HMAC-authed
 // server-to-server calls; everything student/admin-facing uses the normal session
 // auth. Mounted before the SPA catch-all.
@@ -662,6 +666,7 @@ export const httpServer = app.listen(PORT, async () => {
     await runTownBoot();
     await runLabCertBoot();
     await runStoreBoot();
+    await runSchoolLeadBoot();
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));
