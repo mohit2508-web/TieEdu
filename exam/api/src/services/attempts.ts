@@ -25,6 +25,7 @@ import {
   type SittingTimes,
 } from '../runner/rules';
 import { HttpError, bad, conflict, forbidden, notFound } from './context';
+import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 
 /**
  * Candidate side of an exam (TIEEDU_EXAM_PORTAL_PLAN.md §4.5, §9).
@@ -247,6 +248,7 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
       now, endsAt, JSON.stringify({ start: { ip, screen: client.screen ?? null, browser: client.browser ?? null } }), attemptId,
     ]);
     await candidateAudit(q, candidateId, 'attempt.started', attemptId, { ends_at: endsAt.toISOString() }, now, ip);
+    await enqueueAttemptEvent(q, attemptId, 'attempt.started', now);
     return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: false };
   });
 }
@@ -413,7 +415,7 @@ export async function receipt(db: Db, candidateId: string, attemptId: string) {
   const answered = (await db.query<{ n: string }>(`SELECT COUNT(*)::INT AS n FROM ex_answer WHERE attempt_id = $1 AND response IS NOT NULL AND response::TEXT NOT IN ('null','""','[]')`, [attemptId])).rows[0];
   const total = parsePaper(a.paper).sections.reduce((n, x) => n + x.items.length, 0);
   // Scores are released by the organisation (E3); E2 shows only what was submitted.
-  return { title: s.title, submittedAt: a.submitted_at, reason: a.submit_reason, receipt: a.receipt_hash, answered: Number(answered?.n ?? 0), total };
+  return { title: s.title, submittedAt: a.submitted_at, reason: a.submit_reason, receipt: a.receipt_hash, answered: Number(answered?.n ?? 0), total, returnUrl: await returnUrlFor(db, attemptId) };
 }
 
 /**
@@ -436,6 +438,7 @@ export async function finalizeScore(db: Db, attemptId: string, key: Buffer): Pro
   await db.query(`UPDATE ex_attempt SET score = $1, max_score = $2, section_scores = $3, score_status = $4, updated_at = NOW() WHERE attempt_id = $5`, [
     result.score, result.max, JSON.stringify(result.sections), pending ? 'pending' : 'final', attemptId,
   ]);
+  if (!pending) await enqueueAttemptEvent(db, attemptId, 'attempt.completed', new Date());
 }
 
 /** Submits every attempt whose time (plus grace) is over. Runs every few seconds. */

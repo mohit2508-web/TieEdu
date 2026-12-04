@@ -645,6 +645,43 @@ CREATE TABLE ex_round_result (
 );
 `,
   },
+  {
+    version: 7,
+    name: 'e3d_tieedu_bridge',
+    sql: `
+-- One row per tieedu.in launch consumed here (§8.4 bridge; DRIVE_ASSESSMENT_BRIDGE_PLAN §9).
+CREATE TABLE ex_bridge_launch (
+  launch_id       TEXT PRIMARY KEY,
+  token_hash      TEXT NOT NULL UNIQUE,
+  tieedu_user_id  TEXT NOT NULL,
+  drive_ref       TEXT,
+  test_ref        TEXT,
+  sitting_id      TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  candidate_id    TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  return_url      TEXT,
+  claims          JSONB NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_bridge_launch_link_idx ON ex_bridge_launch(sitting_id, candidate_id);
+
+-- Results going back to tieedu.in: written in the same transaction as the
+-- change, sent by a worker with retries, never lost if tieedu.in is down.
+CREATE TABLE ex_bridge_outbox (
+  event_id         TEXT PRIMARY KEY,
+  attempt_id       TEXT NOT NULL,
+  event_type       TEXT NOT NULL,
+  payload          JSONB NOT NULL,
+  status           TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','sent','failed')),
+  attempts         INT NOT NULL DEFAULT 0,
+  next_attempt_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_error       TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  sent_at          TIMESTAMPTZ,
+  UNIQUE (attempt_id, event_type)
+);
+CREATE INDEX ex_bridge_outbox_due_idx ON ex_bridge_outbox(status, next_attempt_at);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

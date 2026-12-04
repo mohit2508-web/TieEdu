@@ -21,6 +21,31 @@ export interface ExamConfig {
   trustProxy: number;
   /** Public URL of the exam web app, used to build invite links. */
   webUrl: string;
+  /** tieedu.in bridge (E3d). Null = not configured: SSO answers 503 and no events are sent. */
+  bridge: BridgeConfig | null;
+}
+
+export interface BridgeConfig {
+  /** e.g. https://tieedu.in/api/bridge */
+  baseUrl: string;
+  /** The provider code tieedu.in registered for TiEEdu Exam, e.g. "tieedu_exam". */
+  provider: string;
+  introspectSecret: string;
+  webhookSecret: string;
+}
+
+export function loadBridge(env: NodeJS.ProcessEnv): BridgeConfig | null {
+  const baseUrl = (env.EXAM_TIEEDU_BRIDGE_URL || '').trim().replace(/\/+$/, '');
+  if (!baseUrl) return null;
+  const provider = (env.EXAM_TIEEDU_PROVIDER_CODE || '').trim();
+  const introspectSecret = (env.EXAM_TIEEDU_INTROSPECT_SECRET || '').trim();
+  const webhookSecret = (env.EXAM_TIEEDU_WEBHOOK_SECRET || '').trim();
+  if (!provider || introspectSecret.length < 32 || webhookSecret.length < 32) {
+    throw new ConfigError('EXAM_TIEEDU_BRIDGE_URL is set, so EXAM_TIEEDU_PROVIDER_CODE and both secrets (32+ characters, different from each other) must be set too.');
+  }
+  if (introspectSecret === webhookSecret) throw new ConfigError('The introspect and webhook secrets must be different, so each can be rotated on its own.');
+  if (env.NODE_ENV === 'production' && !baseUrl.startsWith('https://')) throw new ConfigError('EXAM_TIEEDU_BRIDGE_URL must use https in production.');
+  return { baseUrl, provider, introspectSecret, webhookSecret };
 }
 
 export class ConfigError extends Error {}
@@ -54,5 +79,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ExamConfig {
     cookieSecure: production || env.EXAM_COOKIE_SECURE === '1',
     trustProxy: Number(env.EXAM_TRUST_PROXY ?? 1),
     webUrl: (env.EXAM_WEB_URL || 'http://localhost:3100').replace(/\/+$/, ''),
+    bridge: loadBridge(env),
   };
 }

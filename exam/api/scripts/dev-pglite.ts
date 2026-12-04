@@ -4,7 +4,7 @@ import type { Db } from '../src/db/db';
 import { migrate } from '../src/db/schema';
 import { createApp } from '../src/http/app';
 import { bootstrapSuperAdmin } from '../src/services/staff';
-import { parseDataKey } from '../src/config';
+import { loadBridge, parseDataKey } from '../src/config';
 import { createRunnerEngine } from '../src/runner/engine';
 import { pistonExecutor } from '../src/runner/judge';
 import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDemo, seedResultsDemo } from './demo-seed';
@@ -51,6 +51,9 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
       await seedDemo(db, dataKey);
       console.log('[dev] demo exams ready: join codes DEMO1 (secure mode) and PRAC1 (practice)');
     }
+    for (const r of (await db.query<{ sitting_id: string; join_code: string }>(`SELECT sitting_id, join_code FROM ex_sitting WHERE join_code IN ('DEMO1','PRAC1')`)).rows) {
+      console.log(`[dev] sitting ${r.join_code} = ${r.sitting_id}`);
+    }
   }
   if (process.argv.includes('--drive-demo') || process.argv.includes('--results-demo')) {
     if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-company'`)).rows.length) await seedDriveDemo(db, dataKey);
@@ -60,9 +63,12 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
     if (!(await db.query(`SELECT 1 FROM ex_org_member WHERE email = $1`, [DEMO_OWNER2.email])).rows.length) await seedResultsDemo(db, dataKey);
     console.log(`[dev] results demo: second owner ${DEMO_OWNER2.email} / ${DEMO_OWNER2.password}, key ${DEMO_OWNER2.totpSecret}; candidates cand0..cand11@demo-cand.test / ${DEMO_CAND_PASSWORD}`);
   }
-  const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2);
+  // The tieedu.in bridge is on only when EXAM_TIEEDU_* are set (e.g. pointing at a local fake).
+  const bridge = loadBridge(process.env);
+  if (bridge) console.log(`[dev] tieedu.in bridge: ${bridge.baseUrl} as ${bridge.provider}`);
+  const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2, bridge);
   engine.start();
-  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine });
+  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge });
   const port = Number(process.env.EXAM_PORT) || 5100;
   app.listen(port, '127.0.0.1', () => console.log(`[dev] exam API on http://127.0.0.1:${port} (PGlite at ${dir})`));
 })().catch((e) => {

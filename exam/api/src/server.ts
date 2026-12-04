@@ -18,7 +18,7 @@ async function main() {
   if (applied.length) console.log(`[exam-api] applied migrations ${applied.join(', ')}`);
 
   // Stage A shares one server: keep code execution to a few runs at once (plan §9.5).
-  const engine = createRunnerEngine(db, config.dataKey, pistonExecutor(process.env.EXAM_PISTON_URL, process.env.EXAM_PISTON_KEY), Number(process.env.EXAM_JUDGE_CONCURRENCY) || 2);
+  const engine = createRunnerEngine(db, config.dataKey, pistonExecutor(process.env.EXAM_PISTON_URL, process.env.EXAM_PISTON_KEY), Number(process.env.EXAM_JUDGE_CONCURRENCY) || 2, config.bridge);
   engine.start();
   const app = createApp({ db, ...config, engine });
   const server = app.listen(config.port, '127.0.0.1', () => console.log(`[exam-api] listening on 127.0.0.1:${config.port}`));

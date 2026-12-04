@@ -20,6 +20,7 @@ import * as orgWs from '../services/orgWorkspace';
 import * as drives from '../services/drives';
 import * as driveCand from '../services/driveCandidate';
 import * as results from '../services/results';
+import * as bridge from '../services/bridge';
 import type { OrgCtx } from '../services/orgAuth';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
@@ -37,7 +38,7 @@ export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
 export const ORG_COOKIE = 'ex_org';
 
-type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { db: Db; now?: () => Date; engine?: RunnerEngine };
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge'] } & { db: Db; now?: () => Date; engine?: RunnerEngine };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -233,7 +234,7 @@ export function createApp(deps: Deps) {
   r.post('/ops/assessments/:id/reject', requireStaff, ah(async (req) => assessments.decidePublish(db, req.staff!, req.params.id, false, req.body || {})));
 
   // ---- E2 sittings (staff) -------------------------------------------------------
-  const engine = deps.engine ?? createRunnerEngine(db, deps.dataKey, pistonExecutor(undefined));
+  const engine = deps.engine ?? createRunnerEngine(db, deps.dataKey, pistonExecutor(undefined), 2, deps.bridge ?? null);
   r.get('/ops/sittings', requireStaff, ah(async (req) => ({ sittings: await sittings.listSittings(db, req.staff!) })));
   r.post('/ops/sittings', requireStaff, ah(async (req) => sittings.createSitting(db, req.staff!, req.body || {})));
   r.get('/ops/sittings/:id', requireStaff, ah(async (req) => sittings.getSitting(db, req.staff!, req.params.id)));
@@ -386,6 +387,15 @@ export function createApp(deps: Deps) {
   r.get('/ops/results/pending', requireStaff, ah(async (req) => ({ rounds: await results.pendingReleases(db, req.staff!) })));
   r.post('/ops/rounds/:rid/results/release', requireStaff, ah(async (req) => results.approveRelease(db, { kind: 'staff', ctx: req.staff! }, req.params.rid)));
   r.get('/public/scorecard/:code', ah(async (req) => results.verifyScorecard(db, req.params.code)));
+
+  // ---- E3d tieedu.in bridge --------------------------------------------------------------
+  r.post('/sso/tieedu', ah(async (req, res) => {
+    const out = await bridge.ssoLogin(db, deps.bridge ?? null, req.body?.token, ip(req), ua(req), now());
+    setCookie(res, CANDIDATE_COOKIE, out.session, 7 * 24 * 3600_000);
+    return { redirect: out.redirect };
+  }));
+  r.get('/ops/bridge', requireStaff, ah(async (req) => bridge.bridgeStatus(db, req.staff!, deps.bridge ?? null)));
+  r.post('/ops/bridge/retry', requireStaff, ah(async (req) => bridge.retryFailed(db, req.staff!, now())));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

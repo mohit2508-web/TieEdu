@@ -1,6 +1,8 @@
 import type { Db } from '../db/db';
 import { JudgeWorker, type CodeExecutor } from './judge';
 import { autoSubmitDue, contentForAttempt, finalizeScore } from '../services/attempts';
+import { flushOutbox } from '../services/bridge';
+import type { BridgeConfig } from '../config';
 
 /**
  * Wires the runner's background work: the judge queue, scoring after a
@@ -10,29 +12,38 @@ export interface RunnerEngine {
   worker: JudgeWorker;
   onSubmitted: (attemptId: string) => Promise<void>;
   autoSubmit: (now: Date) => Promise<number>;
+  flushBridge: (now: Date) => Promise<{ sent: number; failed: number }>;
   start(): void;
   stop(): void;
 }
 
-export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecutor, concurrency = 2): RunnerEngine {
+export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecutor, concurrency = 2, bridge: BridgeConfig | null = null): RunnerEngine {
   const score = (attemptId: string) => finalizeScore(db, attemptId, dataKey);
   const worker = new JudgeWorker(db, executor, (q, attemptId, itemId) => contentForAttempt(q, attemptId, itemId, dataKey), score, concurrency);
   let timer: NodeJS.Timeout | null = null;
+  let bridgeTimer: NodeJS.Timeout | null = null;
   const engine: RunnerEngine = {
     worker,
     onSubmitted: score,
     autoSubmit: (now) => autoSubmitDue(db, now, score),
+    flushBridge: (now) => flushOutbox(db, bridge, now),
     start() {
       worker.start(500);
       if (!timer) {
         timer = setInterval(() => void engine.autoSubmit(new Date()).catch((e) => console.error('[exam-api] auto-submit failed:', e?.message || e)), 5_000);
         timer.unref();
       }
+      if (bridge && !bridgeTimer) {
+        bridgeTimer = setInterval(() => void engine.flushBridge(new Date()).catch((e) => console.error('[exam-api] bridge outbox failed:', e?.message || e)), 10_000);
+        bridgeTimer.unref();
+      }
     },
     stop() {
       worker.stop();
       if (timer) clearInterval(timer);
+      if (bridgeTimer) clearInterval(bridgeTimer);
       timer = null;
+      bridgeTimer = null;
     },
   };
   return engine;

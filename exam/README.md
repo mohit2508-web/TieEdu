@@ -47,6 +47,23 @@ npx ts-node --transpile-only scripts/loadtest.ts --base http://127.0.0.1:5100 --
 ```
 It prints p50/p95/p99 for every step. Pass = p95 save under 300 ms, no errors, no lost saves.
 
+## Linking with tieedu.in (E3d)
+
+tieedu.in already has the bridge (`backend/src/routes/bridge.routes.ts`). TiEEdu Exam is a provider in it.
+
+On **tieedu.in** (admin, once):
+1. Register a drive provider with code `tieedu_exam`, `launch_url` = `https://exam.tieedu.in/sso/tieedu`, and its secrets in the backend env under the provider's prefix (`<PREFIX>_INTROSPECT_SECRET`, `<PREFIX>_WEBHOOK_SECRET`, each 32+ random characters, different from each other).
+2. In a mock drive, set the test's mode to external, provider `tieedu_exam`, and `provider_exam_id` = the **sitting id** of a TiEEdu exam on TiEEdu Exam (Ops → Exams; only TiEEdu's own exams are accepted).
+
+On **TiEEdu Exam** (`exam/api/.env`), the same values:
+```
+EXAM_TIEEDU_BRIDGE_URL=https://tieedu.in/api/bridge
+EXAM_TIEEDU_PROVIDER_CODE=tieedu_exam
+EXAM_TIEEDU_INTROSPECT_SECRET=<same as tieedu.in>
+EXAM_TIEEDU_WEBHOOK_SECRET=<same as tieedu.in>
+```
+What happens: Start on tieedu.in → `exam.tieedu.in/sso/tieedu?lt=…` → TiEEdu Exam exchanges the token with tieedu.in (server to server, signed) → the student is signed in (an Exam ID is created the first time) and lands on the exam lobby. `attempt.started` and, once scored, `attempt.completed` go back to tieedu.in through an outbox (retried with back-off for about 12 hours; failures listed under Ops → tieedu.in link, with a retry button). If an Exam account already uses the student's email, it is not linked automatically.
+
 ## Local development (no Postgres needed)
 
 ```bash

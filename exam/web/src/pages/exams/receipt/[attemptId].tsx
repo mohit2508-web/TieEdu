@@ -5,7 +5,7 @@ import CandidateShell from '@/components/CandidateShell';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
-interface Receipt { title: string; submittedAt: string; reason: string; receipt: string; answered: number; total: number }
+interface Receipt { title: string; submittedAt: string; reason: string; receipt: string; answered: number; total: number; returnUrl: string | null }
 
 const REASON: Record<string, string> = {
   candidate: 'You submitted it.',
@@ -41,9 +41,16 @@ function ReceiptView() {
           </p>
         </div>
         <p className="text-sm text-ink-soft">Results are shared by the organisation when they release them.</p>
-        <Link href="/exams" className="btn-ghost">
-          Back to my exams
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {r.returnUrl && (
+            <a href={r.returnUrl} className="btn-primary" rel="noopener">
+              Back to tieedu.in
+            </a>
+          )}
+          <Link href="/exams" className="btn-ghost">
+            Back to my exams
+          </Link>
+        </div>
       </div>
     </>
   );
