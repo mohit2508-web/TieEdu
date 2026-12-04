@@ -9,7 +9,7 @@ import { newId } from '../lib/crypto';
  * Sessions can be revoked one by one or all at once (disable, 2FA reset).
  */
 
-export type Realm = 'staff' | 'candidate';
+export type Realm = 'staff' | 'candidate' | 'org';
 export type Stage = '2fa_enroll' | '2fa_verify' | 'full';
 
 export interface SessionRow {

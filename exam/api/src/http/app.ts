@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import type { Db } from '../db/db';
 import type { ExamConfig } from '../config';
 import { STAFF_ROLE_LABELS, STAFF_ROLES, ORG_MEMBER_ROLES, ACCESS_SCOPES, assignableRoles } from '../auth/permissions';
-import { HttpError, type StaffCtx } from '../services/context';
+import { HttpError, requirePerm, type StaffCtx } from '../services/context';
 import { readSession, revokeSession, type SessionRow } from '../services/sessions';
 import * as staff from '../services/staff';
 import * as orgs from '../services/orgs';
@@ -15,6 +15,9 @@ import * as content from '../services/content';
 import * as assessments from '../services/assessments';
 import * as sittings from '../services/sittings';
 import * as attempts from '../services/attempts';
+import * as orgAuth from '../services/orgAuth';
+import * as orgWs from '../services/orgWorkspace';
+import type { OrgCtx } from '../services/orgAuth';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
 import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
@@ -29,6 +32,7 @@ import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/
 
 export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
+export const ORG_COOKIE = 'ex_org';
 
 type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { db: Db; now?: () => Date; engine?: RunnerEngine };
 
@@ -37,6 +41,8 @@ declare module 'express-serve-static-core' {
     staff?: StaffCtx;
     staffSession?: SessionRow;
     candidateSession?: SessionRow;
+    org?: OrgCtx;
+    orgSession?: SessionRow;
   }
 }
 
@@ -261,6 +267,83 @@ export function createApp(deps: Deps) {
   r.get('/candidate/attempts/:id/receipt', requireCandidate, ah(async (req) => attempts.receipt(db, cid(req), req.params.id)));
   r.get('/server-time', ah(async () => ({ serverNow: now() })));
 
+  // ---- E3a organisation sign-in and workspace ---------------------------------------
+  const orgSession = (stages: SessionRow['stage'][]) => async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const s = await readSession(db, req.cookies?.[ORG_COOKIE], 'org', now());
+      if (!s || !stages.includes(s.stage)) throw new HttpError(401, 'Sign in again.', 'signin');
+      req.orgSession = s;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+  const requireOrg = async (req: Request, _res: Response, next: NextFunction) => {
+    try {
+      const s = await readSession(db, req.cookies?.[ORG_COOKIE], 'org', now());
+      if (!s || s.stage !== 'full') throw new HttpError(401, 'Sign in again.', 'signin');
+      const ctx = await orgAuth.orgContext(db, s, ip(req), now());
+      if (!ctx) throw new HttpError(401, 'Your account is no longer active.', 'signin');
+      req.orgSession = s;
+      req.org = ctx;
+      next();
+    } catch (e) {
+      next(e);
+    }
+  };
+  r.post('/org/auth/login', ah(async (req, res) => {
+    const out = await orgAuth.login(db, { email: req.body?.email, password: req.body?.password, ip: ip(req), userAgent: ua(req) }, now());
+    setCookie(res, ORG_COOKIE, out.token, 10 * 60_000);
+    return { stage: out.stage };
+  }));
+  r.get('/org/auth/enroll', orgSession(['2fa_enroll']), ah(async (req) => orgAuth.startEnrollment(db, req.orgSession!, deps.dataKey)));
+  r.post('/org/auth/enroll', orgSession(['2fa_enroll']), ah(async (req, res) => {
+    const out = await orgAuth.confirmEnrollment(db, req.orgSession!, req.cookies[ORG_COOKIE], req.body?.code, deps.dataKey, ip(req), ua(req), now());
+    setCookie(res, ORG_COOKIE, out.token, 12 * 3600_000);
+    return { recoveryCodes: out.recoveryCodes };
+  }));
+  r.post('/org/auth/verify', orgSession(['2fa_verify']), ah(async (req, res) => {
+    const out = await orgAuth.verifySecondFactor(db, req.orgSession!, req.cookies[ORG_COOKIE], { code: req.body?.code, recoveryCode: req.body?.recoveryCode }, deps.dataKey, ip(req), ua(req), now());
+    setCookie(res, ORG_COOKIE, out.token, 12 * 3600_000);
+    return { ok: true };
+  }));
+  r.post('/org/auth/logout', ah(async (req, res) => {
+    await revokeSession(db, req.cookies?.[ORG_COOKIE], now());
+    res.clearCookie(ORG_COOKIE, { path: '/' });
+    return { ok: true };
+  }));
+  r.get('/org/invite/:token', ah(async (req) => orgAuth.describeInvite(db, req.params.token, now())));
+  r.post('/org/invite/:token', ah(async (req) => orgAuth.acceptInvite(db, req.params.token, req.body?.password, ip(req), now())));
+  r.get('/org/home', requireOrg, ah(async (req) => orgWs.home(db, req.org!)));
+  r.get('/org/agreement', requireOrg, ah(async (req) => orgWs.getAgreement(db, req.org!)));
+  r.post('/org/agreement', requireOrg, ah(async (req) => orgWs.acceptAgreement(db, req.org!, req.body || {})));
+  r.get('/org/page', requireOrg, ah(async (req) => orgWs.getPage(db, req.org!)));
+  r.put('/org/page', requireOrg, ah(async (req) => orgWs.savePage(db, req.org!, req.body || {})));
+  r.post('/org/page/publish', requireOrg, ah(async (req) => orgWs.setPagePublished(db, req.org!, true)));
+  r.post('/org/page/unpublish', requireOrg, ah(async (req) => orgWs.setPagePublished(db, req.org!, false)));
+  r.get('/org/members', requireOrg, ah(async (req) => ({ members: await orgWs.listMembers(db, req.org!) })));
+  r.post('/org/members', requireOrg, ah(async (req) => orgWs.inviteMember(db, req.org!, req.body || {}, deps.webUrl)));
+  r.post('/org/members/:id/reinvite', requireOrg, ah(async (req) => orgWs.reinviteMember(db, req.org!, req.params.id, deps.webUrl)));
+  r.delete('/org/members/:id', requireOrg, ah(async (req) => orgWs.removeMember(db, req.org!, req.params.id)));
+
+  // ---- E3a public directory (no sign-in) -----------------------------------------------
+  r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));
+  r.get('/public/orgs/:slug', ah(async (req) => orgWs.publicPage(db, req.params.slug)));
+
+  // ---- E3a exam team: org logins and page moderation ----------------------------------
+  r.post('/ops/orgs/:id/members/:mid/invite', requireStaff, ah(async (req) => {
+    requirePerm(req.staff!, 'ex.org.manage');
+    return db.tx((q) => orgWs.staffInviteMember(q, req.staff!.staffId, req.params.id, req.params.mid, deps.webUrl, now(), ip(req)));
+  }));
+  r.post('/ops/orgs/:id/page/hide', requireStaff, ah(async (req) => {
+    requirePerm(req.staff!, 'ex.org.verify');
+    return db.tx((q) => orgWs.staffHidePage(q, req.staff!.staffId, req.params.id, true, String(req.body?.reason ?? '').trim().slice(0, 500), now(), ip(req)));
+  }));
+  r.post('/ops/orgs/:id/page/unhide', requireStaff, ah(async (req) => {
+    requirePerm(req.staff!, 'ex.org.verify');
+    return db.tx((q) => orgWs.staffHidePage(q, req.staff!.staffId, req.params.id, false, '', now(), ip(req)));
+  }));
+
   // ---- candidates ------------------------------------------------------------
   r.post('/candidate/auth/signup', ah(async (req, res) => {
     const out = await candidates.signup(db, req.body || {}, ip(req), ua(req), now());
@@ -277,6 +360,8 @@ export function createApp(deps: Deps) {
     res.clearCookie(CANDIDATE_COOKIE, { path: '/' });
     return { ok: true };
   }));
+  r.get('/candidate/profile', requireCandidate, ah(async (req) => candidates.getProfile(db, req.candidateSession!)));
+  r.put('/candidate/profile', requireCandidate, ah(async (req) => candidates.saveProfile(db, req.candidateSession!, req.body || {}, ip(req), now())));
   r.get('/candidate/me', requireCandidate, ah(async (req) => {
     const c = await candidates.me(db, req.candidateSession!);
     if (!c) throw new HttpError(401, 'Sign in again.', 'signin');

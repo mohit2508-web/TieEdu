@@ -434,6 +434,80 @@ CREATE INDEX ex_code_run_queue_idx ON ex_code_run(status, purpose, created_at);
 CREATE INDEX ex_code_run_attempt_idx ON ex_code_run(attempt_id);
 `,
   },
+  {
+    version: 4,
+    name: 'e3a_org_workspace_pages',
+    sql: `
+-- Organisation people get their own sign-in (realm 'org'), with the same
+-- mandatory two-factor as the exam team (§3.2). One email = one organisation.
+ALTER TABLE ex_org_member ADD COLUMN password_hash TEXT;
+ALTER TABLE ex_org_member ADD COLUMN totp_secret_enc TEXT;
+ALTER TABLE ex_org_member ADD COLUMN totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE ex_org_member ADD COLUMN totp_last_counter BIGINT;
+ALTER TABLE ex_org_member ADD COLUMN recovery_codes JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE ex_org_member ADD COLUMN last_login_at TIMESTAMPTZ;
+CREATE UNIQUE INDEX ex_org_member_email_live_idx ON ex_org_member(email) WHERE status <> 'removed';
+
+CREATE TABLE ex_org_invite (
+  token_hash  TEXT PRIMARY KEY,
+  member_id   TEXT NOT NULL REFERENCES ex_org_member(member_id),
+  expires_at  TIMESTAMPTZ NOT NULL,
+  used_at     TIMESTAMPTZ,
+  created_by  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE ex_session DROP CONSTRAINT ex_session_realm_check;
+ALTER TABLE ex_session ADD CONSTRAINT ex_session_realm_check CHECK (realm IN ('staff','candidate','org'));
+
+-- The organisation's own public page (§4.1). Shown only while the org is
+-- verified and the page is published; the exam team can hide it.
+CREATE TABLE ex_org_page (
+  org_id        TEXT PRIMARY KEY REFERENCES ex_org(org_id),
+  tagline       TEXT NOT NULL DEFAULT '',
+  about         TEXT NOT NULL DEFAULT '',
+  website       TEXT NOT NULL DEFAULT '',
+  industry      TEXT NOT NULL DEFAULT '',
+  headquarters  TEXT NOT NULL DEFAULT '',
+  locations     JSONB NOT NULL DEFAULT '[]',
+  size_band     TEXT NOT NULL DEFAULT '',
+  tech          JSONB NOT NULL DEFAULT '[]',
+  roles         JSONB NOT NULL DEFAULT '[]',
+  faqs          JSONB NOT NULL DEFAULT '[]',
+  status        TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','hidden')),
+  hidden_reason TEXT,
+  published_at  TIMESTAMPTZ,
+  updated_by    TEXT,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Accepting the platform agreement is recorded with its exact text hash (§4.2 step 4).
+CREATE TABLE ex_org_agreement (
+  org_id       TEXT NOT NULL REFERENCES ex_org(org_id),
+  version      TEXT NOT NULL,
+  text_hash    TEXT NOT NULL,
+  accepted_by  TEXT NOT NULL,
+  accepted_at  TIMESTAMPTZ NOT NULL,
+  ip           TEXT,
+  PRIMARY KEY (org_id, version)
+);
+
+-- What eligibility rules read (§3.4). Self-declared for now; colleges can
+-- verify it later, and offers are subject to checking the documents.
+CREATE TABLE ex_candidate_profile (
+  candidate_id  TEXT PRIMARY KEY REFERENCES ex_candidate(candidate_id),
+  college       TEXT NOT NULL DEFAULT '',
+  degree        TEXT NOT NULL DEFAULT '',
+  branch        TEXT NOT NULL DEFAULT '',
+  batch_year    INT,
+  cgpa          NUMERIC,
+  backlogs      INT,
+  city          TEXT NOT NULL DEFAULT '',
+  verified      BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

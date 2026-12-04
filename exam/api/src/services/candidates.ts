@@ -72,3 +72,36 @@ export async function me(db: Db, session: SessionRow) {
   if (!c || c.status !== 'active') return null;
   return publicCandidate(c);
 }
+
+// ---------------------------------------------------------------------------
+// Profile: what drive eligibility reads (§3.4). Self-declared for now.
+// ---------------------------------------------------------------------------
+
+export async function getProfile(db: Db, session: SessionRow) {
+  const p = (await db.query('SELECT college, degree, branch, batch_year, cgpa, backlogs, city, verified, updated_at FROM ex_candidate_profile WHERE candidate_id = $1', [session.subject_id])).rows[0];
+  return { profile: p ? { ...p, cgpa: p.cgpa === null ? null : Number(p.cgpa) } : null };
+}
+
+export async function saveProfile(db: Db, session: SessionRow, raw: Record<string, unknown>, ip: string | null, now = new Date()) {
+  const num = (v: unknown) => (v === '' || v === null || v === undefined ? null : Number(v));
+  const batch = num(raw.batch_year);
+  const cgpa = num(raw.cgpa);
+  const backlogs = num(raw.backlogs);
+  const college = str(raw.college, 160);
+  if (college.length < 3) throw bad('Enter your college name.');
+  if (batch !== null && (!Number.isInteger(batch) || batch < 2000 || batch > 2040)) throw bad('Enter your passing-out year, e.g. 2027.');
+  if (cgpa !== null && (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10)) throw bad('CGPA must be between 0 and 10.');
+  if (backlogs !== null && (!Number.isInteger(backlogs) || backlogs < 0 || backlogs > 60)) throw bad('Backlogs must be a whole number.');
+  return db.tx(async (q) => {
+    const cur = (await q.query<{ verified: boolean }>('SELECT verified FROM ex_candidate_profile WHERE candidate_id = $1 FOR UPDATE', [session.subject_id])).rows[0];
+    const vals = [college, str(raw.degree, 60), str(raw.branch, 80), batch, cgpa, backlogs, str(raw.city, 80), now, session.subject_id];
+    if (cur) {
+      // Changing academic facts clears any college verification.
+      await q.query('UPDATE ex_candidate_profile SET college=$1, degree=$2, branch=$3, batch_year=$4, cgpa=$5, backlogs=$6, city=$7, verified=FALSE, updated_at=$8 WHERE candidate_id=$9', vals);
+    } else {
+      await q.query('INSERT INTO ex_candidate_profile (college, degree, branch, batch_year, cgpa, backlogs, city, updated_at, candidate_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', vals);
+    }
+    await appendAudit(q, { actor_type: 'candidate', actor_id: session.subject_id, action: 'candidate.profile_saved', target_type: 'candidate', target_id: session.subject_id, ip, detail: { batch_year: batch, cgpa, backlogs } }, now);
+    return { ok: true };
+  });
+}

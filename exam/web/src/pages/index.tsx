@@ -17,6 +17,12 @@ export default function Home() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <Wordmark />
           <nav className="flex gap-3 text-sm font-semibold">
+            <Link href="/companies" className="text-teal underline">
+              Organisations
+            </Link>
+            <Link href="/org/login" className="text-teal underline">
+              For organisations
+            </Link>
             <Link href="/login" className="text-teal underline">
               Candidate sign in
             </Link>

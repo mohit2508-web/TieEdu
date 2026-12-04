@@ -78,7 +78,9 @@ export async function getOrg(db: Db, ctx: StaffCtx, orgId: string) {
   const o = await loadOrg(db, orgId);
   const members = (await db.query(`SELECT * FROM ex_org_member WHERE org_id = $1 AND status <> 'removed' ORDER BY created_at`, [orgId])).rows;
   const history = (await db.query(`SELECT seq, at, actor_type, actor_id, action, detail FROM ex_audit WHERE target_type = 'org' AND target_id = $1 ORDER BY seq DESC LIMIT 100`, [orgId])).rows;
-  return { org: view(o), members, history };
+  const page = (await db.query('SELECT status, hidden_reason, tagline, updated_at FROM ex_org_page WHERE org_id = $1', [orgId])).rows[0] || null;
+  const agreement = (await db.query('SELECT version, accepted_at FROM ex_org_agreement WHERE org_id = $1 ORDER BY accepted_at DESC LIMIT 1', [orgId])).rows[0] || null;
+  return { org: view(o), members: members.map((m: any) => ({ ...m, password_hash: undefined, totp_secret_enc: undefined, recovery_codes: undefined, joined: !!m.password_hash })), history, page, agreement };
 }
 
 export async function createOrg(db: Db, ctx: StaffCtx, input: { name: unknown; type: unknown; domain?: unknown; slug?: unknown; kyc?: unknown }) {
@@ -191,6 +193,9 @@ export async function addMember(db: Db, ctx: StaffCtx, orgId: string, input: { e
     const existing = (await q.query<{ member_id: string; status: string }>('SELECT member_id, status FROM ex_org_member WHERE org_id = $1 AND email = $2', [orgId, email])).rows[0];
     let memberId = existing?.member_id;
     if (existing && existing.status !== 'removed') throw conflict('This person is already a member.');
+    if ((await q.query(`SELECT 1 FROM ex_org_member WHERE email = $1 AND org_id <> $2 AND status <> 'removed'`, [email, orgId])).rows.length) {
+      throw conflict('This email already belongs to another organisation on TiEEdu Exam.');
+    }
     if (existing) {
       await q.query(`UPDATE ex_org_member SET role = $1, name = $2, status = 'invited', added_by = $3, created_at = $4 WHERE member_id = $5`, [input.role, str(input.name, 120), ctx.staffId, ctx.now, existing.member_id]);
     } else {

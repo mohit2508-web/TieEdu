@@ -665,3 +665,18 @@ Order note: E0→E3 gives a usable portal (no webcam yet) that TiEEdu itself can
 - **Found by the load test and fixed**: password hashing (bcryptjs) ran on the main thread and froze the API during a sign-in surge (sign-up p50 12 s, other calls ~2.7 s). Switched to scrypt in the thread pool (old bcrypt hashes still verify) and `UV_THREADPOOL_SIZE=8`: sign-up p50 45 ms, join 5 ms, save p95 30 ms (40 candidates, local PGlite; **the 1,000/3,000-candidate run must be done on staging PostgreSQL**).
 - Checks: API **91 tests pass**; browser check **27/27** (practice + L1 journeys, offline and back, reload resume, SQL run, receipt, L1 overlay + server strike, staff live roster, phone width, no JS errors); web build + lint clean.
 - Not in E2: per-section timers (one timer for the whole test today), a real code editor (plain text area for now), sign-up rate limiting, emails/admit cards (E3).
+
+### E3a Organisation workspace and public pages (built 2026-12-04, branch `feat/exam-portal`)
+
+E3 is built in parts: **E3a** workspace + pages, **E3b** drives/rounds/registration/slots/invites/admit cards, **E3c** results release/shortlists/round gating/reports, **E3d** tieedu.in SSO + result webhooks.
+
+- **Org sign-in (realm `org`)**: an organisation's people sign in separately from staff and candidates, with the same mandatory 2FA, recovery codes, lockout and revocable sessions. The exam team sends the first sign-in invite (usually to the owner) once the org is verified; the owner invites the rest. One email belongs to one organisation; company members must be on the company domain; at most 3 owners. Removing a member or suspending the org ends their sessions at once.
+- **Org roles**: owner, recruiter, author, reviewer, proctor, viewer, with their own `org.*` permissions (separate from the exam team's `ex.*`).
+- **Platform agreement**: pilot draft text (`content/agreement.ts`, version `pilot-2026-12`) accepted by an owner and stored with the exact text hash; a stale screen cannot accept changed terms. **Needs a lawyer's review before general launch** (§14 item 13).
+- **Public page** written by the organisation: tagline, about, website (https only), industry, HQ, offices, size, tech, fresher roles, FAQs. Publishing needs: org verified + agreement accepted + a real description. Wording about fees or guaranteed jobs is refused. The exam team can hide a page with a reason; the org cannot republish a hidden page.
+- **Public directory `/companies` and pages `/c/[slug]`**: server-rendered for search engines, Organization structured data, "Verified by TiEEdu on <date>" with the official domain; TiEEdu itself and unverified/suspended orgs are never listed.
+- **Candidate profile** (college, degree, branch, passing year, CGPA, backlogs, city): self-declared, range-checked, audited; editing clears any verification. E3b eligibility reads it.
+- Ops org page: sign-in invite per member, page status, hide/allow, agreement status.
+- Shared web components: one two-factor sign-in flow and one invite page for both staff and organisations.
+- Checks: API **103 tests pass** (12 new live checks); browser check **25/25** (invite → 2FA → agreement → page → publish → public directory/page/SSR/404 → domain rule → profile → phone width → no JS errors).
+- Not in E3a: logos (needs file storage), emailing invite links (copied by hand for now), college verification of profiles.

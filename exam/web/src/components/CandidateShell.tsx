@@ -38,6 +38,9 @@ export default function CandidateShell({ title, children }: { title: string; chi
             <Link href="/exams" className="text-teal underline">
               My exams
             </Link>
+            <Link href="/profile" className="text-teal underline">
+              Profile
+            </Link>
             <Link href="/system-check" className="text-teal underline">
               System check
             </Link>

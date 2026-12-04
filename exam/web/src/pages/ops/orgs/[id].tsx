@@ -30,7 +30,9 @@ interface OrgDetail {
     submitted_at: string | null;
     verified_at: string | null;
   };
-  members: { member_id: string; email: string; name: string; role: string; status: string }[];
+  members: { member_id: string; email: string; name: string; role: string; status: string; joined: boolean }[];
+  page: { status: string; hidden_reason: string | null; tagline: string; updated_at: string } | null;
+  agreement: { version: string; accepted_at: string } | null;
   history: { seq: number; at: string; action: string; actor_id: string; detail: Record<string, unknown> }[];
 }
 
@@ -64,6 +66,18 @@ function OrgView() {
     try {
       await api(`/ops/orgs/${id}${path}`, { method, body });
       if (ok) setMsg(ok);
+      load();
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+
+  const sendInvite = async (memberId: string) => {
+    setError('');
+    setMsg('');
+    try {
+      const r = await api<{ inviteUrl: string }>(`/ops/orgs/${id}/members/${memberId}/invite`, { body: {} });
+      setMsg(`One-time sign-in link (valid 72 hours), send it privately: ${r.inviteUrl}`);
       load();
     } catch (e) {
       setError(errText(e));
@@ -159,8 +173,16 @@ function OrgView() {
                         <span className="font-semibold">{m.name || m.email}</span>
                         <p className="text-xs text-ink-soft">{m.email}</p>
                       </td>
-                      <td>{human(m.role)}</td>
-                      <td className="text-right">
+                      <td>
+                        {human(m.role)}
+                        <p className="text-xs text-ink-soft">{m.joined ? 'Signed up' : 'No sign-in yet'}</p>
+                      </td>
+                      <td className="space-y-1 text-right">
+                        {canDo(me, 'ex.org.manage') && !m.joined && o.status === 'verified' && (
+                          <button className="btn-ghost" onClick={() => sendInvite(m.member_id)}>
+                            Send sign-in invite
+                          </button>
+                        )}
                         {canDo(me, 'ex.org.manage') && (
                           <button className="btn-ghost" onClick={() => window.confirm(`Remove ${m.email}?`) && act(`/members/${m.member_id}`, {}, 'DELETE')}>
                             Remove
@@ -262,6 +284,42 @@ function OrgView() {
               </>
             )}
           </div>
+
+          {o.type !== 'tieedu' && (
+            <div className="card space-y-2 text-sm">
+              <h2 className="text-lg font-bold">Public page</h2>
+              <p>
+                Status: <strong>{d.page ? human(d.page.status) : 'not started'}</strong>
+                {d.page?.status === 'published' && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <a href={`/c/${o.slug}`} target="_blank" rel="noreferrer" className="text-teal underline">
+                      view
+                    </a>
+                  </>
+                )}
+              </p>
+              {d.page?.hidden_reason && <p className="text-danger">Hidden: {d.page.hidden_reason}</p>}
+              <p>Agreement: {d.agreement ? `${d.agreement.version}, accepted ${fmtDate(d.agreement.accepted_at)}` : 'not accepted'}</p>
+              {canDo(me, 'ex.org.verify') && d.page && d.page.status !== 'hidden' && (
+                <button
+                  className="btn-danger w-full"
+                  onClick={() => {
+                    const reason = window.prompt('Why hide this page? (the organisation sees it)');
+                    if (reason) act('/page/hide', { reason }, 'Page hidden.');
+                  }}
+                >
+                  Hide page
+                </button>
+              )}
+              {canDo(me, 'ex.org.verify') && d.page?.status === 'hidden' && (
+                <button className="btn-ghost w-full" onClick={() => act('/page/unhide', {}, 'Page back to draft; the organisation can publish it again.')}>
+                  Allow again
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="card">
             <h2 className="mb-3 text-lg font-bold">History</h2>
