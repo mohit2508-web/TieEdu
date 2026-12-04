@@ -17,6 +17,8 @@ import * as sittings from '../services/sittings';
 import * as attempts from '../services/attempts';
 import * as orgAuth from '../services/orgAuth';
 import * as orgWs from '../services/orgWorkspace';
+import * as drives from '../services/drives';
+import * as driveCand from '../services/driveCandidate';
 import type { OrgCtx } from '../services/orgAuth';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
@@ -325,6 +327,40 @@ export function createApp(deps: Deps) {
   r.post('/org/members', requireOrg, ah(async (req) => orgWs.inviteMember(db, req.org!, req.body || {}, deps.webUrl)));
   r.post('/org/members/:id/reinvite', requireOrg, ah(async (req) => orgWs.reinviteMember(db, req.org!, req.params.id, deps.webUrl)));
   r.delete('/org/members/:id', requireOrg, ah(async (req) => orgWs.removeMember(db, req.org!, req.params.id)));
+
+  // ---- E3b drives: organisation ---------------------------------------------------------
+  r.get('/org/assessments', requireOrg, ah(async (req) => ({ assessments: await drives.usableAssessments(db, req.org!) })));
+  r.get('/org/drives', requireOrg, ah(async (req) => ({ drives: await drives.listDrives(db, req.org!) })));
+  r.post('/org/drives', requireOrg, ah(async (req) => drives.createDrive(db, req.org!, req.body || {})));
+  r.get('/org/drives/:id', requireOrg, ah(async (req) => drives.getDrive(db, req.org!, req.params.id)));
+  r.patch('/org/drives/:id', requireOrg, ah(async (req) => drives.updateDrive(db, req.org!, req.params.id, req.body || {})));
+  r.post('/org/drives/:id/rounds', requireOrg, ah(async (req) => drives.addRound(db, req.org!, req.params.id, req.body || {})));
+  r.delete('/org/drives/:id/rounds/:rid', requireOrg, ah(async (req) => drives.removeRound(db, req.org!, req.params.id, req.params.rid)));
+  r.post('/org/drives/:id/rounds/:rid/slots', requireOrg, ah(async (req) => drives.addSlot(db, req.org!, req.params.id, req.params.rid, req.body || {})));
+  r.delete('/org/drives/:id/slots/:sid', requireOrg, ah(async (req) => drives.removeSlot(db, req.org!, req.params.id, req.params.sid)));
+  r.post('/org/drives/:id/launch', requireOrg, ah(async (req) => drives.launchDrive(db, req.org!, req.params.id)));
+  r.post('/org/drives/:id/withdraw', requireOrg, ah(async (req) => drives.withdrawLaunch(db, req.org!, req.params.id)));
+  r.post('/org/drives/:id/close', requireOrg, ah(async (req) => drives.closeDrive(db, req.org!, req.params.id, false, req.body?.reason)));
+  r.post('/org/drives/:id/cancel', requireOrg, ah(async (req) => drives.closeDrive(db, req.org!, req.params.id, true, req.body?.reason)));
+  r.get('/org/drives/:id/registrations', requireOrg, ah(async (req) => ({ registrations: await drives.listRegistrations(db, req.org!, req.params.id) })));
+  r.post('/org/drives/:id/invites', requireOrg, ah(async (req) => drives.createInvites(db, req.org!, req.params.id, req.body || {}, deps.webUrl)));
+
+  // ---- E3b drives: exam team approval ------------------------------------------------------
+  r.get('/ops/drives', requireStaff, ah(async (req) => ({ drives: await drives.opsListDrives(db, req.staff!, req.query) })));
+  r.post('/ops/drives/:id/approve', requireStaff, ah(async (req) => drives.opsDecideDrive(db, req.staff!, req.params.id, true, req.body || {})));
+  r.post('/ops/drives/:id/send-back', requireStaff, ah(async (req) => drives.opsDecideDrive(db, req.staff!, req.params.id, false, req.body || {})));
+
+  // ---- E3b drives: public and candidate -----------------------------------------------------
+  const inviteQ = (req: Request) => (typeof req.query.invite === 'string' ? req.query.invite.slice(0, 100) : null);
+  r.get('/public/drives', ah(async (req) => ({ drives: await driveCand.publicDrives(db, now(), req.query) })));
+  r.get('/public/drives/:slug', ah(async (req) => driveCand.publicDrive(db, req.params.slug, inviteQ(req))));
+  r.get('/public/admit/:code', ah(async (req) => driveCand.verifyAdmit(db, req.params.code)));
+  r.get('/candidate/drives', requireCandidate, ah(async (req) => ({ drives: await driveCand.myDrives(db, req.candidateSession!.subject_id) })));
+  r.get('/candidate/drives/:slug', requireCandidate, ah(async (req) => driveCand.myDrive(db, req.candidateSession!.subject_id, req.params.slug, inviteQ(req), now())));
+  r.post('/candidate/drives/:slug/register', requireCandidate, ah(async (req) => driveCand.register(db, req.candidateSession!.subject_id, req.params.slug, req.body || {}, now(), ip(req))));
+  r.post('/candidate/drives/:slug/withdraw', requireCandidate, ah(async (req) => driveCand.withdraw(db, req.candidateSession!.subject_id, req.params.slug, now(), ip(req))));
+  r.post('/candidate/rounds/:rid/book', requireCandidate, ah(async (req) => driveCand.bookSlot(db, req.candidateSession!.subject_id, req.params.rid, String(req.body?.slotId ?? ''), now(), ip(req))));
+  r.get('/candidate/rounds/:rid/admit', requireCandidate, ah(async (req) => driveCand.admitCard(db, req.candidateSession!.subject_id, req.params.rid)));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

@@ -23,10 +23,12 @@ interface Row {
 function MyExams({ examId }: { examId: string }) {
   const router = useRouter();
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [drives, setDrives] = useState<{ slug: string; title: string; org_name: string; status: string; drive_status: string }[]>([]);
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const load = useCallback(() => {
     api<{ sittings: Row[] }>('/candidate/sittings').then((r) => setRows(r.sittings), (e) => setError(errText(e)));
+    api<{ drives: typeof drives }>('/candidate/drives').then((r) => setDrives(r.drives), () => {});
   }, []);
   useEffect(load, [load]);
   const join = async (e: FormEvent) => {
@@ -53,6 +55,29 @@ function MyExams({ examId }: { examId: string }) {
           Join
         </button>
       </form>
+      {drives.length > 0 && (
+        <div className="card mb-6">
+          <p className="mb-2 font-semibold">My drives</p>
+          <ul className="space-y-1 text-sm">
+            {drives.map((d) => (
+              <li key={d.slug}>
+                <Link href={`/drives/${d.slug}`} className="text-teal underline">
+                  {d.title}
+                </Link>{' '}
+                <span className="text-ink-soft">
+                  · {d.org_name} · {d.status === 'withdrawn' ? 'withdrawn' : d.drive_status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="mb-4 text-sm">
+        Looking for jobs?{' '}
+        <Link href="/drives" className="font-semibold text-teal underline">
+          See open hiring drives
+        </Link>
+      </p>
       {rows && rows.length === 0 && <Empty>No exams yet. When an organisation registers you, or you join with a code, the exam appears here.</Empty>}
       <div className="space-y-4">
         {rows?.map((r) => (

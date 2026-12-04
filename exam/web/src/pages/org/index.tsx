@@ -36,10 +36,10 @@ function Home() {
             <p className="mt-2 text-lg font-bold">{home.agreement ? `Accepted ${fmtDate(home.agreement.acceptedAt)}` : 'Not accepted yet'}</p>
           </Link>
         </div>
-        <div className="card text-sm text-ink-soft">
-          <p className="font-semibold text-ink">Coming next</p>
-          <p className="mt-1">Hiring drives with rounds, registration and eligibility, then results, shortlists and reports. The TiEEdu Exam team will tell you when your workspace gets them.</p>
-        </div>
+        <Link href="/org/drives" className="card block hover:ring-2 hover:ring-signal/40">
+          <p className="font-semibold text-ink">Hiring drives</p>
+          <p className="mt-1 text-sm text-ink-soft">Set eligibility, rounds and exam slots; see who registered. Results, shortlists and reports come in the next update.</p>
+        </Link>
       </div>
     </>
   );

@@ -23,6 +23,7 @@ const NAV: { href: string; label: string; perm?: string }[] = [
   { href: '/ops/review', label: 'Review queue', perm: 'ex.item.review' },
   { href: '/ops/assessments', label: 'Assessments', perm: 'ex.assessment.view' },
   { href: '/ops/sittings', label: 'Exams', perm: 'ex.sitting.view' },
+  { href: '/ops/drives', label: 'Drives', perm: 'ex.drive.view' },
   { href: '/ops/access', label: 'Access register', perm: 'ex.access.request' },
   { href: '/ops/staff', label: 'Exam team', perm: 'ex.staff.view' },
   { href: '/ops/audit', label: 'Audit log', perm: 'ex.audit.view' },

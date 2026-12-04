@@ -19,7 +19,7 @@ export default function CandidateAuth({ mode }: { mode: 'signup' | 'login' }) {
     setError('');
     try {
       await api(`/candidate/auth/${mode}`, { body: signup ? form : { email: form.email, password: form.password } });
-      const next = typeof router.query.next === 'string' && router.query.next.startsWith('/exams') ? router.query.next : '/exams';
+      const next = typeof router.query.next === 'string' && /^\/(exams|drives|admit|profile)(\/|\?|$)/.test(router.query.next) ? router.query.next : '/exams';
       router.replace(next);
     } catch (err) {
       setError(errText(err));
@@ -66,14 +66,14 @@ export default function CandidateAuth({ mode }: { mode: 'signup' | 'login' }) {
               {signup ? (
                 <>
                   Already have an Exam ID?{' '}
-                  <Link href="/login" className="font-semibold text-teal underline">
+                  <Link href={{ pathname: '/login', query: router.query.next ? { next: router.query.next } : {} }} className="font-semibold text-teal underline">
                     Sign in
                   </Link>
                 </>
               ) : (
                 <>
                   New here?{' '}
-                  <Link href="/signup" className="font-semibold text-teal underline">
+                  <Link href={{ pathname: '/signup', query: router.query.next ? { next: router.query.next } : {} }} className="font-semibold text-teal underline">
                     Get your Exam ID
                   </Link>
                 </>

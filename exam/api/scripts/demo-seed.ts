@@ -81,3 +81,44 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Practice exam', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'PRAC1' });
   return { assessmentId };
 }
+
+/**
+ * DEV ONLY: a verified "Demo Company" with a published assessment, the
+ * agreement accepted, and an owner who can sign in at /org/login with a
+ * FIXED password and FIXED authenticator secret (printed by dev-pglite).
+ */
+export const DEMO_ORG_OWNER = { email: 'owner@democo.test', password: 'Demo-Owner-Pass-1', totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DP' };
+
+export async function seedDriveDemo(db: Db, key: Buffer, now = new Date()) {
+  const { encrypt } = await import('../src/lib/crypto');
+  const { hashPassword } = await import('../src/lib/password');
+  const orgs = await import('../src/services/orgs');
+  const access = await import('../src/services/access');
+  const { AGREEMENT_HASH, AGREEMENT_VERSION } = await import('../src/content/agreement');
+  await db.query(`INSERT INTO ex_staff (staff_id, email, name, status) VALUES ('dev-a','dev-a@dev','Dev A','active'), ('dev-b','dev-b@dev','Dev B','active'), ('dev-c','dev-c@dev','Dev C','active') ON CONFLICT DO NOTHING`);
+  const ctx = (id: string): StaffCtx => ({ staffId: id, email: `${id}@dev`, roles: ['super_admin'], perms: permissionsFor(['super_admin']), ip: null, now });
+  const org = await orgs.createOrg(db, ctx('dev-a'), { name: 'Demo Company', type: 'company', domain: 'democo.test', kyc: { owner_name: 'Demo Owner', owner_email: DEMO_ORG_OWNER.email, cin: 'U72200UP2015PTC012345' } });
+  // democo.test is not a real TLD for isDomain(), so verify directly (dev only).
+  await db.query(`UPDATE ex_org SET status = 'verified', verified_by = 'dev-b', verified_at = $1 WHERE org_id = $2`, [now, org.org_id]);
+  for (const [who, by] of [['dev-a', 'dev-b'], ['dev-b', 'dev-c']]) {
+    const g = await access.requestGrant(db, ctx('dev-a'), { staffId: who, orgId: org.org_id, scope: 'question_bank', reason: 'Dev seed: build the demo company test', days: 90 });
+    await access.decideGrant(db, ctx(by), g.grantId, true, {});
+  }
+  const { bankId } = await content.createBank(db, ctx('dev-a'), { orgId: org.org_id, name: 'Demo Company OA', codePrefix: 'DCO', topics: [{ label: 'Quant' }] });
+  for (let i = 0; i < 4; i++) {
+    const it = await content.createItem(db, ctx('dev-a'), bankId, { kind: 'mcq_single', topic: 'quant', difficulty: 'easy', content: { stem: `Demo Company question ${i + 1}: 12 × ${i + 2} equals which number?`, options: ['1', String(12 * (i + 2)), '3', '4'], answer: ['B'], explanation: 'Multiply the two numbers to get the second option.' } }, key);
+    await content.submitItem(db, ctx('dev-a'), it.itemId, {}, key);
+    await content.reviewItem(db, ctx('dev-b'), it.itemId, { decision: 'approve', blindAnswer: ['B'] }, key);
+  }
+  const { assessmentId } = await assessments.createAssessment(db, ctx('dev-a'), { orgId: org.org_id, title: 'Demo Company online assessment' });
+  await assessments.updateAssessment(db, ctx('dev-a'), assessmentId, { spec: { variety: 'fixed', sections: [{ key: 'q', title: 'Aptitude', minutes: 10, marks: { correct: 1, wrong: 0 }, slots: [{ bank_id: bankId, topic: 'quant', difficulty: 'easy', count: 3 }] }] } });
+  await assessments.requestPublish(db, ctx('dev-a'), assessmentId, {});
+  await assessments.decidePublish(db, ctx('dev-b'), assessmentId, true, {});
+  const memberId = 'dev-org-owner';
+  await db.query(
+    `INSERT INTO ex_org_member (member_id, org_id, email, name, role, status, password_hash, totp_secret_enc, totp_enabled, added_by, created_at) VALUES ($1,$2,$3,'Demo Owner','org_owner','active',$4,$5,TRUE,'dev',$6)`,
+    [memberId, org.org_id, DEMO_ORG_OWNER.email, await hashPassword(DEMO_ORG_OWNER.password), encrypt(DEMO_ORG_OWNER.totpSecret, key), now]
+  );
+  await db.query('INSERT INTO ex_org_agreement (org_id, version, text_hash, accepted_by, accepted_at) VALUES ($1,$2,$3,$4,$5)', [org.org_id, AGREEMENT_VERSION, AGREEMENT_HASH, memberId, now]);
+  return { orgId: org.org_id, assessmentId };
+}

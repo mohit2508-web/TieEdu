@@ -50,7 +50,7 @@ export async function closeTask(db: Db, ctx: StaffCtx, taskId: string, input: { 
     const t = (await q.query<{ status: string; kind: string }>('SELECT status, kind FROM ex_task WHERE task_id = $1 FOR UPDATE', [taskId])).rows[0];
     if (!t) throw notFound('Task not found.');
     if (t.status !== 'open') throw bad('This task is already closed.');
-    if (['verify_org', 'approve_access', 'approve_role', 'publish_assessment'].includes(t.kind)) throw bad('This task closes itself when the decision is made on its screen.');
+    if (['verify_org', 'approve_access', 'approve_role', 'publish_assessment', 'approve_drive'].includes(t.kind)) throw bad('This task closes itself when the decision is made on its screen.');
     await q.query(`UPDATE ex_task SET status = 'done', closed_at = $1, closed_by = $2 WHERE task_id = $3`, [ctx.now, ctx.staffId, taskId]);
     await audit(q, ctx, { action: 'task.closed', target_type: 'task', target_id: taskId, detail: { note } });
     return { ok: true };

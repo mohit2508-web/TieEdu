@@ -18,9 +18,9 @@ interface Task {
 }
 
 const refLink = (t: Task) =>
-  t.ref_type === 'org' ? `/ops/orgs/${t.ref_id}` : t.ref_type === 'assessment' ? `/ops/assessments/${t.ref_id}` : t.ref_type === 'access_grant' ? '/ops/access?status=pending' : t.ref_type === 'staff_role' ? '/ops/staff' : null;
+  t.ref_type === 'org' ? `/ops/orgs/${t.ref_id}` : t.ref_type === 'assessment' ? `/ops/assessments/${t.ref_id}` : t.ref_type === 'drive' ? '/ops/drives' : t.ref_type === 'access_grant' ? '/ops/access?status=pending' : t.ref_type === 'staff_role' ? '/ops/staff' : null;
 
-const SELF_CLOSING = ['verify_org', 'approve_access', 'approve_role', 'publish_assessment'];
+const SELF_CLOSING = ['verify_org', 'approve_access', 'approve_role', 'publish_assessment', 'approve_drive'];
 
 function Tasks() {
   const me = useMe();

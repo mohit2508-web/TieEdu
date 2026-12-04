@@ -508,6 +508,103 @@ CREATE TABLE ex_candidate_profile (
 );
 `,
   },
+  {
+    version: 5,
+    name: 'e3b_drives',
+    sql: `
+-- A hiring drive of one organisation (§4.3).
+CREATE TABLE ex_drive (
+  drive_id               TEXT PRIMARY KEY,
+  org_id                 TEXT NOT NULL REFERENCES ex_org(org_id),
+  slug                   TEXT NOT NULL UNIQUE,
+  title                  TEXT NOT NULL,
+  role_title             TEXT NOT NULL,
+  description            TEXT NOT NULL DEFAULT '',
+  location               TEXT NOT NULL DEFAULT '',
+  ctc_text               TEXT NOT NULL DEFAULT '',
+  batch_years            JSONB NOT NULL DEFAULT '[]',
+  degrees                JSONB NOT NULL DEFAULT '[]',
+  branches               JSONB NOT NULL DEFAULT '[]',
+  colleges               JSONB NOT NULL DEFAULT '[]',
+  min_cgpa               NUMERIC,
+  max_backlogs           INT,
+  registration_opens_at  TIMESTAMPTZ NOT NULL,
+  registration_closes_at TIMESTAMPTZ NOT NULL,
+  visibility             TEXT NOT NULL DEFAULT 'public' CHECK (visibility IN ('public','invite_only')),
+  capacity               INT,
+  status                 TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','pending_approval','open','closed','cancelled')),
+  status_reason          TEXT,
+  submitted_by           TEXT,
+  approved_by            TEXT,
+  approved_at            TIMESTAMPTZ,
+  created_by             TEXT,
+  created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_drive_org_idx ON ex_drive(org_id);
+CREATE INDEX ex_drive_status_idx ON ex_drive(status);
+
+CREATE TABLE ex_drive_round (
+  round_id       TEXT PRIMARY KEY,
+  drive_id       TEXT NOT NULL REFERENCES ex_drive(drive_id),
+  seq            INT NOT NULL,
+  title          TEXT NOT NULL,
+  kind           TEXT NOT NULL CHECK (kind IN ('assessment','interview')),
+  assessment_id  TEXT REFERENCES ex_assessment(assessment_id),
+  version        INT,
+  level          TEXT CHECK (level IN ('L0','L1')),
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (drive_id, seq)
+);
+
+-- Each slot of an assessment round is one sitting (E2) with a capacity.
+CREATE TABLE ex_drive_slot (
+  slot_id     TEXT PRIMARY KEY,
+  round_id    TEXT NOT NULL REFERENCES ex_drive_round(round_id),
+  sitting_id  TEXT NOT NULL UNIQUE REFERENCES ex_sitting(sitting_id),
+  starts_at   TIMESTAMPTZ NOT NULL,
+  capacity    INT NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE ex_drive_registration (
+  drive_id      TEXT NOT NULL REFERENCES ex_drive(drive_id),
+  candidate_id  TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  status        TEXT NOT NULL DEFAULT 'registered' CHECK (status IN ('registered','withdrawn')),
+  source        TEXT NOT NULL CHECK (source IN ('public','invite')),
+  profile       JSONB NOT NULL,
+  consent_text  TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (drive_id, candidate_id)
+);
+
+-- A candidate's place in each round. Round 1 opens on registration;
+-- later rounds open when the candidate is shortlisted (E3c).
+CREATE TABLE ex_round_candidate (
+  round_id      TEXT NOT NULL REFERENCES ex_drive_round(round_id),
+  candidate_id  TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  slot_id       TEXT REFERENCES ex_drive_slot(slot_id),
+  status        TEXT NOT NULL DEFAULT 'eligible' CHECK (status IN ('eligible','booked','shortlisted','rejected','withdrawn')),
+  admit_code    TEXT UNIQUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (round_id, candidate_id)
+);
+
+CREATE TABLE ex_drive_invite (
+  invite_id    TEXT PRIMARY KEY,
+  drive_id     TEXT NOT NULL REFERENCES ex_drive(drive_id),
+  email        TEXT NOT NULL,
+  token_hash   TEXT NOT NULL UNIQUE,
+  created_by   TEXT,
+  used_by      TEXT,
+  used_at      TIMESTAMPTZ,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (drive_id, email)
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

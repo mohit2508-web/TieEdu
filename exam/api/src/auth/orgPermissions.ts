@@ -7,16 +7,16 @@ import type { OrgMemberRole } from './permissions';
  * Only permissions for screens that exist are listed; E3b/E3c add drives,
  * results and release.
  */
-export const ORG_PERMISSIONS = ['org.view', 'org.page.edit', 'org.members.manage', 'org.agreement.accept'] as const;
+export const ORG_PERMISSIONS = ['org.view', 'org.page.edit', 'org.members.manage', 'org.agreement.accept', 'org.drive.view', 'org.drive.manage'] as const;
 export type OrgPermission = (typeof ORG_PERMISSIONS)[number];
 
 export const ORG_ROLE_PERMISSIONS: Record<OrgMemberRole, OrgPermission[]> = {
-  org_owner: ['org.view', 'org.page.edit', 'org.members.manage', 'org.agreement.accept'],
-  recruiter: ['org.view', 'org.page.edit'],
-  author: ['org.view'],
-  reviewer: ['org.view'],
-  org_proctor: ['org.view'],
-  org_viewer: ['org.view'],
+  org_owner: ['org.view', 'org.page.edit', 'org.members.manage', 'org.agreement.accept', 'org.drive.view', 'org.drive.manage'],
+  recruiter: ['org.view', 'org.page.edit', 'org.drive.view', 'org.drive.manage'],
+  author: ['org.view', 'org.drive.view'],
+  reviewer: ['org.view', 'org.drive.view'],
+  org_proctor: ['org.view', 'org.drive.view'],
+  org_viewer: ['org.view', 'org.drive.view'],
 };
 
 export const ORG_ROLE_LABELS: Record<OrgMemberRole, string> = {

@@ -7,7 +7,7 @@ import { bootstrapSuperAdmin } from '../src/services/staff';
 import { parseDataKey } from '../src/config';
 import { createRunnerEngine } from '../src/runner/engine';
 import { pistonExecutor } from '../src/runner/judge';
-import { seedDemo } from './demo-seed';
+import { DEMO_ORG_OWNER, seedDemo, seedDriveDemo } from './demo-seed';
 
 /**
  * Local development WITHOUT a PostgreSQL server: the exam API on PGlite
@@ -17,6 +17,8 @@ import { seedDemo } from './demo-seed';
  *   npx ts-node --transpile-only scripts/dev-pglite.ts [--fresh] [--demo]
  *
  * --demo adds a published demo test and two open exams (codes DEMO1, PRAC1).
+ * --drive-demo adds a verified Demo Company with a published assessment and a
+ * signed-in-ready owner (fixed password + authenticator key, printed below).
  * Coding runs need EXAM_PISTON_URL; without it they report "not configured".
  */
 (async () => {
@@ -47,6 +49,10 @@ import { seedDemo } from './demo-seed';
       await seedDemo(db, dataKey);
       console.log('[dev] demo exams ready: join codes DEMO1 (secure mode) and PRAC1 (practice)');
     }
+  }
+  if (process.argv.includes('--drive-demo')) {
+    if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-company'`)).rows.length) await seedDriveDemo(db, dataKey);
+    console.log(`[dev] Demo Company owner: ${DEMO_ORG_OWNER.email} / ${DEMO_ORG_OWNER.password}, authenticator key ${DEMO_ORG_OWNER.totpSecret}`);
   }
   const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2);
   engine.start();

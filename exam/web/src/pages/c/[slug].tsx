@@ -9,17 +9,21 @@ interface Org {
   locations: string[]; size_band: string; tech: string[]; roles: { title: string; location: string; note: string }[]; faqs: { q: string; a: string }[]; updated_at: string;
 }
 
-export const getServerSideProps: GetServerSideProps<{ org: Org }> = async ({ params, res }) => {
-  const r = await serverGet<Org>(`/public/orgs/${encodeURIComponent(String(params?.slug ?? ''))}`);
+interface OpenDrive { slug: string; title: string; roleTitle: string; location: string; registrationClosesAt: string }
+
+export const getServerSideProps: GetServerSideProps<{ org: Org; drives: OpenDrive[] }> = async ({ params, res }) => {
+  const slug = encodeURIComponent(String(params?.slug ?? ''));
+  const r = await serverGet<Org>(`/public/orgs/${slug}`);
   if (!r.data) return { notFound: true };
+  const d = await serverGet<{ drives: OpenDrive[] }>(`/public/drives?org=${slug}`);
   res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-  return { props: { org: r.data } };
+  return { props: { org: r.data, drives: d.data?.drives ?? [] } };
 };
 
 const date = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** An organisation's own page, written by them, shown after TiEEdu verified them (plan §4.1). */
-export default function OrgPublicPage({ org }: { org: Org }) {
+export default function OrgPublicPage({ org, drives }: { org: Org; drives: OpenDrive[] }) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': org.type === 'college' ? 'CollegeOrUniversity' : 'Organization',
@@ -118,7 +122,20 @@ export default function OrgPublicPage({ org }: { org: Org }) {
         )}
         <section className="card text-sm text-ink-soft">
           <p className="font-semibold text-ink">Hiring drives</p>
-          <p className="mt-1">Open drives from {org.name} will be listed here. Applying is always free for candidates.</p>
+          {drives.length === 0 ? (
+            <p className="mt-1">No open drives right now. Applying is always free for candidates.</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {drives.map((d) => (
+                <li key={d.slug}>
+                  <Link href={`/drives/${d.slug}`} className="font-semibold text-teal underline">
+                    {d.title}
+                  </Link>
+                  <span> · {[d.roleTitle, d.location].filter(Boolean).join(' · ')} · closes {date(d.registrationClosesAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <p className="text-xs text-ink-soft">This page is written by {org.name}. Last updated {date(org.updated_at)}. Report a problem: tell the TiEEdu team.</p>
       </main>

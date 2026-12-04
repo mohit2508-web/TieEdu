@@ -20,6 +20,7 @@ export const orgCan = (h: OrgHome, p: string) => h.me.permissions.includes(p);
 
 const NAV = [
   { href: '/org', label: 'Home' },
+  { href: '/org/drives', label: 'Drives' },
   { href: '/org/page', label: 'Public page' },
   { href: '/org/members', label: 'People' },
   { href: '/org/agreement', label: 'Agreement' },
