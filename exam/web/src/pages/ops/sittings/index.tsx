@@ -1,0 +1,144 @@
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useEffect, useState, type FormEvent } from 'react';
+import OpsShell, { canDo, useMe } from '@/components/OpsShell';
+import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
+import { api, errText, fmtDate } from '@/lib/api';
+
+interface Row { sitting_id: string; title: string; org_name: string; mode: string; level: string; opens_at: string; closes_at: string; status: string; join_code: string | null; candidates: number; started: number; submitted: number }
+
+const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+function Sittings() {
+  const me = useMe();
+  const router = useRouter();
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [published, setPublished] = useState<{ assessment_id: string; title: string; org_name: string; latest_version: number | null; totals: { minutes: number } }[]>([]);
+  const [adding, setAdding] = useState(false);
+  const soon = new Date(Date.now() + 60 * 60_000);
+  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '' });
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api<{ sittings: Row[] }>('/ops/sittings').then((r) => setRows(r.sittings), (e) => setError(errText(e)));
+  }, []);
+  useEffect(() => {
+    if (adding) api<{ assessments: typeof published }>('/ops/assessments').then((r) => setPublished(r.assessments.filter((a) => a.latest_version)), () => {});
+  }, [adding]);
+
+  const create = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const r = await api<{ sittingId: string }>('/ops/sittings', { body: { ...form, opensAt: new Date(form.opensAt).toISOString(), closesAt: new Date(form.closesAt).toISOString() } });
+      router.push(`/ops/sittings/${r.sittingId}`);
+    } catch (err) {
+      setError(errText(err));
+    }
+  };
+  const chosen = published.find((p) => p.assessment_id === form.assessmentId);
+
+  return (
+    <>
+      <PageHead
+        title="Exams (sittings)"
+        sub="A sitting is one scheduled exam of a published assessment version, with its list of candidates. Drives (next phase) will create these for each round."
+        action={canDo(me, 'ex.sitting.manage') && <button className="btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Schedule an exam'}</button>}
+      />
+      {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
+      {adding && (
+        <form onSubmit={create} className="card mb-6 grid gap-4 md:grid-cols-2">
+          <Field label="Assessment (published)">
+            <select className="input" required value={form.assessmentId} onChange={(e) => setForm({ ...form, assessmentId: e.target.value, title: form.title || published.find((p) => p.assessment_id === e.target.value)?.title || '' })}>
+              <option value="">Choose…</option>
+              {published.map((p) => (
+                <option key={p.assessment_id} value={p.assessment_id}>
+                  {p.title} (v{p.latest_version}, {p.org_name})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Title candidates see">
+            <input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          </Field>
+          <Field label="Timing" hint={chosen ? `The test takes ${chosen.totals.minutes} minutes.` : undefined}>
+            <select className="input" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
+              <option value="scheduled">Scheduled: everyone starts together</option>
+              <option value="window">Window: start any time between open and close</option>
+            </select>
+          </Field>
+          <Field label="Security level">
+            <select className="input" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
+              <option value="L1">L1 secure mode: full screen, strikes, no copy/paste</option>
+              <option value="L0">L0 practice: records events, no strikes</option>
+            </select>
+          </Field>
+          <Field label="Opens">
+            <input className="input" type="datetime-local" required value={form.opensAt} onChange={(e) => setForm({ ...form, opensAt: e.target.value })} />
+          </Field>
+          <Field label="Closes">
+            <input className="input" type="datetime-local" required value={form.closesAt} onChange={(e) => setForm({ ...form, closesAt: e.target.value })} />
+          </Field>
+          <Field label="Lobby opens (minutes before)">
+            <input className="input" type="number" min={5} max={120} value={form.lobbyMinutes} onChange={(e) => setForm({ ...form, lobbyMinutes: Number(e.target.value) })} />
+          </Field>
+          <Field label="Warnings before auto-submit (L1)">
+            <input className="input" type="number" min={1} max={10} value={form.strikeLimit} onChange={(e) => setForm({ ...form, strikeLimit: Number(e.target.value) })} />
+          </Field>
+          <Field label="Exam code (optional)" hint="Anyone with the code can join. Leave empty for a closed list.">
+            <input className="input font-mono uppercase" maxLength={12} value={form.joinCode} onChange={(e) => setForm({ ...form, joinCode: e.target.value.toUpperCase() })} />
+          </Field>
+          <button className="btn-primary md:self-end md:justify-self-start">Schedule</button>
+        </form>
+      )}
+      {rows && rows.length === 0 && <Empty>No exams scheduled yet.</Empty>}
+      {rows && rows.length > 0 && (
+        <div className="card overflow-x-auto p-0">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Exam</th>
+                <th>When</th>
+                <th>Candidates</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.sitting_id}>
+                  <td>
+                    <Link href={`/ops/sittings/${r.sitting_id}`} className="font-semibold text-teal underline">
+                      {r.title}
+                    </Link>
+                    <p className="text-xs text-ink-soft">
+                      {r.org_name} · {r.level} · {r.mode}
+                      {r.join_code && ` · code ${r.join_code}`}
+                    </p>
+                  </td>
+                  <td className="text-xs">
+                    {fmtDate(r.opens_at)}
+                    <p className="text-ink-soft">to {fmtDate(r.closes_at)}</p>
+                  </td>
+                  <td className="text-sm">
+                    {r.candidates} registered · {r.started} started · {r.submitted} submitted
+                  </td>
+                  <td>
+                    <StatusChip status={r.status === 'cancelled' ? 'revoked' : 'active'} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function SittingsPage() {
+  return (
+    <OpsShell title="Exams">
+      <Sittings />
+    </OpsShell>
+  );
+}

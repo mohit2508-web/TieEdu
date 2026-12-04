@@ -12,8 +12,8 @@
     "bootstrap:super-admin": "ts-node --transpile-only scripts/bootstrap-super-admin.ts",
     "audit:verify": "ts-node --transpile-only scripts/audit-verify.ts",
     "test": "npm run test:unit && npm run test:live",
-    "test:unit": "ts-node --transpile-only scripts/rules.test.ts && ts-node --transpile-only scripts/content-rules.test.ts",
-    "test:live": "ts-node --transpile-only scripts/live.test.ts && ts-node --transpile-only scripts/content-live.test.ts"
+    "test:unit": "ts-node --transpile-only scripts/rules.test.ts && ts-node --transpile-only scripts/content-rules.test.ts && ts-node --transpile-only scripts/runner-rules.test.ts",
+    "test:live": "ts-node --transpile-only scripts/live.test.ts && ts-node --transpile-only scripts/content-live.test.ts && ts-node --transpile-only scripts/runner-live.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.15",

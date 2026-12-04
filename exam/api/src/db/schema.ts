@@ -327,6 +327,113 @@ CREATE TABLE ex_item_stat (
 );
 `,
   },
+  {
+    version: 3,
+    name: 'e2_runner',
+    sql: `
+-- One scheduled exam of one published assessment version (§4.5). E3 drives
+-- create sittings per round; until then staff create them directly.
+CREATE TABLE ex_sitting (
+  sitting_id        TEXT PRIMARY KEY,
+  org_id            TEXT NOT NULL REFERENCES ex_org(org_id),
+  assessment_id     TEXT NOT NULL REFERENCES ex_assessment(assessment_id),
+  version           INT NOT NULL,
+  title             TEXT NOT NULL,
+  mode              TEXT NOT NULL CHECK (mode IN ('scheduled','window')),
+  opens_at          TIMESTAMPTZ NOT NULL,
+  closes_at         TIMESTAMPTZ NOT NULL,
+  lobby_minutes     INT NOT NULL DEFAULT 30,
+  duration_minutes  INT NOT NULL,
+  level             TEXT NOT NULL CHECK (level IN ('L0','L1')),
+  strike_limit      INT NOT NULL DEFAULT 3,
+  join_code         TEXT UNIQUE,
+  seed              BIGINT NOT NULL,
+  status            TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled')),
+  created_by        TEXT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE ex_sitting_candidate (
+  sitting_id    TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  candidate_id  TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  added_by      TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (sitting_id, candidate_id)
+);
+CREATE INDEX ex_sitting_candidate_cand_idx ON ex_sitting_candidate(candidate_id);
+
+-- One candidate's attempt. The timer lives here (ends_at), never in the browser.
+CREATE TABLE ex_attempt (
+  attempt_id      TEXT PRIMARY KEY,
+  sitting_id      TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  candidate_id    TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  seed            BIGINT NOT NULL,
+  paper           JSONB NOT NULL,
+  paper_blob      TEXT NOT NULL,
+  paper_key_enc   TEXT NOT NULL,
+  status          TEXT NOT NULL DEFAULT 'lobby' CHECK (status IN ('lobby','in_progress','submitted')),
+  submit_reason   TEXT CHECK (submit_reason IN ('candidate','time_up','strike_limit','staff')),
+  started_at      TIMESTAMPTZ,
+  ends_at         TIMESTAMPTZ,
+  extra_minutes   INT NOT NULL DEFAULT 0,
+  submitted_at    TIMESTAMPTZ,
+  strikes         INT NOT NULL DEFAULT 0,
+  last_strike_at  TIMESTAMPTZ,
+  receipt_hash    TEXT,
+  score           NUMERIC,
+  max_score       NUMERIC,
+  section_scores  JSONB,
+  score_status    TEXT NOT NULL DEFAULT 'none' CHECK (score_status IN ('none','pending','final')),
+  client          JSONB NOT NULL DEFAULT '{}',
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (sitting_id, candidate_id)
+);
+CREATE INDEX ex_attempt_live_idx ON ex_attempt(status, ends_at);
+
+-- Latest answer per question; seq makes retries and out-of-order saves safe.
+CREATE TABLE ex_answer (
+  attempt_id  TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  item_id     TEXT NOT NULL,
+  response    JSONB,
+  marked      BOOLEAN NOT NULL DEFAULT FALSE,
+  seq         BIGINT NOT NULL,
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (attempt_id, item_id)
+);
+
+-- Integrity events from the browser (tab left, fullscreen left, second screen…).
+CREATE TABLE ex_attempt_event (
+  event_id    TEXT PRIMARY KEY,
+  attempt_id  TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  type        TEXT NOT NULL,
+  strike      BOOLEAN NOT NULL DEFAULT FALSE,
+  detail      JSONB NOT NULL DEFAULT '{}',
+  client_at   TIMESTAMPTZ,
+  at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_attempt_event_attempt_idx ON ex_attempt_event(attempt_id, at);
+
+-- Code and SQL runs: candidates' sample runs and the final grading, done by a queue.
+CREATE TABLE ex_code_run (
+  run_id      TEXT PRIMARY KEY,
+  attempt_id  TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  item_id     TEXT NOT NULL,
+  purpose     TEXT NOT NULL CHECK (purpose IN ('run','grade')),
+  kind        TEXT NOT NULL CHECK (kind IN ('coding','sql')),
+  lang        TEXT,
+  code        TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','done','error')),
+  result      JSONB,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  started_at  TIMESTAMPTZ,
+  finished_at TIMESTAMPTZ
+);
+CREATE INDEX ex_code_run_queue_idx ON ex_code_run(status, purpose, created_at);
+CREATE INDEX ex_code_run_attempt_idx ON ex_code_run(attempt_id);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

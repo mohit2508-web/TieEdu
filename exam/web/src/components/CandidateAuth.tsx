@@ -19,7 +19,8 @@ export default function CandidateAuth({ mode }: { mode: 'signup' | 'login' }) {
     setError('');
     try {
       await api(`/candidate/auth/${mode}`, { body: signup ? form : { email: form.email, password: form.password } });
-      router.replace('/account');
+      const next = typeof router.query.next === 'string' && router.query.next.startsWith('/exams') ? router.query.next : '/exams';
+      router.replace(next);
     } catch (err) {
       setError(errText(err));
     } finally {

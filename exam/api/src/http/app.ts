@@ -13,6 +13,10 @@ import * as ops from '../services/ops';
 import * as candidates from '../services/candidates';
 import * as content from '../services/content';
 import * as assessments from '../services/assessments';
+import * as sittings from '../services/sittings';
+import * as attempts from '../services/attempts';
+import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
+import { pistonExecutor } from '../runner/judge';
 import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
 
 /**
@@ -26,7 +30,7 @@ import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/
 export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
 
-type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { db: Db; now?: () => Date };
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { db: Db; now?: () => Date; engine?: RunnerEngine };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -218,6 +222,44 @@ export function createApp(deps: Deps) {
   r.post('/ops/assessments/:id/withdraw', requireStaff, ah(async (req) => assessments.withdrawPublish(db, req.staff!, req.params.id)));
   r.post('/ops/assessments/:id/publish', requireStaff, ah(async (req) => assessments.decidePublish(db, req.staff!, req.params.id, true, req.body || {})));
   r.post('/ops/assessments/:id/reject', requireStaff, ah(async (req) => assessments.decidePublish(db, req.staff!, req.params.id, false, req.body || {})));
+
+  // ---- E2 sittings (staff) -------------------------------------------------------
+  const engine = deps.engine ?? createRunnerEngine(db, deps.dataKey, pistonExecutor(undefined));
+  r.get('/ops/sittings', requireStaff, ah(async (req) => ({ sittings: await sittings.listSittings(db, req.staff!) })));
+  r.post('/ops/sittings', requireStaff, ah(async (req) => sittings.createSitting(db, req.staff!, req.body || {})));
+  r.get('/ops/sittings/:id', requireStaff, ah(async (req) => sittings.getSitting(db, req.staff!, req.params.id)));
+  r.post('/ops/sittings/:id/candidates', requireStaff, ah(async (req) => sittings.addCandidates(db, req.staff!, req.params.id, req.body || {})));
+  r.delete('/ops/sittings/:id/candidates/:cid', requireStaff, ah(async (req) => sittings.removeCandidate(db, req.staff!, req.params.id, req.params.cid)));
+  r.post('/ops/sittings/:id/regrade', requireStaff, ah(async (req) => sittings.regrade(db, req.staff!, req.params.id)));
+  r.post('/ops/sittings/:id/cancel', requireStaff, ah(async (req) => sittings.cancelSitting(db, req.staff!, req.params.id, req.body || {})));
+  r.get('/ops/sittings/:id/results.csv', requireStaff, async (req, res, next) => {
+    try {
+      const out = await sittings.resultsCsv(db, req.staff!, req.params.id);
+      res.setHeader('content-type', 'text/csv; charset=utf-8');
+      res.setHeader('content-disposition', `attachment; filename="${out.filename}"`);
+      res.send(`﻿${out.csv}`);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.post('/ops/attempts/:id/extend', requireStaff, ah(async (req) => sittings.extendTime(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/attempts/:id/submit', requireStaff, ah(async (req) => sittings.forceSubmit(db, req.staff!, req.params.id, req.body || {}, engine.onSubmitted)));
+
+  // ---- E2 exams (candidate) --------------------------------------------------------
+  const cid = (req: Request) => req.candidateSession!.subject_id;
+  r.get('/candidate/sittings', requireCandidate, ah(async (req) => ({ sittings: await attempts.mySittings(db, cid(req), now()), serverNow: now() })));
+  r.post('/candidate/sittings/join', requireCandidate, ah(async (req) => attempts.joinByCode(db, cid(req), req.body?.code, now(), ip(req))));
+  r.post('/candidate/sittings/:id/open', requireCandidate, ah(async (req) => attempts.openAttempt(db, cid(req), req.params.id, deps.dataKey, now(), ip(req), ua(req))));
+  r.get('/candidate/attempts/:id/paper', requireCandidate, ah(async (req) => attempts.preload(db, cid(req), req.params.id, now())));
+  r.post('/candidate/attempts/:id/start', requireCandidate, ah(async (req) => attempts.start(db, cid(req), req.params.id, (req.body?.client as Record<string, unknown>) || {}, deps.dataKey, now(), ip(req))));
+  r.get('/candidate/attempts/:id/state', requireCandidate, ah(async (req) => attempts.state(db, cid(req), req.params.id, now())));
+  r.post('/candidate/attempts/:id/answers', requireCandidate, ah(async (req) => attempts.saveAnswers(db, cid(req), req.params.id, req.body?.answers, now())));
+  r.post('/candidate/attempts/:id/events', requireCandidate, ah(async (req) => attempts.reportEvents(db, cid(req), req.params.id, req.body?.events, deps.dataKey, now(), engine.onSubmitted)));
+  r.post('/candidate/attempts/:id/runs', requireCandidate, ah(async (req) => attempts.requestRun(db, cid(req), req.params.id, req.body || {}, now())));
+  r.get('/candidate/attempts/:id/runs/:runId', requireCandidate, ah(async (req) => attempts.getRun(db, cid(req), req.params.id, req.params.runId)));
+  r.post('/candidate/attempts/:id/submit', requireCandidate, ah(async (req) => attempts.submit(db, cid(req), req.params.id, now(), ip(req), engine.onSubmitted)));
+  r.get('/candidate/attempts/:id/receipt', requireCandidate, ah(async (req) => attempts.receipt(db, cid(req), req.params.id)));
+  r.get('/server-time', ah(async () => ({ serverNow: now() })));
 
   // ---- candidates ------------------------------------------------------------
   r.post('/candidate/auth/signup', ah(async (req, res) => {

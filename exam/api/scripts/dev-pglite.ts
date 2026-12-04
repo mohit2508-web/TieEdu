@@ -5,13 +5,19 @@ import { migrate } from '../src/db/schema';
 import { createApp } from '../src/http/app';
 import { bootstrapSuperAdmin } from '../src/services/staff';
 import { parseDataKey } from '../src/config';
+import { createRunnerEngine } from '../src/runner/engine';
+import { pistonExecutor } from '../src/runner/judge';
+import { seedDemo } from './demo-seed';
 
 /**
  * Local development WITHOUT a PostgreSQL server: the exam API on PGlite
  * (real Postgres compiled to WASM), data kept in exam/api/.dev-pglite.
  * Never use this in production; it has no IP allow-list and a fixed key.
  *
- *   npx ts-node --transpile-only scripts/dev-pglite.ts [--fresh]
+ *   npx ts-node --transpile-only scripts/dev-pglite.ts [--fresh] [--demo]
+ *
+ * --demo adds a published demo test and two open exams (codes DEMO1, PRAC1).
+ * Coding runs need EXAM_PISTON_URL; without it they report "not configured".
  */
 (async () => {
   const dir = path.resolve(__dirname, '../.dev-pglite');
@@ -34,7 +40,17 @@ import { parseDataKey } from '../src/config';
   } catch {
     console.log('[dev] super admin already exists');
   }
-  const app = createApp({ db, dataKey: parseDataKey('d'.repeat(64)), superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl });
+  const dataKey = parseDataKey('d'.repeat(64));
+  if (process.argv.includes('--demo')) {
+    const exists = (await db.query(`SELECT 1 FROM ex_sitting WHERE join_code = 'DEMO1'`)).rows.length;
+    if (!exists) {
+      await seedDemo(db, dataKey);
+      console.log('[dev] demo exams ready: join codes DEMO1 (secure mode) and PRAC1 (practice)');
+    }
+  }
+  const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2);
+  engine.start();
+  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine });
   const port = Number(process.env.EXAM_PORT) || 5100;
   app.listen(port, '127.0.0.1', () => console.log(`[dev] exam API on http://127.0.0.1:${port} (PGlite at ${dir})`));
 })().catch((e) => {

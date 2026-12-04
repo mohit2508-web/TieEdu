@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { hashPassword, verifyPassword } from '../lib/password';
 import type { Db } from '../db/db';
 import { isEmail, normaliseEmail, passwordProblem } from '../auth/rules';
 import { appendAudit } from '../audit/ledger';
@@ -12,7 +12,6 @@ import { HttpError, bad, conflict, str } from './context';
  * ID verification and the TiEEdu SSO link arrive in E2/E3.
  */
 
-const DUMMY_HASH = bcrypt.hashSync('tieedu-exam-dummy-password', 10);
 
 interface CandidateRow {
   candidate_id: string;
@@ -36,7 +35,7 @@ export async function signup(db: Db, input: { name?: unknown; email?: unknown; p
   if (phone && !/^\+?\d{10,14}$/.test(phone)) throw bad('Enter a valid phone number.');
   const problem = passwordProblem(input.password, 'candidate', email);
   if (problem) throw bad(problem);
-  const hash = await bcrypt.hash(input.password as string, 11);
+  const hash = await hashPassword(input.password as string);
   return db.tx(async (q) => {
     if ((await q.query('SELECT 1 FROM ex_candidate WHERE email = $1', [email])).rows.length) throw conflict('An account with this email already exists. Sign in instead.');
     const candidateId = newId();
@@ -55,7 +54,7 @@ export async function login(db: Db, input: { email?: unknown; password?: unknown
   const email = normaliseEmail(input.email);
   if (await lockedOut(db, 'candidate', email, ip, now)) throw new HttpError(429, 'Too many failed sign-ins. Wait 15 minutes and try again.', 'locked');
   const c = (await db.query<CandidateRow>('SELECT * FROM ex_candidate WHERE email = $1', [email])).rows[0];
-  const ok = await bcrypt.compare(typeof input.password === 'string' ? input.password : '', c?.password_hash || DUMMY_HASH);
+  const ok = await verifyPassword(typeof input.password === 'string' ? input.password : '', c?.password_hash);
   if (!c || !ok || c.status !== 'active') {
     await recordAttempt(db, 'candidate', email, ip, false, now);
     throw new HttpError(401, 'Email or password is wrong.');

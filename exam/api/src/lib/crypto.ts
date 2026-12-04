@@ -54,3 +54,23 @@ export function newExamId(): string {
   for (const b of bytes) s += EXAM_ID_ALPHABET[b % EXAM_ID_ALPHABET.length];
   return `TXM-${s}`;
 }
+
+/**
+ * Encrypts for the candidate's browser (WebCrypto AES-GCM): base64 iv and
+ * base64 ciphertext with the 16-byte tag appended, the layout
+ * crypto.subtle.decrypt expects. The key goes to the browser only at the start time.
+ */
+export function encryptForBrowser(plain: string, key: Buffer): string {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const ct = Buffer.concat([c.update(plain, 'utf8'), c.final(), c.getAuthTag()]);
+  return JSON.stringify({ iv: iv.toString('base64'), data: ct.toString('base64') });
+}
+
+export function decryptFromBrowserFormat(blob: string, key: Buffer): string {
+  const { iv, data } = JSON.parse(blob);
+  const buf = Buffer.from(data, 'base64');
+  const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
+  d.setAuthTag(buf.subarray(buf.length - 16));
+  return Buffer.concat([d.update(buf.subarray(0, buf.length - 16)), d.final()]).toString('utf8');
+}

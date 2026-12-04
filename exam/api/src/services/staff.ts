@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs';
+import { hashPassword, verifyPassword } from '../lib/password';
 import type { Db, Queryable } from '../db/db';
 import {
   MAX_SUPER_ADMINS,
@@ -36,9 +36,6 @@ export interface StaffRow {
 }
 
 const INVITE_MS = 72 * HOUR;
-const BCRYPT_ROUNDS = 12;
-// Compared against when the email is unknown, so a wrong email takes as long as a wrong password.
-const DUMMY_HASH = bcrypt.hashSync('tieedu-exam-dummy-password', 10);
 
 export const publicStaff = (s: StaffRow, roles: { role: string; status: string }[] = []) => ({
   staffId: s.staff_id,
@@ -132,7 +129,7 @@ export async function acceptInvite(db: Db, token: string, password: unknown, ip:
     if (!s || s.status !== 'invited') throw bad('This invite has already been used.');
     const problem = passwordProblem(password, 'staff', s.email);
     if (problem) throw bad(problem);
-    const hash = await bcrypt.hash(password as string, BCRYPT_ROUNDS);
+    const hash = await hashPassword(password as string);
     await q.query(`UPDATE ex_staff SET password_hash = $1, status = 'active', updated_at = $2 WHERE staff_id = $3`, [hash, now, s.staff_id]);
     await q.query('UPDATE ex_staff_invite SET used_at = $1 WHERE token_hash = $2', [now, sha256(token)]);
     await appendAudit(q, { actor_type: 'staff', actor_id: s.staff_id, action: 'staff.invite_accepted', target_type: 'staff', target_id: s.staff_id, ip }, now);
@@ -151,7 +148,7 @@ export async function login(db: Db, input: { email: unknown; password: unknown; 
     throw new HttpError(429, 'Too many failed sign-ins. Wait 15 minutes and try again.', 'locked');
   }
   const s = (await db.query<StaffRow>('SELECT * FROM ex_staff WHERE email = $1', [email])).rows[0];
-  const ok = await bcrypt.compare(password, s?.password_hash || DUMMY_HASH);
+  const ok = await verifyPassword(password, s?.password_hash);
   if (!s || !ok || !s.password_hash || s.status !== 'active') {
     await recordAttempt(db, 'staff', email, input.ip, false, now);
     throw new HttpError(401, 'Email or password is wrong.');

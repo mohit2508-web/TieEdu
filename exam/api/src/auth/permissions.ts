@@ -71,6 +71,9 @@ export const EX_PERMISSIONS = [
   'ex.assessment.view',
   'ex.assessment.write',
   'ex.assessment.publish',
+  // E2 runner
+  'ex.sitting.view',
+  'ex.sitting.manage',
 ] as const;
 export type ExPermission = (typeof EX_PERMISSIONS)[number];
 
@@ -81,19 +84,19 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
   ops_manager: [
     'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
     'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
-    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish',
+    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage',
   ],
   onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
   content_lead: [
     'ex.org.view', 'ex.access.request', 'ex.task.view',
-    'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.bank.manage', 'ex.assessment.view', 'ex.assessment.write', 'ex.assessment.publish',
+    'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.bank.manage', 'ex.assessment.view', 'ex.assessment.write', 'ex.assessment.publish', 'ex.sitting.view',
   ],
   question_editor: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.assessment.view', 'ex.assessment.write'],
-  proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view'],
-  proctor: ['ex.task.view'],
+  proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.sitting.view', 'ex.sitting.manage'],
+  proctor: ['ex.task.view', 'ex.sitting.view'],
   integrity_reviewer: ['ex.task.view'],
-  support: ['ex.org.view', 'ex.task.view'],
-  auditor: ['ex.staff.view', 'ex.org.view', 'ex.access.view', 'ex.audit.view', 'ex.task.view', 'ex.item.view', 'ex.assessment.view'],
+  support: ['ex.org.view', 'ex.task.view', 'ex.sitting.view'],
+  auditor: ['ex.staff.view', 'ex.org.view', 'ex.access.view', 'ex.audit.view', 'ex.task.view', 'ex.item.view', 'ex.assessment.view', 'ex.sitting.view'],
   finance: ['ex.org.view', 'ex.task.view'],
 };
 

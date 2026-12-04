@@ -36,6 +36,8 @@ import {
 import { base32Decode, base32Encode, hotp, totpCounter, verifyTotp } from '../src/lib/totp';
 import { canonicalJson, decrypt, encrypt, newExamId } from '../src/lib/crypto';
 import { parseDataKey, loadConfig, ConfigError } from '../src/config';
+import { hashPassword, verifyPassword } from '../src/lib/password';
+import bcrypt from 'bcryptjs';
 
 const NOW = new Date('2026-12-03T10:00:00.000Z');
 
@@ -244,4 +246,23 @@ test('config refuses to share the main site database and needs a 32-byte key', (
   assert.throws(() => loadConfig({ ...env, EXAM_DATA_KEY: 'short' }), ConfigError);
   assert.throws(() => loadConfig({ ...env, EXAM_DATA_KEY: undefined }), ConfigError);
   assert.throws(() => loadConfig({ ...env, NODE_ENV: 'production' }), /SUPER_ADMIN_IPS/);
+});
+
+test('passwords: scrypt hashes verify, old bcrypt hashes still verify, wrong ones fail', async () => {
+  const h = await hashPassword('Quiet-River-Lamp-42');
+  assert.match(h, /^scrypt\$16384\$8\$1\$/);
+  assert.equal(await verifyPassword('Quiet-River-Lamp-42', h), true);
+  assert.equal(await verifyPassword('quiet-river-lamp-42', h), false);
+  assert.notEqual(await hashPassword('Quiet-River-Lamp-42'), h, 'salted');
+  assert.equal(await verifyPassword('old-pass-123', bcrypt.hashSync('old-pass-123', 4)), true);
+  assert.equal(await verifyPassword('x', null), false);
+  assert.equal(await verifyPassword('x', 'garbage'), false);
+});
+
+test('scrypt does not block the event loop', async () => {
+  let ticks = 0;
+  const t = setInterval(() => ticks++, 5);
+  await Promise.all(Array.from({ length: 8 }, (_, i) => hashPassword(`pw-${i}-long-enough`)));
+  clearInterval(t);
+  assert.ok(ticks >= 3, `the main thread kept running (${ticks} ticks)`);
 });

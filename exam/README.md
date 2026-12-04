@@ -20,16 +20,43 @@ It shares **nothing at runtime** with `backend/` or `frontend/`: it has its own 
 - **Hash-chained audit log**: a database trigger blocks UPDATE, DELETE and TRUNCATE; `npm run audit:verify` finds any edited or missing row.
 - Candidates: sign-up and sign-in with an Exam ID (`TXM-XXXXXX`).
 
+## Phase E2 (runner)
+
+- Staff schedule an exam ("sitting") of a published assessment version: scheduled (everyone starts together) or window (start any time); L0 practice or L1 secure mode; optional join code; candidates added by Exam ID or email.
+- The candidate's paper is built in the lobby and downloaded **encrypted**; the key is released by the server only at the start time.
+- **The timer is the server's** (`ends_at`); answers are accepted until `ends_at + 30 s`, then the attempt is submitted automatically (checked every 5 s).
+- Answers are saved on the device first and sent in batches with sequence numbers (an older save never overwrites a newer one). If the internet drops, answers wait on the device; a reload or a new tab resumes the same attempt.
+- L1: full screen required, second screen refused at start and detected during the exam, copy/paste/right-click blocked, devtools heuristic. The browser only reports; **the server counts strikes** and submits at the limit.
+- Coding and SQL: candidates run sample tests only; final grading runs every test after submit through a queue with a concurrency limit (`EXAM_JUDGE_CONCURRENCY`, default 2 on the shared Stage A server).
+- Submission receipt: a SHA-256 of every final answer, re-computable from the database.
+- Staff: live roster (refreshes every 10 s), extra time and force-submit (with a recorded reason), results CSV (formula-safe), re-run failed grading.
+
+Extra settings for `exam/api/.env`:
+```
+EXAM_PISTON_URL=http://<piston-host>:2000/api/v2   # code runner; without it, code runs say "not configured"
+EXAM_PISTON_KEY=                                   # optional
+EXAM_JUDGE_CONCURRENCY=2                           # runs at once; raise only on a bigger server
+```
+
+### Load test (before any paid drive)
+
+Against a STAGING copy with real PostgreSQL (not PGlite, not production), with an open window-mode sitting that has a join code:
+```bash
+cd exam/api
+npx ts-node --transpile-only scripts/loadtest.ts --base http://127.0.0.1:5100 --code DEMO1 --candidates 1000 --ramp 120 --minutes 10 --save-every 10
+```
+It prints p50/p95/p99 for every step. Pass = p95 save under 300 ms, no errors, no lost saves.
+
 ## Local development (no Postgres needed)
 
 ```bash
 cd exam/api && npm install
-npx ts-node --transpile-only scripts/dev-pglite.ts --fresh   # prints the first super admin invite link
+npx ts-node --transpile-only scripts/dev-pglite.ts --fresh --demo   # prints the first super admin invite link; --demo adds exams with codes DEMO1 / PRAC1
 cd exam/web && npm install
 EXAM_API_URL=http://127.0.0.1:5100 npm run dev              # http://localhost:3100/ops
 ```
 
-Tests: `cd exam/api && npm test` (23 rule tests + 16 live checks on PGlite). Before committing web changes, run `npm run lint && npm run typecheck`.
+Tests: `cd exam/api && npm test` (rule tests + live HTTP checks on PGlite for E0, E1 and E2). Before committing web changes, run `npm run lint && npm run typecheck`.
 
 ## Deploy, Stage A: on the current VPS (plan §9.5)
 

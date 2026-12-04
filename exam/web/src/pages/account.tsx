@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
@@ -62,7 +63,9 @@ export default function Account() {
                 </p>
               )}
             </div>
-            <p className="text-sm text-ink-soft">Drives and exams you register for will appear here.</p>
+            <Link href="/exams" className="btn-primary">
+              Go to my exams
+            </Link>
           </div>
         )}
       </main>
