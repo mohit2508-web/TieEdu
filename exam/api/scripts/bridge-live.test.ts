@@ -77,7 +77,7 @@ test('E3d: tieedu.in SSO and results back', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   const fake = fakeTieedu();
   const fs = fake.app.listen(0, '127.0.0.1');
   await new Promise((r) => fs.once('listening', r));

@@ -2,6 +2,8 @@ import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import L2Setup from '@/components/L2Setup';
+import ProctorMessages from '@/components/ProctorMessages';
+import { useLive } from '@/lib/live';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 import { clientChecks, fmtClock, keyStore, serverOffset, type ClientChecks } from '@/lib/exam';
@@ -30,6 +32,7 @@ function Lobby() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [l2Ready, setL2Ready] = useState(false);
+  const live = useLive(attemptId, !!attemptId, 10_000);
   const opened = useRef(false);
 
   const open = useCallback(async () => {
@@ -136,6 +139,8 @@ function Lobby() {
             </Notice>
           )}
         </div>
+
+        {live.messages.length > 0 && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} floating={false} />}
 
         {l2 && attemptId && <L2Setup attemptId={attemptId} requireSideCam={s.requireSideCam} onReady={setL2Ready} />}
 

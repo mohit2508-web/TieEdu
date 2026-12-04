@@ -78,9 +78,14 @@ function SittingView() {
         title={s.title}
         sub={`${s.level} · ${s.mode} · ${s.duration_minutes} min · ${fmtDate(s.opens_at)} to ${fmtDate(s.closes_at)}${s.join_code ? ` · code ${s.join_code}` : ''}${s.status === 'cancelled' ? ' · CANCELLED' : ''}`}
         action={
-          <a className="btn-ghost" href={`/v1/ops/sittings/${id}/results.csv`}>
-            Download results (CSV)
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <Link className="btn-primary" href={`/ops/sittings/${id}/live`}>
+              Open control room
+            </Link>
+            <a className="btn-ghost" href={`/v1/ops/sittings/${id}/results.csv`}>
+              Download results (CSV)
+            </a>
+          </div>
         }
       />
       <div className="mb-4 space-y-3">

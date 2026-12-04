@@ -1,6 +1,7 @@
 import type { Db } from '../db/db';
 import { JudgeWorker, type CodeExecutor } from './judge';
 import { autoSubmitDue, contentForAttempt, finalizeScore } from '../services/attempts';
+import { lapseTerminations } from '../services/control';
 import { flushOutbox } from '../services/bridge';
 import type { BridgeConfig } from '../config';
 
@@ -25,7 +26,11 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
   const engine: RunnerEngine = {
     worker,
     onSubmitted: score,
-    autoSubmit: (now) => autoSubmitDue(db, now, score),
+    // Termination holds nobody decided in time are released first (E4b), then time-ups are submitted.
+    autoSubmit: async (now) => {
+      await lapseTerminations(db, now);
+      return autoSubmitDue(db, now, score);
+    },
     flushBridge: (now) => flushOutbox(db, bridge, now),
     start() {
       worker.start(500);

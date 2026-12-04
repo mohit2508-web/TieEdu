@@ -116,7 +116,7 @@ export async function computeResults(db: Db, ctx: OrgCtx, roundId: string) {
       rows = people.map((p) => {
         const a = attempts.find((x) => x.candidate_id === p.candidate_id && x.status === 'submitted');
         const secs = a ? ((typeof a.section_scores === 'string' ? JSON.parse(a.section_scores) : a.section_scores) as { key: string; title: string; score: number }[]).map((s) => ({ key: s.key, title: s.title, score: s.score })) : null;
-        return { candidate_id: p.candidate_id, appeared: !!a, score: a ? a.score : null, max_score: a ? a.max_score : null, percentile: null, rank: null, section_scores: secs, submit_reason: a?.submit_reason ?? null, strikes: a?.strikes ?? 0, flagged: a?.submit_reason === 'strike_limit' };
+        return { candidate_id: p.candidate_id, appeared: !!a, score: a ? a.score : null, max_score: a ? a.max_score : null, percentile: null, rank: null, section_scores: secs, submit_reason: a?.submit_reason ?? null, strikes: a?.strikes ?? 0, flagged: a?.submit_reason === 'strike_limit' || a?.submit_reason === 'terminated' };
       });
       const appeared = rows.filter((x) => x.appeared);
       const scores = appeared.map((x) => Number(x.score));

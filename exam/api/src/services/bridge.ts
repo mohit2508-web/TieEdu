@@ -105,7 +105,7 @@ export async function enqueueAttemptEvent(q: Queryable, attemptId: string, type:
           sections: typeof a.section_scores === 'string' ? JSON.parse(a.section_scores) : a.section_scores,
           // Never "disqualified" automatically: a warning-limit submit is flagged for a person to review (plan §7.4).
           disqualified: false,
-          violations: { warnings: Number(a.strikes), flagged: a.submit_reason === 'strike_limit', submit_reason: a.submit_reason },
+          violations: { warnings: Number(a.strikes), flagged: a.submit_reason === 'strike_limit' || a.submit_reason === 'terminated', submit_reason: a.submit_reason },
         };
   const r = await q.query(`INSERT INTO ex_bridge_outbox (event_id, attempt_id, event_type, payload, created_at, next_attempt_at) VALUES ($1,$2,$3,$4,$5,$5) ON CONFLICT (attempt_id, event_type) DO NOTHING RETURNING event_id`, [eventId, attemptId, type, JSON.stringify(payload), now]);
   return r.rows.length > 0;

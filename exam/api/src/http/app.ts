@@ -22,6 +22,7 @@ import * as driveCand from '../services/driveCandidate';
 import * as results from '../services/results';
 import * as bridge from '../services/bridge';
 import * as proctoring from '../services/proctoring';
+import * as control from '../services/control';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -436,6 +437,16 @@ export function createApp(deps: Deps) {
       res.send(fs.readFileSync(v.file));
     });
   }
+
+  // ---- E4b live control room -------------------------------------------------------------
+  r.get('/candidate/attempts/:id/live', requireCandidate, ah(async (req) => control.candidateLive(db, cid(req), req.params.id, req.query.after, now())));
+  r.post('/candidate/attempts/:id/help', requireCandidate, ah(async (req) => control.askForHelp(db, cid(req), req.params.id, req.body || {}, now())));
+  r.get('/ops/sittings/:id/live', requireStaff, ah(async (req) => control.controlRoom(db, req.staff!, media, req.params.id)));
+  r.get('/ops/attempts/:id/timeline', requireStaff, ah(async (req) => control.attemptTimeline(db, req.staff!, req.params.id)));
+  r.post('/ops/attempts/:id/proctor', requireStaff, ah(async (req) => control.proctorAct(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/proctor-actions/:id/decide', requireStaff, ah(async (req) => control.decideTermination(db, req.staff!, req.params.id, req.body || {}, engine.onSubmitted)));
+  r.post('/ops/events/:id/dismiss', requireStaff, ah(async (req) => control.dismissFlag(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/sittings/:id/broadcast', requireStaff, ah(async (req) => control.broadcast(db, req.staff!, req.params.id, req.body || {})));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

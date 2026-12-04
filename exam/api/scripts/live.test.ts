@@ -58,7 +58,7 @@ class Client {
 test('E0 end to end', async (t) => {
   const pg = new PGlite();
   const db = pgliteDb(pg);
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   assert.deepEqual(await migrate(db), [], 'migrations are applied once');
 
   const dataKey = parseDataKey('c'.repeat(64));

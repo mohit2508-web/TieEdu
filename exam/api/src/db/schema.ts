@@ -730,6 +730,51 @@ CREATE TABLE ex_side_cam (
 );
 `,
   },
+  {
+    version: 9,
+    name: 'e4b_control_room',
+    sql: `
+-- Live control room (§6.2): pause, heartbeats, dismissed flags, messages, two-person termination.
+ALTER TABLE ex_attempt DROP CONSTRAINT ex_attempt_submit_reason_check;
+ALTER TABLE ex_attempt ADD CONSTRAINT ex_attempt_submit_reason_check CHECK (submit_reason IN ('candidate','time_up','strike_limit','staff','terminated'));
+ALTER TABLE ex_attempt ADD COLUMN paused_at TIMESTAMPTZ;
+ALTER TABLE ex_attempt ADD COLUMN pause_reason TEXT;
+ALTER TABLE ex_attempt ADD COLUMN paused_ms BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ex_attempt ADD COLUMN last_seen_at TIMESTAMPTZ;
+
+ALTER TABLE ex_attempt_event ADD COLUMN dismissed_by TEXT;
+ALTER TABLE ex_attempt_event ADD COLUMN dismissed_at TIMESTAMPTZ;
+
+CREATE TABLE ex_proctor_message (
+  message_id  TEXT PRIMARY KEY,
+  sitting_id  TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  attempt_id  TEXT REFERENCES ex_attempt(attempt_id),
+  direction   TEXT NOT NULL CHECK (direction IN ('to_candidate','from_candidate')),
+  kind        TEXT NOT NULL CHECK (kind IN ('message','warning','broadcast','help')),
+  body        TEXT NOT NULL,
+  staff_id    TEXT,
+  created_at  TIMESTAMPTZ NOT NULL,
+  read_at     TIMESTAMPTZ
+);
+CREATE INDEX ex_proctor_message_sitting ON ex_proctor_message (sitting_id, created_at);
+CREATE INDEX ex_proctor_message_attempt ON ex_proctor_message (attempt_id, created_at);
+
+CREATE TABLE ex_proctor_action (
+  action_id      TEXT PRIMARY KEY,
+  attempt_id     TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  kind           TEXT NOT NULL CHECK (kind IN ('pause','resume','warn','terminate')),
+  staff_id       TEXT NOT NULL,
+  reason         TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'done' CHECK (status IN ('done','pending','confirmed','rejected','lapsed')),
+  decided_by     TEXT,
+  decided_at     TIMESTAMPTZ,
+  decision_note  TEXT,
+  created_at     TIMESTAMPTZ NOT NULL
+);
+CREATE UNIQUE INDEX ex_proctor_action_one_pending ON ex_proctor_action (attempt_id) WHERE status = 'pending';
+CREATE INDEX ex_proctor_action_attempt ON ex_proctor_action (attempt_id, created_at);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

@@ -11,6 +11,7 @@ const REASON: Record<string, string> = {
   candidate: 'You submitted it.',
   time_up: 'Time ran out, so it was submitted automatically with the answers saved until then.',
   strike_limit: 'It was submitted automatically after the warning limit for leaving the exam.',
+  terminated: 'It was ended by the proctoring team (decided by two people). Your answers until then are kept. If you think this is wrong, you can appeal once the result is out.',
   staff: 'The exam team submitted it.',
 };
 

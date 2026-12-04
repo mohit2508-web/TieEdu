@@ -2,6 +2,8 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraPreview } from '@/components/L2Setup';
+import ProctorMessages from '@/components/ProctorMessages';
+import { useLive } from '@/lib/live';
 import { Notice, Wordmark } from '@/components/ui';
 import { api, ApiError, errText } from '@/lib/api';
 import { AnswerSync, EventReporter, decryptPaper, fmtClock, keyStore, serverOffset, type DeliveredItem, type DeliveredPaper, type SyncState } from '@/lib/exam';
@@ -129,12 +131,32 @@ function Runner() {
     return () => sync.current?.stop();
   }, [aid, finish, goReceipt, router]);
 
-  // ---- timer ----
+  // ---- live: proctor messages, pause, the server's view of the end time (E4b) ----
+  const live = useLive(aid, !!paper && !finishing);
+  const paused = live.state?.paused ?? null;
+  const pausedRef = useRef(false);
+  pausedRef.current = !!paused;
+  useEffect(() => {
+    const st = live.state;
+    if (!st) return;
+    if (st.status === 'submitted' && !finished.current) {
+      finished.current = true;
+      goReceipt();
+      return;
+    }
+    if (st.endsAt) {
+      setEndsAt(new Date(st.endsAt).getTime());
+      setOffset(serverOffset(st.serverNow));
+    }
+    if (!st.paused) void sync.current?.flush();
+  }, [live.state, goReceipt]);
+
+  // ---- timer (stands still while the proctor has paused the exam) ----
   useEffect(() => {
     if (!endsAt) return;
     const t = setInterval(() => {
       setTick((x) => x + 1);
-      if (Date.now() + offset >= endsAt) void finish('time');
+      if (!pausedRef.current && Date.now() + offset >= endsAt) void finish('time');
     }, 500);
     return () => clearInterval(t);
   }, [endsAt, offset, finish]);
@@ -144,7 +166,7 @@ function Runner() {
     reporter.current?.report(type, detail);
     if (['focus_lost', 'fullscreen_exit', 'multi_screen'].includes(type)) setWarning(type === 'multi_screen' ? 'A second screen was detected.' : 'You left the exam window.');
   }, []);
-  const { fullscreen, enterFullscreen } = useExamSecurity({ active: !!paper && !finishing, level, report });
+  const { fullscreen, enterFullscreen } = useExamSecurity({ active: !!paper && !finishing && !paused, level, report });
 
   // ---- L2: on-device checks and pictures for as long as the exam runs ----
   const l2Active = !!paper && !finishing && level === 'L2';
@@ -202,7 +224,7 @@ function Runner() {
             {SYNC_TEXT[syncState]}
           </p>
           <div className={`rounded-lg px-3 py-1 font-mono text-xl font-bold ${remaining < 5 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`} aria-label="Time left">
-            {fmtClock(remaining)}
+            {paused ? 'Paused' : fmtClock(remaining)}
           </div>
           <button className="btn-primary" onClick={() => setConfirm(true)} disabled={!!finishing}>
             Submit
@@ -276,7 +298,7 @@ function Runner() {
         </main>
       </div>
 
-      {level !== 'L0' && !fullscreen && !finishing && !l2Paused && (
+      {level !== 'L0' && !fullscreen && !finishing && !l2Paused && !paused && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 p-4" role="alertdialog" aria-modal="true" aria-labelledby="fs-title">
           <div className="card max-w-md space-y-3 text-center">
             <h2 id="fs-title" className="text-lg font-bold">Return to full screen</h2>
@@ -293,6 +315,25 @@ function Runner() {
           <p className="px-2 py-1 text-[10px] leading-tight text-ink-soft" role="status">
             {pr.ai === 'on' ? '● Proctoring on' : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
           </p>
+        </div>
+      )}
+      {!finishing && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} />}
+      {paused && !finishing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-4" role="alertdialog" aria-modal="true" aria-labelledby="pause-title">
+          <div className="w-full max-w-md space-y-3">
+            <div className="card space-y-2 text-center">
+              <h2 id="pause-title" className="text-lg font-bold">
+                {paused.onHold ? 'Your exam is on hold' : 'Your exam is paused by the proctor'}
+              </h2>
+              {paused.reason && <p className="text-sm">{paused.reason}</p>}
+              <p className="text-sm text-ink-soft">
+                {paused.onHold
+                  ? 'A senior proctor is reviewing your exam. This takes at most 10 minutes. Stay on this page.'
+                  : 'Stay on this page. Your timer is stopped; the paused time is given back when the exam continues.'}
+              </p>
+            </div>
+            <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} floating={false} />
+          </div>
         </div>
       )}
       {l2Paused && (

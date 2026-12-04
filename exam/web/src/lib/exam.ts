@@ -159,7 +159,11 @@ export class AnswerSync {
       if (this.pending.size) this.schedule(100);
       return this.pending.size === 0;
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
+      if (e instanceof ApiError && e.status === 423) {
+        // Paused by the proctor: keep the answers here and try again later.
+        this.set('saving');
+        this.schedule(5000);
+      } else if (e instanceof ApiError && e.status === 409) {
         this.state = 'locked';
         this.onState('locked');
         this.onLocked(e.code || 'locked');

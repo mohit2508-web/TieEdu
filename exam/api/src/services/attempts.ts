@@ -72,6 +72,9 @@ export interface AttemptRow {
   strikes: number;
   last_strike_at: Date | null;
   receipt_hash: string | null;
+  paused_at: Date | null;
+  pause_reason: string | null;
+  last_seen_at: Date | null;
   score: string | null;
   max_score: string | null;
   section_scores: unknown;
@@ -94,7 +97,7 @@ async function loadSitting(q: Queryable, sittingId: string): Promise<SittingRow>
 }
 
 /** The candidate's own attempt, or 404 (never reveals other people's attempts). */
-async function loadOwnAttempt(q: Queryable, candidateId: string, attemptId: string, lock = false) {
+export async function loadOwnAttempt(q: Queryable, candidateId: string, attemptId: string, lock = false) {
   const a = (await q.query<AttemptRow>(`SELECT * FROM ex_attempt WHERE attempt_id = $1${lock ? ' FOR UPDATE' : ''}`, [attemptId])).rows[0];
   if (!a || a.candidate_id !== candidateId) throw notFound('Attempt not found.');
   const s = await loadSitting(q, a.sitting_id);
@@ -284,6 +287,7 @@ async function liveAttempt(q: Queryable, candidateId: string, attemptId: string,
   const { a, s } = await loadOwnAttempt(q, candidateId, attemptId, lock);
   if (a.status === 'submitted') throw new HttpError(409, 'This exam has been submitted.', 'submitted');
   if (a.status !== 'in_progress' || !a.ends_at) throw conflict('The exam has not started.');
+  if (a.paused_at) throw new HttpError(423, 'Your exam is paused by the proctor. Your answers are kept on this device.', 'paused');
   if (!acceptsWrites(new Date(a.ends_at), now)) throw new HttpError(409, 'Your time is over.', 'time_over');
   return { a, s };
 }
@@ -389,10 +393,10 @@ export async function getRun(db: Db, candidateId: string, attemptId: string, run
 // ---------------------------------------------------------------------------
 
 /** Inside a transaction: freeze answers, write the receipt, queue grading for code/SQL. */
-export async function submitTx(q: Queryable, a: AttemptRow, reason: 'candidate' | 'time_up' | 'strike_limit' | 'staff', now: Date, ip: string | null) {
+export async function submitTx(q: Queryable, a: AttemptRow, reason: 'candidate' | 'time_up' | 'strike_limit' | 'staff' | 'terminated', now: Date, ip: string | null) {
   const answers = (await q.query<{ item_id: string; response: unknown }>('SELECT item_id, response FROM ex_answer WHERE attempt_id = $1', [a.attempt_id])).rows;
   const receipt = receiptHash(a.attempt_id, now, answers);
-  await q.query(`UPDATE ex_attempt SET status = 'submitted', submit_reason = $1, submitted_at = $2, receipt_hash = $3, score_status = 'pending', updated_at = $2 WHERE attempt_id = $4`, [reason, now, receipt, a.attempt_id]);
+  await q.query(`UPDATE ex_attempt SET status = 'submitted', submit_reason = $1, submitted_at = $2, receipt_hash = $3, score_status = 'pending', paused_at = NULL, updated_at = $2 WHERE attempt_id = $4`, [reason, now, receipt, a.attempt_id]);
   const items = parsePaper(a.paper).sections.flatMap((s) => s.items).filter((i) => i.kind === 'coding' || i.kind === 'sql');
   for (const it of items) {
     const resp = answers.find((x) => x.item_id === it.item_id)?.response as { code?: string; lang?: string; query?: string } | undefined;
@@ -409,6 +413,7 @@ export async function submit(db: Db, candidateId: string, attemptId: string, now
     const { a } = await loadOwnAttempt(q, candidateId, attemptId, true);
     if (a.status === 'submitted') return { receipt: a.receipt_hash, submittedAt: a.submitted_at, already: true };
     if (a.status !== 'in_progress') throw conflict('The exam has not started.');
+    if (a.paused_at) throw new HttpError(423, 'Your exam is paused by the proctor. You can submit when it continues.', 'paused');
     // A submit that arrives within the grace window still counts.
     if (!acceptsWrites(new Date(a.ends_at!), now)) throw new HttpError(409, 'Your time is over; the exam was submitted automatically.', 'time_over');
     return { receipt: await submitTx(q, a, 'candidate', now, ip), submittedAt: now, already: false };
@@ -451,12 +456,12 @@ export async function finalizeScore(db: Db, attemptId: string, key: Buffer): Pro
 
 /** Submits every attempt whose time (plus grace) is over. Runs every few seconds. */
 export async function autoSubmitDue(db: Db, now: Date, onSubmitted: (attemptId: string) => Promise<void>): Promise<number> {
-  const due = (await db.query<{ attempt_id: string }>(`SELECT attempt_id FROM ex_attempt WHERE status = 'in_progress' AND ends_at < $1 LIMIT 200`, [new Date(now.getTime() - GRACE_MS)])).rows;
+  const due = (await db.query<{ attempt_id: string }>(`SELECT attempt_id FROM ex_attempt WHERE status = 'in_progress' AND paused_at IS NULL AND ends_at < $1 LIMIT 200`, [new Date(now.getTime() - GRACE_MS)])).rows;
   let n = 0;
   for (const d of due) {
     const done = await db.tx(async (q) => {
       const a = (await q.query<AttemptRow>(`SELECT * FROM ex_attempt WHERE attempt_id = $1 FOR UPDATE`, [d.attempt_id])).rows[0];
-      if (!a || a.status !== 'in_progress') return false;
+      if (!a || a.status !== 'in_progress' || a.paused_at) return false;
       await submitTx(q, a, 'time_up', now, null);
       return true;
     });
