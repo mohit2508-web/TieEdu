@@ -633,3 +633,18 @@ Order note: E0→E3 gives a usable portal (no webcam yet) that TiEEdu itself can
 - Checks: 23 rule tests + 16 live HTTP checks on PGlite (`npm test`). Browser check in Chromium: 33/33 (full two-person flows across 3 staff, candidate sign-up, no sideways scroll at 390 px, no JS errors). Next build and lint are clean.
 - Found and fixed during the browser check: a double redirect on /ops when signed out; requesters could not open the access register; labels wrapped their controls, so a select's accessible name included its option text.
 - Not done in E0: emailing invite links (they are copied by hand for now), the org owner's own acceptance of access grants (E3), the daily digest email, and running on the real server (needs the DB, env and Nginx steps in `exam/README.md`).
+
+### E1 Content engine (built 2026-12-04, branch `feat/exam-portal`)
+
+- Generalised from Fellowship HQ's entry-test engine: every organisation has its own **question banks** with its own topics; TiEEdu banks can be **library banks** that any org's blueprint may draw from (orgs never see library questions).
+- Question types: single choice, multiple choice (optional part marks), numeric with tolerance, fill-in (accepted answers), coding (languages, reference, sample + hidden tests, time limit), **SQL** (set-up + reference query; the reference runs in a throw-away PGlite inside a worker thread with an 8 s limit, so a bad query cannot block the API).
+- **Encrypted at rest**: question text, options, keys, tests and explanations (AES-256-GCM). Only topic, level and type are plain. Another org's bank needs a `question_bank` access grant, even for a super admin.
+- **Every save keeps a version**; published assessments pin exact approved versions, so later edits never change a paper someone took.
+- Automatic checks on save (key exists, one key for single choice, duplicate options, explanation, source note, enough hidden tests, SQL reference ran) + **near-duplicate detection** (must be confirmed to submit).
+- **Blind review**: a reviewer who did not write the version answers choice/numeric/fill questions without the key; a wrong blind answer blocks approval. Coding/SQL reviews must say what was checked. Retiring needs the bank manager and a reason.
+- **CSV/JSON import** (up to 500, as drafts; template download; bad rows reported).
+- **Blueprints**: sections with minutes, marks and negative marking, slots of bank × topic × level × count, optional one-passage sections; randomised papers need 3× approved questions per slot (fixed: 1×). Checks show coverage, difficulty spread across 20 sample papers (target ±3%) and overlap between two candidates' papers.
+- **Two-person publish**: the requester AND the last editor cannot publish; publishing freezes a version (blueprint + pool of exact question versions). A task goes to the Ops Manager.
+- Item-analysis maths (p-value, discrimination, flags) is ready for E2 attempts to fill `ex_item_stat`.
+- New permissions `ex.item.*`, `ex.bank.manage`, `ex.assessment.*`; web pages: question banks, bank (questions / import / passages / topics), question editor, review queue + blind review, assessments + blueprint editor.
+- Checks: API 23 + 15 + 16 + 13 = **67 tests pass**; web typecheck + lint clean. Browser check 20/22 before the last fixes: import problems were hidden after import, and the slot table scrolled sideways on phones. Both are fixed but **not yet re-run in the browser**. Bug found and fixed: the question page crashed right after saving a new question.

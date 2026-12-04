@@ -22,6 +22,8 @@ export async function summary(db: Db, ctx: StaffCtx) {
     openTasks: await n(`SELECT COUNT(*)::INT AS n FROM ex_task WHERE status = 'open'`),
     overdueTasks: await n(`SELECT COUNT(*)::INT AS n FROM ex_task WHERE status = 'open' AND due_at < $1`, [ctx.now]),
     auditEntries: await n(`SELECT seq AS n FROM ex_audit_head WHERE id = 1`),
+    itemsInReview: await n(`SELECT COUNT(*)::INT AS n FROM ex_item i JOIN ex_item_version v ON v.item_id = i.item_id AND v.version = i.current_version WHERE i.status = 'in_review' AND COALESCE(v.created_by, '') <> $1`, [ctx.staffId]),
+    pendingPublish: await n(`SELECT COUNT(*)::INT AS n FROM ex_assessment WHERE status = 'pending_publish'`),
     warnings: superAdmins < 2 ? ['Only one super admin is active. Add a second one so every two-person rule has a real second person.'] : [],
   };
 }
@@ -48,7 +50,7 @@ export async function closeTask(db: Db, ctx: StaffCtx, taskId: string, input: { 
     const t = (await q.query<{ status: string; kind: string }>('SELECT status, kind FROM ex_task WHERE task_id = $1 FOR UPDATE', [taskId])).rows[0];
     if (!t) throw notFound('Task not found.');
     if (t.status !== 'open') throw bad('This task is already closed.');
-    if (['verify_org', 'approve_access', 'approve_role'].includes(t.kind)) throw bad('This task closes itself when the decision is made on its screen.');
+    if (['verify_org', 'approve_access', 'approve_role', 'publish_assessment'].includes(t.kind)) throw bad('This task closes itself when the decision is made on its screen.');
     await q.query(`UPDATE ex_task SET status = 'done', closed_at = $1, closed_by = $2 WHERE task_id = $3`, [ctx.now, ctx.staffId, taskId]);
     await audit(q, ctx, { action: 'task.closed', target_type: 'task', target_id: taskId, detail: { note } });
     return { ok: true };

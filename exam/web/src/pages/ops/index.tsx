@@ -13,6 +13,8 @@ interface Summary {
   openTasks: number;
   overdueTasks: number;
   auditEntries: number;
+  itemsInReview: number;
+  pendingPublish: number;
   warnings: string[];
 }
 
@@ -56,6 +58,8 @@ function Home() {
             <Tile label="Overdue tasks" value={s.overdueTasks} href="/ops/tasks" tone="bad" />
             <Tile label="Orgs waiting for verification" value={s.orgs.pending_verification || 0} href="/ops/orgs?status=pending_verification" tone="warn" />
             <Tile label="Access requests waiting" value={s.pendingAccess} href="/ops/access?status=pending" tone="warn" />
+            <Tile label="Questions to review" value={s.itemsInReview} href="/ops/review" tone="warn" />
+            <Tile label="Assessments to publish" value={s.pendingPublish} href="/ops/assessments" tone="warn" />
           </section>
           <section aria-label="Platform" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Tile label="Verified organisations" value={s.orgs.verified || 0} href="/ops/orgs?status=verified" />
@@ -65,10 +69,10 @@ function Home() {
           </section>
           {s.pendingRoles > 0 && <Notice kind="warn">{s.pendingRoles} role request(s) are waiting for a super admin to approve.</Notice>}
           <div className="card text-sm text-ink-soft">
-            <p className="font-semibold text-ink">What this console covers today (phase E0)</p>
+            <p className="font-semibold text-ink">What this console covers today (phases E0–E1)</p>
             <p className="mt-1">
               Exam team accounts with two-factor, organisations with KYC and two-person verification, the access register, tasks that escalate, and a tamper-evident audit log.
-              Assessments, drives and proctoring arrive in the next phases (TIEEDU_EXAM_PORTAL_PLAN.md §13).
+              E1 adds question banks, review with blind solving, and assessments published by two people. Drives and proctoring arrive in the next phases (TIEEDU_EXAM_PORTAL_PLAN.md §13).
             </p>
           </div>
         </div>

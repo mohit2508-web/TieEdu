@@ -11,6 +11,9 @@ import * as orgs from '../services/orgs';
 import * as access from '../services/access';
 import * as ops from '../services/ops';
 import * as candidates from '../services/candidates';
+import * as content from '../services/content';
+import * as assessments from '../services/assessments';
+import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
 
 /**
  * TiEEdu Exam HTTP API (TIEEDU_EXAM_PORTAL_PLAN.md §8.4).
@@ -45,7 +48,9 @@ export function createApp(deps: Deps) {
   app.disable('x-powered-by');
   app.set('trust proxy', deps.trustProxy);
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
-  app.use(express.json({ limit: '100kb' }));
+  // Question imports can be large; everything else stays small.
+  app.use('/v1/ops/banks/:id/import', express.json({ limit: '5mb' }));
+  app.use(express.json({ limit: '300kb' }));
   app.use(cookieParser());
   app.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -183,6 +188,36 @@ export function createApp(deps: Deps) {
 
   r.get('/ops/audit', requireStaff, ah(async (req) => ops.listAudit(db, req.staff!, req.query)));
   r.get('/ops/audit/verify', requireStaff, ah(async (req) => ops.verifyAudit(db, req.staff!)));
+
+  // ---- E1 content: banks, passages, questions, review --------------------------
+  const K = deps.dataKey;
+  r.get('/ops/content/catalogue', requireStaff, ah(async () => ({ kinds: KIND_LABELS, difficulties: DIFFICULTIES, languages: CODE_LANGS, sources: SOURCE_TYPES })));
+  r.get('/ops/banks', requireStaff, ah(async (req) => ({ banks: await content.listBanks(db, req.staff!) })));
+  r.post('/ops/banks', requireStaff, ah(async (req) => content.createBank(db, req.staff!, req.body || {})));
+  r.patch('/ops/banks/:id', requireStaff, ah(async (req) => content.updateBank(db, req.staff!, req.params.id, req.body || {})));
+  r.get('/ops/banks/:id/items', requireStaff, ah(async (req) => ({ items: await content.listItems(db, req.staff!, req.params.id, req.query, K) })));
+  r.post('/ops/banks/:id/items', requireStaff, ah(async (req) => content.createItem(db, req.staff!, req.params.id, req.body || {}, K)));
+  r.post('/ops/banks/:id/import', requireStaff, ah(async (req) => content.importItems(db, req.staff!, req.params.id, req.body?.rows, K)));
+  r.get('/ops/banks/:id/passages', requireStaff, ah(async (req) => ({ passages: await content.listPassages(db, req.staff!, req.params.id, K) })));
+  r.post('/ops/banks/:id/passages', requireStaff, ah(async (req) => content.savePassage(db, req.staff!, req.params.id, null, req.body || {}, K)));
+  r.patch('/ops/banks/:id/passages/:pid', requireStaff, ah(async (req) => content.savePassage(db, req.staff!, req.params.id, req.params.pid, req.body || {}, K)));
+  r.get('/ops/items/review-queue', requireStaff, ah(async (req) => ({ items: await content.reviewQueue(db, req.staff!) })));
+  r.get('/ops/items/:id', requireStaff, ah(async (req) => content.getItem(db, req.staff!, req.params.id, K)));
+  r.patch('/ops/items/:id', requireStaff, ah(async (req) => content.updateItem(db, req.staff!, req.params.id, req.body || {}, K)));
+  r.post('/ops/items/:id/submit', requireStaff, ah(async (req) => content.submitItem(db, req.staff!, req.params.id, req.body || {}, K)));
+  r.get('/ops/items/:id/review', requireStaff, ah(async (req) => content.reviewView(db, req.staff!, req.params.id, K)));
+  r.post('/ops/items/:id/review', requireStaff, ah(async (req) => content.reviewItem(db, req.staff!, req.params.id, req.body || {}, K)));
+  r.post('/ops/items/:id/retire', requireStaff, ah(async (req) => content.retireItem(db, req.staff!, req.params.id, req.body || {})));
+
+  // ---- E1 assessments ----------------------------------------------------------
+  r.get('/ops/assessments', requireStaff, ah(async (req) => ({ assessments: await assessments.listAssessments(db, req.staff!) })));
+  r.post('/ops/assessments', requireStaff, ah(async (req) => assessments.createAssessment(db, req.staff!, req.body || {})));
+  r.get('/ops/assessments/:id', requireStaff, ah(async (req) => assessments.getAssessment(db, req.staff!, req.params.id)));
+  r.patch('/ops/assessments/:id', requireStaff, ah(async (req) => assessments.updateAssessment(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/assessments/:id/request-publish', requireStaff, ah(async (req) => assessments.requestPublish(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/assessments/:id/withdraw', requireStaff, ah(async (req) => assessments.withdrawPublish(db, req.staff!, req.params.id)));
+  r.post('/ops/assessments/:id/publish', requireStaff, ah(async (req) => assessments.decidePublish(db, req.staff!, req.params.id, true, req.body || {})));
+  r.post('/ops/assessments/:id/reject', requireStaff, ah(async (req) => assessments.decidePublish(db, req.staff!, req.params.id, false, req.body || {})));
 
   // ---- candidates ------------------------------------------------------------
   r.post('/candidate/auth/signup', ah(async (req, res) => {

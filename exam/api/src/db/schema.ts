@@ -201,6 +201,132 @@ INSERT INTO ex_org (org_id, slug, name, type, status, created_by, verified_by, v
 VALUES ('org-tieedu', 'tieedu', 'TiEEdu', 'tieedu', 'verified', 'system', 'system', NOW());
 `,
   },
+  {
+    version: 2,
+    name: 'e1_content_engine',
+    sql: `
+-- A question bank belongs to one organisation. TiEEdu banks marked
+-- is_library can be used by every organisation's blueprints (§4.4).
+CREATE TABLE ex_bank (
+  bank_id      TEXT PRIMARY KEY,
+  org_id       TEXT NOT NULL REFERENCES ex_org(org_id),
+  name         TEXT NOT NULL,
+  description  TEXT NOT NULL DEFAULT '',
+  code_prefix  TEXT NOT NULL UNIQUE,
+  next_seq     INT NOT NULL DEFAULT 1,
+  topics       JSONB NOT NULL DEFAULT '[]',
+  is_library   BOOLEAN NOT NULL DEFAULT FALSE,
+  status       TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
+  created_by   TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_bank_org_idx ON ex_bank(org_id);
+
+-- Reading passages; the text is encrypted like questions.
+CREATE TABLE ex_passage (
+  passage_id  TEXT PRIMARY KEY,
+  bank_id     TEXT NOT NULL REFERENCES ex_bank(bank_id),
+  title       TEXT NOT NULL,
+  body_enc    TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','retired')),
+  created_by  TEXT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- The working copy's searchable fields; the question itself lives in versions.
+CREATE TABLE ex_item (
+  item_id           TEXT PRIMARY KEY,
+  bank_id           TEXT NOT NULL REFERENCES ex_bank(bank_id),
+  code              TEXT NOT NULL UNIQUE,
+  topic             TEXT NOT NULL,
+  difficulty        TEXT NOT NULL CHECK (difficulty IN ('easy','medium','hard')),
+  kind              TEXT NOT NULL CHECK (kind IN ('mcq_single','mcq_multi','numeric','fill','coding','sql')),
+  passage_id        TEXT REFERENCES ex_passage(passage_id),
+  status            TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','in_review','returned','approved','retired')),
+  current_version   INT NOT NULL DEFAULT 1,
+  approved_version  INT,
+  author_id         TEXT,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_item_bank_idx ON ex_item(bank_id, status);
+
+-- Every version is kept. A published assessment pins exact versions, so a
+-- later edit never changes a paper that candidates already took.
+CREATE TABLE ex_item_version (
+  item_id       TEXT NOT NULL REFERENCES ex_item(item_id),
+  version       INT NOT NULL,
+  topic         TEXT NOT NULL,
+  difficulty    TEXT NOT NULL,
+  kind          TEXT NOT NULL,
+  passage_id    TEXT,
+  content_enc   TEXT NOT NULL,
+  content_hash  TEXT NOT NULL,
+  created_by    TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  submitted_at  TIMESTAMPTZ,
+  PRIMARY KEY (item_id, version)
+);
+
+CREATE TABLE ex_item_review (
+  review_id     TEXT PRIMARY KEY,
+  item_id       TEXT NOT NULL REFERENCES ex_item(item_id),
+  version       INT NOT NULL,
+  reviewer_id   TEXT NOT NULL,
+  blind_answer  JSONB,
+  blind_match   BOOLEAN,
+  decision      TEXT NOT NULL CHECK (decision IN ('approve','return')),
+  comment       TEXT NOT NULL DEFAULT '',
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_item_review_item_idx ON ex_item_review(item_id);
+
+CREATE TABLE ex_assessment (
+  assessment_id         TEXT PRIMARY KEY,
+  org_id                TEXT NOT NULL REFERENCES ex_org(org_id),
+  title                 TEXT NOT NULL,
+  description           TEXT NOT NULL DEFAULT '',
+  spec                  JSONB NOT NULL,
+  status                TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','pending_publish','archived')),
+  latest_version        INT,
+  publish_requested_by  TEXT,
+  publish_requested_at  TIMESTAMPTZ,
+  publish_note          TEXT,
+  created_by            TEXT,
+  updated_by            TEXT,
+  created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX ex_assessment_org_idx ON ex_assessment(org_id);
+
+-- What E2 delivers: the blueprint plus the exact item versions in its pool.
+CREATE TABLE ex_assessment_version (
+  assessment_id  TEXT NOT NULL REFERENCES ex_assessment(assessment_id),
+  version        INT NOT NULL,
+  spec           JSONB NOT NULL,
+  pool           JSONB NOT NULL,
+  checks         JSONB NOT NULL,
+  spec_hash      TEXT NOT NULL,
+  requested_by   TEXT NOT NULL,
+  approved_by    TEXT NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (assessment_id, version)
+);
+
+CREATE TABLE ex_item_stat (
+  item_id         TEXT NOT NULL REFERENCES ex_item(item_id),
+  version         INT NOT NULL,
+  n               INT NOT NULL,
+  p_value         NUMERIC,
+  discrimination  NUMERIC,
+  flags           JSONB NOT NULL DEFAULT '[]',
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (item_id, version)
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {
