@@ -11,7 +11,7 @@ import { loadOwnAttempt, parsePaper, submitTx, type AttemptRow, type SittingRow 
 import { hasOrgAccess } from './access';
 import { TIEEDU_ORG } from './content';
 import { SIDE_CAM_STALE_MS } from './proctoring';
-import { HOUR, HttpError, audit, bad, closeTasksFor, conflict, forbidden, notFound, openTask, requirePerm, str, type StaffCtx } from './context';
+import { HOUR, HttpError, audit, staffNames, bad, closeTasksFor, conflict, forbidden, notFound, openTask, requirePerm, str, type StaffCtx } from './context';
 
 /**
  * TiEEdu Exam E4b: the live control room (TIEEDU_EXAM_PORTAL_PLAN.md §6.2).
@@ -151,6 +151,7 @@ export async function controlRoom(db: Db, ctx: StaffCtx, store: MediaStore | nul
     `SELECT sc.attempt_id, sc.last_seen_at FROM ex_side_cam sc JOIN ex_attempt a ON a.attempt_id = sc.attempt_id WHERE a.sitting_id = $1`, [sittingId]
   )).rows.map((r) => [r.attempt_id, r.last_seen_at]));
   const url = (key: string | undefined) => (key && store ? store.presignGet(key, 600, now) : null);
+  const holdNames = await staffNames(db, [...holds.values()].map((h) => h.staff_id));
   const limit = Number(s.strike_limit);
 
   const candidates = rows.map((r) => {
@@ -176,7 +177,7 @@ export async function controlRoom(db: Db, ctx: StaffCtx, store: MediaStore | nul
       total: r.paper ? parsePaper(r.paper).sections.reduce((n, x) => n + x.items.length, 0) : null,
       snapshot: snap ? { url: url(snap.object_key), at: snap.created_at } : null,
       sideCam: s.require_side_cam ? (sc ? (now.getTime() - new Date(sc).getTime() < SIDE_CAM_STALE_MS ? 'live' : 'lost') : 'none') : null,
-      hold: hold ? { actionId: hold.action_id, by: hold.staff_id, reason: hold.reason, at: hold.created_at, decideBy: new Date(new Date(hold.created_at).getTime() + TERMINATE_DECIDE_MS) } : null,
+      hold: hold ? { actionId: hold.action_id, by: holdNames(hold.staff_id), reason: hold.reason, at: hold.created_at, decideBy: new Date(new Date(hold.created_at).getTime() + TERMINATE_DECIDE_MS) } : null,
     };
   });
 
@@ -206,6 +207,7 @@ export async function controlRoom(db: Db, ctx: StaffCtx, store: MediaStore | nul
     `SELECT body, created_at, staff_id FROM ex_proctor_message WHERE sitting_id = $1 AND kind = 'broadcast' ORDER BY created_at DESC LIMIT 10`, [sittingId]
   )).rows;
 
+  const bcNames = await staffNames(db, broadcasts.map((b) => b.staff_id));
   const ago = (ms: number) => new Date(now.getTime() - ms);
   const health = (await db.query<{ events5: string; uploads5: string; saves1: string; queue: string }>(
     `SELECT
@@ -238,7 +240,7 @@ export async function controlRoom(db: Db, ctx: StaffCtx, store: MediaStore | nul
     candidates,
     flags,
     help: help.map((h) => ({ messageId: h.message_id, attemptId: h.attempt_id, name: h.name, body: h.body, at: h.created_at, answered: h.answered })),
-    broadcasts: broadcasts.map((b) => ({ body: b.body, at: b.created_at, by: b.staff_id })),
+    broadcasts: broadcasts.map((b) => ({ body: b.body, at: b.created_at, by: bcNames(b.staff_id) })),
     can: { act: can(ctx.perms, 'ex.proctor.act'), lead: can(ctx.perms, 'ex.proctor.lead'), extend: can(ctx.perms, 'ex.sitting.manage') },
   };
 }
@@ -256,11 +258,12 @@ export async function attemptTimeline(db: Db, ctx: StaffCtx, attemptId: string) 
   const messages = (await db.query<{ kind: string; body: string; direction: string; staff_id: string | null; created_at: Date; read_at: Date | null }>(
     `SELECT kind, body, direction, staff_id, created_at, read_at FROM ex_proctor_message WHERE attempt_id = $1 ORDER BY created_at DESC LIMIT 100`, [attemptId]
   )).rows;
+  const nm = await staffNames(db, [...actions.flatMap((x) => [x.staff_id, x.decided_by]), ...messages.map((m) => m.staff_id)]);
   return {
     attempt: { attemptId, status: a.status, submitReason: a.submit_reason, strikes: Number(a.strikes), pausedAt: a.paused_at, pauseReason: a.pause_reason, endsAt: a.ends_at, startedAt: a.started_at },
     events: events.map((e) => ({ eventId: e.event_id, type: e.type, severity: severityOf(e.type), strike: e.strike, detail: e.detail, at: e.at, dismissed: !!e.dismissed_by })),
-    actions: actions.map((x) => ({ actionId: x.action_id, kind: x.kind, by: x.staff_id, reason: x.reason, status: x.status, decidedBy: x.decided_by, decidedAt: x.decided_at, note: x.decision_note, at: x.created_at })),
-    messages: messages.map((m) => ({ kind: m.kind, body: m.body, fromCandidate: m.direction === 'from_candidate', by: m.staff_id, at: m.created_at, read: !!m.read_at })),
+    actions: actions.map((x) => ({ actionId: x.action_id, kind: x.kind, by: nm(x.staff_id), reason: x.reason, status: x.status, decidedBy: nm(x.decided_by), decidedAt: x.decided_at, note: x.decision_note, at: x.created_at })),
+    messages: messages.map((m) => ({ kind: m.kind, body: m.body, fromCandidate: m.direction === 'from_candidate', by: nm(m.staff_id), at: m.created_at, read: !!m.read_at })),
   };
 }
 

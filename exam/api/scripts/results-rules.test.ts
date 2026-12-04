@@ -31,7 +31,7 @@ test('cut-off: absent, flagged and section minimums come first, each with a reas
   assert.deepEqual(d.map((x) => x.decision), ['shortlisted', 'rejected', 'rejected', 'rejected', 'rejected']);
   assert.match(d[1].reason, /Below the cut-off \(60\)/);
   assert.match(d[2].reason, /Did not take the exam/);
-  assert.match(d[3].reason, /warning limit/);
+  assert.match(d[3].reason, /integrity review/);
   assert.match(d[4].reason, /minimum marks in Aptitude/);
   const keep = decide(rows, { type: 'cutoff', value: 60, section_minimums: {}, exclude_flagged: false }, 'assessment');
   assert.equal(keep[3].decision, 'shortlisted', 'flagged kept when the organisation chooses');

@@ -82,6 +82,9 @@ export const EX_PERMISSIONS = [
   // E4b control room: act on live attempts; decide terminations (second person)
   'ex.proctor.act',
   'ex.proctor.lead',
+  // E4c integrity: review attempts; decide escalations and appeals (a third person)
+  'ex.integrity.review',
+  'ex.integrity.lead',
 ] as const;
 export type ExPermission = (typeof EX_PERMISSIONS)[number];
 
@@ -92,7 +95,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
   ops_manager: [
     'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
     'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
-    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead',
+    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead',
   ],
   onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
   content_lead: [
@@ -100,9 +103,9 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
     'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.bank.manage', 'ex.assessment.view', 'ex.assessment.write', 'ex.assessment.publish', 'ex.sitting.view',
   ],
   question_editor: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.assessment.view', 'ex.assessment.write'],
-  proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.proctor.act', 'ex.proctor.lead'],
+  proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead'],
   proctor: ['ex.task.view', 'ex.sitting.view', 'ex.proctor.act'],
-  integrity_reviewer: ['ex.task.view'],
+  integrity_reviewer: ['ex.task.view', 'ex.sitting.view', 'ex.integrity.review'],
   support: ['ex.org.view', 'ex.task.view', 'ex.sitting.view', 'ex.drive.view'],
   auditor: ['ex.staff.view', 'ex.org.view', 'ex.access.view', 'ex.audit.view', 'ex.task.view', 'ex.item.view', 'ex.assessment.view', 'ex.sitting.view', 'ex.drive.view'],
   finance: ['ex.org.view', 'ex.task.view'],

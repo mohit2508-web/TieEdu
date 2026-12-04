@@ -27,6 +27,7 @@ import {
 import { HttpError, bad, conflict, forbidden, notFound } from './context';
 import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 import { readiness, readinessProblems } from './proctoring';
+import { candidateIntegrity } from './integrity';
 
 /**
  * Candidate side of an exam (TIEEDU_EXAM_PORTAL_PLAN.md §4.5, §9).
@@ -156,7 +157,7 @@ export async function joinByCode(db: Db, candidateId: string, code: unknown, now
 // Opening an attempt: build this candidate's paper
 // ---------------------------------------------------------------------------
 
-async function loadContents(q: Queryable, refs: { item_id: string; version: number }[], key: Buffer): Promise<Map<string, ItemContent>> {
+export async function loadContents(q: Queryable, refs: { item_id: string; version: number }[], key: Buffer): Promise<Map<string, ItemContent>> {
   const out = new Map<string, ItemContent>();
   if (!refs.length) return out;
   const rows = (
@@ -266,8 +267,10 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
 export async function state(db: Db, candidateId: string, attemptId: string, now: Date) {
   const { a, s } = await loadOwnAttempt(db, candidateId, attemptId);
   const answers = (await db.query<{ item_id: string; response: unknown; marked: boolean; seq: string }>('SELECT item_id, response, marked, seq FROM ex_answer WHERE attempt_id = $1', [attemptId])).rows;
+  const me = (await db.query<{ exam_id: string }>('SELECT exam_id FROM ex_candidate WHERE candidate_id = $1', [candidateId])).rows[0];
   return {
     status: a.status,
+    examId: me?.exam_id ?? null,
     endsAt: a.ends_at,
     serverNow: now,
     strikes: Number(a.strikes),
@@ -422,13 +425,13 @@ export async function submit(db: Db, candidateId: string, attemptId: string, now
   return out;
 }
 
-export async function receipt(db: Db, candidateId: string, attemptId: string) {
+export async function receipt(db: Db, candidateId: string, attemptId: string, now: Date = new Date()) {
   const { a, s } = await loadOwnAttempt(db, candidateId, attemptId);
   if (a.status !== 'submitted') throw conflict('Not submitted yet.');
   const answered = (await db.query<{ n: string }>(`SELECT COUNT(*)::INT AS n FROM ex_answer WHERE attempt_id = $1 AND response IS NOT NULL AND response::TEXT NOT IN ('null','""','[]')`, [attemptId])).rows[0];
   const total = parsePaper(a.paper).sections.reduce((n, x) => n + x.items.length, 0);
   // Scores are released by the organisation (E3); E2 shows only what was submitted.
-  return { title: s.title, submittedAt: a.submitted_at, reason: a.submit_reason, receipt: a.receipt_hash, answered: Number(answered?.n ?? 0), total, returnUrl: await returnUrlFor(db, attemptId) };
+  return { title: s.title, submittedAt: a.submitted_at, reason: a.submit_reason, receipt: a.receipt_hash, answered: Number(answered?.n ?? 0), total, returnUrl: await returnUrlFor(db, attemptId), integrity: await candidateIntegrity(db, attemptId, now) };
 }
 
 /**

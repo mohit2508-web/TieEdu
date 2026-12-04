@@ -57,4 +57,12 @@ export async function closeTasksFor(q: Queryable, ref_type: string, ref_id: stri
   );
 }
 
+/** Staff ids → names for screens ("system" and unknown ids are shown as they are). */
+export async function staffNames(q: Queryable, ids: (string | null | undefined)[]): Promise<(id: string | null | undefined) => string | null> {
+  const want = [...new Set(ids.filter((x): x is string => !!x))];
+  const rows = want.length ? (await q.query<{ staff_id: string; name: string }>('SELECT staff_id, name FROM ex_staff WHERE staff_id = ANY($1)', [want])).rows : [];
+  const m = new Map(rows.map((r) => [r.staff_id, r.name]));
+  return (id) => (id ? m.get(id) ?? id : null);
+}
+
 export const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');

@@ -82,6 +82,11 @@ function SittingView() {
             <Link className="btn-primary" href={`/ops/sittings/${id}/live`}>
               Open control room
             </Link>
+            {manage && (
+              <button className="btn-ghost" onClick={() => act(`/ops/sittings/${id}/integrity`, {}, 'Integrity check done. Amber and red attempts are in Integrity review.')}>
+                Run integrity check
+              </button>
+            )}
             <a className="btn-ghost" href={`/v1/ops/sittings/${id}/results.csv`}>
               Download results (CSV)
             </a>

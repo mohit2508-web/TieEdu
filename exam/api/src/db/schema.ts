@@ -775,6 +775,54 @@ CREATE UNIQUE INDEX ex_proctor_action_one_pending ON ex_proctor_action (attempt_
 CREATE INDEX ex_proctor_action_attempt ON ex_proctor_action (attempt_id, created_at);
 `,
   },
+  {
+    version: 10,
+    name: 'e4c_integrity_review_appeals',
+    sql: `
+-- After the exam (§7.4): a rating per attempt, human review, appeals, picture retention (§7.6).
+ALTER TABLE ex_sitting ADD COLUMN integrity_at TIMESTAMPTZ;
+
+CREATE TABLE ex_integrity (
+  attempt_id        TEXT PRIMARY KEY REFERENCES ex_attempt(attempt_id),
+  sitting_id        TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  rating            TEXT NOT NULL CHECK (rating IN ('green','amber','red')),
+  points            NUMERIC NOT NULL,
+  signals           JSONB NOT NULL,
+  status            TEXT NOT NULL CHECK (status IN ('clear','review','cleared','invalid')),
+  candidate_reason  TEXT,
+  computed_at       TIMESTAMPTZ NOT NULL,
+  decided_at        TIMESTAMPTZ
+);
+CREATE INDEX ex_integrity_status ON ex_integrity (status, sitting_id);
+
+CREATE TABLE ex_integrity_vote (
+  vote_id           TEXT PRIMARY KEY,
+  attempt_id        TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  staff_id          TEXT NOT NULL,
+  vote              TEXT NOT NULL CHECK (vote IN ('clear','invalid')),
+  escalation        BOOLEAN NOT NULL DEFAULT FALSE,
+  note              TEXT NOT NULL,
+  candidate_reason  TEXT,
+  created_at        TIMESTAMPTZ NOT NULL,
+  UNIQUE (attempt_id, staff_id)
+);
+
+CREATE TABLE ex_appeal (
+  appeal_id         TEXT PRIMARY KEY,
+  attempt_id        TEXT NOT NULL UNIQUE REFERENCES ex_attempt(attempt_id),
+  candidate_id      TEXT NOT NULL,
+  body              TEXT NOT NULL,
+  status            TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','upheld','overturned')),
+  decided_by        TEXT,
+  decided_at        TIMESTAMPTZ,
+  decision_note     TEXT,
+  candidate_message TEXT,
+  created_at        TIMESTAMPTZ NOT NULL
+);
+
+ALTER TABLE ex_round_result ADD COLUMN integrity TEXT;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

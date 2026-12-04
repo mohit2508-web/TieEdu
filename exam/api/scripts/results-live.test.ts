@@ -19,6 +19,7 @@ import * as access from '../src/services/access';
 import * as content from '../src/services/content';
 import * as assessments from '../src/services/assessments';
 import * as results from '../src/services/results';
+import * as integrity from '../src/services/integrity';
 import { createRunnerEngine } from '../src/runner/engine';
 import type { CodeExecutor } from '../src/runner/judge';
 import { AGREEMENT_HASH, AGREEMENT_VERSION } from '../src/content/agreement';
@@ -60,7 +61,7 @@ test('E3c: 2-round drive, 50 candidates, end to end', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const engine = createRunnerEngine(db, KEY, noExec, 2);
   const app = createApp({ db, dataKey: KEY, superAdminIps: [], cookieSecure: false, trustProxy: 0, webUrl: 'http://exam.test', now: () => clock, engine });
   const server = app.listen(0, '127.0.0.1');
@@ -176,6 +177,28 @@ test('E3c: 2-round drive, 50 candidates, end to end', async (t) => {
     assert.deepEqual(ok.body, { people: 50, appeared: 47 });
   });
 
+  await t.test('integrity (E4c): no release while reviews are open; reviewers decide; compute again', async () => {
+    const open = (await db.query<{ attempt_id: string; rating: string }>(`SELECT attempt_id, rating FROM ex_integrity WHERE status = 'review'`)).rows;
+    const redOnes = open.filter((x) => x.rating === 'red').map((x) => x.attempt_id);
+    assert.deepEqual(redOnes, [cands[45].attemptId], 'the warning-limit attempt is red');
+    // Full marks in seconds (this test submits instantly) is amber: a person looks.
+    assert.ok(open.filter((x) => x.rating === 'amber').length >= 9);
+    assert.equal((await recruiter.post(`/org/rounds/${round1}/results/propose`)).status, 409, 'no release while reviews are open');
+    for (const [who, asker, by] of [['s-a', 's-b', 's-c'], ['s-b', 's-a', 's-c'], ['s-c', 's-a', 's-b']]) {
+      const g = await access.requestGrant(db, ctx(asker), { staffId: who, orgId: acme.org_id, scope: 'org_manage', reason: 'Integrity review of the Acme drive', days: 30 });
+      await access.decideGrant(db, ctx(by), g.grantId, true, {});
+    }
+    const rev = (id: string) => ctx(id, ['integrity_reviewer']);
+    for (const a of open.filter((x) => x.rating === 'amber')) {
+      assert.equal((await integrity.vote(db, rev('s-a'), a.attempt_id, { vote: 'clear', note: 'Checked the answers and events: nothing wrong.' })).outcome, 'cleared');
+    }
+    const why = 'You left the exam window three times, which the rules allow at most twice.';
+    assert.equal((await integrity.vote(db, rev('s-a'), cands[45].attemptId, { vote: 'invalid', note: 'Three leaves in 8 seconds, strike limit reached.', candidateReason: why })).outcome, 'needs_second');
+    assert.equal((await integrity.vote(db, rev('s-b'), cands[45].attemptId, { vote: 'invalid', note: 'Agree: the event log shows three leaves.', candidateReason: why })).outcome, 'invalid');
+    assert.equal((await recruiter.post(`/org/rounds/${round1}/results/propose`)).status, 409, 'decisions changed: compute again first');
+    assert.equal((await recruiter.post(`/org/rounds/${round1}/results/compute`)).status, 200);
+  });
+
   let shortlisted: string[] = [];
   await t.test('rule: top 10 (ties all through), flagged and absent held back with reasons', async () => {
     assert.equal((await recruiter.put(`/org/rounds/${round1}/results/rule`, { rule: { type: 'top_n', value: 0 } })).status, 400);
@@ -186,8 +209,9 @@ test('E3c: 2-round drive, 50 candidates, end to end', async (t) => {
     assert.equal(by(4).rank, 1);
     assert.equal(by(4).decision, 'shortlisted');
     assert.equal(by(0).decision, 'rejected');
-    assert.match(by(45).reason, /warning limit/);
-    assert.equal(by(45).flagged, true);
+    assert.match(by(45).reason, /Marked invalid after an integrity review/);
+    assert.equal(by(45).flagged, false);
+    assert.equal(by(45).integrity, 'invalid');
     assert.match(by(48).reason, /Did not take the exam/);
     // 9 people scored 20 (i % 5 === 4 for i < 45) and 9 scored 15: top 10 takes all 9 tied at 20 plus all 9 tied at 15.
     shortlisted = r.rows.filter((x: any) => x.decision === 'shortlisted').map((x: any) => x.examId);

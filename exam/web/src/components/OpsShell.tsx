@@ -24,6 +24,7 @@ const NAV: { href: string; label: string; perm?: string }[] = [
   { href: '/ops/assessments', label: 'Assessments', perm: 'ex.assessment.view' },
   { href: '/ops/sittings', label: 'Exams', perm: 'ex.sitting.view' },
   { href: '/ops/drives', label: 'Drives', perm: 'ex.drive.view' },
+  { href: '/ops/integrity', label: 'Integrity review', perm: 'ex.integrity.review' },
   { href: '/ops/bridge', label: 'tieedu.in link', perm: 'ex.sitting.view' },
   { href: '/ops/access', label: 'Access register', perm: 'ex.access.request' },
   { href: '/ops/staff', label: 'Exam team', perm: 'ex.staff.view' },

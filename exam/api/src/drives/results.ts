@@ -63,6 +63,8 @@ export interface ResultRow {
   score: number | null;
   section_scores: { key: string; title: string; score: number }[] | null;
   flagged: boolean;
+  /** E4c: 'review' = an integrity review is not finished; 'invalid' = two people marked it invalid. */
+  integrity?: 'clear' | 'review' | 'invalid' | null;
   override: 'include' | 'exclude' | null;
   override_reason: string | null;
   interview: 'pass' | 'fail' | null;
@@ -74,6 +76,11 @@ export function decide(rows: ResultRow[], rule: ShortlistRule, kind: 'assessment
   const out = new Map<string, Decision>();
   const pool: ResultRow[] = [];
   for (const r of rows) {
+    // An attempt two reviewers marked invalid never goes forward, whatever else applies.
+    if (r.integrity === 'invalid') {
+      out.set(r.candidate_id, { candidate_id: r.candidate_id, decision: 'rejected', reason: 'Marked invalid after an integrity review (two people agreed). The candidate can appeal once.' });
+      continue;
+    }
     if (r.override === 'include') {
       out.set(r.candidate_id, { candidate_id: r.candidate_id, decision: 'shortlisted', reason: `Included by the organisation: ${r.override_reason}` });
       continue;
@@ -91,7 +98,7 @@ export function decide(rows: ResultRow[], rule: ShortlistRule, kind: 'assessment
       continue;
     }
     if (r.flagged && rule.exclude_flagged) {
-      out.set(r.candidate_id, { candidate_id: r.candidate_id, decision: 'rejected', reason: 'The exam was submitted automatically after the warning limit; held back pending review.' });
+      out.set(r.candidate_id, { candidate_id: r.candidate_id, decision: 'rejected', reason: 'Held back: the integrity review of this attempt is not finished.' });
       continue;
     }
     const below = Object.entries(rule.section_minimums).find(([k, min]) => (r.section_scores?.find((s) => s.key === k)?.score ?? 0) < min);

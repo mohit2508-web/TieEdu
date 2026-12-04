@@ -2,6 +2,8 @@ import type { Db } from '../db/db';
 import { JudgeWorker, type CodeExecutor } from './judge';
 import { autoSubmitDue, contentForAttempt, finalizeScore } from '../services/attempts';
 import { lapseTerminations } from '../services/control';
+import { integrityDue, purgeMedia } from '../services/integrity';
+import type { MediaStore } from '../media/storage';
 import { flushOutbox } from '../services/bridge';
 import type { BridgeConfig } from '../config';
 
@@ -14,15 +16,18 @@ export interface RunnerEngine {
   onSubmitted: (attemptId: string) => Promise<void>;
   autoSubmit: (now: Date) => Promise<number>;
   flushBridge: (now: Date) => Promise<{ sent: number; failed: number }>;
+  /** E4c: rate closed sittings; delete pictures past their retention date. */
+  housekeeping: (now: Date) => Promise<{ rated: number; deleted: number }>;
   start(): void;
   stop(): void;
 }
 
-export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecutor, concurrency = 2, bridge: BridgeConfig | null = null): RunnerEngine {
+export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecutor, concurrency = 2, bridge: BridgeConfig | null = null, media: MediaStore | null = null): RunnerEngine {
   const score = (attemptId: string) => finalizeScore(db, attemptId, dataKey);
   const worker = new JudgeWorker(db, executor, (q, attemptId, itemId) => contentForAttempt(q, attemptId, itemId, dataKey), score, concurrency);
   let timer: NodeJS.Timeout | null = null;
   let bridgeTimer: NodeJS.Timeout | null = null;
+  let houseTimer: NodeJS.Timeout | null = null;
   const engine: RunnerEngine = {
     worker,
     onSubmitted: score,
@@ -32,11 +37,16 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
       return autoSubmitDue(db, now, score);
     },
     flushBridge: (now) => flushOutbox(db, bridge, now),
+    housekeeping: async (now) => ({ rated: await integrityDue(db, dataKey, now), deleted: await purgeMedia(db, media, now) }),
     start() {
       worker.start(500);
       if (!timer) {
         timer = setInterval(() => void engine.autoSubmit(new Date()).catch((e) => console.error('[exam-api] auto-submit failed:', e?.message || e)), 5_000);
         timer.unref();
+      }
+      if (!houseTimer) {
+        houseTimer = setInterval(() => void engine.housekeeping(new Date()).catch((e) => console.error('[exam-api] housekeeping failed:', e?.message || e)), 60_000);
+        houseTimer.unref();
       }
       if (bridge && !bridgeTimer) {
         bridgeTimer = setInterval(() => void engine.flushBridge(new Date()).catch((e) => console.error('[exam-api] bridge outbox failed:', e?.message || e)), 10_000);
@@ -47,6 +57,8 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
       worker.stop();
       if (timer) clearInterval(timer);
       if (bridgeTimer) clearInterval(bridgeTimer);
+      if (houseTimer) clearInterval(houseTimer);
+      houseTimer = null;
       timer = null;
       bridgeTimer = null;
     },

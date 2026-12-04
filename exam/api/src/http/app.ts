@@ -23,6 +23,7 @@ import * as results from '../services/results';
 import * as bridge from '../services/bridge';
 import * as proctoring from '../services/proctoring';
 import * as control from '../services/control';
+import * as integrity from '../services/integrity';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -276,7 +277,7 @@ export function createApp(deps: Deps) {
   r.post('/candidate/attempts/:id/runs', requireCandidate, ah(async (req) => attempts.requestRun(db, cid(req), req.params.id, req.body || {}, now())));
   r.get('/candidate/attempts/:id/runs/:runId', requireCandidate, ah(async (req) => attempts.getRun(db, cid(req), req.params.id, req.params.runId)));
   r.post('/candidate/attempts/:id/submit', requireCandidate, ah(async (req) => attempts.submit(db, cid(req), req.params.id, now(), ip(req), engine.onSubmitted)));
-  r.get('/candidate/attempts/:id/receipt', requireCandidate, ah(async (req) => attempts.receipt(db, cid(req), req.params.id)));
+  r.get('/candidate/attempts/:id/receipt', requireCandidate, ah(async (req) => attempts.receipt(db, cid(req), req.params.id, now())));
   r.get('/server-time', ah(async () => ({ serverNow: now() })));
 
   // ---- E3a organisation sign-in and workspace ---------------------------------------
@@ -375,7 +376,7 @@ export function createApp(deps: Deps) {
   // ---- E3c results ------------------------------------------------------------------------
   r.get('/org/drives/:id/report', requireOrg, ah(async (req) => results.driveReport(db, req.org!, req.params.id)));
   r.get('/org/rounds/:rid/results', requireOrg, ah(async (req) => results.roundResults(db, req.org!, req.params.rid)));
-  r.post('/org/rounds/:rid/results/compute', requireOrg, ah(async (req) => results.computeResults(db, req.org!, req.params.rid)));
+  r.post('/org/rounds/:rid/results/compute', requireOrg, ah(async (req) => results.computeResults(db, req.org!, req.params.rid, deps.dataKey)));
   r.put('/org/rounds/:rid/results/rule', requireOrg, ah(async (req) => results.setRule(db, req.org!, req.params.rid, req.body || {})));
   r.post('/org/rounds/:rid/results/:cid/override', requireOrg, ah(async (req) => results.setOverride(db, req.org!, req.params.rid, req.params.cid, req.body || {})));
   r.post('/org/rounds/:rid/results/:cid/interview', requireOrg, ah(async (req) => results.setInterview(db, req.org!, req.params.rid, req.params.cid, req.body || {})));
@@ -447,6 +448,14 @@ export function createApp(deps: Deps) {
   r.post('/ops/proctor-actions/:id/decide', requireStaff, ah(async (req) => control.decideTermination(db, req.staff!, req.params.id, req.body || {}, engine.onSubmitted)));
   r.post('/ops/events/:id/dismiss', requireStaff, ah(async (req) => control.dismissFlag(db, req.staff!, req.params.id, req.body || {})));
   r.post('/ops/sittings/:id/broadcast', requireStaff, ah(async (req) => control.broadcast(db, req.staff!, req.params.id, req.body || {})));
+
+  // ---- E4c integrity review and appeals ----------------------------------------------------
+  r.get('/ops/integrity', requireStaff, ah(async (req) => integrity.reviewQueue(db, req.staff!, req.query)));
+  r.get('/ops/integrity/:id', requireStaff, ah(async (req) => integrity.reviewDetail(db, req.staff!, req.params.id)));
+  r.post('/ops/integrity/:id/vote', requireStaff, ah(async (req) => integrity.vote(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/appeals/:id/decide', requireStaff, ah(async (req) => integrity.decideAppeal(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/sittings/:id/integrity', requireStaff, ah(async (req) => integrity.recompute(db, req.staff!, deps.dataKey, req.params.id)));
+  r.post('/candidate/attempts/:id/appeal', requireCandidate, ah(async (req) => integrity.fileAppeal(db, cid(req), req.params.id, req.body || {}, now())));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

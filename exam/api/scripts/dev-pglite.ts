@@ -67,11 +67,11 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
   // The tieedu.in bridge is on only when EXAM_TIEEDU_* are set (e.g. pointing at a local fake).
   const bridge = loadBridge(process.env);
   if (bridge) console.log(`[dev] tieedu.in bridge: ${bridge.baseUrl} as ${bridge.provider}`);
-  const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2, bridge);
-  engine.start();
   // Proctoring pictures go to a local folder in development (never in production).
   const mediaDir = path.resolve(__dirname, '../.dev-media');
   const media = localStore(mediaDir, webUrl, dataKey);
+  const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2, bridge, media);
+  engine.start();
   const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge, media, localMedia: { dir: mediaDir, secret: dataKey } });
   const port = Number(process.env.EXAM_PORT) || 5100;
   app.listen(port, '127.0.0.1', () => console.log(`[dev] exam API on http://127.0.0.1:${port} (PGlite at ${dir})`));

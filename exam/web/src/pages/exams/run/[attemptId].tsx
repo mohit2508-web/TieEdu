@@ -18,6 +18,7 @@ interface StateRes {
   strikeLimit: number;
   level: 'L0' | 'L1' | 'L2';
   proctoring: { snapshotSeconds: number; requireSideCam: boolean } | null;
+  examId: string | null;
   answers: { itemId: string; response: unknown; marked: boolean; seq: number }[];
 }
 
@@ -36,6 +37,7 @@ function Runner() {
   const [offset, setOffset] = useState(0);
   const [level, setLevel] = useState<'L0' | 'L1' | 'L2'>('L1');
   const [snapSeconds, setSnapSeconds] = useState(20);
+  const [examId, setExamId] = useState('');
   const [reshare, setReshare] = useState('');
   const pr = useProctor();
   const [strikes, setStrikes] = useState({ n: 0, limit: 3 });
@@ -117,6 +119,7 @@ function Runner() {
         };
         reporter.current = rep;
         setLevel(st.level);
+        setExamId(st.examId || '');
         if (st.proctoring) setSnapSeconds(st.proctoring.snapshotSeconds);
         setStrikes({ n: st.strikes, limit: st.strikeLimit });
         setOffset(serverOffset(st.serverNow));
@@ -317,6 +320,7 @@ function Runner() {
           </p>
         </div>
       )}
+      {examId && <Watermark text={`${examId} · ${new Date(Date.now() + offset).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />}
       {!finishing && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} />}
       {paused && !finishing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-4" role="alertdialog" aria-modal="true" aria-labelledby="pause-title">
@@ -558,6 +562,24 @@ function SqlAnswer({ item, response, onChange, attemptId }: { item: DeliveredIte
           <p className="mt-1 text-xs text-ink-soft">{run.result.total_rows} row(s)</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * A faint, tiled Exam ID + time over the questions (plan §7.2/7.3): a photo of
+ * the screen posted anywhere shows whose exam it was. It does not block clicks.
+ */
+function Watermark({ text }: { text: string }) {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-10 select-none overflow-hidden" data-watermark>
+      <div className="absolute -inset-1/2 flex rotate-[-24deg] flex-wrap content-start gap-x-24 gap-y-20 opacity-[0.07]">
+        {Array.from({ length: 120 }, (_, i) => (
+          <span key={i} className="whitespace-nowrap font-mono text-sm font-semibold text-ink">
+            {text}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

@@ -5,6 +5,14 @@ import { blueprintTotals } from '../content/rules';
 import { newAdmitCode } from '../drives/rules';
 import { cleanRule, decide, decisionsHash, histogram, percentiles, ranks, type ResultRow, type ShortlistRule } from '../drives/results';
 import { getPublishedVersion } from './assessments';
+import { computeSittingIntegrity } from './integrity';
+
+/** E4c: how an attempt's integrity shows in results. */
+const integrityOf = (a: { integrity: string | null } | undefined): { flagged: boolean; integrity: 'clear' | 'review' | 'invalid' | null } => {
+  if (!a) return { flagged: false, integrity: null };
+  const v = a.integrity === 'invalid' ? 'invalid' : a.integrity === 'review' ? 'review' : 'clear';
+  return { flagged: v === 'review', integrity: v };
+};
 import { requireOrgPerm } from './orgWorkspace';
 import type { OrgCtx } from './orgAuth';
 import { bad, conflict, forbidden, notFound, requirePerm, str, type StaffCtx } from './context';
@@ -45,13 +53,13 @@ async function sectionsOf(q: Queryable, r: RoundRow) {
 
 interface StoredRow {
   candidate_id: string; appeared: boolean; score: string | null; max_score: string | null; percentile: string | null; rank: number | null; section_scores: ResultRow['section_scores'] | string | null;
-  submit_reason: string | null; strikes: number; flagged: boolean; interview: 'pass' | 'fail' | null; interview_note: string | null; decision: string | null; decision_reason: string | null;
+  submit_reason: string | null; strikes: number; flagged: boolean; integrity: 'clear' | 'review' | 'invalid' | null; interview: 'pass' | 'fail' | null; interview_note: string | null; decision: string | null; decision_reason: string | null;
   override: 'include' | 'exclude' | null; override_reason: string | null; score_code: string | null;
 }
 const asResultRow = (s: StoredRow): ResultRow => ({
   candidate_id: s.candidate_id, appeared: s.appeared, score: s.score === null ? null : Number(s.score),
   section_scores: s.section_scores === null ? null : typeof s.section_scores === 'string' ? JSON.parse(s.section_scores) : s.section_scores,
-  flagged: s.flagged, override: s.override, override_reason: s.override_reason, interview: s.interview,
+  flagged: s.flagged, integrity: s.integrity, override: s.override, override_reason: s.override_reason, interview: s.interview,
 });
 
 async function storedRows(q: Queryable, roundId: string) {
@@ -80,7 +88,7 @@ export async function roundResults(db: Db, ctx: OrgCtx, roundId: string) {
       return {
         candidateId: x.candidate_id, name: x.name, examId: x.exam_id, email: x.email, college: (typeof x.profile === 'string' ? JSON.parse(x.profile) : x.profile)?.college ?? '',
         appeared: x.appeared, score: x.score === null ? null : Number(x.score), maxScore: x.max_score === null ? null : Number(x.max_score), percentile: x.percentile === null ? null : Number(x.percentile), rank: x.rank,
-        sections: asResultRow(x).section_scores, flagged: x.flagged, submitReason: x.submit_reason, strikes: x.strikes, interview: x.interview, interviewNote: x.interview_note,
+        sections: asResultRow(x).section_scores, flagged: x.flagged, integrity: x.integrity, submitReason: x.submit_reason, strikes: x.strikes, interview: x.interview, interviewNote: x.interview_note,
         override: x.override, overrideReason: x.override_reason, decision: d.decision, reason: d.reason,
       };
     }),
@@ -96,8 +104,13 @@ const editable = (r: RoundRow) => {
 };
 
 /** Builds (or rebuilds) the result rows from the attempts. Overrides and interview entries are kept. */
-export async function computeResults(db: Db, ctx: OrgCtx, roundId: string) {
+export async function computeResults(db: Db, ctx: OrgCtx, roundId: string, key: Buffer) {
   requireOrgPerm(ctx, 'org.results.manage');
+  // E4c: every slot of the round gets its integrity rating first (it needs the whole cohort).
+  for (const s of (await db.query<{ sitting_id: string }>(
+    `SELECT t.sitting_id FROM ex_drive_slot s JOIN ex_sitting t ON t.sitting_id = s.sitting_id JOIN ex_drive_round r ON r.round_id = s.round_id JOIN ex_drive d ON d.drive_id = r.drive_id
+     WHERE s.round_id = $1 AND d.org_id = $2 AND t.integrity_at IS NULL AND t.closes_at <= $3`, [roundId, ctx.orgId, ctx.now]
+  )).rows) await computeSittingIntegrity(db, key, s.sitting_id, ctx.now);
   return db.tx(async (q) => {
     const r = await loadOwnRound(q, ctx, roundId, true);
     editable(r);
@@ -108,15 +121,16 @@ export async function computeResults(db: Db, ctx: OrgCtx, roundId: string) {
       const slots = (await q.query<{ sitting_id: string; closes_at: Date }>('SELECT s.sitting_id, t.closes_at FROM ex_drive_slot s JOIN ex_sitting t ON t.sitting_id = s.sitting_id WHERE s.round_id = $1 AND t.status = $2', [roundId, 'scheduled'])).rows;
       const open = slots.filter((s) => new Date(s.closes_at) > ctx.now);
       if (open.length) throw conflict(`${open.length} slot(s) have not finished yet. Results can be computed after the last slot closes.`);
-      const attempts = (await q.query<{ attempt_id: string; candidate_id: string; status: string; score: string | null; max_score: string | null; section_scores: unknown; score_status: string; submit_reason: string | null; strikes: number }>(
-        `SELECT attempt_id, candidate_id, status, score, max_score, section_scores, score_status, submit_reason, strikes FROM ex_attempt WHERE sitting_id = ANY($1)`, [slots.map((s) => s.sitting_id)]
+      const attempts = (await q.query<{ attempt_id: string; candidate_id: string; status: string; score: string | null; max_score: string | null; section_scores: unknown; score_status: string; submit_reason: string | null; strikes: number; integrity: string | null }>(
+        `SELECT a.attempt_id, a.candidate_id, a.status, a.score, a.max_score, a.section_scores, a.score_status, a.submit_reason, a.strikes, i.status AS integrity
+         FROM ex_attempt a LEFT JOIN ex_integrity i ON i.attempt_id = a.attempt_id WHERE a.sitting_id = ANY($1)`, [slots.map((s) => s.sitting_id)]
       )).rows;
       const pending = attempts.filter((a) => a.status === 'in_progress' || (a.status === 'submitted' && a.score_status !== 'final'));
       if (pending.length) throw conflict(`${pending.length} exam(s) are still running or being graded. Try again in a few minutes, or ask the TiEEdu Exam team to re-run failed grading.`);
       rows = people.map((p) => {
         const a = attempts.find((x) => x.candidate_id === p.candidate_id && x.status === 'submitted');
         const secs = a ? ((typeof a.section_scores === 'string' ? JSON.parse(a.section_scores) : a.section_scores) as { key: string; title: string; score: number }[]).map((s) => ({ key: s.key, title: s.title, score: s.score })) : null;
-        return { candidate_id: p.candidate_id, appeared: !!a, score: a ? a.score : null, max_score: a ? a.max_score : null, percentile: null, rank: null, section_scores: secs, submit_reason: a?.submit_reason ?? null, strikes: a?.strikes ?? 0, flagged: a?.submit_reason === 'strike_limit' || a?.submit_reason === 'terminated' };
+        return { candidate_id: p.candidate_id, appeared: !!a, score: a ? a.score : null, max_score: a ? a.max_score : null, percentile: null, rank: null, section_scores: secs, submit_reason: a?.submit_reason ?? null, strikes: a?.strikes ?? 0, ...integrityOf(a) };
       });
       const appeared = rows.filter((x) => x.appeared);
       const scores = appeared.map((x) => Number(x.score));
@@ -127,15 +141,15 @@ export async function computeResults(db: Db, ctx: OrgCtx, roundId: string) {
         x.rank = rk[i];
       });
     } else {
-      rows = people.map((p) => ({ candidate_id: p.candidate_id, appeared: true, score: null, max_score: null, percentile: null, rank: null, section_scores: null, submit_reason: null, strikes: 0, flagged: false }));
+      rows = people.map((p) => ({ candidate_id: p.candidate_id, appeared: true, score: null, max_score: null, percentile: null, rank: null, section_scores: null, submit_reason: null, strikes: 0, flagged: false, integrity: null }));
     }
     for (const x of rows) {
       await q.query(
-        `INSERT INTO ex_round_result (round_id, candidate_id, attempt_id, appeared, score, max_score, percentile, rank, section_scores, submit_reason, strikes, flagged, computed_at)
-         VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+        `INSERT INTO ex_round_result (round_id, candidate_id, attempt_id, appeared, score, max_score, percentile, rank, section_scores, submit_reason, strikes, flagged, computed_at, integrity)
+         VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
          ON CONFLICT (round_id, candidate_id) DO UPDATE SET appeared = EXCLUDED.appeared, score = EXCLUDED.score, max_score = EXCLUDED.max_score, percentile = EXCLUDED.percentile, rank = EXCLUDED.rank,
-           section_scores = EXCLUDED.section_scores, submit_reason = EXCLUDED.submit_reason, strikes = EXCLUDED.strikes, flagged = EXCLUDED.flagged, computed_at = EXCLUDED.computed_at`,
-        [roundId, x.candidate_id, x.appeared, x.score, x.max_score, x.percentile, x.rank, x.section_scores ? JSON.stringify(x.section_scores) : null, x.submit_reason, x.strikes, x.flagged, ctx.now]
+           section_scores = EXCLUDED.section_scores, submit_reason = EXCLUDED.submit_reason, strikes = EXCLUDED.strikes, flagged = EXCLUDED.flagged, computed_at = EXCLUDED.computed_at, integrity = EXCLUDED.integrity`,
+        [roundId, x.candidate_id, x.appeared, x.score, x.max_score, x.percentile, x.rank, x.section_scores ? JSON.stringify(x.section_scores) : null, x.submit_reason, x.strikes, x.flagged, ctx.now, x.integrity]
       );
     }
     await q.query(`UPDATE ex_drive_round SET results_status = 'draft' WHERE round_id = $1`, [roundId]);
@@ -195,7 +209,16 @@ export async function proposeRelease(db: Db, ctx: OrgCtx, roundId: string) {
   return db.tx(async (q) => {
     const r = await loadOwnRound(q, ctx, roundId, true);
     if (r.results_status !== 'draft') throw conflict(r.results_status === 'not_ready' ? 'Compute the results first.' : 'Not in draft.');
-    const ds = decide((await storedRows(q, roundId)).map(asResultRow), rule(r), r.kind);
+    const stored = await storedRows(q, roundId);
+    // E4c: no release while an integrity review is open, or if decisions changed since Compute.
+    const inReview = stored.filter((x) => x.integrity === 'review').length;
+    if (inReview) throw conflict(`${inReview} attempt(s) are still in integrity review by the TiEEdu Exam team. When it is finished, press Compute again, then propose.`);
+    const live = (await q.query<{ n: string }>(
+      `SELECT COUNT(*)::INT AS n FROM ex_round_result rr JOIN ex_drive_slot ds ON ds.round_id = rr.round_id JOIN ex_attempt a ON a.sitting_id = ds.sitting_id AND a.candidate_id = rr.candidate_id
+       JOIN ex_integrity i ON i.attempt_id = a.attempt_id WHERE rr.round_id = $1 AND COALESCE(rr.integrity, 'clear') <> (CASE WHEN i.status IN ('clear','cleared') THEN 'clear' ELSE i.status END)`, [roundId]
+    )).rows[0];
+    if (Number(live.n)) throw conflict('Integrity decisions changed since you computed. Press Compute again, then propose.');
+    const ds = decide(stored.map(asResultRow), rule(r), r.kind);
     const undecided = ds.filter((d) => d.decision === null).length;
     if (undecided) throw bad(`${undecided} candidate(s) have no decision yet (enter their interview result).`);
     const hash = decisionsHash(ds);

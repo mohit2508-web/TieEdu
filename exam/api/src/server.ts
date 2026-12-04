@@ -19,13 +19,13 @@ async function main() {
   const applied = await migrate(db, (m) => console.log(`[exam-api] migrate: ${m}`));
   if (applied.length) console.log(`[exam-api] applied migrations ${applied.join(', ')}`);
 
-  // Stage A shares one server: keep code execution to a few runs at once (plan §9.5).
-  const engine = createRunnerEngine(db, config.dataKey, pistonExecutor(process.env.EXAM_PISTON_URL, process.env.EXAM_PISTON_KEY), Number(process.env.EXAM_JUDGE_CONCURRENCY) || 2, config.bridge);
-  engine.start();
   // Proctoring pictures: S3-compatible storage in production; a local folder only outside production.
   const localDir = path.resolve(__dirname, '../.dev-media');
   const media = config.mediaS3 ? s3Store(config.mediaS3) : process.env.NODE_ENV === 'production' ? null : localStore(localDir, config.webUrl, config.dataKey);
   if (!media) console.warn('[exam-api] EXAM_MEDIA_S3_* not set: camera-proctored (L2) exams cannot run.');
+  // Stage A shares one server: keep code execution to a few runs at once (plan §9.5).
+  const engine = createRunnerEngine(db, config.dataKey, pistonExecutor(process.env.EXAM_PISTON_URL, process.env.EXAM_PISTON_KEY), Number(process.env.EXAM_JUDGE_CONCURRENCY) || 2, config.bridge, media);
+  engine.start();
   const app = createApp({ db, ...config, engine, media, localMedia: media?.kind === 'local' ? { dir: localDir, secret: config.dataKey } : undefined });
   const server = app.listen(config.port, '127.0.0.1', () => console.log(`[exam-api] listening on 127.0.0.1:${config.port}`));
 

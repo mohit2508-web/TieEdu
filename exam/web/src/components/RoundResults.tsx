@@ -4,7 +4,7 @@ import { api, errText, fmtDate } from '@/lib/api';
 
 interface Row {
   candidateId: string; name: string; examId: string; email: string; college: string; appeared: boolean; score: number | null; maxScore: number | null; percentile: number | null; rank: number | null;
-  sections: { key: string; title: string; score: number }[] | null; flagged: boolean; submitReason: string | null; interview: 'pass' | 'fail' | null; interviewNote: string | null;
+  sections: { key: string; title: string; score: number }[] | null; flagged: boolean; integrity?: 'clear' | 'review' | 'invalid' | null; submitReason: string | null; interview: 'pass' | 'fail' | null; interviewNote: string | null;
   override: 'include' | 'exclude' | null; overrideReason: string | null; decision: 'shortlisted' | 'rejected' | null; reason: string;
 }
 interface Data {
@@ -173,7 +173,8 @@ export default function RoundResults({ roundId, canManage, canRelease }: { round
                         ) : (
                           <span className="text-ink-soft">absent</span>
                         )}
-                        {r.flagged && <p className="text-xs font-semibold text-danger">warning limit</p>}
+                        {r.flagged && <p className="text-xs font-semibold text-danger">in integrity review</p>}
+                        {r.integrity === 'invalid' && <p className="text-xs font-semibold text-danger">invalid (two reviewers agreed)</p>}
                       </td>
                     )}
                     {d.round.kind === 'assessment' && d.sections.map((s) => <td key={s.key} className="text-sm">{r.sections?.find((x) => x.key === s.key)?.score ?? '—'}</td>)}
