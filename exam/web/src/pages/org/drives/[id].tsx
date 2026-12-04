@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import OrgShell, { orgCan, useOrg } from '@/components/OrgShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
+import RoundResults from '@/components/RoundResults';
+import DriveReport from '@/components/DriveReport';
 
 interface Slot { slot_id: string; starts_at: string; capacity: number; booked: number; duration_minutes: number }
 interface Round { round_id: string; seq: number; title: string; kind: string; assessment_title: string | null; version: number | null; level: string | null; slots: Slot[] }
@@ -28,7 +30,8 @@ function DriveView() {
   const [f, setF] = useState<Record<string, string>>({});
   const [assessments, setAssessments] = useState<{ assessmentId: string; title: string; version: number; minutes: number; questions: number }[]>([]);
   const [regs, setRegs] = useState<Reg[] | null>(null);
-  const [tab, setTab] = useState<'setup' | 'registrations' | 'invites'>('setup');
+  const [tab, setTab] = useState<'setup' | 'registrations' | 'invites' | 'results' | 'report'>('setup');
+  const [resultRound, setResultRound] = useState('');
   const [invites, setInvites] = useState<{ email: string; url: string }[]>([]);
   const [emails, setEmails] = useState('');
   const [error, setError] = useState('');
@@ -96,9 +99,9 @@ function DriveView() {
         {x.status === 'pending_approval' && <Notice kind="warn">Waiting for the TiEEdu Exam team to approve (drives above 500 candidates are checked so we can plan proctors and servers).</Notice>}
       </div>
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
-        {(['setup', 'registrations', 'invites'] as const).map((t) => (
+        {(['setup', 'registrations', 'invites', 'results', 'report'] as const).filter((t) => (t === 'results' || t === 'report' ? orgCan(home, 'org.results.view') : true)).map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'btn-primary' : 'btn-ghost'} onClick={() => setTab(t)}>
-            {t === 'setup' ? 'Set-up' : t === 'registrations' ? `Registrations (${d.counts.registered})` : `Invites (${d.counts.invitesUsed}/${d.counts.invites} used)`}
+            {t === 'setup' ? 'Set-up' : t === 'registrations' ? `Registrations (${d.counts.registered})` : t === 'invites' ? `Invites (${d.counts.invitesUsed}/${d.counts.invites} used)` : t === 'results' ? 'Results' : 'Report'}
           </button>
         ))}
       </div>
@@ -366,6 +369,21 @@ function DriveView() {
           )}
         </div>
       )}
+
+      {tab === 'results' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {d.rounds.map((r) => (
+              <button key={r.round_id} className={(resultRound || d.rounds[0]?.round_id) === r.round_id ? 'btn-primary' : 'btn-ghost'} onClick={() => setResultRound(r.round_id)}>
+                Round {r.seq}: {r.title}
+              </button>
+            ))}
+          </div>
+          {d.rounds.length > 0 && <RoundResults key={resultRound || d.rounds[0].round_id} roundId={resultRound || d.rounds[0].round_id} canManage={orgCan(home, 'org.results.manage')} canRelease={orgCan(home, 'org.results.release')} />}
+        </div>
+      )}
+
+      {tab === 'report' && <DriveReport driveId={id} />}
 
       {tab === 'invites' && (
         <div className="card space-y-4">

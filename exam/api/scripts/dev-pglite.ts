@@ -7,7 +7,7 @@ import { bootstrapSuperAdmin } from '../src/services/staff';
 import { parseDataKey } from '../src/config';
 import { createRunnerEngine } from '../src/runner/engine';
 import { pistonExecutor } from '../src/runner/judge';
-import { DEMO_ORG_OWNER, seedDemo, seedDriveDemo } from './demo-seed';
+import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDemo, seedResultsDemo } from './demo-seed';
 
 /**
  * Local development WITHOUT a PostgreSQL server: the exam API on PGlite
@@ -19,6 +19,8 @@ import { DEMO_ORG_OWNER, seedDemo, seedDriveDemo } from './demo-seed';
  * --demo adds a published demo test and two open exams (codes DEMO1, PRAC1).
  * --drive-demo adds a verified Demo Company with a published assessment and a
  * signed-in-ready owner (fixed password + authenticator key, printed below).
+ * --results-demo also adds a drive whose round-1 exam already happened
+ * (12 candidates), results not yet computed, and a second owner to release.
  * Coding runs need EXAM_PISTON_URL; without it they report "not configured".
  */
 (async () => {
@@ -50,9 +52,13 @@ import { DEMO_ORG_OWNER, seedDemo, seedDriveDemo } from './demo-seed';
       console.log('[dev] demo exams ready: join codes DEMO1 (secure mode) and PRAC1 (practice)');
     }
   }
-  if (process.argv.includes('--drive-demo')) {
+  if (process.argv.includes('--drive-demo') || process.argv.includes('--results-demo')) {
     if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-company'`)).rows.length) await seedDriveDemo(db, dataKey);
     console.log(`[dev] Demo Company owner: ${DEMO_ORG_OWNER.email} / ${DEMO_ORG_OWNER.password}, authenticator key ${DEMO_ORG_OWNER.totpSecret}`);
+  }
+  if (process.argv.includes('--results-demo')) {
+    if (!(await db.query(`SELECT 1 FROM ex_org_member WHERE email = $1`, [DEMO_OWNER2.email])).rows.length) await seedResultsDemo(db, dataKey);
+    console.log(`[dev] results demo: second owner ${DEMO_OWNER2.email} / ${DEMO_OWNER2.password}, key ${DEMO_OWNER2.totpSecret}; candidates cand0..cand11@demo-cand.test / ${DEMO_CAND_PASSWORD}`);
   }
   const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2);
   engine.start();

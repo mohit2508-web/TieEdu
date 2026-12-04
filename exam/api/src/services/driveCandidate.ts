@@ -3,6 +3,7 @@ import { appendAudit } from '../audit/ledger';
 import { sha256 } from '../lib/crypto';
 import { consentText, eligibilityProblems, newAdmitCode, registrationProblem, type ProfileFacts } from '../drives/rules';
 import { driveView, type DriveRow } from './drives';
+import { candidateResults } from './results';
 import { HttpError, bad, conflict, forbidden, notFound } from './context';
 
 /**
@@ -86,6 +87,7 @@ export async function myDrive(db: Db, candidateId: string, slug: string, invite:
      FROM ex_drive_slot s JOIN ex_sitting t ON t.sitting_id = s.sitting_id WHERE s.round_id = ANY($1) AND t.status = 'scheduled' ORDER BY s.starts_at`,
     [rounds.map((r) => r.round_id), candidateId]
   )).rows;
+  const results = await candidateResults(db, candidateId, rounds.map((r) => r.round_id));
   return {
     drive: { ...publicView(d), status: v.status, statusReason: v.status_reason },
     registration: reg ? { status: reg.status, at: reg.created_at } : null,
@@ -99,6 +101,7 @@ export async function myDrive(db: Db, candidateId: string, slug: string, invite:
         status: m?.status ?? 'locked',
         admitCode: m?.admit_code ?? null,
         slotId: m?.slot_id ?? null,
+        result: results.find((x) => x.roundId === r.round_id) ?? null,
         slots: slots.filter((s) => s.round_id === r.round_id).map((s) => ({
           slotId: s.slot_id, sittingId: s.sitting_id, startsAt: s.starts_at, minutes: s.duration_minutes, seatsLeft: Math.max(0, s.capacity - Number(s.booked)),
           bookingClosed: now.getTime() >= new Date(s.starts_at).getTime() - LOBBY_MINUTES * 60_000,

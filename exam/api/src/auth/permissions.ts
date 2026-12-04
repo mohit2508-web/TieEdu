@@ -77,6 +77,8 @@ export const EX_PERMISSIONS = [
   // E3b drives
   'ex.drive.view',
   'ex.drive.approve',
+  // E3c results
+  'ex.results.release',
 ] as const;
 export type ExPermission = (typeof EX_PERMISSIONS)[number];
 
@@ -87,7 +89,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
   ops_manager: [
     'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
     'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
-    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve',
+    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release',
   ],
   onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
   content_lead: [

@@ -605,6 +605,46 @@ CREATE TABLE ex_drive_invite (
 );
 `,
   },
+  {
+    version: 6,
+    name: 'e3c_results',
+    sql: `
+-- Results of a round: computed, ruled, overridden, then released by two people (§4.6, §5).
+ALTER TABLE ex_drive_round ADD COLUMN shortlist_rule JSONB NOT NULL DEFAULT '{"type":"cutoff","value":0,"section_minimums":{},"exclude_flagged":true}';
+ALTER TABLE ex_drive_round ADD COLUMN show_scores BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE ex_drive_round ADD COLUMN results_status TEXT NOT NULL DEFAULT 'not_ready' CHECK (results_status IN ('not_ready','draft','pending_release','released'));
+ALTER TABLE ex_drive_round ADD COLUMN results_hash TEXT;
+ALTER TABLE ex_drive_round ADD COLUMN results_proposed_by TEXT;
+ALTER TABLE ex_drive_round ADD COLUMN results_proposed_at TIMESTAMPTZ;
+ALTER TABLE ex_drive_round ADD COLUMN results_released_by TEXT;
+ALTER TABLE ex_drive_round ADD COLUMN results_released_at TIMESTAMPTZ;
+
+CREATE TABLE ex_round_result (
+  round_id         TEXT NOT NULL REFERENCES ex_drive_round(round_id),
+  candidate_id     TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  attempt_id       TEXT,
+  appeared         BOOLEAN NOT NULL DEFAULT FALSE,
+  score            NUMERIC,
+  max_score        NUMERIC,
+  percentile       NUMERIC,
+  rank             INT,
+  section_scores   JSONB,
+  submit_reason    TEXT,
+  strikes          INT NOT NULL DEFAULT 0,
+  flagged          BOOLEAN NOT NULL DEFAULT FALSE,
+  interview        TEXT CHECK (interview IN ('pass','fail')),
+  interview_note   TEXT,
+  decision         TEXT CHECK (decision IN ('shortlisted','rejected')),
+  decision_reason  TEXT,
+  override         TEXT CHECK (override IN ('include','exclude')),
+  override_reason  TEXT,
+  override_by      TEXT,
+  score_code       TEXT UNIQUE,
+  computed_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (round_id, candidate_id)
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

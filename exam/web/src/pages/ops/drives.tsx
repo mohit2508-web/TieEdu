@@ -12,11 +12,13 @@ function Drives() {
   const router = useRouter();
   const status = typeof router.query.status === 'string' ? router.query.status : '';
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [pending, setPending] = useState<{ round_id: string; seq: number; title: string; drive_title: string; org_name: string; results_proposed_at: string }[]>([]);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const load = useCallback(() => {
     api<{ drives: Row[] }>(`/ops/drives${status ? `?status=${status}` : ''}`).then((r) => setRows(r.drives), (e) => setError(errText(e)));
-  }, [status]);
+    if (canDo(me, 'ex.results.release')) api<{ rounds: typeof pending }>('/ops/results/pending').then((r) => setPending(r.rounds), () => {});
+  }, [status, me]);
   useEffect(() => {
     if (router.isReady) load();
   }, [router.isReady, load]);
@@ -38,6 +40,22 @@ function Drives() {
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}
       </div>
+      {pending.length > 0 && (
+        <div className="card mb-6 space-y-2">
+          <h2 className="font-bold">Results waiting for a second person</h2>
+          <p className="text-sm text-ink-soft">The organisation proposed these. Releasing shows candidates their results and opens the next round. Check with the organisation first if anything looks wrong.</p>
+          {pending.map((p) => (
+            <div key={p.round_id} className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2 text-sm">
+              <span>
+                {p.org_name} · {p.drive_title} · round {p.seq} ({p.title}) · proposed {fmtDate(p.results_proposed_at)}
+              </span>
+              <button className="btn-primary" onClick={() => window.confirm('Release these results? This cannot be undone.') && act(`/ops/rounds/${p.round_id}/results/release`, {}, 'Released.')}>
+                Release
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         {['', 'pending_approval', 'open', 'draft', 'closed', 'cancelled'].map((s) => (
           <button key={s || 'all'} className={status === s ? 'btn-primary' : 'btn-ghost'} onClick={() => router.replace({ pathname: '/ops/drives', query: s ? { status: s } : {} }, undefined, { shallow: true })}>

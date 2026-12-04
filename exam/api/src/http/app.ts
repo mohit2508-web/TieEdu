@@ -19,6 +19,7 @@ import * as orgAuth from '../services/orgAuth';
 import * as orgWs from '../services/orgWorkspace';
 import * as drives from '../services/drives';
 import * as driveCand from '../services/driveCandidate';
+import * as results from '../services/results';
 import type { OrgCtx } from '../services/orgAuth';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
@@ -361,6 +362,30 @@ export function createApp(deps: Deps) {
   r.post('/candidate/drives/:slug/withdraw', requireCandidate, ah(async (req) => driveCand.withdraw(db, req.candidateSession!.subject_id, req.params.slug, now(), ip(req))));
   r.post('/candidate/rounds/:rid/book', requireCandidate, ah(async (req) => driveCand.bookSlot(db, req.candidateSession!.subject_id, req.params.rid, String(req.body?.slotId ?? ''), now(), ip(req))));
   r.get('/candidate/rounds/:rid/admit', requireCandidate, ah(async (req) => driveCand.admitCard(db, req.candidateSession!.subject_id, req.params.rid)));
+
+  // ---- E3c results ------------------------------------------------------------------------
+  r.get('/org/drives/:id/report', requireOrg, ah(async (req) => results.driveReport(db, req.org!, req.params.id)));
+  r.get('/org/rounds/:rid/results', requireOrg, ah(async (req) => results.roundResults(db, req.org!, req.params.rid)));
+  r.post('/org/rounds/:rid/results/compute', requireOrg, ah(async (req) => results.computeResults(db, req.org!, req.params.rid)));
+  r.put('/org/rounds/:rid/results/rule', requireOrg, ah(async (req) => results.setRule(db, req.org!, req.params.rid, req.body || {})));
+  r.post('/org/rounds/:rid/results/:cid/override', requireOrg, ah(async (req) => results.setOverride(db, req.org!, req.params.rid, req.params.cid, req.body || {})));
+  r.post('/org/rounds/:rid/results/:cid/interview', requireOrg, ah(async (req) => results.setInterview(db, req.org!, req.params.rid, req.params.cid, req.body || {})));
+  r.post('/org/rounds/:rid/results/propose', requireOrg, ah(async (req) => results.proposeRelease(db, req.org!, req.params.rid)));
+  r.post('/org/rounds/:rid/results/withdraw', requireOrg, ah(async (req) => results.withdrawProposal(db, req.org!, req.params.rid)));
+  r.post('/org/rounds/:rid/results/release', requireOrg, ah(async (req) => results.approveRelease(db, { kind: 'org', ctx: req.org! }, req.params.rid)));
+  r.get('/org/rounds/:rid/results.csv', requireOrg, async (req, res, next) => {
+    try {
+      const out = await results.roundCsv(db, req.org!, req.params.rid);
+      res.setHeader('content-type', 'text/csv; charset=utf-8');
+      res.setHeader('content-disposition', `attachment; filename="${out.filename}"`);
+      res.send(`﻿${out.csv}`);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.get('/ops/results/pending', requireStaff, ah(async (req) => ({ rounds: await results.pendingReleases(db, req.staff!) })));
+  r.post('/ops/rounds/:rid/results/release', requireStaff, ah(async (req) => results.approveRelease(db, { kind: 'staff', ctx: req.staff! }, req.params.rid)));
+  r.get('/public/scorecard/:code', ah(async (req) => results.verifyScorecard(db, req.params.code)));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

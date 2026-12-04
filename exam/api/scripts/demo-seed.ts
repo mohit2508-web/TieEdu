@@ -122,3 +122,56 @@ export async function seedDriveDemo(db: Db, key: Buffer, now = new Date()) {
   await db.query('INSERT INTO ex_org_agreement (org_id, version, text_hash, accepted_by, accepted_at) VALUES ($1,$2,$3,$4,$5)', [org.org_id, AGREEMENT_VERSION, AGREEMENT_HASH, memberId, now]);
   return { orgId: org.org_id, assessmentId };
 }
+
+/**
+ * DEV ONLY (needs seedDriveDemo first): a second Demo Company owner, and a
+ * drive whose round-1 exam already happened (12 candidates, past times),
+ * with results not yet computed. Candidates sign in as cand<N>@demo-cand.test.
+ */
+export const DEMO_OWNER2 = { email: 'owner2@democo.test', password: 'Demo-Owner-Pass-2', totpSecret: 'KRSXG5CTMVRXEZLUKRSXG5CT' };
+export const DEMO_CAND_PASSWORD = 'demo-cand-pass-1';
+
+export async function seedResultsDemo(db: Db, key: Buffer, now = new Date()) {
+  const { encrypt, decryptFromBrowserFormat } = await import('../src/lib/crypto');
+  const { hashPassword } = await import('../src/lib/password');
+  const drives = await import('../src/services/drives');
+  const dc = await import('../src/services/driveCandidate');
+  const cands = await import('../src/services/candidates');
+  const att = await import('../src/services/attempts');
+  const { ORG_ROLE_PERMISSIONS } = await import('../src/auth/orgPermissions');
+  const org = (await db.query<{ org_id: string }>(`SELECT org_id FROM ex_org WHERE slug = 'demo-company'`)).rows[0];
+  const assessment = (await db.query<{ assessment_id: string }>('SELECT assessment_id FROM ex_assessment WHERE org_id = $1', [org.org_id])).rows[0];
+  await db.query(
+    `INSERT INTO ex_org_member (member_id, org_id, email, name, role, status, password_hash, totp_secret_enc, totp_enabled, added_by, created_at) VALUES ('dev-org-owner2',$1,$2,'Second Owner','org_owner','active',$3,$4,TRUE,'dev',$5)`,
+    [org.org_id, DEMO_OWNER2.email, await hashPassword(DEMO_OWNER2.password), encrypt(DEMO_OWNER2.totpSecret, key), now]
+  );
+  const T0 = new Date(now.getTime() - 4 * 3600_000);
+  const at = (min: number) => new Date(T0.getTime() + min * 60_000);
+  const octx = (when: Date) => ({ memberId: 'dev-org-owner', orgId: org.org_id, orgName: 'Demo Company', orgType: 'company', orgStatus: 'verified', email: 'owner@democo.test', name: 'Demo Owner', role: 'org_owner' as const, perms: new Set(ORG_ROLE_PERMISSIONS.org_owner), ip: null, now: when });
+  const d = await drives.createDrive(db, octx(T0), {
+    title: 'Campus hiring (results demo)', role_title: 'Graduate engineer', location: 'Noida', capacity: 100,
+    description: 'Demo drive whose online assessment has already taken place, so its results can be computed, shortlisted and released.',
+    registration_opens_at: T0.toISOString(), registration_closes_at: at(60).toISOString(),
+  });
+  const r1 = await drives.addRound(db, octx(T0), d.driveId, { kind: 'assessment', assessmentId: assessment.assessment_id, level: 'L0', title: 'Online assessment' });
+  await drives.addRound(db, octx(T0), d.driveId, { kind: 'interview', title: 'Technical interview' });
+  const slot = await drives.addSlot(db, octx(T0), d.driveId, r1.roundId, { startsAt: at(90).toISOString(), capacity: 100 });
+  await drives.launchDrive(db, octx(T0), d.driveId);
+  for (let i = 0; i < 12; i++) {
+    const s = await cands.signup(db, { name: `Demo Candidate ${String(i + 1).padStart(2, '0')}`, email: `cand${i}@demo-cand.test`, password: DEMO_CAND_PASSWORD }, '127.0.0.1', null, at(5));
+    const cid = (await db.query<{ candidate_id: string }>('SELECT candidate_id FROM ex_candidate WHERE exam_id = $1', [s.examId])).rows[0].candidate_id;
+    await cands.saveProfile(db, { subject_id: cid } as any, { college: i % 2 ? 'GLA University' : 'AKTU College', degree: 'B.Tech', branch: 'CSE', batch_year: 2027, cgpa: 8 }, null, at(6));
+    await dc.register(db, cid, d.slug, { consent: true }, at(10), null);
+    await dc.bookSlot(db, cid, r1.roundId, slot.slotId, at(15), null);
+    if (i >= 10) continue; // two are absent
+    const o = await att.openAttempt(db, cid, slot.sittingId, key, at(70), null, null);
+    const st = await att.start(db, cid, o.attemptId, {}, key, at(91), null);
+    const a = (await db.query<{ paper_blob: string }>('SELECT paper_blob FROM ex_attempt WHERE attempt_id = $1', [o.attemptId])).rows[0];
+    const paper = JSON.parse(decryptFromBrowserFormat(a.paper_blob, Buffer.from(st.key, 'base64')));
+    const items = paper.sections.flatMap((x: { items: { item_id: string }[] }) => x.items);
+    const right = i % 4; // 0..3 of 3 questions
+    await att.saveAnswers(db, cid, o.attemptId, items.map((it: { item_id: string }, k: number) => ({ itemId: it.item_id, response: [k < right ? 'B' : 'A'], seq: 1 })), at(95));
+    await att.submit(db, cid, o.attemptId, at(97), null, (id) => att.finalizeScore(db, id, key));
+  }
+  return { driveId: d.driveId, slug: d.slug };
+}

@@ -17,7 +17,7 @@ interface Mine {
   canRegister: string | null;
   eligibilityProblems: string[];
   consent: string;
-  rounds: { roundId: string; seq: number; title: string; kind: string; status: string; admitCode: string | null; slotId: string | null; slots: { slotId: string; startsAt: string; minutes: number; seatsLeft: number; bookingClosed: boolean; attemptStatus: string | null; attemptId: string | null }[] }[];
+  rounds: { roundId: string; seq: number; title: string; kind: string; status: string; admitCode: string | null; slotId: string | null; result: { decision: string | null; reason: string | null; code: string | null; releasedAt: string; scores: { score: number; max: number; percentile: number | null; sections: { key: string; title: string; score: number }[] | null } | null } | null; slots: { slotId: string; startsAt: string; minutes: number; seatsLeft: number; bookingClosed: boolean; attemptStatus: string | null; attemptId: string | null }[] }[];
 }
 
 export const getServerSideProps: GetServerSideProps<{ drive: PublicDrive; invite: string | null }> = async ({ params, query }) => {
@@ -150,7 +150,29 @@ function Signed({ drive, invite }: { drive: PublicDrive; invite: string | null }
                   </div>
                 </>
               )}
-              {['shortlisted', 'rejected'].includes(r.status) && <p className="text-sm">Result: {r.status}</p>}
+              {r.result && (
+                <div className={`rounded-lg border p-3 text-sm ${r.result.decision === 'shortlisted' ? 'border-ok/40 bg-ok-soft' : 'border-rule bg-paper'}`}>
+                  <p className="font-semibold">{r.result.decision === 'shortlisted' ? 'You are shortlisted for the next step.' : 'You were not taken forward this time.'}</p>
+                  {r.result.reason && <p className="text-xs text-ink-soft">{r.result.reason}</p>}
+                  {r.result.scores && (
+                    <p className="mt-1">
+                      Score {r.result.scores.score} / {r.result.scores.max}
+                      {r.result.scores.percentile !== null && ` · better than ${r.result.scores.percentile}% of candidates`}
+                      {r.result.scores.sections && r.result.scores.sections.length > 1 && (
+                        <span className="block text-xs text-ink-soft">{r.result.scores.sections.map((x) => `${x.title}: ${x.score}`).join(' · ')}</span>
+                      )}
+                    </p>
+                  )}
+                  {r.result.code && (
+                    <p className="mt-1 text-xs">
+                      Result code <span className="font-mono">{r.result.code}</span> ·{' '}
+                      <Link href={`/verify-result/${r.result.code}`} className="text-teal underline">
+                        shareable proof
+                      </Link>
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           ))}
           <button className="text-sm text-ink-soft underline" onClick={() => window.confirm('Withdraw from this drive? You cannot register again.') && act(() => api(`/candidate/drives/${drive.slug}/withdraw`, { body: {} }), 'You withdrew.')}>
