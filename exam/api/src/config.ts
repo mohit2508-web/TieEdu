@@ -23,6 +23,17 @@ export interface ExamConfig {
   webUrl: string;
   /** tieedu.in bridge (E3d). Null = not configured: SSO answers 503 and no events are sent. */
   bridge: BridgeConfig | null;
+  /** Object storage for proctoring pictures (E4). Null = not configured (dev uses a local folder; production cannot run L2). */
+  mediaS3: { endpoint: string; region: string; bucket: string; accessKey: string; secretKey: string } | null;
+}
+
+export function loadMediaS3(env: NodeJS.ProcessEnv): ExamConfig['mediaS3'] {
+  const endpoint = (env.EXAM_MEDIA_S3_ENDPOINT || '').trim().replace(/\/+$/, '');
+  if (!endpoint) return null;
+  const cfg = { endpoint, region: (env.EXAM_MEDIA_S3_REGION || 'default').trim(), bucket: (env.EXAM_MEDIA_S3_BUCKET || '').trim(), accessKey: (env.EXAM_MEDIA_S3_KEY || '').trim(), secretKey: (env.EXAM_MEDIA_S3_SECRET || '').trim() };
+  if (!cfg.bucket || !cfg.accessKey || !cfg.secretKey) throw new ConfigError('EXAM_MEDIA_S3_ENDPOINT is set, so EXAM_MEDIA_S3_BUCKET, EXAM_MEDIA_S3_KEY and EXAM_MEDIA_S3_SECRET must be set too.');
+  if (!endpoint.startsWith('https://') && env.NODE_ENV === 'production') throw new ConfigError('EXAM_MEDIA_S3_ENDPOINT must use https in production.');
+  return cfg;
 }
 
 export interface BridgeConfig {
@@ -80,5 +91,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ExamConfig {
     trustProxy: Number(env.EXAM_TRUST_PROXY ?? 1),
     webUrl: (env.EXAM_WEB_URL || 'http://localhost:3100').replace(/\/+$/, ''),
     bridge: loadBridge(env),
+    mediaS3: loadMediaS3(env),
   };
 }

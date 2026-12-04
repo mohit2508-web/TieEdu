@@ -26,6 +26,7 @@ import {
 } from '../runner/rules';
 import { HttpError, bad, conflict, forbidden, notFound } from './context';
 import { enqueueAttemptEvent, returnUrlFor } from './bridge';
+import { readiness, readinessProblems } from './proctoring';
 
 /**
  * Candidate side of an exam (TIEEDU_EXAM_PORTAL_PLAN.md §4.5, §9).
@@ -46,7 +47,9 @@ export interface SittingRow {
   closes_at: Date;
   lobby_minutes: number;
   duration_minutes: number;
-  level: 'L0' | 'L1';
+  level: 'L0' | 'L1' | 'L2';
+  snapshot_seconds: number;
+  require_side_cam: boolean;
   strike_limit: number;
   join_code: string | null;
   seed: string;
@@ -217,7 +220,7 @@ export async function preload(db: Db, candidateId: string, attemptId: string, no
   }
   return {
     blob: a.paper_blob,
-    sitting: { title: s.title, mode: s.mode, level: s.level, opensAt: t.opens_at, closesAt: t.closes_at, minutes: t.duration_minutes, strikeLimit: Number(s.strike_limit) },
+    sitting: { title: s.title, mode: s.mode, level: s.level, opensAt: t.opens_at, closesAt: t.closes_at, minutes: t.duration_minutes, strikeLimit: Number(s.strike_limit), snapshotSeconds: Number(s.snapshot_seconds), requireSideCam: !!s.require_side_cam },
     serverNow: now,
   };
 }
@@ -239,9 +242,13 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
     }
     const why = canStart(t, now);
     if (why) throw conflict(why);
-    if (s.level === 'L1') {
+    if (s.level !== 'L0') {
       if (client.extendedScreen === true) throw conflict('A second screen is connected. Disconnect it (or close the extra display) and try again.');
       if (client.fullscreen !== true) throw conflict('This exam runs in full screen. Allow full screen and try again.');
+    }
+    if (s.level === 'L2') {
+      const problems = readinessProblems(await readiness(q, attemptId, s.require_side_cam, now), client);
+      if (problems.length) throw new HttpError(409, `Not ready yet: ${problems.join(' ')}`, 'not_ready');
     }
     const endsAt = computeEndsAt(t, now, Number(a.extra_minutes));
     await q.query(`UPDATE ex_attempt SET status = 'in_progress', started_at = $1, ends_at = $2, client = client || $3::JSONB, updated_at = $1 WHERE attempt_id = $4`, [
@@ -264,6 +271,7 @@ export async function state(db: Db, candidateId: string, attemptId: string, now:
     strikeLimit: Number(s.strike_limit),
     level: s.level,
     submitReason: a.submit_reason,
+    proctoring: s.level === 'L2' ? { snapshotSeconds: Number(s.snapshot_seconds), requireSideCam: !!s.require_side_cam, readiness: await readiness(db, attemptId, !!s.require_side_cam, now) } : null,
     answers: answers.map((r) => ({ itemId: r.item_id, response: r.response, marked: r.marked, seq: Number(r.seq) })),
   };
 }
@@ -336,7 +344,7 @@ export async function reportEvents(db: Db, candidateId: string, attemptId: strin
     await q.query('UPDATE ex_attempt SET strikes = $1, last_strike_at = $2, updated_at = $3 WHERE attempt_id = $4', [strikes, last, now, attemptId]);
     const limit = Number(s.strike_limit);
     let submitted = false;
-    if (s.level === 'L1' && strikes >= limit) {
+    if (s.level !== 'L0' && strikes >= limit) {
       await submitTx(q, a, 'strike_limit', now, null);
       submitted = true;
     }

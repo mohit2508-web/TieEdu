@@ -79,6 +79,7 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   const closes = new Date(now.getTime() + 24 * 3600_000).toISOString();
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Demo exam (secure mode)', mode: 'window', level: 'L1', opensAt: opens, closesAt: closes, joinCode: 'DEMO1' });
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Practice exam', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'PRAC1' });
+  await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Demo proctored exam', mode: 'window', level: 'L2', opensAt: opens, closesAt: closes, joinCode: 'PROC1', snapshotSeconds: 15, requireSideCam: true });
   return { assessmentId };
 }
 

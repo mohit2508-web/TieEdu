@@ -184,7 +184,7 @@ export async function usableAssessments(db: Db, ctx: OrgCtx) {
   return out;
 }
 
-export async function addRound(db: Db, ctx: OrgCtx, driveId: string, raw: { title?: unknown; kind?: unknown; assessmentId?: unknown; level?: unknown }) {
+export async function addRound(db: Db, ctx: OrgCtx, driveId: string, raw: { title?: unknown; kind?: unknown; assessmentId?: unknown; level?: unknown; requireSideCam?: unknown }) {
   requireOrgPerm(ctx, 'org.drive.manage');
   const kind = raw.kind === 'interview' ? 'interview' : 'assessment';
   const title = str(raw.title, 100) || (kind === 'interview' ? 'Interview' : 'Online assessment');
@@ -203,7 +203,8 @@ export async function addRound(db: Db, ctx: OrgCtx, driveId: string, raw: { titl
     const seq = Number((await q.query<{ n: string }>('SELECT COALESCE(MAX(seq), 0)::INT + 1 AS n FROM ex_drive_round WHERE drive_id = $1', [driveId])).rows[0].n);
     if (seq > 8) throw bad('A drive can have at most 8 rounds.');
     const id = newId();
-    await q.query('INSERT INTO ex_drive_round (round_id, drive_id, seq, title, kind, assessment_id, version, level, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [id, driveId, seq, title, kind, assessmentId, version, kind === 'assessment' ? (raw.level === 'L0' ? 'L0' : 'L1') : null, ctx.now]);
+    const level = kind === 'assessment' ? (raw.level === 'L0' ? 'L0' : raw.level === 'L2' ? 'L2' : 'L1') : null;
+    await q.query('INSERT INTO ex_drive_round (round_id, drive_id, seq, title, kind, assessment_id, version, level, require_side_cam, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, driveId, seq, title, kind, assessmentId, version, level, level === 'L2' && raw.requireSideCam === true, ctx.now]);
     await orgAudit(q, ctx, 'drive.round_added', driveId, { round_id: id, seq, kind, assessment_id: assessmentId, version });
     return { roundId: id };
   });
@@ -235,7 +236,7 @@ export async function addSlot(db: Db, ctx: OrgCtx, driveId: string, roundId: str
   return db.tx(async (q) => {
     const d = await loadOwnDrive(q, ctx, driveId, true);
     if (d.status === 'closed' || d.status === 'cancelled') throw conflict('This drive is finished.');
-    const r = (await q.query<{ drive_id: string; kind: string; assessment_id: string; version: number; level: 'L0' | 'L1'; title: string; seq: number }>('SELECT * FROM ex_drive_round WHERE round_id = $1', [roundId])).rows[0];
+    const r = (await q.query<{ drive_id: string; kind: string; assessment_id: string; version: number; level: 'L0' | 'L1' | 'L2'; require_side_cam: boolean; title: string; seq: number }>('SELECT * FROM ex_drive_round WHERE round_id = $1', [roundId])).rows[0];
     if (!r || r.drive_id !== driveId) throw notFound('Round not found.');
     if (r.kind !== 'assessment') throw bad('Interview rounds have no exam slots.');
     const why = slotProblem(startsAt, ctx.now, d.registration_closes_at);
@@ -245,9 +246,9 @@ export async function addSlot(db: Db, ctx: OrgCtx, driveId: string, roundId: str
     const minutes = blueprintTotals(v.spec).minutes;
     const sittingId = newId();
     await q.query(
-      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, seed, created_by, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7,30,$8,$9,3,$10,$11,$12,$12)`,
-      [sittingId, ctx.orgId, r.assessment_id, r.version, `${d.title} · ${r.title}`, startsAt, new Date(startsAt.getTime() + (minutes + SLOT_BUFFER_MINUTES) * 60_000), minutes, r.level, crypto.randomBytes(4).readUInt32BE(0), `org:${ctx.memberId}`, ctx.now]
+      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, seed, created_by, created_at, updated_at, require_side_cam)
+       VALUES ($1,$2,$3,$4,$5,'scheduled',$6,$7,30,$8,$9,3,$10,$11,$12,$12,$13)`,
+      [sittingId, ctx.orgId, r.assessment_id, r.version, `${d.title} · ${r.title}`, startsAt, new Date(startsAt.getTime() + (minutes + SLOT_BUFFER_MINUTES) * 60_000), minutes, r.level, crypto.randomBytes(4).readUInt32BE(0), `org:${ctx.memberId}`, ctx.now, !!r.require_side_cam]
     );
     const slotId = newId();
     await q.query('INSERT INTO ex_drive_slot (slot_id, round_id, sitting_id, starts_at, capacity, created_at) VALUES ($1,$2,$3,$4,$5,$6)', [slotId, roundId, sittingId, startsAt, capacity, ctx.now]);

@@ -59,3 +59,5 @@ exam/api/dist/
 exam/api/.env
 exam/api/.dev-pglite/
 exam/web/.env*
+exam/web/public/mediapipe/
+exam/api/.dev-media/

@@ -165,6 +165,8 @@ export const acceptsWrites = (endsAt: Date, now: Date) => now.getTime() <= endsA
 
 export const EVENT_TYPES = [
   'focus_lost', 'fullscreen_exit', 'multi_screen', 'devtools', 'copy', 'paste', 'context_menu', 'offline', 'online', 'resume', 'print_screen', 'zoom',
+  // L2: seen by the on-device AI or the browser, recorded for review (never a strike on their own)
+  'no_face', 'multiple_faces', 'phone_detected', 'camera_off', 'screen_share_stopped', 'screen_not_monitor', 'side_cam_lost', 'voice',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -173,8 +175,8 @@ export const STRIKE_TYPES: EventType[] = ['focus_lost', 'fullscreen_exit', 'mult
 /** One leave fires blur + visibility + fullscreen together: count it once. */
 export const STRIKE_DEDUPE_MS = 2_000;
 
-export function strikeCounts(level: 'L0' | 'L1', type: string, lastStrikeAt: Date | null, now: Date): boolean {
-  if (level !== 'L1' || !STRIKE_TYPES.includes(type as EventType)) return false;
+export function strikeCounts(level: 'L0' | 'L1' | 'L2', type: string, lastStrikeAt: Date | null, now: Date): boolean {
+  if (level === 'L0' || !STRIKE_TYPES.includes(type as EventType)) return false;
   return !lastStrikeAt || now.getTime() - lastStrikeAt.getTime() >= STRIKE_DEDUPE_MS;
 }
 

@@ -21,6 +21,10 @@ import * as drives from '../services/drives';
 import * as driveCand from '../services/driveCandidate';
 import * as results from '../services/results';
 import * as bridge from '../services/bridge';
+import * as proctoring from '../services/proctoring';
+import { verifyLocal, type MediaStore } from '../media/storage';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { OrgCtx } from '../services/orgAuth';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
@@ -38,7 +42,7 @@ export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
 export const ORG_COOKIE = 'ex_org';
 
-type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge'] } & { db: Db; now?: () => Date; engine?: RunnerEngine };
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge']; media?: MediaStore | null; localMedia?: { dir: string; secret: Buffer } } & { db: Db; now?: () => Date; engine?: RunnerEngine };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -64,6 +68,7 @@ export function createApp(deps: Deps) {
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
   // Question imports can be large; everything else stays small.
   app.use('/v1/ops/banks/:id/import', express.json({ limit: '5mb' }));
+  app.use('/v1/media/local', express.raw({ type: ['image/jpeg', 'image/webp'], limit: '800kb' }));
   app.use(express.json({ limit: '300kb' }));
   app.use(cookieParser());
   app.use((_req, res, next) => {
@@ -71,6 +76,8 @@ export function createApp(deps: Deps) {
     next();
   });
   app.use((req, _res, next) => {
+    // Local picture uploads are authorised by their own signed URL (like S3), not by cookies.
+    if (req.path.startsWith('/v1/media/local/')) return next();
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && req.get('x-exam-client') !== 'web') {
       return next(new HttpError(403, 'Missing client header.', 'csrf'));
     }
@@ -396,6 +403,39 @@ export function createApp(deps: Deps) {
   }));
   r.get('/ops/bridge', requireStaff, ah(async (req) => bridge.bridgeStatus(db, req.staff!, deps.bridge ?? null)));
   r.post('/ops/bridge/retry', requireStaff, ah(async (req) => bridge.retryFailed(db, req.staff!, now())));
+
+  // ---- E4a proctoring capture ----------------------------------------------------------------
+  const media = deps.media ?? null;
+  r.get('/candidate/proctoring/consent', requireCandidate, ah(async () => proctoring.consentInfo()));
+  r.post('/candidate/attempts/:id/consent', requireCandidate, ah(async (req) => proctoring.acceptConsent(db, cid(req), req.params.id, req.body || {}, now(), ip(req))));
+  r.post('/candidate/attempts/:id/media', requireCandidate, ah(async (req) => proctoring.requestUpload(db, media, cid(req), req.params.id, req.body || {}, now())));
+  r.post('/candidate/attempts/:id/media/:mid/done', requireCandidate, ah(async (req) => proctoring.markUploaded(db, cid(req), req.params.id, req.params.mid, now())));
+  r.post('/candidate/attempts/:id/side-cam', requireCandidate, ah(async (req) => proctoring.createSideCam(db, cid(req), req.params.id, deps.webUrl, now())));
+  r.post('/side-cam/:token/hello', ah(async (req) => proctoring.sideCamHello(db, req.params.token, ua(req), now())));
+  r.post('/side-cam/:token/media', ah(async (req) => proctoring.sideCamUpload(db, media, req.params.token, req.body || {}, now())));
+  r.post('/side-cam/:token/media/:mid/done', ah(async (req) => proctoring.sideCamDone(db, req.params.token, req.params.mid, now())));
+  r.get('/ops/attempts/:id/media', requireStaff, ah(async (req) => proctoring.attemptMedia(db, req.staff!, media, req.params.id, req.query)));
+  if (deps.localMedia) {
+    const lm = deps.localMedia;
+    r.put('/media/local/:key', (req, res) => {
+      const key = decodeURIComponent(req.params.key);
+      const v = verifyLocal(lm.dir, lm.secret, 'PUT', key, req.query, now().getTime());
+      if (typeof v === 'string') return res.status(403).json({ error: v });
+      const body = req.body as Buffer;
+      if (!Buffer.isBuffer(body) || body.length !== v.bytes || req.get('content-type') !== v.contentType) return res.status(400).json({ error: 'The picture does not match what was asked for.' });
+      fs.mkdirSync(path.dirname(v.file), { recursive: true });
+      fs.writeFileSync(v.file, body);
+      res.status(200).end();
+    });
+    r.get('/media/local/:key', (req, res) => {
+      const key = decodeURIComponent(req.params.key);
+      const v = verifyLocal(lm.dir, lm.secret, 'GET', key, req.query, now().getTime());
+      if (typeof v === 'string' || !fs.existsSync(v.file)) return res.status(404).end();
+      res.setHeader('content-type', key.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+      res.setHeader('cache-control', 'private, no-store');
+      res.send(fs.readFileSync(v.file));
+    });
+  }
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

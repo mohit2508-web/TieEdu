@@ -64,6 +64,24 @@ EXAM_TIEEDU_WEBHOOK_SECRET=<same as tieedu.in>
 ```
 What happens: Start on tieedu.in → `exam.tieedu.in/sso/tieedu?lt=…` → TiEEdu Exam exchanges the token with tieedu.in (server to server, signed) → the student is signed in (an Exam ID is created the first time) and lands on the exam lobby. `attempt.started` and, once scored, `attempt.completed` go back to tieedu.in through an outbox (retried with back-off for about 12 hours; failures listed under Ops → tieedu.in link, with a retry button). If an Exam account already uses the student's email, it is not linked automatically.
 
+## Proctored exams, L2 (E4a)
+
+L2 = L1 secure mode + camera, microphone, entire-screen share, ID card, selfie, room scan and (optionally) a phone side camera. The face and phone checks run **on the candidate's device** (MediaPipe, served from this site: `public/models/*.tflite` are committed, the wasm is copied into `public/mediapipe/` by `npm install` / `npm run build`). Video is never streamed; small pictures go **straight from the browser to object storage** with a 2-minute signed link (the API never handles the bytes).
+
+Settings (API):
+
+| Variable | Example |
+|---|---|
+| `EXAM_MEDIA_S3_ENDPOINT` | `https://eu2.contabostorage.com` |
+| `EXAM_MEDIA_S3_REGION` | `default` (Contabo) or the AWS region |
+| `EXAM_MEDIA_S3_BUCKET` | `tieedu-exam-media` (private bucket) |
+| `EXAM_MEDIA_S3_KEY` / `EXAM_MEDIA_S3_SECRET` | the bucket's access key pair |
+
+- The bucket must be **private** and allow CORS `PUT` and `GET` from `https://exam.tieedu.in` (header `content-type`).
+- Without these settings, production refuses L2 pictures with a clear message ("Picture storage is not set up"); development uses a local folder (`exam/api/.dev-media/`, signed links, never in production).
+- `next.config.mjs` allows camera, microphone and screen capture for this site only (`self`).
+- Demo: `dev-pglite.ts --fresh --demo` adds **PROC1**, a proctored exam that also asks for the phone side camera.
+
 ## Local development (no Postgres needed)
 
 ```bash

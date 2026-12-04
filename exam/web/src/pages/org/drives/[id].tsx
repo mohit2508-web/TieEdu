@@ -8,7 +8,7 @@ import RoundResults from '@/components/RoundResults';
 import DriveReport from '@/components/DriveReport';
 
 interface Slot { slot_id: string; starts_at: string; capacity: number; booked: number; duration_minutes: number }
-interface Round { round_id: string; seq: number; title: string; kind: string; assessment_title: string | null; version: number | null; level: string | null; slots: Slot[] }
+interface Round { round_id: string; seq: number; title: string; kind: string; assessment_title: string | null; version: number | null; level: string | null; require_side_cam?: boolean; slots: Slot[] }
 interface Drive {
   drive_id: string; slug: string; title: string; role_title: string; description: string; location: string; ctc_text: string; batch_years: number[]; degrees: string[]; branches: string[]; colleges: string[];
   min_cgpa: number | null; max_backlogs: number | null; registration_opens_at: string; registration_closes_at: string; visibility: string; capacity: number | null; status: string; status_reason: string | null;
@@ -180,7 +180,7 @@ function DriveView() {
                       <p className="font-bold">
                         Round {r.seq}: {r.title}
                       </p>
-                      <p className="text-sm text-ink-soft">{r.kind === 'assessment' ? `${r.assessment_title} (v${r.version}) · ${r.level === 'L1' ? 'secure mode' : 'practice mode'}` : 'Interview: results are entered by your team (next update).'}</p>
+                      <p className="text-sm text-ink-soft">{r.kind === 'assessment' ? `${r.assessment_title} (v${r.version}) · ${r.level === 'L2' ? `proctored (camera + screen${r.require_side_cam ? ' + phone' : ''})` : r.level === 'L1' ? 'secure mode' : 'practice mode'}` : 'Interview: results are entered by your team (next update).'}</p>
                     </div>
                     {manage && draft && r.seq === d.rounds.length && (
                       <button type="button" className="btn-ghost" onClick={() => window.confirm('Remove this round?') && act(() => api(`/org/drives/${id}/rounds/${r.round_id}`, { method: 'DELETE' }), 'Round removed.')}>
@@ -252,13 +252,21 @@ function DriveView() {
                       <option value="interview">Interview</option>
                     </select>
                   </Field>
+                  <Field label="Security">
+                    <select className="input" id="new-round-level" defaultValue="L1">
+                      <option value="L1">Secure mode (full screen, warnings)</option>
+                      <option value="L2">Proctored (camera, microphone, screen)</option>
+                      <option value="L2+phone">Proctored + phone side camera</option>
+                    </select>
+                  </Field>
                   <button
                     type="button"
                     className="btn-ghost"
                     onClick={() => {
                       const v = (document.getElementById('new-round') as HTMLSelectElement).value;
+                      const lv = (document.getElementById('new-round-level') as HTMLSelectElement).value;
                       if (!v) return;
-                      act(() => api(`/org/drives/${id}/rounds`, { body: v === 'interview' ? { kind: 'interview', title: 'Technical interview' } : { kind: 'assessment', assessmentId: v, title: 'Online assessment', level: 'L1' } }), 'Round added.');
+                      act(() => api(`/org/drives/${id}/rounds`, { body: v === 'interview' ? { kind: 'interview', title: 'Technical interview' } : { kind: 'assessment', assessmentId: v, title: 'Online assessment', level: lv === 'L1' ? 'L1' : 'L2', requireSideCam: lv === 'L2+phone' } }), 'Round added.');
                     }}
                   >
                     Add

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * Honest limits (plan §7.2): a web page cannot see browser extensions or a
  * phone on the desk. That is what L2 (webcam) and L3 (lockdown app) are for.
  */
-export function useExamSecurity({ active, level, report }: { active: boolean; level: 'L0' | 'L1'; report: (type: string, detail?: Record<string, unknown>) => void }) {
+export function useExamSecurity({ active, level, report }: { active: boolean; level: 'L0' | 'L1' | 'L2'; report: (type: string, detail?: Record<string, unknown>) => void }) {
   const [fullscreen, setFullscreen] = useState(true);
   const reportRef = useRef(report);
   reportRef.current = report;
@@ -25,7 +25,7 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
   useEffect(() => {
     if (!active) return;
     const r = (type: string, detail?: Record<string, unknown>) => reportRef.current(type, detail);
-    const strict = level === 'L1';
+    const strict = level !== 'L0';
     const block = (type: string) => (e: Event) => {
       if (strict) e.preventDefault();
       r(type);

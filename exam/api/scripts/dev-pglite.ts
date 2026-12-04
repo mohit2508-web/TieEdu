@@ -3,6 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import type { Db } from '../src/db/db';
 import { migrate } from '../src/db/schema';
 import { createApp } from '../src/http/app';
+import { localStore } from '../src/media/storage';
 import { bootstrapSuperAdmin } from '../src/services/staff';
 import { loadBridge, parseDataKey } from '../src/config';
 import { createRunnerEngine } from '../src/runner/engine';
@@ -16,7 +17,7 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
  *
  *   npx ts-node --transpile-only scripts/dev-pglite.ts [--fresh] [--demo]
  *
- * --demo adds a published demo test and two open exams (codes DEMO1, PRAC1).
+ * --demo adds a published demo test and three open exams (codes DEMO1, PRAC1, PROC1).
  * --drive-demo adds a verified Demo Company with a published assessment and a
  * signed-in-ready owner (fixed password + authenticator key, printed below).
  * --results-demo also adds a drive whose round-1 exam already happened
@@ -49,7 +50,7 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
     const exists = (await db.query(`SELECT 1 FROM ex_sitting WHERE join_code = 'DEMO1'`)).rows.length;
     if (!exists) {
       await seedDemo(db, dataKey);
-      console.log('[dev] demo exams ready: join codes DEMO1 (secure mode) and PRAC1 (practice)');
+      console.log('[dev] demo exams ready: join codes DEMO1 (secure mode), PRAC1 (practice) and PROC1 (proctored, L2)');
     }
     for (const r of (await db.query<{ sitting_id: string; join_code: string }>(`SELECT sitting_id, join_code FROM ex_sitting WHERE join_code IN ('DEMO1','PRAC1')`)).rows) {
       console.log(`[dev] sitting ${r.join_code} = ${r.sitting_id}`);
@@ -68,7 +69,10 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
   if (bridge) console.log(`[dev] tieedu.in bridge: ${bridge.baseUrl} as ${bridge.provider}`);
   const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2, bridge);
   engine.start();
-  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge });
+  // Proctoring pictures go to a local folder in development (never in production).
+  const mediaDir = path.resolve(__dirname, '../.dev-media');
+  const media = localStore(mediaDir, webUrl, dataKey);
+  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge, media, localMedia: { dir: mediaDir, secret: dataKey } });
   const port = Number(process.env.EXAM_PORT) || 5100;
   app.listen(port, '127.0.0.1', () => console.log(`[dev] exam API on http://127.0.0.1:${port} (PGlite at ${dir})`));
 })().catch((e) => {

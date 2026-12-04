@@ -1,10 +1,12 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CameraPreview } from '@/components/L2Setup';
 import { Notice, Wordmark } from '@/components/ui';
 import { api, ApiError, errText } from '@/lib/api';
 import { AnswerSync, EventReporter, decryptPaper, fmtClock, keyStore, serverOffset, type DeliveredItem, type DeliveredPaper, type SyncState } from '@/lib/exam';
 import { useExamSecurity } from '@/lib/useExamSecurity';
+import { proctor, useProctor } from '@/lib/proctor';
 
 interface StateRes {
   status: 'lobby' | 'in_progress' | 'submitted';
@@ -12,7 +14,8 @@ interface StateRes {
   serverNow: string;
   strikes: number;
   strikeLimit: number;
-  level: 'L0' | 'L1';
+  level: 'L0' | 'L1' | 'L2';
+  proctoring: { snapshotSeconds: number; requireSideCam: boolean } | null;
   answers: { itemId: string; response: unknown; marked: boolean; seq: number }[];
 }
 
@@ -29,7 +32,10 @@ function Runner() {
   const [paper, setPaper] = useState<DeliveredPaper | null>(null);
   const [endsAt, setEndsAt] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [level, setLevel] = useState<'L0' | 'L1'>('L1');
+  const [level, setLevel] = useState<'L0' | 'L1' | 'L2'>('L1');
+  const [snapSeconds, setSnapSeconds] = useState(20);
+  const [reshare, setReshare] = useState('');
+  const pr = useProctor();
   const [strikes, setStrikes] = useState({ n: 0, limit: 3 });
   const [warning, setWarning] = useState('');
   const [idx, setIdx] = useState(0);
@@ -47,6 +53,7 @@ function Runner() {
     keyStore.clear(aid);
     sync.current?.clearLocal();
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    proctor.stopAll();
     router.replace(`/exams/receipt/${aid}`);
   }, [aid, router]);
 
@@ -80,6 +87,7 @@ function Runner() {
       try {
         const st = await api<StateRes>(`/candidate/attempts/${aid}/state`);
         if (st.status === 'submitted') return goReceipt();
+        if (st.status === 'lobby' && st.level === 'L2') return router.replace('/exams');
         let key = keyStore.get(aid);
         let ends = st.endsAt;
         if (!key || st.status === 'lobby') {
@@ -107,6 +115,7 @@ function Runner() {
         };
         reporter.current = rep;
         setLevel(st.level);
+        if (st.proctoring) setSnapSeconds(st.proctoring.snapshotSeconds);
         setStrikes({ n: st.strikes, limit: st.strikeLimit });
         setOffset(serverOffset(st.serverNow));
         setEndsAt(new Date(ends!).getTime());
@@ -131,10 +140,30 @@ function Runner() {
   }, [endsAt, offset, finish]);
 
   const report = useCallback((type: string, detail?: Record<string, unknown>) => {
+    if (proctor.suppressed(type)) return;
     reporter.current?.report(type, detail);
     if (['focus_lost', 'fullscreen_exit', 'multi_screen'].includes(type)) setWarning(type === 'multi_screen' ? 'A second screen was detected.' : 'You left the exam window.');
   }, []);
   const { fullscreen, enterFullscreen } = useExamSecurity({ active: !!paper && !finishing, level, report });
+
+  // ---- L2: on-device checks and pictures for as long as the exam runs ----
+  const l2Active = !!paper && !finishing && level === 'L2';
+  useEffect(() => {
+    if (!l2Active) return;
+    proctor.bind(aid);
+    return proctor.monitor(report, snapSeconds);
+  }, [l2Active, aid, report, snapSeconds]);
+  const l2Paused = l2Active && (!pr.cameraOn || !pr.micOn || !pr.screenOn);
+  const turnBackOn = async (what: 'camera' | 'screen') => {
+    setReshare('');
+    try {
+      if (what === 'camera') await proctor.startCamera();
+      else await proctor.startScreen();
+      if (!document.fullscreenElement) await enterFullscreen();
+    } catch (e) {
+      setReshare(errText(e));
+    }
+  };
 
   const items = useMemo(() => paper?.sections.flatMap((s) => s.items.map((it) => ({ ...it, section: s.title }))) ?? [], [paper]);
 
@@ -179,7 +208,7 @@ function Runner() {
             Submit
           </button>
         </div>
-        {level === 'L1' && strikes.n > 0 && (
+        {level !== 'L0' && strikes.n > 0 && (
           <div className="bg-danger-soft px-4 py-1 text-center text-xs font-semibold text-danger">
             Warning {strikes.n} of {strikes.limit}. At {strikes.limit} the exam is submitted automatically.
           </div>
@@ -247,7 +276,7 @@ function Runner() {
         </main>
       </div>
 
-      {level === 'L1' && !fullscreen && !finishing && (
+      {level !== 'L0' && !fullscreen && !finishing && !l2Paused && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 p-4" role="alertdialog" aria-modal="true" aria-labelledby="fs-title">
           <div className="card max-w-md space-y-3 text-center">
             <h2 id="fs-title" className="text-lg font-bold">Return to full screen</h2>
@@ -255,6 +284,33 @@ function Runner() {
             <button className="btn-primary w-full" onClick={enterFullscreen}>
               Back to full screen
             </button>
+          </div>
+        </div>
+      )}
+      {l2Active && (
+        <div className="fixed bottom-3 left-3 z-30 w-32 overflow-hidden rounded-lg border border-rule bg-card shadow" aria-label="Proctoring">
+          <CameraPreview className="h-24 w-32 rounded-none" />
+          <p className="px-2 py-1 text-[10px] leading-tight text-ink-soft" role="status">
+            {pr.ai === 'on' ? '● Proctoring on' : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
+          </p>
+        </div>
+      )}
+      {l2Paused && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/85 p-4" role="alertdialog" aria-modal="true" aria-labelledby="l2-title">
+          <div className="card max-w-md space-y-3 text-center">
+            <h2 id="l2-title" className="text-lg font-bold">Turn proctoring back on</h2>
+            <p className="text-sm text-ink-soft">Your camera, microphone and entire-screen share must stay on during this exam. This was recorded for the reviewer. Your timer is still running.</p>
+            {(!pr.cameraOn || !pr.micOn) && (
+              <button className="btn-primary w-full" onClick={() => turnBackOn('camera')}>
+                Turn camera and microphone on
+              </button>
+            )}
+            {pr.cameraOn && pr.micOn && !pr.screenOn && (
+              <button className="btn-primary w-full" onClick={() => turnBackOn('screen')}>
+                Share entire screen
+              </button>
+            )}
+            {reshare && <Notice kind="error">{reshare}</Notice>}
           </div>
         </div>
       )}

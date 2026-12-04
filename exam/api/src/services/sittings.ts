@@ -47,7 +47,10 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const assessmentId = str(input.assessmentId);
   const title = str(input.title, 160);
   const mode = input.mode === 'window' ? 'window' : 'scheduled';
-  const level = input.level === 'L0' ? 'L0' : 'L1';
+  const level = input.level === 'L0' ? 'L0' : input.level === 'L2' ? 'L2' : 'L1';
+  const snapshotSeconds = Math.round(Number(input.snapshotSeconds ?? 20));
+  const requireSideCam = level === 'L2' && input.requireSideCam === true;
+  if (!Number.isInteger(snapshotSeconds) || snapshotSeconds < 10 || snapshotSeconds > 60) throw bad('Camera pictures are taken every 10 to 60 seconds.');
   const opensAt = new Date(String(input.opensAt ?? ''));
   const closesAt = new Date(String(input.closesAt ?? ''));
   const lobby = Math.round(Number(input.lobbyMinutes ?? 30));
@@ -75,11 +78,11 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
     const id = newId();
     const seed = crypto.randomBytes(4).readUInt32BE(0);
     await q.query(
-      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)`,
-      [id, a.org_id, assessmentId, version, title, mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now]
+      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at, snapshot_seconds, require_side_cam)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17,$18)`,
+      [id, a.org_id, assessmentId, version, title, mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now, snapshotSeconds, requireSideCam]
     );
-    await audit(q, ctx, { action: 'sitting.created', target_type: 'sitting', target_id: id, detail: { assessment_id: assessmentId, version, mode, level, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(), join_code: joinCode } });
+    await audit(q, ctx, { action: 'sitting.created', target_type: 'sitting', target_id: id, detail: { assessment_id: assessmentId, version, mode, level, require_side_cam: requireSideCam, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(), join_code: joinCode } });
     return { sittingId: id };
   });
 }

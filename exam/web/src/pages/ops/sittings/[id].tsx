@@ -148,7 +148,7 @@ function SittingView() {
                 </td>
                 <td className="text-sm">{r.total ? `${r.answered}/${r.total}` : '—'}</td>
                 <td className={`text-sm ${r.strikes >= s.strike_limit ? 'font-semibold text-danger' : ''}`}>
-                  {s.level === 'L1' ? `${r.strikes}/${s.strike_limit}` : '—'} · {r.flags}
+                  {s.level !== 'L0' ? `${r.strikes}/${s.strike_limit}` : '—'} · {r.flags}
                 </td>
                 <td className="text-sm">{r.score !== null ? `${r.score} / ${r.maxScore}${r.scoreStatus === 'pending' ? ' (grading)' : ''}` : '—'}</td>
                 <td className="space-y-1 text-right">

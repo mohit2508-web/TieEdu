@@ -16,7 +16,7 @@ function Sittings() {
   const [published, setPublished] = useState<{ assessment_id: string; title: string; org_name: string; latest_version: number | null; totals: { minutes: number } }[]>([]);
   const [adding, setAdding] = useState(false);
   const soon = new Date(Date.now() + 60 * 60_000);
-  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '' });
+  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '', snapshotSeconds: 20, requireSideCam: false });
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -71,8 +71,20 @@ function Sittings() {
             <select className="input" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
               <option value="L1">L1 secure mode: full screen, strikes, no copy/paste</option>
               <option value="L0">L0 practice: records events, no strikes</option>
+              <option value="L2">L2 proctored: L1 + camera, microphone, entire-screen share, ID check</option>
             </select>
           </Field>
+          {form.level === 'L2' && (
+            <>
+              <Field label="Camera picture every (seconds)" hint="10 to 60. Shorter gives reviewers more to see; 20 is a good default.">
+                <input className="input" type="number" min={10} max={60} value={form.snapshotSeconds} onChange={(e) => setForm({ ...form, snapshotSeconds: Number(e.target.value) })} />
+              </Field>
+              <label className="flex items-center gap-2 self-end text-sm">
+                <input type="checkbox" checked={form.requireSideCam} onChange={(e) => setForm({ ...form, requireSideCam: e.target.checked })} />
+                Also require a phone side camera
+              </label>
+            </>
+          )}
           <Field label="Opens">
             <input className="input" type="datetime-local" required value={form.opensAt} onChange={(e) => setForm({ ...form, opensAt: e.target.value })} />
           </Field>
@@ -82,7 +94,7 @@ function Sittings() {
           <Field label="Lobby opens (minutes before)">
             <input className="input" type="number" min={5} max={120} value={form.lobbyMinutes} onChange={(e) => setForm({ ...form, lobbyMinutes: Number(e.target.value) })} />
           </Field>
-          <Field label="Warnings before auto-submit (L1)">
+          <Field label="Warnings before auto-submit (L1, L2)">
             <input className="input" type="number" min={1} max={10} value={form.strikeLimit} onChange={(e) => setForm({ ...form, strikeLimit: Number(e.target.value) })} />
           </Field>
           <Field label="Exam code (optional)" hint="Anyone with the code can join. Leave empty for a closed list.">

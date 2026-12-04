@@ -682,6 +682,54 @@ CREATE TABLE ex_bridge_outbox (
 CREATE INDEX ex_bridge_outbox_due_idx ON ex_bridge_outbox(status, next_attempt_at);
 `,
   },
+  {
+    version: 8,
+    name: 'e4a_proctoring_capture',
+    sql: `
+-- L2: webcam + screen + (optional) phone side camera, AI events on the device (§7.1).
+ALTER TABLE ex_sitting DROP CONSTRAINT ex_sitting_level_check;
+ALTER TABLE ex_sitting ADD CONSTRAINT ex_sitting_level_check CHECK (level IN ('L0','L1','L2'));
+ALTER TABLE ex_sitting ADD COLUMN snapshot_seconds INT NOT NULL DEFAULT 20;
+ALTER TABLE ex_sitting ADD COLUMN require_side_cam BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE ex_drive_round DROP CONSTRAINT ex_drive_round_level_check;
+ALTER TABLE ex_drive_round ADD CONSTRAINT ex_drive_round_level_check CHECK (level IN ('L0','L1','L2'));
+ALTER TABLE ex_drive_round ADD COLUMN require_side_cam BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Every picture of an attempt. The bytes live in object storage, never in the database.
+CREATE TABLE ex_media (
+  media_id      TEXT PRIMARY KEY,
+  attempt_id    TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  kind          TEXT NOT NULL CHECK (kind IN ('id_card','selfie','room','snapshot','screen','side')),
+  object_key    TEXT NOT NULL UNIQUE,
+  content_type  TEXT NOT NULL,
+  bytes         INT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'issued' CHECK (status IN ('issued','uploaded','deleted')),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  uploaded_at   TIMESTAMPTZ,
+  deleted_at    TIMESTAMPTZ
+);
+CREATE INDEX ex_media_attempt_idx ON ex_media(attempt_id, kind, created_at);
+
+-- What the candidate agreed to before the camera turned on (DPDP, §7.6).
+CREATE TABLE ex_proctor_consent (
+  attempt_id   TEXT PRIMARY KEY REFERENCES ex_attempt(attempt_id),
+  version      TEXT NOT NULL,
+  text_hash    TEXT NOT NULL,
+  accepted_at  TIMESTAMPTZ NOT NULL,
+  ip           TEXT
+);
+
+-- The phone used as a side camera, paired by scanning a QR code.
+CREATE TABLE ex_side_cam (
+  attempt_id    TEXT PRIMARY KEY REFERENCES ex_attempt(attempt_id),
+  token_hash    TEXT NOT NULL UNIQUE,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  paired_at     TIMESTAMPTZ,
+  last_seen_at  TIMESTAMPTZ,
+  user_agent    TEXT
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

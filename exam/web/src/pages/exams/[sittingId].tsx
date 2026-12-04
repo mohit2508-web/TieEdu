@@ -1,13 +1,15 @@
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
+import L2Setup from '@/components/L2Setup';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 import { clientChecks, fmtClock, keyStore, serverOffset, type ClientChecks } from '@/lib/exam';
+import { proctor } from '@/lib/proctor';
 
 interface Preload {
   blob: string;
-  sitting: { title: string; mode: 'scheduled' | 'window'; level: 'L0' | 'L1'; opensAt: string; closesAt: string; minutes: number; strikeLimit: number };
+  sitting: { title: string; mode: 'scheduled' | 'window'; level: 'L0' | 'L1' | 'L2'; opensAt: string; closesAt: string; minutes: number; strikeLimit: number; snapshotSeconds: number; requireSideCam: boolean };
   serverNow: string;
 }
 
@@ -27,6 +29,7 @@ function Lobby() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [l2Ready, setL2Ready] = useState(false);
   const opened = useRef(false);
 
   const open = useCallback(async () => {
@@ -71,19 +74,20 @@ function Lobby() {
   const s = pre.sitting;
   const serverNow = now + offset;
   const startsIn = new Date(s.opensAt).getTime() - serverNow;
-  const l1 = s.level === 'L1';
+  const l1 = s.level !== 'L0';
+  const l2 = s.level === 'L2';
   const problems: string[] = [];
   if (l1 && !checks.chromium) problems.push('Use Google Chrome or Microsoft Edge on a laptop or desktop for this exam.');
   if (l1 && checks.extendedScreen) problems.push('A second screen is connected. Disconnect it, or set your display to show on one screen only.');
   if (!navigator.onLine) problems.push('You are offline. Connect to the internet.');
-  const canStart = startsIn <= 0 && agreed && problems.length === 0;
+  const canStart = startsIn <= 0 && agreed && problems.length === 0 && (!l2 || l2Ready);
 
   const start = async () => {
     setBusy(true);
     setError('');
     try {
       if (l1) await document.documentElement.requestFullscreen().catch(() => {});
-      const c = clientChecks();
+      const c = { ...clientChecks(), ...(l2 ? proctor.clientFlags() : {}) };
       const r = await api<{ key: string; endsAt: string }>(`/candidate/attempts/${attemptId}/start`, { body: { client: c } });
       keyStore.set(attemptId, r.key);
       router.push(`/exams/run/${attemptId}`);
@@ -97,7 +101,7 @@ function Lobby() {
 
   return (
     <>
-      <PageHead title={s.title} sub={`${s.minutes} minutes · ${l1 ? 'Secure mode' : 'Practice mode'} · ${s.mode === 'scheduled' ? `starts ${fmtDate(s.opensAt)}` : `open until ${fmtDate(s.closesAt)}`}`} />
+      <PageHead title={s.title} sub={`${s.minutes} minutes · ${l2 ? 'Proctored (camera and screen)' : l1 ? 'Secure mode' : 'Practice mode'} · ${s.mode === 'scheduled' ? `starts ${fmtDate(s.opensAt)}` : `open until ${fmtDate(s.closesAt)}`}`} />
       <div className="space-y-6">
         {error && <Notice kind="error">{error}</Notice>}
         <div className="card text-center">
@@ -133,6 +137,8 @@ function Lobby() {
           )}
         </div>
 
+        {l2 && attemptId && <L2Setup attemptId={attemptId} requireSideCam={s.requireSideCam} onReady={setL2Ready} />}
+
         <div className="card space-y-3 text-sm">
           <h2 className="font-bold">Rules</h2>
           <ul className="list-disc space-y-1 pl-5">
@@ -140,6 +146,8 @@ function Lobby() {
             <li>Every answer is saved as you go. If you lose internet, answers stay on this device and are sent when you are back online. Do not clear your browser data during the exam.</li>
             {l1 && <li>The exam runs in full screen. Leaving it, switching tabs or windows, or connecting a second screen counts as a warning. After {s.strikeLimit} warnings the exam is submitted automatically.</li>}
             {l1 && <li>Copy, paste and right-click are turned off.</li>}
+            {l2 && <li>Your camera, microphone and entire screen stay on until you submit. A picture is taken about every {s.snapshotSeconds} seconds. If your face is not seen, another person or a phone is seen, or there is talking, it is noted for a reviewer.</li>}
+            {l2 && s.requireSideCam && <li>Keep your phone side camera on and connected for the whole exam.</li>}
             <li>Every attempt is recorded. Any doubt is checked by a person before a decision.</li>
           </ul>
           <label className="flex items-start gap-2">
@@ -149,7 +157,7 @@ function Lobby() {
         </div>
 
         <button className="btn-primary w-full py-3 text-base" disabled={!canStart || busy} onClick={start}>
-          {busy ? 'Starting…' : startsIn > 0 ? 'Waiting for the start time' : l1 ? 'Start in full screen' : 'Start the exam'}
+          {busy ? 'Starting…' : startsIn > 0 ? 'Waiting for the start time' : l2 && !l2Ready ? 'Finish the proctoring set-up above' : l1 ? 'Start in full screen' : 'Start the exam'}
         </button>
       </div>
     </>
