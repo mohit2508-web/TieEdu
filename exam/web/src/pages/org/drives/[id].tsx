@@ -180,7 +180,7 @@ function DriveView() {
                       <p className="font-bold">
                         Round {r.seq}: {r.title}
                       </p>
-                      <p className="text-sm text-ink-soft">{r.kind === 'assessment' ? `${r.assessment_title} (v${r.version}) · ${r.level === 'L2' ? `proctored (camera + screen${r.require_side_cam ? ' + phone' : ''})` : r.level === 'L1' ? 'secure mode' : 'practice mode'}` : 'Interview: results are entered by your team (next update).'}</p>
+                      <p className="text-sm text-ink-soft">{r.kind === 'assessment' ? `${r.assessment_title} (v${r.version}) · ${r.level === 'L3' ? 'Safe Exam Browser' : r.level === 'L2' ? `proctored (camera + screen${r.require_side_cam ? ' + phone' : ''})` : r.level === 'L1' ? 'secure mode' : 'practice mode'}` : 'Interview: results are entered by your team (next update).'}</p>
                     </div>
                     {manage && draft && r.seq === d.rounds.length && (
                       <button type="button" className="btn-ghost" onClick={() => window.confirm('Remove this round?') && act(() => api(`/org/drives/${id}/rounds/${r.round_id}`, { method: 'DELETE' }), 'Round removed.')}>
@@ -257,6 +257,7 @@ function DriveView() {
                       <option value="L1">Secure mode (full screen, warnings)</option>
                       <option value="L2">Proctored (camera, microphone, screen)</option>
                       <option value="L2+phone">Proctored + phone side camera</option>
+                      <option value="L3">Safe Exam Browser (locked computer; Windows and macOS only)</option>
                     </select>
                   </Field>
                   <button
@@ -266,7 +267,7 @@ function DriveView() {
                       const v = (document.getElementById('new-round') as HTMLSelectElement).value;
                       const lv = (document.getElementById('new-round-level') as HTMLSelectElement).value;
                       if (!v) return;
-                      act(() => api(`/org/drives/${id}/rounds`, { body: v === 'interview' ? { kind: 'interview', title: 'Technical interview' } : { kind: 'assessment', assessmentId: v, title: 'Online assessment', level: lv === 'L1' ? 'L1' : 'L2', requireSideCam: lv === 'L2+phone' } }), 'Round added.');
+                      act(() => api(`/org/drives/${id}/rounds`, { body: v === 'interview' ? { kind: 'interview', title: 'Technical interview' } : { kind: 'assessment', assessmentId: v, title: 'Online assessment', level: lv === 'L1' ? 'L1' : lv === 'L3' ? 'L3' : 'L2', requireSideCam: lv === 'L2+phone' } }), 'Round added.');
                     }}
                   >
                     Add

@@ -28,6 +28,8 @@ import { HttpError, bad, conflict, forbidden, notFound } from './context';
 import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 import { readiness, readinessProblems } from './proctoring';
 import { candidateIntegrity } from './integrity';
+import { sebStart } from './seb';
+import type { SebProof } from '../seb/config';
 
 /**
  * Candidate side of an exam (TIEEDU_EXAM_PORTAL_PLAN.md §4.5, §9).
@@ -48,7 +50,7 @@ export interface SittingRow {
   closes_at: Date;
   lobby_minutes: number;
   duration_minutes: number;
-  level: 'L0' | 'L1' | 'L2';
+  level: 'L0' | 'L1' | 'L2' | 'L3';
   snapshot_seconds: number;
   require_side_cam: boolean;
   strike_limit: number;
@@ -232,7 +234,7 @@ export async function preload(db: Db, candidateId: string, attemptId: string, no
 const paperKeyOf = (a: AttemptRow, key: Buffer) => decrypt(a.paper_key_enc, key);
 
 /** Releases the key at the start time and starts the server timer. Also the resume path. */
-export async function start(db: Db, candidateId: string, attemptId: string, client: Record<string, unknown>, key: Buffer, now: Date, ip: string | null) {
+export async function start(db: Db, candidateId: string, attemptId: string, client: Record<string, unknown>, key: Buffer, now: Date, ip: string | null, seb?: { proof: SebProof; webUrl: string }) {
   return db.tx(async (q) => {
     const { a, s } = await loadOwnAttempt(q, candidateId, attemptId, true);
     if (a.status === 'submitted') throw conflict('You have already submitted this exam.');
@@ -241,12 +243,16 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
     if (a.status === 'in_progress') {
       const endsAt = new Date(a.ends_at!);
       if (!acceptsWrites(endsAt, now)) throw conflict('Your time is over.');
+      // L3: resuming also needs Safe Exam Browser (no finishing the exam in a normal browser).
+      const sebToken = s.level === 'L3' ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
       await q.query(`INSERT INTO ex_attempt_event (event_id, attempt_id, type, detail, at) VALUES ($1,$2,'resume',$3,$4)`, [newId(), attemptId, JSON.stringify({ ip }), now]);
-      return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: true };
+      return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: true, sebToken };
     }
     const why = canStart(t, now);
     if (why) throw conflict(why);
-    if (s.level !== 'L0') {
+    // L3 runs inside Safe Exam Browser, which locks the whole computer (one screen, kiosk mode).
+    const sebToken = s.level === 'L3' ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
+    if (s.level === 'L1' || s.level === 'L2') {
       if (client.extendedScreen === true) throw conflict('A second screen is connected. Disconnect it (or close the extra display) and try again.');
       if (client.fullscreen !== true) throw conflict('This exam runs in full screen. Allow full screen and try again.');
     }
@@ -260,7 +266,7 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
     ]);
     await candidateAudit(q, candidateId, 'attempt.started', attemptId, { ends_at: endsAt.toISOString() }, now, ip);
     await enqueueAttemptEvent(q, attemptId, 'attempt.started', now);
-    return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: false };
+    return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: false, sebToken };
   });
 }
 

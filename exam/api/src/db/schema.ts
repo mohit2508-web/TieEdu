@@ -823,6 +823,21 @@ CREATE TABLE ex_appeal (
 ALTER TABLE ex_round_result ADD COLUMN integrity TEXT;
 `,
   },
+  {
+    version: 11,
+    name: 'e5a_safe_exam_browser',
+    sql: `
+-- L3: the exam opens only inside Safe Exam Browser with this sitting's config (§7.5).
+ALTER TABLE ex_sitting DROP CONSTRAINT ex_sitting_level_check;
+ALTER TABLE ex_sitting ADD CONSTRAINT ex_sitting_level_check CHECK (level IN ('L0','L1','L2','L3'));
+ALTER TABLE ex_drive_round DROP CONSTRAINT ex_drive_round_level_check;
+ALTER TABLE ex_drive_round ADD CONSTRAINT ex_drive_round_level_check CHECK (level IN ('L0','L1','L2','L3'));
+-- Keys pasted from SEB itself (Config Key or Browser Exam Key), accepted besides the computed one.
+ALTER TABLE ex_sitting ADD COLUMN seb_extra_keys JSONB NOT NULL DEFAULT '[]'::JSONB;
+-- A token given only to the SEB session that started the exam; every write must carry it.
+ALTER TABLE ex_attempt ADD COLUMN seb_token_hash TEXT;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

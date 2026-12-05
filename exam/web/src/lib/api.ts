@@ -6,10 +6,16 @@ export class ApiError extends Error {
   }
 }
 
+/** L3 (Safe Exam Browser): the session token sent with every call once an exam has started. */
+let sebHeader: string | null = null;
+export const setSebHeader = (t: string | null) => {
+  sebHeader = t;
+};
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const res = await fetch(`/v1${path}`, {
     method: opts.method || (opts.body === undefined ? 'GET' : 'POST'),
-    headers: { 'content-type': 'application/json', 'x-exam-client': 'web' },
+    headers: { 'content-type': 'application/json', 'x-exam-client': 'web', ...(sebHeader ? { 'x-exam-seb': sebHeader } : {}) },
     credentials: 'same-origin',
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });

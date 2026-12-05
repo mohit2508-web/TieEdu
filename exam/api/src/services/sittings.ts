@@ -47,7 +47,7 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const assessmentId = str(input.assessmentId);
   const title = str(input.title, 160);
   const mode = input.mode === 'window' ? 'window' : 'scheduled';
-  const level = input.level === 'L0' ? 'L0' : input.level === 'L2' ? 'L2' : 'L1';
+  const level = input.level === 'L0' ? 'L0' : input.level === 'L2' ? 'L2' : input.level === 'L3' ? 'L3' : 'L1';
   const snapshotSeconds = Math.round(Number(input.snapshotSeconds ?? 20));
   const requireSideCam = level === 'L2' && input.requireSideCam === true;
   if (!Number.isInteger(snapshotSeconds) || snapshotSeconds < 10 || snapshotSeconds > 60) throw bad('Camera pictures are taken every 10 to 60 seconds.');

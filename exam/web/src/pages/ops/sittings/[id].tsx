@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
+import SebStaffPanel from '@/components/SebStaffPanel';
 import { Field, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 import { fmtClock } from '@/lib/exam';
@@ -97,6 +98,7 @@ function SittingView() {
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}
       </div>
+      {s.level === 'L3' && <SebStaffPanel sittingId={id} manage={manage} />}
       <section className="mb-6 grid grid-cols-3 gap-3" aria-label="Live counts">
         {[['Registered', c.total], ['In the exam now', c.live], ['Submitted', c.done]].map(([l, v]) => (
           <div key={l} className="card">

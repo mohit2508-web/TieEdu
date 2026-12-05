@@ -5,7 +5,8 @@ import { CameraPreview } from '@/components/L2Setup';
 import ProctorMessages from '@/components/ProctorMessages';
 import { useLive } from '@/lib/live';
 import { Notice, Wordmark } from '@/components/ui';
-import { api, ApiError, errText } from '@/lib/api';
+import { api, ApiError, errText, setSebHeader } from '@/lib/api';
+import { sebJsProof, sebTokenStore } from '@/lib/seb';
 import { AnswerSync, EventReporter, decryptPaper, fmtClock, keyStore, serverOffset, type DeliveredItem, type DeliveredPaper, type SyncState } from '@/lib/exam';
 import { useExamSecurity } from '@/lib/useExamSecurity';
 import { proctor, useProctor } from '@/lib/proctor';
@@ -16,7 +17,7 @@ interface StateRes {
   serverNow: string;
   strikes: number;
   strikeLimit: number;
-  level: 'L0' | 'L1' | 'L2';
+  level: 'L0' | 'L1' | 'L2' | 'L3';
   proctoring: { snapshotSeconds: number; requireSideCam: boolean } | null;
   examId: string | null;
   answers: { itemId: string; response: unknown; marked: boolean; seq: number }[];
@@ -35,7 +36,7 @@ function Runner() {
   const [paper, setPaper] = useState<DeliveredPaper | null>(null);
   const [endsAt, setEndsAt] = useState(0);
   const [offset, setOffset] = useState(0);
-  const [level, setLevel] = useState<'L0' | 'L1' | 'L2'>('L1');
+  const [level, setLevel] = useState<'L0' | 'L1' | 'L2' | 'L3'>('L1');
   const [snapSeconds, setSnapSeconds] = useState(20);
   const [examId, setExamId] = useState('');
   const [reshare, setReshare] = useState('');
@@ -94,11 +95,20 @@ function Runner() {
         if (st.status === 'lobby' && st.level === 'L2') return router.replace('/exams');
         let key = keyStore.get(aid);
         let ends = st.endsAt;
-        if (!key || st.status === 'lobby') {
-          const r = await api<{ key: string; endsAt: string; serverNow: string }>(`/candidate/attempts/${aid}/start`, { body: { client: { fullscreen: !!document.fullscreenElement } } });
+        // L3: writes need the token of this Safe Exam Browser session; a reload in SEB asks for a new one.
+        const sebTok = st.level === 'L3' ? sebTokenStore.get(aid) : null;
+        if (sebTok) setSebHeader(sebTok);
+        if (!key || st.status === 'lobby' || (st.level === 'L3' && !sebTok)) {
+          const r = await api<{ key: string; endsAt: string; serverNow: string; sebToken?: string | null }>(`/candidate/attempts/${aid}/start`, {
+            body: { client: { fullscreen: !!document.fullscreenElement }, seb: st.level === 'L3' ? await sebJsProof() : undefined },
+          });
           key = r.key;
           ends = r.endsAt;
           keyStore.set(aid, key);
+          if (r.sebToken) {
+            sebTokenStore.set(aid, r.sebToken);
+            setSebHeader(r.sebToken);
+          }
         }
         let blob = sessionStorage.getItem(`exam:blob:${aid}`);
         if (!blob) blob = (await api<{ blob: string }>(`/candidate/attempts/${aid}/paper`)).blob;

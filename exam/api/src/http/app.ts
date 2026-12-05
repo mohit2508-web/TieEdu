@@ -24,6 +24,8 @@ import * as bridge from '../services/bridge';
 import * as proctoring from '../services/proctoring';
 import * as control from '../services/control';
 import * as integrity from '../services/integrity';
+import * as seb from '../services/seb';
+import type { SebProof } from '../seb/config';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -270,7 +272,20 @@ export function createApp(deps: Deps) {
   r.post('/candidate/sittings/join', requireCandidate, ah(async (req) => attempts.joinByCode(db, cid(req), req.body?.code, now(), ip(req))));
   r.post('/candidate/sittings/:id/open', requireCandidate, ah(async (req) => attempts.openAttempt(db, cid(req), req.params.id, deps.dataKey, now(), ip(req), ua(req))));
   r.get('/candidate/attempts/:id/paper', requireCandidate, ah(async (req) => attempts.preload(db, cid(req), req.params.id, now())));
-  r.post('/candidate/attempts/:id/start', requireCandidate, ah(async (req) => attempts.start(db, cid(req), req.params.id, (req.body?.client as Record<string, unknown>) || {}, deps.dataKey, now(), ip(req))));
+  /** What SEB sent with this request (headers), plus the JS-API values the page may add. */
+  const sebProof = (req: express.Request): SebProof => ({
+    requestUrl: `${new URL(deps.webUrl).origin}${req.originalUrl}`,
+    configKeyHash: req.get('x-safeexambrowser-configkeyhash') || null,
+    requestHash: req.get('x-safeexambrowser-requesthash') || null,
+    js: (req.body?.seb as SebProof['js']) || null,
+    userAgent: req.get('user-agent') || null,
+  });
+  // L3: answers, events, runs and submit only from the SEB session that started the exam.
+  r.use('/candidate/attempts/:id/:action', (req, res, next) => {
+    if (!['answers', 'events', 'runs', 'submit'].includes(req.params.action) || req.method !== 'POST') return next();
+    seb.sebGuard(db, req.params.id, req.get('x-exam-seb') || undefined).then(() => next(), next);
+  });
+  r.post('/candidate/attempts/:id/start', requireCandidate, ah(async (req) => attempts.start(db, cid(req), req.params.id, (req.body?.client as Record<string, unknown>) || {}, deps.dataKey, now(), ip(req), { proof: sebProof(req), webUrl: deps.webUrl })));
   r.get('/candidate/attempts/:id/state', requireCandidate, ah(async (req) => attempts.state(db, cid(req), req.params.id, now())));
   r.post('/candidate/attempts/:id/answers', requireCandidate, ah(async (req) => attempts.saveAnswers(db, cid(req), req.params.id, req.body?.answers, now())));
   r.post('/candidate/attempts/:id/events', requireCandidate, ah(async (req) => attempts.reportEvents(db, cid(req), req.params.id, req.body?.events, deps.dataKey, now(), engine.onSubmitted)));
@@ -456,6 +471,22 @@ export function createApp(deps: Deps) {
   r.post('/ops/appeals/:id/decide', requireStaff, ah(async (req) => integrity.decideAppeal(db, req.staff!, req.params.id, req.body || {})));
   r.post('/ops/sittings/:id/integrity', requireStaff, ah(async (req) => integrity.recompute(db, req.staff!, deps.dataKey, req.params.id)));
   r.post('/candidate/attempts/:id/appeal', requireCandidate, ah(async (req) => integrity.fileAppeal(db, cid(req), req.params.id, req.body || {}, now())));
+
+  // ---- E5a Safe Exam Browser (L3) ---------------------------------------------------------
+  r.get('/seb/:sittingId/config.seb', async (req, res, next) => {
+    try {
+      const xml = await seb.configFile(db, deps.webUrl, req.params.sittingId);
+      res.setHeader('content-type', 'application/seb');
+      res.setHeader('content-disposition', `attachment; filename="tieedu-exam-${req.params.sittingId.slice(0, 8)}.seb"`);
+      res.setHeader('cache-control', 'no-store');
+      res.send(xml);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.post('/seb/:sittingId/check', ah(async (req) => seb.check(db, deps.webUrl, req.params.sittingId, sebProof(req))));
+  r.get('/ops/sittings/:id/seb', requireStaff, ah(async (req) => seb.staffInfo(db, req.staff!, deps.webUrl, req.params.id)));
+  r.put('/ops/sittings/:id/seb', requireStaff, ah(async (req) => seb.setExtraKeys(db, req.staff!, req.params.id, req.body || {})));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

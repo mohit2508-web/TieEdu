@@ -72,6 +72,7 @@ function Sittings() {
               <option value="L1">L1 secure mode: full screen, strikes, no copy/paste</option>
               <option value="L0">L0 practice: records events, no strikes</option>
               <option value="L2">L2 proctored: L1 + camera, microphone, entire-screen share, ID check</option>
+              <option value="L3">L3 Safe Exam Browser: opens only inside SEB with this exam&apos;s settings (Windows, macOS)</option>
             </select>
           </Field>
           {form.level === 'L2' && (

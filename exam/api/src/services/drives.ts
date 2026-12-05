@@ -203,7 +203,7 @@ export async function addRound(db: Db, ctx: OrgCtx, driveId: string, raw: { titl
     const seq = Number((await q.query<{ n: string }>('SELECT COALESCE(MAX(seq), 0)::INT + 1 AS n FROM ex_drive_round WHERE drive_id = $1', [driveId])).rows[0].n);
     if (seq > 8) throw bad('A drive can have at most 8 rounds.');
     const id = newId();
-    const level = kind === 'assessment' ? (raw.level === 'L0' ? 'L0' : raw.level === 'L2' ? 'L2' : 'L1') : null;
+    const level = kind === 'assessment' ? (raw.level === 'L0' ? 'L0' : raw.level === 'L2' ? 'L2' : raw.level === 'L3' ? 'L3' : 'L1') : null;
     await q.query('INSERT INTO ex_drive_round (round_id, drive_id, seq, title, kind, assessment_id, version, level, require_side_cam, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [id, driveId, seq, title, kind, assessmentId, version, level, level === 'L2' && raw.requireSideCam === true, ctx.now]);
     await orgAudit(q, ctx, 'drive.round_added', driveId, { round_id: id, seq, kind, assessment_id: assessmentId, version });
     return { roundId: id };
@@ -236,7 +236,7 @@ export async function addSlot(db: Db, ctx: OrgCtx, driveId: string, roundId: str
   return db.tx(async (q) => {
     const d = await loadOwnDrive(q, ctx, driveId, true);
     if (d.status === 'closed' || d.status === 'cancelled') throw conflict('This drive is finished.');
-    const r = (await q.query<{ drive_id: string; kind: string; assessment_id: string; version: number; level: 'L0' | 'L1' | 'L2'; require_side_cam: boolean; title: string; seq: number }>('SELECT * FROM ex_drive_round WHERE round_id = $1', [roundId])).rows[0];
+    const r = (await q.query<{ drive_id: string; kind: string; assessment_id: string; version: number; level: 'L0' | 'L1' | 'L2' | 'L3'; require_side_cam: boolean; title: string; seq: number }>('SELECT * FROM ex_drive_round WHERE round_id = $1', [roundId])).rows[0];
     if (!r || r.drive_id !== driveId) throw notFound('Round not found.');
     if (r.kind !== 'assessment') throw bad('Interview rounds have no exam slots.');
     const why = slotProblem(startsAt, ctx.now, d.registration_closes_at);

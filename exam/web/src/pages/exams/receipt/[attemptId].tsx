@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { looksLikeSeb } from '@/lib/seb';
 
 interface Integrity { status: 'invalid' | 'cleared'; reason: string | null; decidedAt: string | null; appeal: { status: 'open' | 'upheld' | 'overturned'; message: string | null; at: string; decidedAt: string | null } | null; canAppeal: boolean; appealBy: string | null }
 interface Receipt { title: string; submittedAt: string; reason: string; receipt: string; answered: number; total: number; returnUrl: string | null; integrity: Integrity | null }
@@ -53,6 +54,13 @@ function ReceiptView() {
           <Link href="/exams" className="btn-ghost">
             Back to my exams
           </Link>
+          {looksLikeSeb() && (
+            // A real page load on purpose: SEB closes when it loads its quit URL.
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a href="/exams/seb-quit" className="btn-primary">
+              Exit Safe Exam Browser
+            </a>
+          )}
         </div>
       </div>
     </>

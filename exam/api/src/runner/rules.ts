@@ -175,7 +175,7 @@ export const STRIKE_TYPES: EventType[] = ['focus_lost', 'fullscreen_exit', 'mult
 /** One leave fires blur + visibility + fullscreen together: count it once. */
 export const STRIKE_DEDUPE_MS = 2_000;
 
-export function strikeCounts(level: 'L0' | 'L1' | 'L2', type: string, lastStrikeAt: Date | null, now: Date): boolean {
+export function strikeCounts(level: 'L0' | 'L1' | 'L2' | 'L3', type: string, lastStrikeAt: Date | null, now: Date): boolean {
   if (level === 'L0' || !STRIKE_TYPES.includes(type as EventType)) return false;
   return !lastStrikeAt || now.getTime() - lastStrikeAt.getTime() >= STRIKE_DEDUPE_MS;
 }

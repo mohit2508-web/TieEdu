@@ -82,6 +82,13 @@ Settings (API):
 - `next.config.mjs` allows camera, microphone and screen capture for this site only (`self`).
 - Demo: `dev-pglite.ts --fresh --demo` adds **PROC1**, a proctored exam that also asks for the phone side camera.
 
+## Safe Exam Browser, L3 (E5a)
+
+- Choose level **L3** for a sitting (or "Safe Exam Browser" for a drive round). Candidates need Safe Exam Browser (free: https://safeexambrowser.org) on Windows or macOS.
+- The exam page shows the **Config Key** and the **.seb file**. Before the first real exam, open the .seb file in SEB once (or in SEB's configuration tool), and if SEB shows a different Config Key or a Browser Exam Key, paste it under "Extra keys from SEB". Any listed key is accepted.
+- Nothing to configure on the server. Nginx must pass the `X-SafeExamBrowser-*` headers through (it does by default).
+- Demo: `dev-pglite.ts --fresh --demo` adds **LOCK1**.
+
 ## Local development (no Postgres needed)
 
 ```bash

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * Honest limits (plan §7.2): a web page cannot see browser extensions or a
  * phone on the desk. That is what L2 (webcam) and L3 (lockdown app) are for.
  */
-export function useExamSecurity({ active, level, report }: { active: boolean; level: 'L0' | 'L1' | 'L2'; report: (type: string, detail?: Record<string, unknown>) => void }) {
+export function useExamSecurity({ active, level, report }: { active: boolean; level: 'L0' | 'L1' | 'L2' | 'L3'; report: (type: string, detail?: Record<string, unknown>) => void }) {
   const [fullscreen, setFullscreen] = useState(true);
   const reportRef = useRef(report);
   reportRef.current = report;
@@ -26,6 +26,8 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
     if (!active) return;
     const r = (type: string, detail?: Record<string, unknown>) => reportRef.current(type, detail);
     const strict = level !== 'L0';
+    // L3 runs inside Safe Exam Browser, which is always full screen and locks the computer itself.
+    const needFullscreen = level === 'L1' || level === 'L2';
     const block = (type: string) => (e: Event) => {
       if (strict) e.preventDefault();
       r(type);
@@ -38,12 +40,44 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
     const onFs = () => {
       const on = !!document.fullscreenElement;
       setFullscreen(on);
-      if (!on && strict) r('fullscreen_exit');
+      if (!on && needFullscreen) r('fullscreen_exit');
     };
+    const inField = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'PrintScreen') r('print_screen');
-      if (strict && (e.ctrlKey || e.metaKey) && ['p', 's'].includes(e.key.toLowerCase())) {
+      if (!strict) return;
+      const k = e.key.toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      // Developer tools and page source
+      if (k === 'f12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k)) || (mod && e.altKey && ['i', 'j', 'c'].includes(k)) || (mod && k === 'u')) {
         e.preventDefault();
+        r('devtools', { via: 'shortcut', key: e.key });
+        return;
+      }
+      // Copy, cut, paste, print, save, find, select all (select all still works inside your own answer box)
+      if (mod && ['c', 'x', 'v', 'p', 's', 'f', 'g'].includes(k)) {
+        e.preventDefault();
+        if (k === 'c' || k === 'x') r('copy', { via: 'shortcut' });
+        if (k === 'v') r('paste', { via: 'shortcut' });
+      }
+      if (mod && k === 'a' && !inField(e.target)) e.preventDefault();
+      if (e.shiftKey && k === 'insert') {
+        e.preventDefault();
+        r('paste', { via: 'shift+insert' });
+      }
+    };
+    // Dragging text in from another window is a paste too.
+    const onDrop = (e: DragEvent) => {
+      if (!strict) return;
+      e.preventDefault();
+      r('paste', { via: 'drop' });
+    };
+    const onDragStart = (e: DragEvent) => strict && e.preventDefault();
+    const onBeforeInput = (e: Event) => {
+      const t = (e as InputEvent).inputType;
+      if (strict && (t === 'insertFromPaste' || t === 'insertFromDrop' || t === 'insertFromPasteAsQuotation')) {
+        e.preventDefault();
+        r('paste', { via: t });
       }
     };
     const onOffline = () => r('offline');
@@ -55,7 +89,10 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('blur', onBlur);
     document.addEventListener('fullscreenchange', onFs);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('drop', onDrop, true);
+    document.addEventListener('dragstart', onDragStart, true);
+    document.addEventListener('beforeinput', onBeforeInput, true);
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
 
@@ -72,7 +109,7 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
       lastDevtools = devtools;
     }, 4000);
     if (strict) document.body.style.userSelect = 'none';
-    setFullscreen(!!document.fullscreenElement || !strict);
+    setFullscreen(!!document.fullscreenElement || !needFullscreen);
 
     return () => {
       document.removeEventListener('copy', onCopy);
@@ -82,7 +119,10 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('fullscreenchange', onFs);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('drop', onDrop, true);
+      document.removeEventListener('dragstart', onDragStart, true);
+      document.removeEventListener('beforeinput', onBeforeInput, true);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
       clearInterval(poll);
@@ -90,5 +130,5 @@ export function useExamSecurity({ active, level, report }: { active: boolean; le
     };
   }, [active, level]);
 
-  return { fullscreen: level === 'L0' || fullscreen, enterFullscreen };
+  return { fullscreen: level === 'L0' || level === 'L3' || fullscreen, enterFullscreen };
 }
