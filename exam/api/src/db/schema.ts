@@ -926,6 +926,30 @@ CREATE TABLE ex_mark (
 CREATE INDEX ex_mark_attempt ON ex_mark (attempt_id);
 `,
   },
+  {
+    version: 14,
+    name: 'e6b_typing_history_canary',
+    sql: `
+-- Typing tests, writing history and leak tracing (§7.2, §7.3, E6).
+ALTER TABLE ex_item DROP CONSTRAINT ex_item_kind_check;
+ALTER TABLE ex_item ADD CONSTRAINT ex_item_kind_check CHECK (kind IN (${list(ITEM_KINDS)}));
+-- The invisible mark in this attempt's question texts.
+ALTER TABLE ex_attempt ADD COLUMN canary BIGINT;
+CREATE INDEX ex_attempt_canary ON ex_attempt (canary);
+-- Snapshots of typed answers (code, SQL, written, typing), for a replay in the review.
+CREATE TABLE ex_answer_history (
+  attempt_id  TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  item_id     TEXT NOT NULL,
+  seq         BIGINT NOT NULL,
+  at          TIMESTAMPTZ NOT NULL,
+  len         INT NOT NULL,
+  added       INT NOT NULL,
+  jump        BOOLEAN NOT NULL DEFAULT FALSE,
+  text        TEXT NOT NULL,
+  PRIMARY KEY (attempt_id, item_id, seq)
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

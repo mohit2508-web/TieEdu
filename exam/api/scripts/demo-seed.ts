@@ -99,6 +99,17 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   await assessments.requestPublish(db, A, wa.assessmentId, {});
   await assessments.decidePublish(db, B, wa.assessmentId, true, {});
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: wa.assessmentId, title: 'Demo written exam', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'WRIT1' });
+
+  // E6b: a typing test (code TYPE1).
+  const tb = await content.createBank(db, A, { name: 'Demo typing bank (dev)', codePrefix: 'DTY', topics: [{ label: 'Typing' }] });
+  const tr = await content.createItem(db, A, tb.bankId, { kind: 'typing', topic: 'typing', difficulty: 'easy', content: { stem: 'Type the passage below as fast and as accurately as you can.', typing: { passage: 'Good typing is steady rather than fast. Keep your eyes on the text, let your fingers find the keys, and fix mistakes as soon as you see them. With practice, speed comes on its own, and accuracy stays.', seconds: 60, target_wpm: 35 }, explanation: 'Net speed counts only the characters typed correctly.' } }, key);
+  await content.submitItem(db, A, tr.itemId, { confirmNotDuplicate: true }, key);
+  await content.reviewItem(db, B, tr.itemId, { decision: 'approve', blindAnswer: null, comment: 'Dev seed: passage checked by the seed script.' }, key);
+  const ta = await assessments.createAssessment(db, A, { title: 'Demo typing test (dev)' });
+  await assessments.updateAssessment(db, A, ta.assessmentId, { spec: { variety: 'fixed', shuffle_options: false, sections: [{ key: 't', title: 'Typing', minutes: 3, marks: { correct: 10, wrong: 0 }, slots: [{ bank_id: tb.bankId, topic: 'typing', difficulty: 'easy', count: 1 }] }] } });
+  await assessments.requestPublish(db, A, ta.assessmentId, {});
+  await assessments.decidePublish(db, B, ta.assessmentId, true, {});
+  await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: ta.assessmentId, title: 'Demo typing test', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'TYPE1' });
   return { assessmentId };
 }
 

@@ -30,6 +30,7 @@ import { readiness, readinessProblems } from './proctoring';
 import { candidateIntegrity } from './integrity';
 import { sebStart } from './seb';
 import { checkFileAnswer, markedFractions } from './marking';
+import { TRACKED_KINDS, isJump, keepSnapshot, textOf } from '../runner/trace';
 import { centreStartCheck } from './centre';
 import type { SebProof } from '../seb/config';
 
@@ -205,15 +206,16 @@ export async function openAttempt(db: Db, candidateId: string, sittingId: string
       }
     }
     // The order of sections is the blueprint's; within a section the draw already shuffled.
-    const { ref, delivered } = buildPaper(s.title, spec, drawn, contents, passages, seed, Number(s.duration_minutes));
+    const mark = crypto.randomBytes(4).readUInt32BE(0) || 1;
+    const { ref, delivered } = buildPaper(s.title, spec, drawn, contents, passages, seed, Number(s.duration_minutes), mark);
     const leaks = leaksSecrets(delivered, [...contents.values()]);
     if (leaks.length) throw new HttpError(500, 'The paper failed a safety check. Tell the exam team.', 'leak');
 
     const paperKey = crypto.randomBytes(32);
     const attemptId = newId();
     await q.query(
-      `INSERT INTO ex_attempt (attempt_id, sitting_id, candidate_id, seed, paper, paper_blob, paper_key_enc, client, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9)`,
-      [attemptId, sittingId, candidateId, seed, JSON.stringify(ref), encryptForBrowser(JSON.stringify(delivered), paperKey), encrypt(paperKey.toString('base64'), key), JSON.stringify({ ua: (userAgent || '').slice(0, 300) }), now]
+      `INSERT INTO ex_attempt (attempt_id, sitting_id, candidate_id, seed, paper, paper_blob, paper_key_enc, client, created_at, updated_at, canary) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10)`,
+      [attemptId, sittingId, candidateId, seed, JSON.stringify(ref), encryptForBrowser(JSON.stringify(delivered), paperKey), encrypt(paperKey.toString('base64'), key), JSON.stringify({ ua: (userAgent || '').slice(0, 300) }), now, mark]
     );
     await candidateAudit(q, candidateId, 'attempt.opened', attemptId, { sitting_id: sittingId, items: refs.length, seed }, now, ip);
     return { attemptId, status: 'lobby' };
@@ -334,15 +336,43 @@ export async function saveAnswers(db: Db, candidateId: string, attemptId: string
     if (fileItems.has(itemId)) await checkFileAnswer(db, attemptId, itemId, r.response ?? null);
     clean.push({ itemId, response, marked: r.marked === true, seq });
   }
+  // E6b: what was saved before (for the typing clock, the writing history and text jumps).
+  const kindOf = new Map(refItems.map((i) => [i.item_id, i.kind as string]));
+  const tracked = clean.filter((c) => TRACKED_KINDS.includes(kindOf.get(c.itemId) || '')).map((c) => c.itemId);
+  const before = new Map(tracked.length ? (await db.query<{ item_id: string; response: unknown }>('SELECT item_id, response FROM ex_answer WHERE attempt_id = $1 AND item_id = ANY($2)', [attemptId, tracked])).rows.map((r) => [r.item_id, r.response]) : []);
+  const lastSave = tracked.length ? (await db.query<{ at: Date | null }>('SELECT MAX(updated_at) AS at FROM ex_answer WHERE attempt_id = $1', [attemptId])).rows[0]?.at : null;
+  const kept = new Map(tracked.length ? (await db.query<{ item_id: string; at: Date; n: string }>('SELECT item_id, MAX(at) AS at, COUNT(*)::INT AS n FROM ex_answer_history WHERE attempt_id = $1 AND item_id = ANY($2) GROUP BY item_id', [attemptId, tracked])).rows.map((r) => [r.item_id, r]) : []);
   let saved = 0;
   for (const c of clean) {
+    const kind = kindOf.get(c.itemId) || '';
+    let response = c.response;
+    if (kind === 'typing') {
+      // The server's own clock for typing tests: from the first save to this one (the browser's figure is not trusted alone).
+      const prev = before.get(c.itemId) as { _first?: string } | undefined;
+      const first = prev?._first && !Number.isNaN(Date.parse(prev._first)) ? new Date(prev._first) : now;
+      const obj = { ...(JSON.parse(c.response) || {}), _first: first.toISOString(), _server_ms: now.getTime() - first.getTime() + 1000 };
+      response = JSON.stringify(obj);
+    }
     const res = await db.query(
       `INSERT INTO ex_answer (attempt_id, item_id, response, marked, seq, updated_at) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (attempt_id, item_id) DO UPDATE SET response = EXCLUDED.response, marked = EXCLUDED.marked, seq = EXCLUDED.seq, updated_at = EXCLUDED.updated_at
        WHERE ex_answer.seq < EXCLUDED.seq RETURNING item_id`,
-      [attemptId, c.itemId, c.response, c.marked, c.seq, now]
+      [attemptId, c.itemId, response, c.marked, c.seq, now]
     );
     saved += res.rows.length;
+    if (!res.rows.length || !TRACKED_KINDS.includes(kind)) continue;
+    const prevText = before.has(c.itemId) ? textOf(kind, before.get(c.itemId)) ?? '' : null;
+    const text = textOf(kind, JSON.parse(response)) ?? '';
+    // Coding starts from starter code, so a first save of code is not judged; everything after is.
+    const added = text.length - (prevText ?? '').length;
+    const jump = prevText === null && kind === 'coding' ? false : isJump(prevText === null ? text.length : added, lastSave ? now.getTime() - new Date(lastSave).getTime() : null);
+    if (jump) {
+      await db.query(`INSERT INTO ex_attempt_event (event_id, attempt_id, type, strike, detail, at) VALUES ($1,$2,'text_jump',FALSE,$3,$4)`, [newId(), attemptId, JSON.stringify({ item_id: c.itemId, added: prevText === null ? text.length : added }), now]);
+    }
+    const k = kept.get(c.itemId);
+    if (keepSnapshot(text !== prevText, jump, k ? now.getTime() - new Date(k.at).getTime() : null, Number(k?.n ?? 0))) {
+      await db.query('INSERT INTO ex_answer_history (attempt_id, item_id, seq, at, len, added, jump, text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING', [attemptId, c.itemId, c.seq, now, text.length, prevText === null ? text.length : added, jump, text.slice(0, 64_000)]);
+    }
   }
   return { saved, ignored: clean.length - saved, endsAt: a.ends_at, serverNow: now };
 }

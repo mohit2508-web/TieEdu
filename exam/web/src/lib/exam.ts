@@ -7,13 +7,14 @@ import { api, ApiError } from './api';
 export interface DeliveredItem {
   item_id: string;
   no: number;
-  kind: 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql' | 'subjective' | 'file' | 'audio';
+  kind: 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql' | 'subjective' | 'file' | 'audio' | 'typing';
   stem: string;
   options: { id: string; text: string }[];
   multi: boolean;
   coding: { languages: string[]; starter: Record<string, string>; samples: { input: string; output: string }[]; time_limit_ms: number } | null;
   sql: { setup: string } | null;
   marked?: { word_limit: number | null; file_types: string[]; max_seconds: number | null } | null;
+  typing?: { passage: string; seconds: number } | null;
   passage_id: string | null;
 }
 export interface DeliveredPaper {

@@ -27,6 +27,7 @@ import * as integrity from '../services/integrity';
 import * as seb from '../services/seb';
 import * as centre from '../services/centre';
 import * as marking from '../services/marking';
+import * as trace from '../services/trace';
 import type { SebProof } from '../seb/config';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
@@ -527,6 +528,10 @@ export function createApp(deps: Deps) {
   r.get('/ops/marking', requireStaff, ah(async (req) => marking.markingSummary(db, req.staff!)));
   r.get('/ops/marking/next', requireStaff, ah(async (req) => marking.nextToMark(db, req.staff!, media, deps.dataKey, req.query)));
   r.post('/ops/marking', requireStaff, ah(async (req) => marking.submitMark(db, req.staff!, req.body || {}, engine.onSubmitted)));
+
+  // ---- E6b writing history and leak tracing -------------------------------------------
+  r.get('/ops/attempts/:id/history', requireStaff, ah(async (req) => trace.writingHistory(db, req.staff!, req.params.id)));
+  r.post('/ops/leaks/trace', requireStaff, ah(async (req) => trace.traceLeak(db, req.staff!, deps.dataKey, req.body || {})));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

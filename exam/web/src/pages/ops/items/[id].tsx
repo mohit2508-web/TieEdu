@@ -5,8 +5,8 @@ import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
-type Kind = 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql' | 'subjective' | 'file' | 'audio';
-const KINDS: Record<Kind, string> = { mcq_single: 'Single choice', mcq_multi: 'Multiple choice (several correct)', numeric: 'Numeric answer', fill: 'Fill in the blank', coding: 'Coding', sql: 'SQL query', subjective: 'Written answer (marked by people)', file: 'File upload: PDF or picture (marked by people)', audio: 'Spoken answer: audio (marked by people)' };
+type Kind = 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql' | 'subjective' | 'file' | 'audio' | 'typing';
+const KINDS: Record<Kind, string> = { mcq_single: 'Single choice', mcq_multi: 'Multiple choice (several correct)', numeric: 'Numeric answer', fill: 'Fill in the blank', coding: 'Coding', sql: 'SQL query', subjective: 'Written answer (marked by people)', file: 'File upload: PDF or picture (marked by people)', audio: 'Spoken answer: audio (marked by people)', typing: 'Typing test (speed and accuracy)' };
 const MARKED: Kind[] = ['subjective', 'file', 'audio'];
 const LANGS = ['c', 'cpp', 'java', 'python', 'javascript'];
 const LETTERS = 'ABCDEF';
@@ -34,6 +34,9 @@ interface Form {
   wordLimit: string;
   fileTypes: string[];
   maxSeconds: string;
+  typePassage: string;
+  typeSeconds: string;
+  typeTarget: string;
   explanation: string;
   sourceType: string;
   sourceNote: string;
@@ -42,7 +45,7 @@ interface Form {
 const emptyForm = (topic = ''): Form => ({
   kind: 'mcq_single', topic, difficulty: 'medium', passageId: '', stem: '', options: ['', '', '', ''], correct: [], numValue: '', numTol: '0', accepted: '',
   langs: ['python', 'cpp', 'java'], refLang: 'python', refCode: '', tests: [{ input: '', output: '', sample: true }], timeLimit: 2000,
-  sqlSetup: '', sqlRef: '', orderMatters: false, rubric: '', wordLimit: '200', fileTypes: ['pdf'], maxSeconds: '90', explanation: '', sourceType: 'original', sourceNote: '',
+  sqlSetup: '', sqlRef: '', orderMatters: false, rubric: '', wordLimit: '200', fileTypes: ['pdf'], maxSeconds: '90', typePassage: '', typeSeconds: '60', typeTarget: '35', explanation: '', sourceType: 'original', sourceNote: '',
 });
 
 function fromContent(item: any, c: any): Form {
@@ -71,6 +74,9 @@ function fromContent(item: any, c: any): Form {
     wordLimit: String(c.marked?.word_limit ?? f.wordLimit),
     fileTypes: c.marked?.file_types?.length ? c.marked.file_types : f.fileTypes,
     maxSeconds: String(c.marked?.max_seconds ?? f.maxSeconds),
+    typePassage: c.typing?.passage || '',
+    typeSeconds: String(c.typing?.seconds ?? f.typeSeconds),
+    typeTarget: String(c.typing?.target_wpm ?? f.typeTarget),
     explanation: c.explanation,
     sourceType: c.source_type,
     sourceNote: c.source_note,
@@ -91,6 +97,7 @@ function toBody(f: Form) {
       coding: f.kind === 'coding' ? { languages: f.langs, starter: {}, reference: { lang: f.refLang, code: f.refCode }, tests: f.tests, time_limit_ms: Number(f.timeLimit) } : null,
       sql: f.kind === 'sql' ? { setup: f.sqlSetup, reference: f.sqlRef, order_matters: f.orderMatters } : null,
       marked: MARKED.includes(f.kind) ? { rubric: f.rubric, word_limit: f.kind === 'subjective' ? Number(f.wordLimit) : null, file_types: f.kind === 'file' ? f.fileTypes : [], max_seconds: f.kind === 'audio' ? Number(f.maxSeconds) : null } : null,
+      typing: f.kind === 'typing' ? { passage: f.typePassage, seconds: Number(f.typeSeconds), target_wpm: Number(f.typeTarget) } : null,
       explanation: f.explanation,
       source_type: f.sourceType,
       source_note: f.sourceNote,
@@ -321,6 +328,22 @@ function Editor() {
             <Field label="Accepted answers" hint="Separate with |. Matching ignores case and extra spaces.">
               <input className="input" value={form.accepted} onChange={(e) => set('accepted', e.target.value)} />
             </Field>
+          )}
+
+          {form.kind === 'typing' && (
+            <div className="space-y-4">
+              <Field label="Passage to type" hint={`100 to 3,000 characters (now ${form.typePassage.length}). Candidates type it exactly; mistakes lower their net speed.`}>
+                <textarea className="input h-32" value={form.typePassage} onChange={(e) => set('typePassage', e.target.value)} />
+              </Field>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Time allowed (seconds)" hint="30 to 600.">
+                  <input className="input w-32" inputMode="numeric" value={form.typeSeconds} onChange={(e) => set('typeSeconds', e.target.value)} />
+                </Field>
+                <Field label="Net speed for full marks (words per minute)" hint="15 to 120. Below it, marks fall in proportion.">
+                  <input className="input w-32" inputMode="numeric" value={form.typeTarget} onChange={(e) => set('typeTarget', e.target.value)} />
+                </Field>
+              </div>
+            </div>
           )}
 
           {MARKED.includes(form.kind) && (

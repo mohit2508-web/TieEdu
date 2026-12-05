@@ -9,6 +9,7 @@
  */
 import crypto from 'node:crypto';
 import { canonicalJson, sha256 } from '../lib/crypto';
+import { canary } from './trace';
 import { MARKED_KINDS, rng, scoreObjective, shuffle, type BlueprintSpec, type ItemContent, type Paper } from '../content/rules';
 
 export const GRACE_MS = 30_000;
@@ -47,6 +48,8 @@ export interface DeliveredItem {
   sql: { setup: string } | null;
   /** E6a: limits for written, file and audio answers (the markers' rubric is never sent). */
   marked: { word_limit: number | null; file_types: string[]; max_seconds: number | null } | null;
+  /** E6b: the passage to type and the time allowed. */
+  typing: { passage: string; seconds: number } | null;
   passage_id: string | null;
 }
 export interface DeliveredPaper {
@@ -63,7 +66,9 @@ export function buildPaper(
   contents: Map<string, ItemContent>,
   passages: Map<string, { title: string; body: string }>,
   seed: number,
-  minutes: number
+  minutes: number,
+  /** E6b: this attempt's own invisible mark (0 = none). The seed can be shared by everyone on a fixed paper. */
+  mark = 0
 ): { ref: PaperRef; delivered: DeliveredPaper } {
   const ref: PaperRef = { sections: [] };
   const delivered: DeliveredPaper = { title, minutes, sections: [], passages: {} };
@@ -82,7 +87,8 @@ export function buildPaper(
         item_id: it.item_id,
         no: ++no,
         kind: c.kind,
-        stem: c.stem,
+        // E6b: an invisible per-attempt mark, so leaked text can be traced to the paper it came from.
+        stem: mark ? c.stem + canary(mark) : c.stem,
         options: order.map((id) => ({ id, text: c.options.find((o) => o.id === id)!.text })),
         multi: c.kind === 'mcq_multi',
         coding: c.coding
@@ -95,6 +101,7 @@ export function buildPaper(
           : null,
         sql: c.sql ? { setup: c.sql.setup } : null,
         marked: c.marked ? { word_limit: c.marked.word_limit, file_types: c.marked.file_types, max_seconds: c.marked.max_seconds } : null,
+        typing: c.typing ? { passage: c.typing.passage, seconds: c.typing.seconds } : null,
         passage_id: s.passage_id,
       });
     }
@@ -217,12 +224,13 @@ export function scoreAttempt(
       let fraction: number | null;
       // Run (coding, SQL) or marked by people (written, file, audio): the fraction comes from outside.
       const external = it.kind === 'coding' || it.kind === 'sql' || MARKED_KINDS.includes(it.kind);
+      const noNegative = external || it.kind === 'typing';
       if (external) fraction = graded.get(it.item_id) ?? 0;
       else fraction = answered && content ? scoreObjective(content, resp, { partialMulti: opts.partialMulti }) : 0;
       const f = fraction ?? 0;
       if (f >= 1) sec.correct++;
       if (f > 0) sec.score += s.marks.correct * f;
-      else if (answered && !external) sec.score += s.marks.wrong;
+      else if (answered && !noNegative) sec.score += s.marks.wrong;
     }
     sec.score = Math.round(sec.score * 100) / 100;
     score += sec.score;

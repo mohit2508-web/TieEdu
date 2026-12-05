@@ -279,9 +279,15 @@ export function cleanContent(kind: ItemKind, raw: Record<string, any>): ItemCont
       max_seconds: kind === 'audio' ? int(m.max_seconds) : null,
     };
   }
+  let typing: ItemContent['typing'] = null;
+  if (kind === 'typing') {
+    const t = raw.typing ?? {};
+    typing = { passage: typeof t.passage === 'string' ? t.passage.replace(/\r\n/g, '\n').trim().slice(0, 3200) : '', seconds: Math.round(Number(t.seconds)), target_wpm: Math.round(Number(t.target_wpm)) };
+  }
   return {
     kind,
     marked,
+    typing,
     stem: typeof raw.stem === 'string' ? raw.stem.trim().slice(0, 9000) : '',
     options: kind === 'mcq_single' || kind === 'mcq_multi' ? options : [],
     answer,

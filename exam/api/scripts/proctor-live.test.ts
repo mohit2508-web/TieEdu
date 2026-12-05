@@ -54,7 +54,7 @@ test('E4a L2 capture end to end', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exam-media-'));
   const secret = Buffer.alloc(32, 9);
   let inner: MediaStore | null = null;

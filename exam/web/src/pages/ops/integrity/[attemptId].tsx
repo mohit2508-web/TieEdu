@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
+import WritingReplay from '@/components/WritingReplay';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
 
@@ -146,6 +147,8 @@ function Review() {
             </section>
           )}
           {pics && pics.length === 0 && <p className="text-sm text-ink-soft">No pictures for this attempt (not a camera exam, or already deleted after the retention period).</p>}
+
+          <WritingReplay attemptId={id} />
 
           {tl && (
             <section className="card space-y-2" aria-labelledby="tl-h">

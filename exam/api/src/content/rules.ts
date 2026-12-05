@@ -11,7 +11,7 @@
 // Kinds and item content
 // ---------------------------------------------------------------------------
 
-export const ITEM_KINDS = ['mcq_single', 'mcq_multi', 'numeric', 'fill', 'coding', 'sql', 'subjective', 'file', 'audio'] as const;
+export const ITEM_KINDS = ['mcq_single', 'mcq_multi', 'numeric', 'fill', 'coding', 'sql', 'subjective', 'file', 'audio', 'typing'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const OBJECTIVE_KINDS: ItemKind[] = ['mcq_single', 'mcq_multi', 'numeric', 'fill'];
 /** E6a: answers people mark (two markers, a third if they differ). */
@@ -28,6 +28,7 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   subjective: 'Written answer (marked by people)',
   file: 'File upload: PDF or picture (marked by people)',
   audio: 'Spoken answer: audio (marked by people)',
+  typing: 'Typing test (speed and accuracy)',
 };
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
@@ -66,6 +67,8 @@ export interface MarkedSpec {
   file_types: FileType[];
   max_seconds: number | null;
 }
+/** E6b typing test: type the passage; full marks at the target net speed. */
+export interface TypingSpec { passage: string; seconds: number; target_wpm: number }
 export type NumericAnswer = { value: number; tolerance: number };
 export type FillAnswer = { accepted: string[]; case_sensitive: boolean };
 
@@ -79,6 +82,8 @@ export interface ItemContent {
   sql: SqlSpec | null;
   /** E6a: set for subjective, file and audio items (older items do not have it). */
   marked?: MarkedSpec | null;
+  /** E6b: set for typing tests. */
+  typing?: TypingSpec | null;
   explanation: string;
   source_type: SourceType;
   source_note: string;
@@ -190,6 +195,19 @@ export function validateItem(meta: ItemMeta, it: ItemContent, topics: string[]):
     }
     if (it.answer !== null && it.answer !== undefined) errors.push('These answers are marked by people using the rubric, not an answer key.');
   }
+
+  if (it.kind === 'typing') {
+    const t = it.typing;
+    if (!t) errors.push('Add the passage to type.');
+    else {
+      const len = String(t.passage || '').length;
+      if (len < 100 || len > 3000) errors.push('The passage must be 100 to 3,000 characters.');
+      if (!Number.isInteger(t.seconds) || t.seconds < 30 || t.seconds > 600) errors.push('Typing time: 30 to 600 seconds.');
+      if (!Number.isInteger(t.target_wpm) || t.target_wpm < 15 || t.target_wpm > 120) errors.push('Target speed for full marks: 15 to 120 words per minute.');
+      if (len && Number.isInteger(t.seconds) && Number.isInteger(t.target_wpm) && (t.target_wpm * 5 * t.seconds) / 60 > len) warnings.push('At the target speed a candidate would finish the passage early; make it longer.');
+    }
+    if (it.answer !== null && it.answer !== undefined) errors.push('Typing tests are scored on speed and accuracy, not an answer key.');
+  }
   return { errors, warnings };
 }
 
@@ -243,7 +261,7 @@ const normFill = (s: unknown, caseSensitive: boolean) => {
  * (coding and SQL are run). `partialMulti` gives part marks on multiple
  * choice: (right picked − wrong picked) / right, never below 0.
  */
-export function scoreObjective(it: Pick<ItemContent, 'kind' | 'answer' | 'options'>, response: unknown, opts: { partialMulti?: boolean } = {}): number | null {
+export function scoreObjective(it: Pick<ItemContent, 'kind' | 'answer' | 'options'> & { typing?: TypingSpec | null }, response: unknown, opts: { partialMulti?: boolean } = {}): number | null {
   if (it.kind === 'mcq_single' || it.kind === 'mcq_multi') {
     const key = new Set((it.answer as string[]) || []);
     const given = Array.isArray(response) ? [...new Set(response.map(String))] : typeof response === 'string' ? [response] : [];
@@ -265,6 +283,7 @@ export function scoreObjective(it: Pick<ItemContent, 'kind' | 'answer' | 'option
     const g = normFill(response, a.case_sensitive);
     return g && a.accepted.some((x) => normFill(x, a.case_sensitive) === g) ? 1 : 0;
   }
+  if (it.kind === 'typing' && it.typing) return typingScore(it.typing, response).fraction;
   return null;
 }
 
@@ -515,4 +534,25 @@ export function itemAnalysis(rows: Array<{ item: number; total: number }>) {
   if (d < 0) flags.push('Negative discrimination: strong candidates do worse. The key may be wrong.');
   else if (d < 0.1) flags.push('Weak discrimination: the item barely separates strong from weak candidates.');
   return { n, p_value: Math.round(p * 1000) / 1000, discrimination: Math.round(d * 1000) / 1000, flags };
+}
+
+// ---------------------------------------------------------------------------
+// E6b typing test
+// ---------------------------------------------------------------------------
+
+/**
+ * Net speed counts only characters typed correctly (in place against the
+ * passage), so mistakes lower the speed. The time is the longer of what the
+ * browser measured and what the server saw between the first and the last
+ * save, never less than 1 second and never more than the time allowed.
+ */
+export function typingScore(t: TypingSpec, response: unknown): { fraction: number; netWpm: number; accuracy: number; correct: number; typed: number; seconds: number } {
+  const r = (response && typeof response === 'object' ? response : {}) as { typed?: unknown; ms?: unknown; _server_ms?: unknown };
+  const typed = String(r.typed ?? '').slice(0, t.passage.length + 200);
+  let correct = 0;
+  for (let i = 0; i < typed.length && i < t.passage.length; i++) if (typed[i] === t.passage[i]) correct++;
+  const ms = Math.min(t.seconds * 1000, Math.max(1000, Number(r.ms) || 0, Number(r._server_ms) || 0));
+  const netWpm = typed.length ? correct / 5 / (ms / 60_000) : 0;
+  const accuracy = typed.length ? correct / typed.length : 0;
+  return { fraction: Math.round(Math.min(1, netWpm / t.target_wpm) * 10000) / 10000, netWpm: Math.round(netWpm * 10) / 10, accuracy: Math.round(accuracy * 1000) / 1000, correct, typed: typed.length, seconds: Math.round(ms / 100) / 10 };
 }

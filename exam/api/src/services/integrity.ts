@@ -5,7 +5,7 @@ import { newId } from '../lib/crypto';
 import { scoreObjective, type ItemContent } from '../content/rules';
 import type { MediaStore } from '../media/storage';
 import {
-  AFTER_APPEAL_DAYS, APPEAL_DAYS, CODE_SIMILAR_AT, RETENTION_DAYS, canVote, codeShingles, codeSimilarity, isAnswerPair, outcome, rate, sharedWrong,
+  AFTER_APPEAL_DAYS, APPEAL_DAYS, CODE_SIMILAR_AT, RETENTION_DAYS, canVote, codeShingles, codeSimilarity, isAnswerPair, outcome, rate,
   type Outcome, type Rating, type Signal, type Vote,
 } from '../runner/integrity';
 import { isBlank } from '../runner/rules';
@@ -100,7 +100,8 @@ export async function computeSittingIntegrity(db: Db, key: Buffer, sittingId: st
       codes.set(r.item_id, m);
     }
   }
-  const common = Math.max(5, Math.ceil(atts.length * 0.1));
+  // A wrong option picked by more than 15% of the room is a common mistake, not evidence.
+  const common = Math.max(5, Math.ceil(atts.length * 0.15));
   const holders = new Map<string, string[]>();
   for (const [aid, m] of wrong) for (const [item, resp] of m) {
     const k = `${item}\u0000${resp}`;
@@ -116,24 +117,36 @@ export async function computeSittingIntegrity(db: Db, key: Buffer, sittingId: st
       counted.set(k, (counted.get(k) ?? 0) + 1);
     }
   }
+  // Only UNUSUAL shared wrong answers count: the wrong answer half the room picks is evidence of nothing.
   for (const [k, n] of counted) {
     if (n < 2) continue;
     const [x, y] = k.split('|');
-    const r = sharedWrong(wrong.get(x)!, wrong.get(y)!);
+    const smaller = Math.min(wrong.get(x)!.size, wrong.get(y)!.size);
+    const r = { same: n, share: smaller ? n / smaller : 0 };
     if (isAnswerPair(r)) {
-      const items = [...wrong.get(x)!].filter(([item, resp]) => wrong.get(y)!.get(item) === resp).map(([item]) => item);
-      addPair(byId.get(x)!, byId.get(y)!, 'answers', { sameWrong: r.same, share: Math.round(r.share * 100) / 100, items });
+      const isRare = (item: string, resp: string) => (holders.get(`${item}\u0000${resp}`)?.length ?? 0) <= common;
+      const items = [...wrong.get(x)!].filter(([item, resp]) => wrong.get(y)!.get(item) === resp && isRare(item, resp)).map(([item]) => item);
+      addPair(byId.get(x)!, byId.get(y)!, 'answers', { sameRareWrong: r.same, share: Math.round(r.share * 100) / 100, items });
     }
   }
-  // 2) near-identical code on the same question
+  // 2) near-identical code on the same question. Code that matches many people is a common
+  //    textbook solution, not copying (like a common wrong answer): those matches are left out.
+  const commonCode = Math.max(4, Math.ceil(atts.length * 0.1));
   for (const [item, m] of codes) {
     const list = [...m];
+    const found: { a: string; b: string; sim: number }[] = [];
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
       const [ai, a] = list[i];
       const [bi, b] = list[j];
       if (Math.min(a.shingles.size, b.shingles.size) / Math.max(1, Math.max(a.shingles.size, b.shingles.size)) < CODE_SIMILAR_AT) continue;
       const sim = codeSimilarity(a.shingles, b.shingles);
-      if (sim >= CODE_SIMILAR_AT) addPair(byId.get(ai)!, byId.get(bi)!, 'code', { item, similarity: Math.round(sim * 100) / 100 });
+      if (sim >= CODE_SIMILAR_AT) found.push({ a: ai, b: bi, sim });
+    }
+    const count = new Map<string, number>();
+    for (const f of found) for (const x of [f.a, f.b]) count.set(x, (count.get(x) ?? 0) + 1);
+    for (const f of found) {
+      if ((count.get(f.a) ?? 0) > commonCode || (count.get(f.b) ?? 0) > commonCode) continue;
+      addPair(byId.get(f.a)!, byId.get(f.b)!, 'code', { item, similarity: Math.round(f.sim * 100) / 100 });
     }
   }
   // 3) the same network address (small groups only: a whole college lab behind one address is normal)

@@ -17,7 +17,7 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
  *
  *   npx ts-node --transpile-only scripts/dev-pglite.ts [--fresh] [--demo]
  *
- * --demo adds a published demo test and five open exams (codes DEMO1, PRAC1, PROC1, LOCK1, WRIT1).
+ * --demo adds a published demo test and six open exams (codes DEMO1, PRAC1, PROC1, LOCK1, WRIT1, TYPE1).
  * --drive-demo adds a verified Demo Company with a published assessment and a
  * signed-in-ready owner (fixed password + authenticator key, printed below).
  * --results-demo also adds a drive whose round-1 exam already happened
@@ -50,7 +50,7 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
     const exists = (await db.query(`SELECT 1 FROM ex_sitting WHERE join_code = 'DEMO1'`)).rows.length;
     if (!exists) {
       await seedDemo(db, dataKey);
-      console.log('[dev] demo exams ready: join codes DEMO1 (secure mode), PRAC1 (practice), PROC1 (proctored, L2), LOCK1 (Safe Exam Browser, L3) and WRIT1 (written/file/audio, marked by people)');
+      console.log('[dev] demo exams ready: join codes DEMO1 (secure mode), PRAC1 (practice), PROC1 (proctored, L2), LOCK1 (Safe Exam Browser, L3), WRIT1 (written/file/audio, marked by people) and TYPE1 (typing test)');
     }
     for (const r of (await db.query<{ sitting_id: string; join_code: string }>(`SELECT sitting_id, join_code FROM ex_sitting WHERE join_code IN ('DEMO1','PRAC1')`)).rows) {
       console.log(`[dev] sitting ${r.join_code} = ${r.sitting_id}`);

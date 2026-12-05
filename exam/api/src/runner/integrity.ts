@@ -32,6 +32,7 @@ export const EVENT_POINTS: Record<string, { each: number; cap: number; label: st
   paste: { each: 1, cap: 3, label: 'Pasted text' },
   print_screen: { each: 2, cap: 4, label: 'Print Screen pressed' },
   invigilator_incident: { each: 5, cap: 10, label: 'Incident written down by the invigilator' },
+  text_jump: { each: 3, cap: 9, label: 'Large blocks of text appeared at once (faster than typing)' },
 };
 
 export interface IntegrityInput {
@@ -57,7 +58,7 @@ export function rate(i: IntegrityInput): { rating: Rating; points: number; signa
   }
   if (i.proctorWarnings > 0) s.push({ code: 'proctor_warnings', label: `${i.proctorWarnings} warning(s) from a live proctor`, points: 2 * i.proctorWarnings });
   for (const p of i.pairs) {
-    if (p.kind === 'answers') s.push({ code: 'pair:answers', label: `Many identical wrong answers with ${p.otherExamId}`, points: 5, evidence: { other: p.otherExamId, ...p.detail } });
+    if (p.kind === 'answers') s.push({ code: 'pair:answers', label: `Several identical unusual wrong answers with ${p.otherExamId}`, points: 5, evidence: { other: p.otherExamId, ...p.detail } });
     if (p.kind === 'code') s.push({ code: 'pair:code', label: `Code almost the same as ${p.otherExamId}`, points: 6, evidence: { other: p.otherExamId, ...p.detail } });
   }
   // The same network address is a hint only (hostels, homes): one signal, whatever the number of others.
@@ -74,9 +75,9 @@ export function rate(i: IntegrityInput): { rating: Rating; points: number; signa
 // Pair checks after the exam
 // ---------------------------------------------------------------------------
 
-/** Pairs sharing many identical WRONG answers on the same questions. */
+/** Pairs sharing several identical UNUSUAL wrong answers (at least 4, and half of the smaller one's wrong answers). */
 export const SHARED_WRONG_MIN = 4;
-export const SHARED_WRONG_SHARE = 0.6;
+export const SHARED_WRONG_SHARE = 0.5;
 
 export function sharedWrong(a: Map<string, string>, b: Map<string, string>): { same: number; share: number } {
   let same = 0;
@@ -98,7 +99,8 @@ export function codeShingles(code: string): Set<string> {
   for (let i = 0; i + 5 <= toks.length; i++) out.add(toks.slice(i, i + 5).join(' '));
   return out;
 }
-export const CODE_MIN_SHINGLES = 25;
+/** Short programs are not compared: everyone writes the same few lines for a simple task. */
+export const CODE_MIN_SHINGLES = 40;
 export const CODE_SIMILAR_AT = 0.85;
 export function codeSimilarity(a: Set<string>, b: Set<string>): number {
   if (a.size < CODE_MIN_SHINGLES || b.size < CODE_MIN_SHINGLES) return 0;
