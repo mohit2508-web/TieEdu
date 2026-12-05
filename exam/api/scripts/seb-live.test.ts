@@ -58,7 +58,7 @@ test('E5a Safe Exam Browser end to end', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   const engine = createRunnerEngine(db, KEY, { configured: false, execute: async () => ({ status: 'ok', stdout: '', stderr: '', ms: 0 }) }, 1);
   const app = createApp({ db, dataKey: KEY, superAdminIps: [], cookieSecure: false, trustProxy: 0, webUrl: WEB, now: () => clock, engine });
   const server = app.listen(0, '127.0.0.1');

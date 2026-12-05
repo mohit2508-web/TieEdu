@@ -5,8 +5,9 @@ import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
-type Kind = 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql';
-const KINDS: Record<Kind, string> = { mcq_single: 'Single choice', mcq_multi: 'Multiple choice (several correct)', numeric: 'Numeric answer', fill: 'Fill in the blank', coding: 'Coding', sql: 'SQL query' };
+type Kind = 'mcq_single' | 'mcq_multi' | 'numeric' | 'fill' | 'coding' | 'sql' | 'subjective' | 'file' | 'audio';
+const KINDS: Record<Kind, string> = { mcq_single: 'Single choice', mcq_multi: 'Multiple choice (several correct)', numeric: 'Numeric answer', fill: 'Fill in the blank', coding: 'Coding', sql: 'SQL query', subjective: 'Written answer (marked by people)', file: 'File upload: PDF or picture (marked by people)', audio: 'Spoken answer: audio (marked by people)' };
+const MARKED: Kind[] = ['subjective', 'file', 'audio'];
 const LANGS = ['c', 'cpp', 'java', 'python', 'javascript'];
 const LETTERS = 'ABCDEF';
 
@@ -29,6 +30,10 @@ interface Form {
   sqlSetup: string;
   sqlRef: string;
   orderMatters: boolean;
+  rubric: string;
+  wordLimit: string;
+  fileTypes: string[];
+  maxSeconds: string;
   explanation: string;
   sourceType: string;
   sourceNote: string;
@@ -37,7 +42,7 @@ interface Form {
 const emptyForm = (topic = ''): Form => ({
   kind: 'mcq_single', topic, difficulty: 'medium', passageId: '', stem: '', options: ['', '', '', ''], correct: [], numValue: '', numTol: '0', accepted: '',
   langs: ['python', 'cpp', 'java'], refLang: 'python', refCode: '', tests: [{ input: '', output: '', sample: true }], timeLimit: 2000,
-  sqlSetup: '', sqlRef: '', orderMatters: false, explanation: '', sourceType: 'original', sourceNote: '',
+  sqlSetup: '', sqlRef: '', orderMatters: false, rubric: '', wordLimit: '200', fileTypes: ['pdf'], maxSeconds: '90', explanation: '', sourceType: 'original', sourceNote: '',
 });
 
 function fromContent(item: any, c: any): Form {
@@ -62,6 +67,10 @@ function fromContent(item: any, c: any): Form {
     sqlSetup: c.sql?.setup || '',
     sqlRef: c.sql?.reference || '',
     orderMatters: !!c.sql?.order_matters,
+    rubric: c.marked?.rubric || '',
+    wordLimit: String(c.marked?.word_limit ?? f.wordLimit),
+    fileTypes: c.marked?.file_types?.length ? c.marked.file_types : f.fileTypes,
+    maxSeconds: String(c.marked?.max_seconds ?? f.maxSeconds),
     explanation: c.explanation,
     sourceType: c.source_type,
     sourceNote: c.source_note,
@@ -81,6 +90,7 @@ function toBody(f: Form) {
       answer: choice ? f.correct : f.kind === 'numeric' ? { value: Number(f.numValue), tolerance: Number(f.numTol || 0) } : f.kind === 'fill' ? { accepted: f.accepted.split('|').map((x) => x.trim()).filter(Boolean), case_sensitive: false } : null,
       coding: f.kind === 'coding' ? { languages: f.langs, starter: {}, reference: { lang: f.refLang, code: f.refCode }, tests: f.tests, time_limit_ms: Number(f.timeLimit) } : null,
       sql: f.kind === 'sql' ? { setup: f.sqlSetup, reference: f.sqlRef, order_matters: f.orderMatters } : null,
+      marked: MARKED.includes(f.kind) ? { rubric: f.rubric, word_limit: f.kind === 'subjective' ? Number(f.wordLimit) : null, file_types: f.kind === 'file' ? f.fileTypes : [], max_seconds: f.kind === 'audio' ? Number(f.maxSeconds) : null } : null,
       explanation: f.explanation,
       source_type: f.sourceType,
       source_note: f.sourceNote,
@@ -311,6 +321,40 @@ function Editor() {
             <Field label="Accepted answers" hint="Separate with |. Matching ignores case and extra spaces.">
               <input className="input" value={form.accepted} onChange={(e) => set('accepted', e.target.value)} />
             </Field>
+          )}
+
+          {MARKED.includes(form.kind) && (
+            <div className="space-y-4">
+              <Field label="Marking guide (rubric), seen only by markers" hint="What earns full marks, part marks and none. Two markers use it on their own; a third marks if they differ.">
+                <textarea className="input h-28" value={form.rubric} onChange={(e) => set('rubric', e.target.value)} />
+              </Field>
+              {form.kind === 'subjective' && (
+                <Field label="Word limit" hint="20 to 3,000. Candidates see a counter.">
+                  <input className="input w-32" inputMode="numeric" value={form.wordLimit} onChange={(e) => set('wordLimit', e.target.value)} />
+                </Field>
+              )}
+              {form.kind === 'file' && (
+                <fieldset>
+                  <legend className="label">File types allowed</legend>
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    {[
+                      ['pdf', 'PDF'],
+                      ['image', 'Picture (JPEG, PNG)'],
+                    ].map(([v, l]) => (
+                      <label key={v} className="flex items-center gap-2">
+                        <input type="checkbox" checked={form.fileTypes.includes(v)} onChange={(e) => set('fileTypes', e.target.checked ? [...form.fileTypes, v] : form.fileTypes.filter((x) => x !== v))} />
+                        {l}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {form.kind === 'audio' && (
+                <Field label="Longest recording (seconds)" hint="15 to 600.">
+                  <input className="input w-32" inputMode="numeric" value={form.maxSeconds} onChange={(e) => set('maxSeconds', e.target.value)} />
+                </Field>
+              )}
+            </div>
           )}
 
           {form.kind === 'coding' && (

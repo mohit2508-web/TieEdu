@@ -19,6 +19,7 @@ export type StaffRole =
   | 'proctor_lead'
   | 'proctor'
   | 'invigilator'
+  | 'marker'
   | 'integrity_reviewer'
   | 'support'
   | 'auditor'
@@ -33,6 +34,7 @@ export const STAFF_ROLES: StaffRole[] = [
   'proctor_lead',
   'proctor',
   'invigilator',
+  'marker',
   'integrity_reviewer',
   'support',
   'auditor',
@@ -48,6 +50,7 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   proctor_lead: 'Proctor Lead',
   proctor: 'Live Proctor',
   invigilator: 'Centre Invigilator',
+  marker: 'Marker (written, file and audio answers)',
   integrity_reviewer: 'Integrity Reviewer',
   support: 'Candidate Support',
   auditor: 'Auditor (read-only)',
@@ -91,6 +94,8 @@ export const EX_PERMISSIONS = [
   // E5b test centres: set up centres and seats; check candidates in at the door
   'ex.centre.manage',
   'ex.centre.invigilate',
+  // E6a: mark written, file and audio answers (blind, two markers)
+  'ex.marking.mark',
 ] as const;
 export type ExPermission = (typeof EX_PERMISSIONS)[number];
 
@@ -101,17 +106,18 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
   ops_manager: [
     'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
     'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
-    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead', 'ex.centre.manage', 'ex.centre.invigilate',
+    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead', 'ex.centre.manage', 'ex.centre.invigilate', 'ex.marking.mark',
   ],
   onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
   content_lead: [
     'ex.org.view', 'ex.access.request', 'ex.task.view',
-    'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.bank.manage', 'ex.assessment.view', 'ex.assessment.write', 'ex.assessment.publish', 'ex.sitting.view',
+    'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.bank.manage', 'ex.assessment.view', 'ex.assessment.write', 'ex.assessment.publish', 'ex.sitting.view', 'ex.marking.mark',
   ],
-  question_editor: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.assessment.view', 'ex.assessment.write'],
+  question_editor: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.item.view', 'ex.item.write', 'ex.item.review', 'ex.assessment.view', 'ex.assessment.write', 'ex.marking.mark'],
   proctor_lead: ['ex.org.view', 'ex.access.request', 'ex.task.view', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead', 'ex.centre.manage', 'ex.centre.invigilate'],
   proctor: ['ex.task.view', 'ex.sitting.view', 'ex.proctor.act', 'ex.centre.invigilate'],
   invigilator: ['ex.task.view', 'ex.centre.invigilate'],
+  marker: ['ex.task.view', 'ex.marking.mark'],
   integrity_reviewer: ['ex.task.view', 'ex.sitting.view', 'ex.integrity.review'],
   support: ['ex.org.view', 'ex.task.view', 'ex.sitting.view', 'ex.drive.view'],
   auditor: ['ex.staff.view', 'ex.org.view', 'ex.access.view', 'ex.audit.view', 'ex.task.view', 'ex.item.view', 'ex.assessment.view', 'ex.sitting.view', 'ex.drive.view'],

@@ -151,6 +151,18 @@ function Review() {
                 {c.sql.expected && <p className="text-xs text-ink-soft">The reference returns {c.sql.expected.rows.length} row(s) with columns {c.sql.expected.columns.join(', ')}.</p>}
               </div>
             )}
+            {c.marked && (
+              <div className="space-y-2 text-sm">
+                <p className="label">Marking guide (markers only)</p>
+                <p className="whitespace-pre-line rounded-lg bg-paper p-3">{c.marked.rubric}</p>
+                <p className="text-xs text-ink-soft">
+                  {c.marked.word_limit ? `Word limit ${c.marked.word_limit}. ` : ''}
+                  {c.marked.file_types?.length ? `Files: ${c.marked.file_types.join(', ')}. ` : ''}
+                  {c.marked.max_seconds ? `Recording up to ${c.marked.max_seconds} s. ` : ''}
+                  Check that two markers would give the same mark from this guide alone.
+                </p>
+              </div>
+            )}
           </div>
           <div className="card space-y-4">
             <Field label="Comment" hint="Required when returning. For coding and SQL, say what you checked.">

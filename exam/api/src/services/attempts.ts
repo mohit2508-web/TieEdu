@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Db, Queryable } from '../db/db';
 import { decrypt, encrypt, encryptForBrowser, newId } from '../lib/crypto';
 import { appendAudit } from '../audit/ledger';
-import { drawPaper, type BlueprintSpec, type ItemContent, type PoolItem } from '../content/rules';
+import { MARKED_KINDS, drawPaper, type BlueprintSpec, type ItemContent, type PoolItem } from '../content/rules';
 import { openContent } from './content';
 import { getPublishedVersion } from './assessments';
 import {
@@ -29,6 +29,7 @@ import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 import { readiness, readinessProblems } from './proctoring';
 import { candidateIntegrity } from './integrity';
 import { sebStart } from './seb';
+import { checkFileAnswer, markedFractions } from './marking';
 import { centreStartCheck } from './centre';
 import type { SebProof } from '../seb/config';
 
@@ -317,7 +318,9 @@ export async function saveAnswers(db: Db, candidateId: string, attemptId: string
   if (!Array.isArray(batch) || !batch.length) throw bad('Nothing to save.');
   if (batch.length > MAX_BATCH) throw bad(`Save at most ${MAX_BATCH} answers at a time.`);
   const { a } = await liveAttempt(db, candidateId, attemptId, now);
-  const valid = new Set(parsePaper(a.paper).sections.flatMap((s) => s.items.map((i) => i.item_id)));
+  const refItems = parsePaper(a.paper).sections.flatMap((s) => s.items);
+  const valid = new Set(refItems.map((i) => i.item_id));
+  const fileItems = new Set(refItems.filter((i) => i.kind === 'file' || i.kind === 'audio').map((i) => i.item_id));
   const clean: { itemId: string; response: string; marked: boolean; seq: number }[] = [];
   for (const raw of batch) {
     const r = raw as { itemId?: unknown; response?: unknown; marked?: unknown; seq?: unknown };
@@ -327,6 +330,8 @@ export async function saveAnswers(db: Db, candidateId: string, attemptId: string
     if (!Number.isSafeInteger(seq) || seq < 1) throw bad('Each answer needs a sequence number.');
     const response = JSON.stringify(r.response ?? null);
     if (Buffer.byteLength(response) > MAX_RESPONSE_BYTES) throw bad('An answer is too long.');
+    // A file or recording answer must point at this attempt's own upload for this question.
+    if (fileItems.has(itemId)) await checkFileAnswer(db, attemptId, itemId, r.response ?? null);
     clean.push({ itemId, response, marked: r.marked === true, seq });
   }
   let saved = 0;
@@ -461,13 +466,16 @@ export async function finalizeScore(db: Db, attemptId: string, key: Buffer): Pro
   const keys = await loadContents(db, refs, key);
   const answers = new Map((await db.query<{ item_id: string; response: unknown }>('SELECT item_id, response FROM ex_answer WHERE attempt_id = $1', [attemptId])).rows.map((r) => [r.item_id, r.response]));
   const graded = new Map(runs.filter((r) => r.status === 'done').map((r) => [r.item_id, Number(r.result?.fraction ?? 0)]));
+  // E6a: written, file and audio answers count once their marking is final.
+  const marked = await markedFractions(db, attemptId, ref.sections.flatMap((s) => s.items).filter((i) => MARKED_KINDS.includes(i.kind)), answers);
+  for (const [k, v] of marked.graded) graded.set(k, v);
   const s = (await db.query<{ assessment_id: string; version: number }>('SELECT assessment_id, version FROM ex_sitting WHERE sitting_id = $1', [a.sitting_id])).rows[0];
   const v = await getPublishedVersion(db, s.assessment_id, Number(s.version));
   const result = scoreAttempt(ref, keys, answers, graded, { partialMulti: !!v?.spec.partial_multi });
   await db.query(`UPDATE ex_attempt SET score = $1, max_score = $2, section_scores = $3, score_status = $4, updated_at = NOW() WHERE attempt_id = $5`, [
-    result.score, result.max, JSON.stringify(result.sections), pending ? 'pending' : 'final', attemptId,
+    result.score, result.max, JSON.stringify(result.sections), pending || marked.pending ? 'pending' : 'final', attemptId,
   ]);
-  if (!pending) await enqueueAttemptEvent(db, attemptId, 'attempt.completed', new Date());
+  if (!pending && !marked.pending) await enqueueAttemptEvent(db, attemptId, 'attempt.completed', new Date());
 }
 
 /** Submits every attempt whose time (plus grace) is over. Runs every few seconds. */

@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CameraPreview } from '@/components/L2Setup';
 import ProctorMessages from '@/components/ProctorMessages';
+import { AudioRecorder, FileUpload, WrittenAnswer } from '@/components/MarkedAnswer';
 import { useLive } from '@/lib/live';
 import { Notice, Wordmark } from '@/components/ui';
 import { api, ApiError, errText, setSebHeader } from '@/lib/api';
@@ -215,7 +216,7 @@ function Runner() {
     const r = s.get(it.item_id)?.response as any;
     if (r === null || r === undefined) return false;
     if (Array.isArray(r)) return r.length > 0;
-    if (typeof r === 'object') return !!String(r.code ?? r.query ?? '').trim();
+    if (typeof r === 'object') return !!String(r.code ?? r.query ?? r.mediaId ?? '').trim();
     return String(r).trim() !== '';
   };
   const counts = { answered: items.filter(answered).length, marked: items.filter((it) => s.get(it.item_id)?.marked).length, total: items.length };
@@ -440,6 +441,9 @@ function AnswerInput({ item, response, onChange, attemptId }: { item: DeliveredI
   }
   if (item.kind === 'coding' && item.coding) return <CodeAnswer item={item} response={response as { lang?: string; code?: string } | undefined} onChange={onChange} attemptId={attemptId} />;
   if (item.kind === 'sql' && item.sql) return <SqlAnswer item={item} response={response as { query?: string } | undefined} onChange={onChange} attemptId={attemptId} />;
+  if (item.kind === 'subjective') return <WrittenAnswer item={item} response={response} onChange={onChange} />;
+  if (item.kind === 'file') return <FileUpload item={item} response={response} onChange={onChange} attemptId={attemptId} />;
+  if (item.kind === 'audio') return <AudioRecorder item={item} response={response} onChange={onChange} attemptId={attemptId} />;
   return null;
 }
 

@@ -81,6 +81,24 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Practice exam', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'PRAC1' });
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Demo proctored exam', mode: 'window', level: 'L2', opensAt: opens, closesAt: closes, joinCode: 'PROC1', snapshotSeconds: 15, requireSideCam: true });
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId, title: 'Demo Safe Exam Browser exam', mode: 'window', level: 'L3', opensAt: opens, closesAt: closes, joinCode: 'LOCK1' });
+
+  // E6a: a written / file / audio test marked by people (code WRIT1).
+  const w = await content.createBank(db, A, { name: 'Demo written bank (dev)', codePrefix: 'DWR', topics: [{ label: 'Written' }] });
+  const rubric = 'Full marks: names lookups, sorted order and the extra cost on writes. Half: two of these. None: off topic.';
+  for (const [kind, marked, stem] of [
+    ['subjective', { word_limit: 150 }, 'In your own words, explain why a database index makes reads faster, and what it costs.'],
+    ['file', { file_types: ['pdf', 'image'] }, 'Draw the B-tree after inserting 5, 9, 2 and 7, and upload it (PDF or a photo).'],
+    ['audio', { max_seconds: 60 }, 'In under a minute, explain what an index is to a manager who does not write code.'],
+  ] as const) {
+    const r = await content.createItem(db, A, w.bankId, { kind, topic: 'written', difficulty: 'medium', content: { stem, marked: { rubric, ...marked }, explanation: 'The rubric lists the three points: lookups, ordering and the write cost.' } }, key);
+    await content.submitItem(db, A, r.itemId, { confirmNotDuplicate: true }, key);
+    await content.reviewItem(db, B, r.itemId, { decision: 'approve', blindAnswer: null, comment: 'Dev seed: rubric checked by the seed script.' }, key);
+  }
+  const wa = await assessments.createAssessment(db, A, { title: 'Demo written test (dev)' });
+  await assessments.updateAssessment(db, A, wa.assessmentId, { spec: { variety: 'fixed', shuffle_options: false, sections: [{ key: 'w', title: 'Written', minutes: 15, marks: { correct: 10, wrong: 0 }, slots: [{ bank_id: w.bankId, topic: 'written', difficulty: 'medium', count: 3 }] }] } });
+  await assessments.requestPublish(db, A, wa.assessmentId, {});
+  await assessments.decidePublish(db, B, wa.assessmentId, true, {});
+  await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: wa.assessmentId, title: 'Demo written exam', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'WRIT1' });
   return { assessmentId };
 }
 

@@ -11,9 +11,13 @@
 // Kinds and item content
 // ---------------------------------------------------------------------------
 
-export const ITEM_KINDS = ['mcq_single', 'mcq_multi', 'numeric', 'fill', 'coding', 'sql'] as const;
+export const ITEM_KINDS = ['mcq_single', 'mcq_multi', 'numeric', 'fill', 'coding', 'sql', 'subjective', 'file', 'audio'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const OBJECTIVE_KINDS: ItemKind[] = ['mcq_single', 'mcq_multi', 'numeric', 'fill'];
+/** E6a: answers people mark (two markers, a third if they differ). */
+export const MARKED_KINDS: ItemKind[] = ['subjective', 'file', 'audio'];
+export const FILE_TYPES = ['pdf', 'image'] as const;
+export type FileType = (typeof FILE_TYPES)[number];
 export const KIND_LABELS: Record<ItemKind, string> = {
   mcq_single: 'Single choice',
   mcq_multi: 'Multiple choice (several correct)',
@@ -21,6 +25,9 @@ export const KIND_LABELS: Record<ItemKind, string> = {
   fill: 'Fill in the blank',
   coding: 'Coding',
   sql: 'SQL query',
+  subjective: 'Written answer (marked by people)',
+  file: 'File upload: PDF or picture (marked by people)',
+  audio: 'Spoken answer: audio (marked by people)',
 };
 
 export const DIFFICULTIES = ['easy', 'medium', 'hard'] as const;
@@ -52,6 +59,13 @@ export interface SqlSpec {
   /** Filled by running the reference in the sandbox on save. */
   expected: { columns: string[]; rows: unknown[][] } | null;
 }
+/** For answers people mark. The rubric is for markers only; the limits are shown to candidates. */
+export interface MarkedSpec {
+  rubric: string;
+  word_limit: number | null;
+  file_types: FileType[];
+  max_seconds: number | null;
+}
 export type NumericAnswer = { value: number; tolerance: number };
 export type FillAnswer = { accepted: string[]; case_sensitive: boolean };
 
@@ -63,6 +77,8 @@ export interface ItemContent {
   answer: string[] | NumericAnswer | FillAnswer | null;
   coding: CodingSpec | null;
   sql: SqlSpec | null;
+  /** E6a: set for subjective, file and audio items (older items do not have it). */
+  marked?: MarkedSpec | null;
   explanation: string;
   source_type: SourceType;
   source_note: string;
@@ -161,6 +177,18 @@ export function validateItem(meta: ItemMeta, it: ItemContent, topics: string[]):
       if (s.order_matters && !/\border\s+by\b/i.test(s.reference || '')) warnings.push('Row order is checked but the reference has no ORDER BY.');
     }
     if (it.answer !== null && it.answer !== undefined) errors.push('SQL questions are scored by comparing results, not an answer key.');
+  }
+
+  if (MARKED_KINDS.includes(it.kind)) {
+    const m = it.marked;
+    if (!m) errors.push('Add the marking guide (rubric) for markers.');
+    else {
+      if (String(m.rubric || '').trim().length < 30) errors.push('Write a marking guide (rubric): what earns full marks, part marks and none. At least 30 characters.');
+      if (it.kind === 'subjective' && (!Number.isInteger(m.word_limit) || (m.word_limit as number) < 20 || (m.word_limit as number) > 3000)) errors.push('Set a word limit of 20 to 3,000 words.');
+      if (it.kind === 'file' && (!m.file_types?.length || m.file_types.some((t) => !FILE_TYPES.includes(t)))) errors.push('Choose the file types allowed: PDF and/or a picture.');
+      if (it.kind === 'audio' && (!Number.isInteger(m.max_seconds) || (m.max_seconds as number) < 15 || (m.max_seconds as number) > 600)) errors.push('Set the longest recording: 15 to 600 seconds.');
+    }
+    if (it.answer !== null && it.answer !== undefined) errors.push('These answers are marked by people using the rubric, not an answer key.');
   }
   return { errors, warnings };
 }

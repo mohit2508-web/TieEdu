@@ -26,6 +26,7 @@ import * as control from '../services/control';
 import * as integrity from '../services/integrity';
 import * as seb from '../services/seb';
 import * as centre from '../services/centre';
+import * as marking from '../services/marking';
 import type { SebProof } from '../seb/config';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
@@ -73,7 +74,7 @@ export function createApp(deps: Deps) {
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } } }));
   // Question imports can be large; everything else stays small.
   app.use('/v1/ops/banks/:id/import', express.json({ limit: '5mb' }));
-  app.use('/v1/media/local', express.raw({ type: ['image/jpeg', 'image/webp'], limit: '800kb' }));
+  app.use('/v1/media/local', express.raw({ type: ['image/jpeg', 'image/webp', 'image/png', 'application/pdf', 'audio/webm', 'audio/ogg', 'audio/mp4'], limit: '11mb' }));
   app.use(express.json({ limit: '300kb' }));
   app.use(cookieParser());
   app.use((_req, res, next) => {
@@ -283,7 +284,7 @@ export function createApp(deps: Deps) {
   });
   // L3: answers, events, runs and submit only from the SEB session that started the exam.
   r.use('/candidate/attempts/:id/:action', (req, res, next) => {
-    if (!['answers', 'events', 'runs', 'submit'].includes(req.params.action) || req.method !== 'POST') return next();
+    if (!['answers', 'events', 'runs', 'submit', 'answer-file'].includes(req.params.action) || req.method !== 'POST') return next();
     seb.sebGuard(db, req.params.id, req.get('x-exam-seb') || undefined)
       .then(() => centre.centreGuard(db, req.params.id, ip(req)))
       .then(() => next(), next);
@@ -451,8 +452,12 @@ export function createApp(deps: Deps) {
       const key = decodeURIComponent(req.params.key);
       const v = verifyLocal(lm.dir, lm.secret, 'GET', key, req.query, now().getTime());
       if (typeof v === 'string' || !fs.existsSync(v.file)) return res.status(404).end();
-      res.setHeader('content-type', key.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+      const ext = key.split('.').pop() || '';
+      res.setHeader('content-type', ({ webp: 'image/webp', png: 'image/png', pdf: 'application/pdf', webm: 'audio/webm', ogg: 'audio/ogg', m4a: 'audio/mp4' } as Record<string, string>)[ext] || 'image/jpeg');
       res.setHeader('cache-control', 'private, no-store');
+      // Markers view answer PDFs inside our own page; nothing else may frame them.
+      res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'self'");
+      res.setHeader('x-frame-options', 'SAMEORIGIN');
       res.send(fs.readFileSync(v.file));
     });
   }
@@ -515,6 +520,13 @@ export function createApp(deps: Deps) {
     }
   });
   r.get('/candidate/sittings/:id/centre', requireCandidate, ah(async (req) => centre.candidateCentre(db, cid(req), req.params.id)));
+
+  // ---- E6a written, file and audio answers; marking --------------------------------------
+  r.post('/candidate/attempts/:id/answer-file', requireCandidate, ah(async (req) => marking.requestAnswerUpload(db, media, deps.dataKey, cid(req), req.params.id, req.body || {}, now())));
+  r.post('/candidate/attempts/:id/answer-file/:mid/done', requireCandidate, ah(async (req) => proctoring.markUploaded(db, cid(req), req.params.id, req.params.mid, now())));
+  r.get('/ops/marking', requireStaff, ah(async (req) => marking.markingSummary(db, req.staff!)));
+  r.get('/ops/marking/next', requireStaff, ah(async (req) => marking.nextToMark(db, req.staff!, media, deps.dataKey, req.query)));
+  r.post('/ops/marking', requireStaff, ah(async (req) => marking.submitMark(db, req.staff!, req.body || {}, engine.onSubmitted)));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

@@ -9,7 +9,7 @@
  */
 import crypto from 'node:crypto';
 import { canonicalJson, sha256 } from '../lib/crypto';
-import { rng, scoreObjective, shuffle, type BlueprintSpec, type ItemContent, type Paper } from '../content/rules';
+import { MARKED_KINDS, rng, scoreObjective, shuffle, type BlueprintSpec, type ItemContent, type Paper } from '../content/rules';
 
 export const GRACE_MS = 30_000;
 export const MAX_RESPONSE_BYTES = 64 * 1024;
@@ -45,6 +45,8 @@ export interface DeliveredItem {
   multi: boolean;
   coding: { languages: string[]; starter: Record<string, string>; samples: { input: string; output: string }[]; time_limit_ms: number } | null;
   sql: { setup: string } | null;
+  /** E6a: limits for written, file and audio answers (the markers' rubric is never sent). */
+  marked: { word_limit: number | null; file_types: string[]; max_seconds: number | null } | null;
   passage_id: string | null;
 }
 export interface DeliveredPaper {
@@ -92,6 +94,7 @@ export function buildPaper(
             }
           : null,
         sql: c.sql ? { setup: c.sql.setup } : null,
+        marked: c.marked ? { word_limit: c.marked.word_limit, file_types: c.marked.file_types, max_seconds: c.marked.max_seconds } : null,
         passage_id: s.passage_id,
       });
     }
@@ -111,6 +114,7 @@ export function leaksSecrets(delivered: DeliveredPaper, contents: ItemContent[])
     if (c.coding?.reference.code && text.includes(c.coding.reference.code)) out.push('reference code');
     for (const t of c.coding?.tests.filter((x) => !x.sample) || []) if (t.output.length > 3 && text.includes(JSON.stringify(t.output))) out.push('hidden test');
     if (c.sql?.reference && text.includes(c.sql.reference)) out.push('sql reference');
+    if (c.marked?.rubric && c.marked.rubric.length > 20 && text.includes(c.marked.rubric)) out.push('marking rubric');
   }
   if (/"answer"\s*:/.test(text)) out.push('answer field');
   return out;
@@ -211,12 +215,14 @@ export function scoreAttempt(
       const answered = !isBlank(resp);
       if (answered) sec.attempted++;
       let fraction: number | null;
-      if (it.kind === 'coding' || it.kind === 'sql') fraction = graded.get(it.item_id) ?? 0;
+      // Run (coding, SQL) or marked by people (written, file, audio): the fraction comes from outside.
+      const external = it.kind === 'coding' || it.kind === 'sql' || MARKED_KINDS.includes(it.kind);
+      if (external) fraction = graded.get(it.item_id) ?? 0;
       else fraction = answered && content ? scoreObjective(content, resp, { partialMulti: opts.partialMulti }) : 0;
       const f = fraction ?? 0;
       if (f >= 1) sec.correct++;
       if (f > 0) sec.score += s.marks.correct * f;
-      else if (answered && it.kind !== 'coding' && it.kind !== 'sql') sec.score += s.marks.wrong;
+      else if (answered && !external) sec.score += s.marks.wrong;
     }
     sec.score = Math.round(sec.score * 100) / 100;
     score += sec.score;

@@ -2,6 +2,7 @@ import type { Db } from './db';
 import { ACCESS_SCOPES, ORG_MEMBER_ROLES, ORG_TYPES, STAFF_ROLES } from '../auth/permissions';
 import { ORG_STATUSES } from '../auth/rules';
 import { GENESIS_HASH } from '../audit/ledger';
+import { ITEM_KINDS } from '../content/rules';
 
 /**
  * TiEEdu Exam schema (TIEEDU_EXAM_PORTAL_PLAN.md §8.3), in its OWN database.
@@ -894,6 +895,35 @@ CREATE TABLE ex_centre_note (
   created_at    TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX ex_centre_note_sitting ON ex_centre_note (sitting_id, created_at);
+`,
+  },
+  {
+    version: 13,
+    name: 'e6a_marked_answers',
+    sql: `
+-- Written, file and audio answers, marked by people (§4.5, E6).
+ALTER TABLE ex_staff_role DROP CONSTRAINT ex_staff_role_role_check;
+ALTER TABLE ex_staff_role ADD CONSTRAINT ex_staff_role_role_check CHECK (role IN (${list(STAFF_ROLES)}));
+ALTER TABLE ex_item DROP CONSTRAINT ex_item_kind_check;
+ALTER TABLE ex_item ADD CONSTRAINT ex_item_kind_check CHECK (kind IN (${list(ITEM_KINDS)}));
+-- Answer files and recordings live in object storage like pictures, but they are exam answers: never deleted with proctoring pictures.
+ALTER TABLE ex_media DROP CONSTRAINT ex_media_kind_check;
+ALTER TABLE ex_media ADD CONSTRAINT ex_media_kind_check CHECK (kind IN ('id_card','selfie','room','snapshot','screen','side','answer_file','answer_audio'));
+ALTER TABLE ex_media ADD COLUMN item_id TEXT;
+ALTER TABLE ex_media ADD COLUMN file_name TEXT;
+
+-- One mark per marker per answer. Markers never see each other's marks or who the candidate is.
+CREATE TABLE ex_mark (
+  attempt_id   TEXT NOT NULL REFERENCES ex_attempt(attempt_id),
+  item_id      TEXT NOT NULL,
+  marker_id    TEXT NOT NULL,
+  points       NUMERIC NOT NULL,
+  max_points   NUMERIC NOT NULL,
+  comment      TEXT NOT NULL DEFAULT '',
+  created_at   TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (attempt_id, item_id, marker_id)
+);
+CREATE INDEX ex_mark_attempt ON ex_mark (attempt_id);
 `,
   },
 ];

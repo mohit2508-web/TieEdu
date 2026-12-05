@@ -103,7 +103,7 @@ export function localStore(dir: string, apiBase: string, secret: Buffer): MediaS
 
 /** Express-side check for LocalStore URLs. Returns the file path, or an error text. */
 export function verifyLocal(dir: string, secret: Buffer, method: 'PUT' | 'GET', key: string, q: Record<string, unknown>, nowMs: number): { file: string; contentType?: string; bytes?: number } | string {
-  if (!/^[a-z0-9/_-]+\.(jpg|webp)$/i.test(key) || key.includes('..')) return 'bad key';
+  if (!/^[a-z0-9/_-]+\.(jpg|webp|png|pdf|webm|ogg|m4a)$/i.test(key) || key.includes('..')) return 'bad key';
   const exp = Number(q.exp);
   if (!Number.isFinite(exp) || exp * 1000 < nowMs) return 'expired';
   const extra = method === 'PUT' ? `${q.ct}\n${q.len}` : '';

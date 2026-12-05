@@ -420,7 +420,7 @@ export async function purgeMedia(db: Db, store: MediaStore | null, now: Date): P
      JOIN ex_attempt a ON a.attempt_id = m.attempt_id JOIN ex_sitting s ON s.sitting_id = a.sitting_id
      LEFT JOIN ex_appeal p ON p.attempt_id = m.attempt_id
      LEFT JOIN ex_integrity i ON i.attempt_id = m.attempt_id
-     WHERE m.status <> 'deleted' AND s.closes_at < $1
+     WHERE m.status <> 'deleted' AND m.kind NOT IN ('answer_file','answer_audio') AND s.closes_at < $1
        AND (p.appeal_id IS NULL OR (p.status <> 'open' AND p.decided_at < $2))
        AND (i.status IS NULL OR i.status <> 'review')
        AND a.status = 'submitted'

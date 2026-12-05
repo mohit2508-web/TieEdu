@@ -5,6 +5,8 @@ import {
   DIFFICULTIES,
   ITEM_KINDS,
   OBJECTIVE_KINDS,
+  MARKED_KINDS,
+  FILE_TYPES,
   SOURCE_TYPES,
   blindSolveMatches,
   nearDuplicates,
@@ -266,8 +268,20 @@ export function cleanContent(kind: ItemKind, raw: Record<string, any>): ItemCont
     const s = raw.sql ?? {};
     sql = { setup: String(s.setup ?? '').slice(0, 100_000), reference: String(s.reference ?? '').slice(0, 20_000), order_matters: s.order_matters === true, expected: null };
   }
+  let marked: ItemContent['marked'] = null;
+  if (MARKED_KINDS.includes(kind)) {
+    const m = raw.marked ?? {};
+    const int = (v: unknown) => (v === undefined || v === null || v === '' ? null : Math.round(Number(v)));
+    marked = {
+      rubric: typeof m.rubric === 'string' ? m.rubric.trim().slice(0, 8000) : '',
+      word_limit: kind === 'subjective' ? int(m.word_limit) : null,
+      file_types: kind === 'file' ? (Array.isArray(m.file_types) ? m.file_types : []).filter((t: string) => (FILE_TYPES as readonly string[]).includes(t)) : [],
+      max_seconds: kind === 'audio' ? int(m.max_seconds) : null,
+    };
+  }
   return {
     kind,
+    marked,
     stem: typeof raw.stem === 'string' ? raw.stem.trim().slice(0, 9000) : '',
     options: kind === 'mcq_single' || kind === 'mcq_multi' ? options : [],
     answer,

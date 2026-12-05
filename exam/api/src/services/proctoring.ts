@@ -183,7 +183,7 @@ export async function attemptMedia(db: Db, ctx: StaffCtx, store: MediaStore | nu
   if (!a) throw notFound('Attempt not found.');
   if (a.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, a.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
   const params: unknown[] = [attemptId];
-  let where = `attempt_id = $1 AND status = 'uploaded'`;
+  let where = `attempt_id = $1 AND status = 'uploaded' AND kind NOT IN ('answer_file','answer_audio')`;
   if (typeof f.kind === 'string' && (MEDIA_KINDS as readonly string[]).includes(f.kind)) {
     params.push(f.kind);
     where += ` AND kind = $2`;
