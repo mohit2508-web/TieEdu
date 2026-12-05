@@ -19,8 +19,8 @@ export interface AiqSpeakerSlot {
 }
 
 export const AIQ_SPEAKER_SLOTS: AiqSpeakerSlot[] = [
-  { slot: 'Keynote · 10:15 am', reveal: '2026-11-30', speaker: null },
-  { slot: 'Masterclass: Prompting like a pro · 12:00 pm', reveal: '2026-12-02', speaker: null },
-  { slot: 'Guest quizmaster · Grand Finale', reveal: '2026-12-04', speaker: null },
-  { slot: 'Careers in AI panel', reveal: '2026-12-06', speaker: null },
+  { slot: 'Keynote · 10:15 am', reveal: '2026-12-15', speaker: null },
+  { slot: 'Masterclass: Prompting like a pro · 12:00 pm', reveal: '2026-12-18', speaker: null },
+  { slot: 'Guest quizmaster · Grand Finale', reveal: '2026-12-21', speaker: null },
+  { slot: 'Careers in AI panel', reveal: '2026-12-24', speaker: null },
 ];

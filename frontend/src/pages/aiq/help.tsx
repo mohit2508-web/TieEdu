@@ -14,7 +14,7 @@ const ANSWERS: [string, string][] = [
   ['My test closed before I finished', 'Each question has 60 seconds and the whole test has 25 minutes; when either runs out, the test moves on or ends by itself. Everything you answered before that is saved.'],
   ['I cannot start the test', 'The test opens at 11:00 am IST and the last start is 1:35 pm. If it says starts are paused, wait a minute on the page and try again. Make sure you are signed in with the account you registered with.'],
   ['Will switching apps affect me?', 'Leaving the test page is recorded. A few switches will not change your score, but many may be reviewed. Opening this help page in a new tab counts as one.'],
-  ['When are the results?', 'Results are out at 3:30 pm IST on 20 December on your dashboard, and the Grand Finale starts at 4:30 pm.'],
+  ['When are the results?', 'Results are out at 3:30 pm IST on 1 January on your dashboard, and the Grand Finale starts at 4:30 pm.'],
 ];
 
 export default function AiqHelp() {
@@ -37,8 +37,8 @@ export default function AiqHelp() {
   return (
     <>
       <Head>
-        <title>Help — AIQ India 2026 | TiEEdu</title>
-        <meta name="description" content="Help for AIQ India 2026 test day: internet drops, the page closing, starting the test and results." />
+        <title>Help — AIQ India 2027 | TiEEdu</title>
+        <meta name="description" content="Help for AIQ India 2027 test day: internet drops, the page closing, starting the test and results." />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6">
@@ -66,7 +66,7 @@ export default function AiqHelp() {
           <section className={`${aiqCard} mt-10 p-6`} aria-labelledby="help-form">
             <h2 id="help-form" className="font-display text-2xl font-extrabold">Still stuck? Tell the AIQ team</h2>
             {!user ? (
-              <p className="mt-3 text-[#C9CCD6]">Sign in to send a message, or email <a className="font-semibold text-[#FF6A3D] underline" href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20help">contact@tieedu.in</a>.</p>
+              <p className="mt-3 text-[#C9CCD6]">Sign in to send a message, or email <a className="font-semibold text-[#FF6A3D] underline" href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20help">contact@tieedu.in</a>.</p>
             ) : state === 'sent' ? (
               <p role="status" className="mt-3 font-semibold text-[#9EE8DD]">Got it. Our team can see your account and test, and will reply by email. Meanwhile, go back to your test: the clock keeps running.</p>
             ) : (
@@ -82,7 +82,7 @@ export default function AiqHelp() {
                 {err && <p role="alert" className="text-sm text-[#FFB59A]">{err}</p>}
                 <div className="flex flex-wrap gap-3">
                   <button type="submit" className={aiqBtn} disabled={state === 'sending' || msg.trim().length < 5}>{state === 'sending' ? 'Sending…' : 'Send'}</button>
-                  <a className={aiqBtnGhost} href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20help">Email instead</a>
+                  <a className={aiqBtnGhost} href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20help">Email instead</a>
                 </div>
               </form>
             )}

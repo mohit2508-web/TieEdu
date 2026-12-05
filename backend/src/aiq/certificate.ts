@@ -6,7 +6,7 @@ import { TIEEDU_LOGO_PNG_B64 } from './logoPng';
 import { AIQ, MAX_SCORE, Track, bandOf } from './engine';
 
 /**
- * AIQ India 2026 certificates (AIQ_INDIA_2026_PLAN.md, phase D).
+ * AIQ India 2027 certificates (AIQ_INDIA_2026_PLAN.md, phase D).
  *
  * Same trust model as course certificates (lib/certificate.ts): a stored row,
  * signed with the site's Ed25519 key over the same canonical payload, checked
@@ -21,9 +21,9 @@ export const CERT_TITLE: Record<CertKind, string> = {
   merit_10: 'Certificate of Merit',
   merit_1: 'Certificate of Merit',
   excellence: 'Certificate of Excellence',
-  champion: 'AIQ Champion 2026',
-  runner_up_1: 'First Runner-up 2026',
-  runner_up_2: 'Second Runner-up 2026',
+  champion: 'AIQ Champion 2027',
+  runner_up_1: 'First Runner-up 2027',
+  runner_up_2: 'Second Runner-up 2027',
 };
 
 export const SERIAL_PREFIX = 'AIQ26-';
@@ -82,7 +82,7 @@ export function signedFieldsOfAiq(c: Omit<AiqCertificate, 'signature' | 'signing
     recipient_email: c.recipient_email,
     recipient_name: c.recipient_name,
     course_id: AIQ.id,
-    course_title: `AIQ India 2026 - ${c.title}`,
+    course_title: `AIQ India 2027 - ${c.title}`,
     issued_at: c.issued_at,
     lessons_completed: c.correct,
     lessons_required: c.total,
@@ -107,7 +107,7 @@ export function aiqSignatureValid(c: AiqCertificate): boolean {
 /** The certificate's sentence after the name. Plain ASCII: pdf-lib's standard fonts are WinAnsi. */
 export function bodyText(c: Pick<AiqCertificate, 'kind' | 'institution' | 'track' | 'score' | 'rank_national'>): string {
   const of = `of ${c.institution},`;
-  const event = "AIQ India 2026, India's National AI Quiz for Students, held on 20 December 2026";
+  const event = "AIQ India 2027, India's National AI Quiz for Students, held on 1 January 2027";
   const track = TRACK_TEXT[c.track];
   switch (c.kind) {
     case 'champion':
@@ -183,9 +183,9 @@ function centered(page: PDFPage, text: string, y: number, font: PDFFont, size: n
 /** Builds the A4-landscape certificate from a stored row. `sample` stamps it as not valid (admin preview). */
 export async function buildAiqCertificatePdf(c: AiqCertificate, opts: { sample?: boolean } = {}): Promise<Buffer> {
   const pdf = await PDFDocument.create();
-  pdf.setTitle(`${c.title} - AIQ India 2026 - ${ascii(c.recipient_name)}`);
+  pdf.setTitle(`${c.title} - AIQ India 2027 - ${ascii(c.recipient_name)}`);
   pdf.setAuthor('TiEEdu');
-  pdf.setSubject(`AIQ India 2026 certificate ${c.serial}`);
+  pdf.setSubject(`AIQ India 2027 certificate ${c.serial}`);
   const page = pdf.addPage([841.89, 595.28]);
   const W = page.getWidth();
   const H = page.getHeight();
@@ -208,7 +208,7 @@ export async function buildAiqCertificatePdf(c: AiqCertificate, opts: { sample?:
   const apd = 'APD ACADEMY';
   page.drawText(apd, { x: W - 62 - sansBold.widthOfTextAtSize(apd, 13), y: H - 97, size: 13, font: sansBold, color: INK });
 
-  centered(page, 'AIQ INDIA 2026', H - 140, sansBold, 12, ORANGE_TEXT, 3.2);
+  centered(page, 'AIQ INDIA 2027', H - 140, sansBold, 12, ORANGE_TEXT, 3.2);
   const title = ascii(c.title).toUpperCase();
   centered(page, title, H - 182, sansBold, title.length > 26 ? 26 : 30, INK, 1.2);
   centered(page, 'This certifies that', H - 222, sans, 12, MUTED);
@@ -238,7 +238,7 @@ export async function buildAiqCertificatePdf(c: AiqCertificate, opts: { sample?:
   page.drawCircle({ x: sx, y: sy, size: 40, color: ORANGE });
   page.drawCircle({ x: sx, y: sy, size: 33, borderColor: PAPER, borderWidth: 0.8, borderDashArray: [2, 3] });
   page.drawText('AIQ', { x: sx - sansBold.widthOfTextAtSize('AIQ', 18) / 2, y: sy - 2, size: 18, font: sansBold, color: PAPER });
-  page.drawText('2026', { x: sx - sans.widthOfTextAtSize('2026', 8) / 2, y: sy - 14, size: 8, font: sans, color: PAPER });
+  page.drawText('2027', { x: sx - sans.widthOfTextAtSize('2027', 8) / 2, y: sy - 14, size: 8, font: sans, color: PAPER });
 
   // QR to the verify page.
   const url = verificationUrlFor(c.serial);

@@ -82,15 +82,15 @@ export default function AiqRegister() {
   return (
     <>
       <Head>
-        <title>Register — AIQ India 2026 | TiEEdu</title>
+        <title>Register — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-2xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Free registration</p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold">Join AIQ India 2026</h1>
-          <p className="mt-2 text-[#C9CCD6]">Sunday 20 December · 25 minutes · from your phone. Takes one minute.</p>
+          <h1 className="mt-2 font-display text-4xl font-extrabold">Join AIQ India 2027</h1>
+          <p className="mt-2 text-[#C9CCD6]">Friday 1 January · 25 minutes · from your phone. Takes one minute.</p>
 
           {loading || checking ? (
             <div className={`${aiqCard} mt-8 h-64 animate-pulse`} aria-label="Loading" />
@@ -106,7 +106,7 @@ export default function AiqRegister() {
           ) : closed ? (
             <div className={`${aiqCard} mt-8 p-6`}>
               <h2 className="font-display text-2xl font-extrabold">Registration is closed right now</h2>
-              <p className="mt-2 text-[#C9CCD6]">{info?.phase === 'before' ? 'Registration opens on Thursday 26 November 2026.' : 'Registration for AIQ India 2026 has closed.'}</p>
+              <p className="mt-2 text-[#C9CCD6]">{info?.phase === 'before' ? 'Registration opens on Thursday 26 November 2026.' : 'Registration for AIQ India 2027 has closed.'}</p>
               <Link href="/aiq" className={`${aiqBtnGhost} mt-5`}>Back to AIQ India</Link>
             </div>
           ) : (
@@ -178,7 +178,7 @@ export default function AiqRegister() {
                   </div>
                   <label className="mt-4 flex items-start gap-3">
                     <input type="checkbox" className="mt-1 h-5 w-5 accent-[#F84109]" checked={f.parent_consent} onChange={(e) => set('parent_consent', e.target.checked)} />
-                    <span className="text-sm">I am the parent or guardian. I agree to my child taking part in AIQ India 2026 and to TiEEdu using these details to run the event.</span>
+                    <span className="text-sm">I am the parent or guardian. I agree to my child taking part in AIQ India 2027 and to TiEEdu using these details to run the event.</span>
                   </label>
                 </fieldset>
               )}
@@ -199,7 +199,7 @@ export default function AiqRegister() {
               {error && <p role="alert" className="rounded-xl bg-[#F84109]/15 px-4 py-3 text-sm font-semibold text-[#FFB59A]">{error}</p>}
 
               <button type="submit" className={`${aiqBtn} w-full`} disabled={busy || !f.track}>
-                {busy ? 'Registering…' : 'Register for AIQ India 2026'}
+                {busy ? 'Registering…' : 'Register for AIQ India 2027'}
               </button>
               <p className="text-center text-xs text-[#A3A8B8]">By registering you agree to the <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.</p>
             </form>

@@ -5,7 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { AiqShell, aiqBtn, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
 import { AiqApiError, HallOfFame, aiqHallOfFame } from '@/lib/aiqApi';
 
-/** AIQ India 2026 Hall of Fame (AIQ_NEXT_LEVEL_PLAN.md §4.6). Fills in once results are published. */
+/** AIQ India 2027 Hall of Fame (AIQ_NEXT_LEVEL_PLAN.md §4.6). Fills in once results are published. */
 
 const AWARD: Record<string, string> = { champion: 'Champion', runner_up_1: '1st Runner-up', runner_up_2: '2nd Runner-up', finalist: 'Grand Finalist' };
 const ORDER = ['champion', 'runner_up_1', 'runner_up_2', 'finalist'];
@@ -27,22 +27,22 @@ export default function AiqHallOfFame() {
   return (
     <>
       <Head>
-        <title>Hall of Fame — AIQ India 2026 | TiEEdu</title>
-        <meta name="description" content="AIQ India 2026 Hall of Fame: the national champions, runners-up and finalists of India's national AI quiz for students, the state toppers and the most AI-ready campuses." />
+        <title>Hall of Fame — AIQ India 2027 | TiEEdu</title>
+        <meta name="description" content="AIQ India 2027 Hall of Fame: the national champions, runners-up and finalists of India's national AI quiz for students, the state toppers and the most AI-ready campuses." />
         <link rel="canonical" href="https://tieedu.in/aiq/hall-of-fame" />
         <meta property="og:image" content="https://tieedu.in/aiq/og-card.png" />
         <meta name="theme-color" content="#0B0D14" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Hall of Fame</p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">AIQ India 2026 winners</h1>
+          <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">AIQ India 2027 winners</h1>
 
           {state === 'loading' && <div className={`${aiqCard} mt-8 h-64 animate-pulse`} />}
           {state === 'wait' && (
             <div className={`${aiqCard} mt-8 p-8 text-center`}>
-              <p className="font-display text-2xl font-extrabold">The winners are crowned on 20 December</p>
+              <p className="font-display text-2xl font-extrabold">The winners are crowned on 1 January</p>
               <p className="mt-2 text-[#C9CCD6]">Results are out at 3:30 pm and the Grand Finale decides the Champions live in the evening.</p>
               <Link href="/aiq" className={`${aiqBtn} mt-6`}>About AIQ</Link>
             </div>

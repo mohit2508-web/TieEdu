@@ -1,7 +1,7 @@
 import { getPool } from '../db/client';
 
 /**
- * AIQ India 2026 — database access (AIQ_INDIA_2026_PLAN.md).
+ * AIQ India 2027 — database access (AIQ_INDIA_2026_PLAN.md).
  *
  * PostgreSQL only (`aiq_*`), the same contract as Campus Track's `trk_*`: no
  * JSON-store fallback, a plain 503 when the database is down. On test day

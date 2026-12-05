@@ -61,7 +61,7 @@ const StickyCta: React.FC<{ href: string; label: string; heroRef: React.RefObjec
       style={{ bottom }}
     >
       <div className="mx-auto flex max-w-md items-center gap-3">
-        <p className="flex-1 text-sm leading-tight text-[#C9CCD6]"><b className="font-display text-[#F5F3EE]">Free</b> · 20 Dec · 25 min</p>
+        <p className="flex-1 text-sm leading-tight text-[#C9CCD6]"><b className="font-display text-[#F5F3EE]">Free</b> · 1 Jan · 25 min</p>
         <Link href={href} tabIndex={show ? 0 : -1} className={`${aiqBtn} min-h-[44px] px-5 py-2 text-sm`}>{label}</Link>
       </div>
     </div>
@@ -102,7 +102,7 @@ const BADGES: [string, string][] = [
 const FAQ: [string, string][] = [
   ['Is it really free?', 'Yes. Registration, the practice test, the daily AI question and the final test are all free.'],
   ['Do I need to know coding?', 'No. AIQ is about understanding and using AI: what it is, where it is used, how to ask it good questions and how to use it safely.'],
-  ['When is the test?', 'Sunday 20 December 2026. Start any time between 11:00 am and 1:35 pm IST. Once you start, you have 25 minutes for 25 questions.'],
+  ['When is the test?', 'Friday 1 January 2027. Start any time between 11:00 am and 1:35 pm IST. Once you start, you have 25 minutes for 25 questions.'],
   ['Can I take it on my phone?', 'Yes. Any phone, tablet or computer with a browser works. Keep 25 quiet minutes and a charged battery.'],
   ['Who can take part?', 'Students from Class 8 to college (UG or PG), in any stream, anywhere in India. Students under 18 need a parent or guardian to agree on the form.'],
   ['How is the AIQ score worked out?', 'Each right answer is 8 points, out of 200. There is no negative marking. If two students tie, the one who finished faster ranks higher.'],
@@ -144,10 +144,10 @@ export default function AiqLanding({ invite }: Props) {
   const eventLd = {
     '@context': 'https://schema.org',
     '@type': 'Event',
-    name: 'AIQ India 2026 — National AI Quiz for Students',
+    name: 'AIQ India 2027 — National AI Quiz for Students',
     description: "India's national AI quiz for students from Class 8 to college. Free, online, 25 minutes. Find your AIQ and your national rank.",
     startDate: AIQ_DATES.test_opens,
-    endDate: '2026-12-20T19:45:00+05:30',
+    endDate: '2027-01-01T19:45:00+05:30',
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
     location: { '@type': 'VirtualLocation', url: 'https://tieedu.in/aiq' },
@@ -161,18 +161,18 @@ export default function AiqLanding({ invite }: Props) {
   const cardQuery = ogQuery(invite);
   const ogImage = cardQuery ? `${SITE}/aiq/og.png${cardQuery}` : DEFAULT_OG_IMAGE;
   const ogTitle = invite.inviter
-    ? `${invite.inviter} invited you to AIQ India 2026. What's your AIQ?`
+    ? `${invite.inviter} invited you to AIQ India 2027. What's your AIQ?`
     : invite.institution
-      ? `${invite.institution} invites you to AIQ India 2026. What's your AIQ?`
-      : "AIQ India 2026 — What's your AIQ?";
-  const ogDescription = "India's national AI quiz for students, Class 8 to college. Free. 25 minutes on your phone. Sunday 20 December 2026.";
-  const ogAlt = "AIQ India 2026: What's your AIQ? Free national AI quiz, Sunday 20 December, 25 minutes, Class 8 to college.";
+      ? `${invite.institution} invites you to AIQ India 2027. What's your AIQ?`
+      : "AIQ India 2027 — What's your AIQ?";
+  const ogDescription = "India's national AI quiz for students, Class 8 to college. Free. 25 minutes on your phone. Friday 1 January 2027.";
+  const ogAlt = "AIQ India 2027: What's your AIQ? Free national AI quiz, Friday 1 January, 25 minutes, Class 8 to college.";
 
   return (
     <>
       <Head>
-        <title>AIQ India 2026 — What&apos;s your AIQ? National AI Quiz for Students | TiEEdu</title>
-        <meta name="description" content="AIQ India 2026: a free national AI quiz for Class 8 to college students on Sunday 20 December. 25 minutes, from your phone. Get your AIQ score and national rank. Top 15 go live with APD Academy's international speakers." />
+        <title>AIQ India 2027 — What&apos;s your AIQ? National AI Quiz for Students | TiEEdu</title>
+        <meta name="description" content="AIQ India 2027: a free national AI quiz for Class 8 to college students on Friday 1 January. 25 minutes, from your phone. Get your AIQ score and national rank. Top 15 go live with APD Academy's international speakers." />
         <link rel="canonical" href={`${SITE}/aiq`} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="TiEEdu" key="og:site_name" />
@@ -199,7 +199,7 @@ export default function AiqLanding({ invite }: Props) {
           <NeuralArt className="pointer-events-none absolute -right-40 top-10 hidden w-[620px] md:block" />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-16 pt-12 sm:px-6 md:grid-cols-[1.15fr_1fr] md:pt-20">
             <div>
-              <p className={aiqEyebrow}>India&apos;s national AI quiz · 2026</p>
+              <p className={aiqEyebrow}>India&apos;s national AI quiz · 2027</p>
               {(invite.inviter || inst) && (
                 <p className="mt-3 inline-block rounded-full border border-[#F2C14E]/60 px-3 py-1 text-sm font-semibold text-[#F2C14E]">
                   {invite.inviter ? `${invite.inviter} invited you` : `Invited by ${inst}`}
@@ -227,7 +227,7 @@ export default function AiqLanding({ invite }: Props) {
                 <CountdownPhrase className="mb-3 text-lg" />
                 <Countdown target={AIQ_DATES.test_opens} label="Test opens in" />
                 <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
-                  {[['20 DEC', 'Sunday, 2026'], ['25 MIN', '25 questions'], ['FREE', 'Class 8 to College']].map(([a, b]) => (
+                  {[['1 JAN', 'Friday, 2027'], ['25 MIN', '25 questions'], ['FREE', 'Class 8 to College']].map(([a, b]) => (
                     <div key={a} className="rounded-xl bg-white/5 px-2 py-3">
                       <dt className="font-display text-xl font-extrabold">{a}</dt>
                       <dd className="mt-1 text-xs text-[#A3A8B8]">{b}</dd>
@@ -249,7 +249,7 @@ export default function AiqLanding({ invite }: Props) {
             {[
               ['Register free', 'One minute. Pick your track and your school or college. Students under 18 add a parent.'],
               ['Practise daily', 'A new AI question every day and a free practice test. Build your 7-day streak.'],
-              ['Take the test', 'Sunday 20 December, any time 11:00 am – 1:35 pm. 25 questions, 25 minutes.'],
+              ['Take the test', 'Friday 1 January, any time 11:00 am – 1:35 pm. 25 questions, 25 minutes.'],
             ].map(([t, d], i) => (
               <li key={t} className={`${aiqCard} p-6`}>
                 <span className="font-display text-4xl font-extrabold text-[#F84109]">0{i + 1}</span>
@@ -259,7 +259,7 @@ export default function AiqLanding({ invite }: Props) {
             ))}
           </ol>
           <div className={`${aiqCard} mt-6 p-6`}>
-            <h3 className="font-display text-xl font-extrabold">20 December, live all day</h3>
+            <h3 className="font-display text-xl font-extrabold">1 January, live all day</h3>
             <ul className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
               {DAY.map(([t, d]) => (
                 <li key={t} className="flex gap-4 border-b border-white/10 py-2">
@@ -334,7 +334,7 @@ export default function AiqLanding({ invite }: Props) {
         {/* Speakers */}
         <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <p className={aiqEyebrow}>Knowledge Partner · APD Academy</p>
-          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">International AI speakers, live on 20 December</h2>
+          <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">International AI speakers, live on 1 January</h2>
           <p className="mt-2 text-[#C9CCD6]">One new speaker revealed every two days from 30 November.</p>
           <SpeakerSlots />
         </section>
@@ -356,7 +356,7 @@ export default function AiqLanding({ invite }: Props) {
           ) : (
             <p className="mt-4 text-[#C9CCD6]">The board fills up as schools and colleges join.</p>
           )}
-          <p className="mt-4 text-sm text-[#C9CCD6]">Teachers and TPOs: get your institution link, a QR poster and live counts in the <Link href="/aiq/partner" className="font-semibold text-[#FF6A3D] underline">partner kit</Link>. Not set up yet? <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20institution%20link" className="font-semibold text-[#FF6A3D] underline">Ask for your institution link</a>.</p>
+          <p className="mt-4 text-sm text-[#C9CCD6]">Teachers and TPOs: get your institution link, a QR poster and live counts in the <Link href="/aiq/partner" className="font-semibold text-[#FF6A3D] underline">partner kit</Link>. Not set up yet? <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20institution%20link" className="font-semibold text-[#FF6A3D] underline">Ask for your institution link</a>.</p>
           <Link href="/aiq/leaderboard" className={`${aiqBtnGhost} mt-6`}>Full leaderboard</Link>
         </section>
 
@@ -377,7 +377,7 @@ export default function AiqLanding({ invite }: Props) {
 
         <section ref={endCtaRef} className="mx-auto max-w-6xl px-4 pb-20 pt-6 text-center sm:px-6">
           <h2 className="font-display text-4xl font-extrabold sm:text-5xl">What&apos;s <span className="text-[#F84109]">your</span> AIQ?</h2>
-          <p className="mt-3 text-[#C9CCD6]">Sunday 20 December 2026 · Free · 25 minutes</p>
+          <p className="mt-3 text-[#C9CCD6]">Friday 1 January 2027 · Free · 25 minutes</p>
           <Link href={cta.href} className={`${aiqBtn} mt-6`}>{cta.label}</Link>
         </section>
       </AiqShell>

@@ -1,5 +1,5 @@
 // ============================================================================
-// AIQ India 2026 certificates: which kind a result earns, signing with the
+// AIQ India 2027 certificates: which kind a result earns, signing with the
 // site key, the public verify answer (genuine / replaced / tampered / unknown)
 // and PDFs that open. Real SQL on PGlite.
 //   npm run test:aiq-cert
@@ -48,7 +48,7 @@ ok('serial shape', /^AIQ26-[A-Z2-9]{8}$/.test(cert.newSerial()));
 check('serial prefix check', [cert.isAiqSerial('aiq26-abc'), cert.isAiqSerial('TIE-123')], [true, false]);
 check('ascii names', cert.ascii('Zoë  Ñúñez – “AI”'), 'Zoe Nunez - "AI"');
 check('merit body', cert.bodyText({ kind: 'merit_1', institution: 'GLA University', track: 'college', score: 192, rank_national: 3 }),
-  "of GLA University, ranked in the top 1% of India in the College track of AIQ India 2026, India's National AI Quiz for Students, held on 20 December 2026, with an AIQ of 192 out of 200 (AI Visionary) and a national rank of 3.");
+  "of GLA University, ranked in the top 1% of India in the College track of AIQ India 2027, India's National AI Quiz for Students, held on 1 January 2027, with an AIQ of 192 out of 200 (AI Visionary) and a national rank of 3.");
 ok('participation body', cert.bodyText({ kind: 'participation', institution: 'DPS', track: 'junior', score: 96, rank_national: 900 }).includes('Junior (Class 8-10) track'));
 ok('participation band', cert.bodyText({ kind: 'participation', institution: 'DPS', track: 'junior', score: 96, rank_national: 900 }).endsWith('AIQ of 96 out of 200 (AI Builder).'));
 
@@ -62,19 +62,19 @@ async function flow() {
   await svc.register(db, S({ registration: 'on' }), 'u2', { ...base, phone: '9000000002' }, now0);
   await store.insertQuestions(Array.from({ length: 30 }, (_, i) => ({ track: 'all', kind: 'test', topic: ['basics', 'news', 'ethics'][i % 3], text: `Q${i}?`, options: ['a', 'b', 'c', 'd'], answer: 0, explanation: '', image_url: '', day: null })), new Date(now0).toISOString());
 
-  const t0 = T('2026-12-20T11:10:00+05:30');
+  const t0 = T('2027-01-01T11:10:00+05:30');
   await svc.startAttempt(S(), 'u1', t0);
   const a = await store.getAttempt('u1');
   for (let i = 0; i < 25; i++) await svc.answer('u1', { index: i, choice: a.option_orders[i].indexOf(0) }, t0 + 1000 * (i + 1));
   await svc.submit('u1', t0 + 300_000);
-  await svc.startAttempt(S({ dry_run_emails: ['dev@tieedu.in'] }), 'u2', T('2026-12-19T10:00:00+05:30'));
-  await svc.submit('u2', T('2026-12-19T10:05:00+05:30'));
+  await svc.startAttempt(S({ dry_run_emails: ['dev@tieedu.in'] }), 'u2', T('2026-12-31T10:00:00+05:30'));
+  await svc.submit('u2', T('2026-12-31T10:05:00+05:30'));
 
   await rejects('before results', svc.issueCertificate(S(), 'u1', t0 + 400_000), 403, 'not_published');
   await rejects('not ranked yet', svc.issueCertificate(S({ results_published: true }), 'u1', t0 + 400_000), 409, 'not_ranked');
-  await svc.computeResults(T('2026-12-20T14:05:00+05:30'));
+  await svc.computeResults(T('2027-01-01T14:05:00+05:30'));
   const pub = S({ results_published: true });
-  const when = T('2026-12-20T15:35:00+05:30');
+  const when = T('2027-01-01T15:35:00+05:30');
   await rejects('dry run gets none', svc.issueCertificate(pub, 'u2', when), 403, 'dry_run');
   await rejects('not registered', svc.issueCertificate(pub, 'nobody', when), 403, 'not_registered');
 
@@ -85,18 +85,18 @@ async function flow() {
   const v1 = await svc.verifyAiqSerial(c1.serial.toLowerCase());
   check('verify genuine', [v1.status, v1.body.status, v1.body.valid, v1.body.check.signature_valid], [200, 'genuine', true, true]);
   check('verify details', v1.body.details.map((d: any) => d.label), ['Award', 'Track', 'AIQ score', 'National rank', 'Test taken']);
-  check('verify date in IST', v1.body.details[4].value, '20 December 2026');
+  check('verify date in IST', v1.body.details[4].value, '01 January 2027');
 
   const pdf1 = await cert.buildAiqCertificatePdf(c1);
   const doc = await PDFDocument.load(pdf1);
   check('pdf one A4 landscape page', [doc.getPageCount(), Math.round(doc.getPage(0).getWidth()), Math.round(doc.getPage(0).getHeight())], [1, 842, 595]);
   ok('pdf has a real size', pdf1.length > 20_000);
-  check('pdf title metadata', doc.getTitle(), 'Certificate of Merit - AIQ India 2026 - Zoe Kapoor');
+  check('pdf title metadata', doc.getTitle(), 'Certificate of Merit - AIQ India 2027 - Zoe Kapoor');
 
   // A finale award replaces the merit certificate; the old serial says so.
   await store.setAward('u1', 'champion');
   const c2 = await svc.issueCertificate(pub, 'u1', when + 3_600_000);
-  check('champion certificate', [c2.kind, c2.title, c2.serial !== c1.serial], ['champion', 'AIQ Champion 2026', true]);
+  check('champion certificate', [c2.kind, c2.title, c2.serial !== c1.serial], ['champion', 'AIQ Champion 2027', true]);
   const old = await svc.verifyAiqSerial(c1.serial);
   check('old serial revoked', [old.body.status, old.body.check.status, old.body.explanation.includes(c2.serial)], ['revoked', 'revoked', true]);
   check('new serial genuine', (await svc.verifyAiqSerial(c2.serial)).body.status, 'genuine');

@@ -4,7 +4,7 @@ import type { AiqCertificate } from './certificate';
 import { Question, RegistrationInput, Track, newRefCode, RankOutput, Scored } from './engine';
 
 /**
- * AIQ India 2026 — every SQL statement lives here (AIQ_INDIA_2026_PLAN.md).
+ * AIQ India 2027 — every SQL statement lives here (AIQ_INDIA_2026_PLAN.md).
  * JSONB values go in as JSON text with an explicit ::jsonb cast (node-postgres
  * would otherwise send a JS array as a Postgres array).
  */

@@ -109,7 +109,7 @@ export default function AiqDashboard() {
   const clock = lobbyNow;
   const att = me.attempt;
   const first = reg.name.split(' ')[0];
-  const shareText = `I'm taking AIQ India 2026, India's national AI quiz for students. Free, 25 minutes, Sunday 20 Dec. What's your AIQ? ${me.referral!.link}`;
+  const shareText = `I'm taking AIQ India 2027, India's national AI quiz for students. Free, 25 minutes, Friday 1 Jan (New Year’s Day). What's your AIQ? ${me.referral!.link}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(me.referral!.link); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ }
   };
@@ -147,7 +147,7 @@ export default function AiqDashboard() {
         <p className={aiqEyebrow}>Test submitted</p>
         <h2 className="mt-2 font-display text-3xl font-extrabold">Well done, {first}!</h2>
         <p className="mt-2 text-[#C9CCD6]">You answered {att.answered} of 25. Results and your AIQ are announced live at 3:30 pm. The Grand Finale starts at 4:30 pm.</p>
-        {!att.dry_run && <div className="mt-5"><Countdown target="2026-12-20T15:30:00+05:30" size="md" label="Results in" /></div>}
+        {!att.dry_run && <div className="mt-5"><Countdown target="2027-01-01T15:30:00+05:30" size="md" label="Results in" /></div>}
       </>
     );
   } else if (att?.status === 'open') {
@@ -171,7 +171,7 @@ export default function AiqDashboard() {
     testCard = (
       <>
         <p className={aiqEyebrow}>Test closed</p>
-        <p className="mt-2 text-[#C9CCD6]">The test window for AIQ India 2026 has closed.</p>
+        <p className="mt-2 text-[#C9CCD6]">The test window for AIQ India 2027 has closed.</p>
         <Link href="/aiq/leaderboard" className={`${aiqBtnGhost} mt-5`}>See the leaderboard</Link>
       </>
     );
@@ -188,17 +188,17 @@ export default function AiqDashboard() {
   return (
     <>
       <Head>
-        <title>My AIQ — AIQ India 2026 | TiEEdu</title>
+        <title>My AIQ — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
           {router.query.welcome && (
-            <p role="status" className="mb-6 rounded-xl border border-[#3CC8B4]/50 bg-[#3CC8B4]/10 px-4 py-3 font-semibold text-[#9EE8DD]">You&apos;re registered for AIQ India 2026. See you on 20 December!</p>
+            <p role="status" className="mb-6 rounded-xl border border-[#3CC8B4]/50 bg-[#3CC8B4]/10 px-4 py-3 font-semibold text-[#9EE8DD]">You&apos;re registered for AIQ India 2027. See you on 1 January!</p>
           )}
           <AiqBanner className="mb-6" />
           {!att && clock !== null && isLobbyTime(clock) && <div className="mb-8"><Lobby canStart={!!me.can_start} firstName={first} /></div>}
-          <p className={aiqEyebrow}>AIQ India 2026 · {TRACK_NAME[reg.track]}</p>
+          <p className={aiqEyebrow}>AIQ India 2027 · {TRACK_NAME[reg.track]}</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">You&apos;re in, {first}.</h1>
           <p className="mt-1 text-[#A3A8B8]">{reg.institution_name} · {reg.city}</p>
 

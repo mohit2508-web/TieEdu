@@ -31,13 +31,13 @@ export default function AiqLeaderboard() {
   return (
     <>
       <Head>
-        <title>Leaderboard — AIQ India 2026 | TiEEdu</title>
-        <meta name="description" content="AIQ India 2026 leaderboards: India's top students in AI and the most AI-ready schools and colleges." />
+        <title>Leaderboard — AIQ India 2027 | TiEEdu</title>
+        <meta name="description" content="AIQ India 2027 leaderboards: India's top students in AI and the most AI-ready schools and colleges." />
         <link rel="canonical" href="https://tieedu.in/aiq/leaderboard" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Leaderboard</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">{published ? "India's top AIQ scores" : 'AI-Ready Institutions'}</h1>
 

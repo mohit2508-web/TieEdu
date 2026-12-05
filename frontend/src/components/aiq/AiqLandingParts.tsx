@@ -7,7 +7,7 @@ import { aiqStateBoard } from '@/lib/aiqApi';
 import { countdownPhrase, googleCalendarUrl, icsText, istDay } from '@/lib/aiqCalendar';
 
 /**
- * Landing-page pieces for AIQ India 2026 (AIQ_NEXT_LEVEL_PLAN.md Phase 1).
+ * Landing-page pieces for AIQ India 2027 (AIQ_NEXT_LEVEL_PLAN.md Phase 1).
  */
 
 // ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ export const AddToCalendar: React.FC<{ className?: string }> = ({ className = ''
     const url = URL.createObjectURL(new Blob([icsText()], { type: 'text/calendar;charset=utf-8' }));
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'AIQ-India-2026.ics';
+    a.download = 'AIQ-India-2027.ics';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -61,7 +61,7 @@ export const TeaserButton: React.FC = () => {
       <iframe
         className="h-full w-full"
         src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AIQ_TEASER_YOUTUBE_ID)}?autoplay=1&rel=0`}
-        title="AIQ India 2026 teaser"
+        title="AIQ India 2027 teaser"
         allow="autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
       />
@@ -87,7 +87,7 @@ export const TryOneNow: React.FC<{ ctaHref: string; ctaLabel: string }> = ({ cta
         <p className={aiqEyebrow}>Your sample score</p>
         <p className="mt-3 font-display text-6xl font-extrabold">{right}<span className="text-2xl text-[#A3A8B8]"> / {qs.length}</span></p>
         <p className="mt-3 text-lg text-[#C9CCD6]">{right === qs.length ? 'All right! You are ready for the real thing.' : 'Good start. The daily question and the practice test will get you ready.'}</p>
-        <p className="mt-1 text-[#C9CCD6]">Find your real AIQ on Sunday 20 December.</p>
+        <p className="mt-1 text-[#C9CCD6]">Find your real AIQ on Friday 1 January.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href={ctaHref} className={aiqBtn}>{ctaLabel}</Link>
           <button type="button" onClick={() => { setPicks(qs.map(() => null)); setI(0); }} className={aiqBtnGhost}>Try again</button>

@@ -8,7 +8,7 @@ import { AiqApiError, PartnerInstitution, aiqPartner, aiqPartnerFile, saveBlob }
 import { canvasBlob, drawPartnerPost } from '@/lib/aiqRankCard';
 
 /**
- * AIQ India 2026: teacher and TPO kit (AIQ_NEXT_LEVEL_PLAN.md §1.6).
+ * AIQ India 2027: teacher and TPO kit (AIQ_NEXT_LEVEL_PLAN.md §1.6).
  * Counts only, never student names. Open to the institution's contact email
  * (verified) and to platform admins.
  */
@@ -17,11 +17,11 @@ const TRACK: Record<string, string> = { junior: 'Junior (Class 8–10)', senior:
 
 function waMessage(i: PartnerInstitution): string {
   return [
-    `*AIQ India 2026: India's National AI Quiz for Students*`,
+    `*AIQ India 2027: India's National AI Quiz for Students*`,
     `${i.name} invites every student to take part.`,
     '',
     '• Free, 25 questions in 25 minutes, on your phone',
-    '• Sunday 20 December 2026, start any time 11:00 am – 1:35 pm',
+    '• Friday 1 January 2027, start any time 11:00 am – 1:35 pm',
     '• Get your AIQ score, national rank and a certificate',
     '• ₹1 Lakh+ in prizes. Top 15 go live with international AI speakers',
     '',
@@ -46,15 +46,15 @@ const Kit: React.FC<{ inst: PartnerInstitution }> = ({ inst }) => {
     try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Could not download.'); } finally { setBusy(''); }
   };
 
-  const poster = () => run('poster', async () => saveBlob(await aiqPartnerFile(inst.code, 'poster.pdf'), `AIQ-India-2026-poster-${inst.code}.pdf`));
-  const qr = () => run('qr', async () => saveBlob(await aiqPartnerFile(inst.code, 'qr.png'), `AIQ-India-2026-QR-${inst.code}.png`));
+  const poster = () => run('poster', async () => saveBlob(await aiqPartnerFile(inst.code, 'poster.pdf'), `AIQ-India-2027-poster-${inst.code}.pdf`));
+  const qr = () => run('qr', async () => saveBlob(await aiqPartnerFile(inst.code, 'qr.png'), `AIQ-India-2027-QR-${inst.code}.png`));
   const post = () => run('post', async () => {
     const qrBlob = await aiqPartnerFile(inst.code, 'qr.png');
     const bmp = await createImageBitmap(qrBlob);
     if (!canvas.current) return;
     await drawPartnerPost(canvas.current, { name: inst.name, link: inst.link, qr: bmp });
     const b = await canvasBlob(canvas.current);
-    if (b) saveBlob(b, `AIQ-India-2026-post-${inst.code}.png`);
+    if (b) saveBlob(b, `AIQ-India-2027-post-${inst.code}.png`);
   });
 
   const grades = s.by_grade.filter((g) => g.registrations > 0);
@@ -161,12 +161,12 @@ export default function AiqPartner() {
   return (
     <>
       <Head>
-        <title>Partner kit — AIQ India 2026 | TiEEdu</title>
+        <title>Partner kit — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>For teachers and TPOs</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">AIQ partner kit</h1>
           <p className="mt-2 max-w-2xl text-[#C9CCD6]">Your institution link, live counts, a ready WhatsApp message and posters with your QR code.</p>
@@ -192,7 +192,7 @@ export default function AiqPartner() {
                 ) : (
                   <p className="mt-3 text-[#C9CCD6]">The kit opens for the email listed as your institution&apos;s AIQ contact. If your school or college is not set up yet, or the contact email is different, write to us and we will add it.</p>
                 )}
-                <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202026%20partner%20kit" className={`${aiqBtn} mt-5`}>Email contact@tieedu.in</a>
+                <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20partner%20kit" className={`${aiqBtn} mt-5`}>Email contact@tieedu.in</a>
               </div>
             )}
           </div>

@@ -11,7 +11,7 @@ import {
 } from './engine';
 
 /**
- * AIQ India 2026 — what each request does (AIQ_INDIA_2026_PLAN.md).
+ * AIQ India 2027 — what each request does (AIQ_INDIA_2026_PLAN.md).
  * Routes stay thin; this module is what the test suite drives against PGlite.
  * `db` is the JSON store (users, settings); attempts and registrations are SQL.
  */
@@ -62,7 +62,7 @@ export async function register(db: any, s: AiqSettings, userId: string, body: an
   if (!registrationOpen(s, now)) throw new AiqError(403, 'Registration is closed right now.');
   const user = userOf(db, userId);
   if (!user) throw new AiqError(404, 'Please sign in again.');
-  if (await store.getRegistration(userId)) throw new AiqError(409, 'You are already registered for AIQ India 2026.', 'already');
+  if (await store.getRegistration(userId)) throw new AiqError(409, 'You are already registered for AIQ India 2027.', 'already');
   const v = validateRegistration(body);
   if (!v.ok) throw new AiqError(400, v.error);
   const input = v.value;
@@ -154,7 +154,7 @@ export const isDryRunner = (s: AiqSettings, email: string) => s.dry_run_emails.i
 
 export async function requireRegistration(userId: string) {
   const reg = await store.getRegistration(userId);
-  if (!reg) throw new AiqError(403, 'Please register for AIQ India 2026 first.', 'not_registered');
+  if (!reg) throw new AiqError(403, 'Please register for AIQ India 2027 first.', 'not_registered');
   return reg;
 }
 
@@ -265,12 +265,12 @@ export async function startAttempt(s: AiqSettings, userId: string, now = Date.no
   const reg = await requireRegistration(userId);
   const existing = await currentAttempt(userId, now);
   if (existing) {
-    if (existing.status === 'submitted') throw new AiqError(409, 'You have already taken AIQ India 2026.', 'submitted');
+    if (existing.status === 'submitted') throw new AiqError(409, 'You have already taken AIQ India 2027.', 'submitted');
     return attemptView(existing, now);
   }
   const live = testStartOpen(s, now);
   const dry = !live && isDryRunner(s, reg.email);
-  if (!live && !dry) throw new AiqError(403, now < new Date(AIQ.test_opens).getTime() ? 'The test opens on 20 December at 11:00 am IST.' : 'The test window has closed.', 'closed');
+  if (!live && !dry) throw new AiqError(403, now < new Date(AIQ.test_opens).getTime() ? 'The test opens on 1 January at 11:00 am IST.' : 'The test window has closed.', 'closed');
   if (s.starts_paused && !dry) throw new AiqError(503, 'New starts are paused for a few minutes. Please wait on this page and try again shortly.', 'paused');
   const pool = bankFor(await store.bank('test'), reg.track, 'test');
   if (pool.length < AIQ.questions) throw new AiqError(503, 'The test is not ready yet. Please try again in a minute.', 'no_bank');
@@ -509,7 +509,7 @@ export async function verifyAiqSerial(serialInput: string): Promise<{ status: nu
       certificate: {
         serial: c.serial,
         recipient_name: c.recipient_name,
-        course_title: `AIQ India 2026 - ${c.title}`,
+        course_title: `AIQ India 2027 - ${c.title}`,
         issued_at: c.issued_at,
         lessons_completed: c.correct,
         lessons_required: c.total,
@@ -528,7 +528,7 @@ export async function verifyAiqSerial(serialInput: string): Promise<{ status: nu
         ? 'The stored record does not match the signature made over it. This certificate was tampered with or fabricated.'
         : revoked
           ? `Issued by TiEEdu but no longer current: ${c.revoked_reason || 'revoked'}`
-          : 'Issued by TiEEdu for AIQ India 2026, signature intact, and current.',
+          : 'Issued by TiEEdu for AIQ India 2027, signature intact, and current.',
     },
   };
 }

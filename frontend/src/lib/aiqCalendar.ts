@@ -1,7 +1,7 @@
 import { AIQ_DATES } from '@/lib/aiqApi';
 
 /**
- * AIQ India 2026: the countdown line and "Add to calendar" links
+ * AIQ India 2027: the countdown line and "Add to calendar" links
  * (AIQ_NEXT_LEVEL_PLAN.md §1.5). Pure, so they are easy to check.
  */
 
@@ -12,24 +12,24 @@ const dayNumber = (day: string) => Math.round(T(`${day}T00:00:00Z`) / 86_400_000
 
 /**
  * A short line that changes as the day gets closer: "24 days to go",
- * "This Sunday", "Tomorrow, 11 am", "Today, 11 am", "Live now", then the
+ * "This Friday", "Tomorrow, 11 am", "Today, 11 am", "Live now", then the
  * results line. Null once the event is over.
  */
 export function countdownPhrase(now: number): string | null {
   const testDay = istDay(T(AIQ_DATES.test_opens));
   const days = dayNumber(testDay) - dayNumber(istDay(now));
   if (days > 6) return `${days} days to go`;
-  if (days > 1) return 'This Sunday';
+  if (days > 1) return 'This Friday';
   if (days === 1) return 'Tomorrow, 11 am';
   if (days < 0) return null;
   if (now < T(AIQ_DATES.test_opens)) return 'Today, 11 am';
   if (now < T(AIQ_DATES.last_start)) return 'Live now: start by 1:35 pm';
   if (now < T(AIQ_DATES.test_closes)) return 'Test closing at 2 pm';
-  if (now < T('2026-12-20T15:30:00+05:30')) return 'Results live at 3:30 pm';
+  if (now < T('2027-01-01T15:30:00+05:30')) return 'Results live at 3:30 pm';
   return 'Results are out';
 }
 
-const TITLE = 'AIQ India 2026 — National AI Quiz';
+const TITLE = 'AIQ India 2027 — National AI Quiz';
 const DETAILS = 'Your AIQ test: 25 questions, 25 minutes. Start any time between 11:00 am and 1:35 pm IST. Open https://tieedu.in/aiq/dashboard';
 const LOCATION = 'https://tieedu.in/aiq/dashboard';
 
@@ -52,7 +52,7 @@ export function icsText(nowMs = Date.now()): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//TiEEdu//AIQ India 2026//EN',
+    'PRODID:-//TiEEdu//AIQ India 2027//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     'UID:aiq-india-2026-test@tieedu.in',

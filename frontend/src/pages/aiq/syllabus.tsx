@@ -5,7 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { AiqShell, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
 
 /**
- * AIQ India 2026: syllabus and prep hub (AIQ_NEXT_LEVEL_PLAN.md §1.4).
+ * AIQ India 2027: syllabus and prep hub (AIQ_NEXT_LEVEL_PLAN.md §1.4).
  * Static, indexable. The sample questions here are public; never copy
  * questions from the real test bank into this page.
  */
@@ -156,15 +156,15 @@ const PREP: [string, string][] = [
 const L = 'ABCD';
 
 export default function AiqSyllabus() {
-  const title = 'AIQ India 2026 Syllabus: Topics and Sample AI Questions for Students | TiEEdu';
-  const description = 'The AIQ India 2026 syllabus: AI basics, AI in daily life and in India, using AI tools, AI safety and ethics, and AI news. Key ideas and sample questions with answers for Class 8 to college.';
+  const title = 'AIQ India 2027 Syllabus: Topics and Sample AI Questions for Students | TiEEdu';
+  const description = 'The AIQ India 2027 syllabus: AI basics, AI in daily life and in India, using AI tools, AI safety and ethics, and AI news. Key ideas and sample questions with answers for Class 8 to college.';
   return (
     <>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href="https://tieedu.in/aiq/syllabus" />
-        <meta property="og:title" content="AIQ India 2026 Syllabus and sample questions" />
+        <meta property="og:title" content="AIQ India 2027 Syllabus and sample questions" />
         <meta property="og:description" content={description} />
         <meta property="og:url" content="https://tieedu.in/aiq/syllabus" />
         <meta property="og:image" content="https://tieedu.in/aiq/og-card.png" />
@@ -175,7 +175,7 @@ export default function AiqSyllabus() {
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Syllabus and prep</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">What AIQ asks, and how to get ready</h1>
           <p className="mt-4 max-w-3xl text-lg text-[#C9CCD6]">
@@ -222,7 +222,7 @@ export default function AiqSyllabus() {
 
           <section className={`${aiqCard} mt-8 p-6 sm:p-8`}>
             <p className={aiqEyebrow}>How to prepare</p>
-            <h2 className="mt-2 font-display text-2xl font-extrabold">Four habits until 20 December</h2>
+            <h2 className="mt-2 font-display text-2xl font-extrabold">Four habits until 1 January</h2>
             <ol className="mt-5 grid gap-4 sm:grid-cols-2">
               {PREP.map(([t, d], i) => (
                 <li key={t} className="flex gap-4">

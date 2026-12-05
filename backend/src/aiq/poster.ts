@@ -4,7 +4,7 @@ import { TIEEDU_LOGO_PNG_B64 } from './logoPng';
 import { ascii } from './certificate';
 
 /**
- * AIQ India 2026: the notice-board poster for one institution
+ * AIQ India 2027: the notice-board poster for one institution
  * (AIQ_NEXT_LEVEL_PLAN.md §1.6). A4 portrait. A dark header in the event's
  * look, then a light body so a school printer does not pour a page of ink.
  * The QR code opens the institution's tracking link.
@@ -47,7 +47,7 @@ export interface PosterInput {
 export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
   const pdf = await PDFDocument.create();
   const name = ascii(p.name) || 'Your institution';
-  pdf.setTitle(`AIQ India 2026 poster - ${name}`);
+  pdf.setTitle(`AIQ India 2027 poster - ${name}`);
   pdf.setAuthor('TiEEdu');
   const page = pdf.addPage([595.28, 841.89]);
   const W = page.getWidth();
@@ -65,11 +65,11 @@ export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
   const logo = await pdf.embedPng(Buffer.from(TIEEDU_LOGO_PNG_B64, 'base64'));
   const logoH = 62;
   page.drawImage(logo, { x: M, y: H - M - logoH, width: (logo.width / logo.height) * logoH, height: logoH });
-  const eyebrow = "INDIA'S NATIONAL AI QUIZ  -  2026";
+  const eyebrow = "INDIA'S NATIONAL AI QUIZ  -  2027";
   page.drawText(eyebrow, { x: W - M - bold.widthOfTextAtSize(eyebrow, 9.5), y: H - M - 26, size: 9.5, font: bold, color: GOLD });
   page.drawText("What's your", { x: M, y: H - 150, size: 40, font: bold, color: TEXT });
   page.drawText('AIQ?', { x: M - 4, y: H - 262, size: 118, font: bold, color: ORANGE });
-  const facts = ['SUN 20 DEC 2026', '25 QUESTIONS - 25 MIN', 'FREE'];
+  const facts = ['FRI 1 JAN 2027', '25 QUESTIONS - 25 MIN', 'FREE'];
   let fy = H - 140;
   for (const f of facts) {
     const w = bold.widthOfTextAtSize(f, 12) + 28;
@@ -80,7 +80,7 @@ export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
 
   // Invitation.
   let y = H - bandH - 50;
-  const inviteLines = wrap(`${name} invites every student to AIQ India 2026`, bold, 21, W - 2 * M);
+  const inviteLines = wrap(`${name} invites every student to AIQ India 2027`, bold, 21, W - 2 * M);
   for (const l of inviteLines.slice(0, 3)) { center(page, l, y, bold, 21, hex('#12141C')); y -= 27; }
   y -= 4;
   center(page, "A free 25-minute AI quiz for Class 8 to college. Get your AIQ score, national rank and a certificate.", y, sans, 10.5, MUTED);
@@ -94,7 +94,7 @@ export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
     ['Scan the QR code', 'or open the link below on any phone.'],
     ['Register free', 'One minute. Students under 18 add a parent.'],
     ['Practise daily', 'A new AI question every day, plus a practice test.'],
-    ['Take the test', 'Sunday 20 Dec, start any time 11:00 am - 1:35 pm.'],
+    ['Take the test', 'Friday 1 Jan, start any time 11:00 am - 1:35 pm.'],
   ];
   let sy = y;
   steps.forEach(([t, d], i) => {

@@ -198,7 +198,7 @@ export default function AiqWarmup() {
   return (
     <>
       <Head>
-        <title>Warm-up Sundays — AIQ India 2026 | TiEEdu</title>
+        <title>Warm-up Sundays — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>

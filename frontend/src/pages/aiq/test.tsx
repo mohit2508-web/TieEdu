@@ -8,7 +8,7 @@ import { AiqBanner } from '@/components/aiq/AiqBanner';
 import { AiqApiError, AttemptView, aiqAnswer, aiqAttempt, aiqMe, aiqStart, aiqSubmit, aiqTab } from '@/lib/aiqApi';
 
 /**
- * The AIQ India 2026 test (AIQ_INDIA_2026_PLAN.md, AIQ_NEXT_LEVEL_PLAN.md §3).
+ * The AIQ India 2027 test (AIQ_INDIA_2026_PLAN.md, AIQ_NEXT_LEVEL_PLAN.md §3).
  *
  * Answers are offline-safe (§3.1): every tap goes into a queue kept on the
  * device (localStorage) and is sent in order; a failed send waits and tries
@@ -271,7 +271,7 @@ export default function AiqTest() {
 
   const head = (
     <Head>
-      <title>AIQ India 2026 — Test | TiEEdu</title>
+      <title>AIQ India 2027 — Test | TiEEdu</title>
       <meta name="robots" content="noindex" />
     </Head>
   );
@@ -295,7 +295,7 @@ export default function AiqTest() {
       <>{head}<AiqShell>
         <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
           <AiqBanner className="mb-6" />
-          <p className={aiqEyebrow}>AIQ India 2026</p>
+          <p className={aiqEyebrow}>AIQ India 2027</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">Before you start</h1>
           <ul className={`${aiqCard} mt-6 space-y-3 p-6 text-[#E3E5EB]`}>
             <li><b>25 questions, 25 minutes.</b> The clock starts the moment you press Start and does not stop.</li>
@@ -311,7 +311,7 @@ export default function AiqTest() {
             <button type="button" onClick={start} className={`${aiqBtn} mt-6 w-full`}>{startNote ? 'Try again' : 'Start the test now'}</button>
           ) : (
             <div className="mt-6 text-center">
-              <p className="text-[#C9CCD6]">The test opens on Sunday 20 December at 11:00 am IST.</p>
+              <p className="text-[#C9CCD6]">The test opens on Friday 1 January at 11:00 am IST.</p>
               <Link href="/aiq/dashboard" className={`${aiqBtnGhost} mt-4`}>Back to my dashboard</Link>
             </div>
           )}

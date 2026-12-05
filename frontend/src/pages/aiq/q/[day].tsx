@@ -42,10 +42,10 @@ export default function AiqSharedQuestion() {
   return (
     <>
       <Head>
-        <title>Can you answer this AI question? | AIQ India 2026</title>
-        <meta name="description" content="Today's AIQ question. One tap to answer, then find your real AIQ on Sunday 20 December. Free national AI quiz for Class 8 to college." />
+        <title>Can you answer this AI question? | AIQ India 2027</title>
+        <meta name="description" content="Today's AIQ question. One tap to answer, then find your real AIQ on Friday 1 January. Free national AI quiz for Class 8 to college." />
         <meta property="og:title" content="Can you answer today's AI question?" />
-        <meta property="og:description" content="One tap to answer. Then find your AIQ in India's national AI quiz for students, free, on Sunday 20 December." />
+        <meta property="og:description" content="One tap to answer. Then find your AIQ in India's national AI quiz for students, free, on Friday 1 January." />
         <meta property="og:image" content="https://tieedu.in/aiq/og-card.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -55,7 +55,7 @@ export default function AiqSharedQuestion() {
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-2xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2026</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>AIQ question{dateLabel ? ` · ${dateLabel}` : ''}</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Can you get this right?</h1>
           {TRACK[track] && <p className="mt-1 text-sm text-[#A3A8B8]">{TRACK[track]} track</p>}
@@ -90,7 +90,7 @@ export default function AiqSharedQuestion() {
 
           <div className={`${aiqCard} mt-6 p-6 text-center`}>
             <p className="font-display text-2xl font-extrabold">What&apos;s your <span className="text-[#F84109]">AIQ</span>?</p>
-            <p className="mt-2 text-[#C9CCD6]">A new question like this every day, a free practice test, and the national AI quiz on Sunday 20 December. 25 minutes, free, Class 8 to college.</p>
+            <p className="mt-2 text-[#C9CCD6]">A new question like this every day, a free practice test, and the national AI quiz on Friday 1 January. 25 minutes, free, Class 8 to college.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Link href="/aiq/register" className={aiqBtn}>Register free</Link>
               <Link href="/aiq" className={aiqBtnGhost}>About AIQ</Link>

@@ -70,7 +70,7 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
   const share = async () => {
     setNote('');
     const f = await file('story');
-    const text = `I'm an ${(bandById(result.band) || bandOf(result.score)).name}! My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
+    const text = `I'm an ${(bandById(result.band) || bandOf(result.score)).name}! My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2027! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
     try {
       if (f && navigator.canShare?.({ files: [f] })) {
         await navigator.share({ files: [f], text, title: 'My AIQ' });
@@ -124,7 +124,7 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
             <button type="button" onClick={getPdf} disabled={busy} className={`${aiqBtn} mt-5 w-full`}>{busy ? 'Preparing…' : 'Download certificate (PDF)'}</button>
             <p className="mt-4 text-xs text-[#A3A8B8]">Certificate ID <span className="font-mono text-[#F5F3EE]">{cert.serial}</span></p>
             <a href={cert.verify_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-[#FF6A3D] underline">Verify this certificate</a>
-            <a href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(`AIQ India 2026 - ${cert.title}`)}&organizationName=TiEEdu&issueYear=2026&issueMonth=12&certId=${encodeURIComponent(cert.serial)}&certUrl=${encodeURIComponent(cert.verify_url)}`}
+            <a href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(`AIQ India 2027 - ${cert.title}`)}&organizationName=TiEEdu&issueYear=2027&issueMonth=1&certId=${encodeURIComponent(cert.serial)}&certUrl=${encodeURIComponent(cert.verify_url)}`}
               target="_blank" rel="noopener noreferrer" className={`${aiqBtnGhost} mt-4 w-full`}>Add to LinkedIn profile</a>
           </>
         ) : (

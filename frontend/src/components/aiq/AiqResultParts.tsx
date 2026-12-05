@@ -49,7 +49,7 @@ export const Reveal: React.FC<{ r: ResultView; onDone: () => void }> = ({ r, onD
   return (
     <div role="dialog" aria-modal="true" aria-label="Your AIQ" className="fixed inset-0 z-[60] grid place-items-center bg-[#0B0D14]/97 px-4">
       <div className="w-full max-w-md text-center">
-        <p className={aiqEyebrow}>AIQ India 2026 · your result</p>
+        <p className={aiqEyebrow}>AIQ India 2027 · your result</p>
         <div className="relative mx-auto mt-6 h-64 w-64">
           <svg viewBox="0 0 280 280" className="h-64 w-64 -rotate-90" aria-hidden="true">
             <circle cx="140" cy="140" r="120" fill="none" stroke="rgba(245,243,238,0.1)" strokeWidth="16" />

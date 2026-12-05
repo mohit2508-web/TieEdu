@@ -26,7 +26,7 @@ export default function AiqUnsubscribe() {
   return (
     <>
       <Head>
-        <title>AIQ emails — AIQ India 2026 | TiEEdu</title>
+        <title>AIQ emails — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
@@ -36,13 +36,13 @@ export default function AiqUnsubscribe() {
             {state === 'out' && (
               <>
                 <h1 className="font-display text-2xl font-extrabold">You won&apos;t get AIQ reminders</h1>
-                <p className="mt-2 text-[#C9CCD6]">You are still registered for AIQ India 2026, and we will still email you your result after the test.</p>
+                <p className="mt-2 text-[#C9CCD6]">You are still registered for AIQ India 2027, and we will still email you your result after the test.</p>
                 <button type="button" onClick={undo} className={`${aiqBtnGhost} mt-6`}>Keep sending me reminders</button>
               </>
             )}
             {state === 'in' && <h1 className="font-display text-2xl font-extrabold">Reminders are back on</h1>}
             {state === 'error' && <p className="text-[#FFB59A]">{error}</p>}
-            <Link href="/aiq" className="mt-6 block text-sm font-semibold text-[#A3A8B8] underline">Back to AIQ India 2026</Link>
+            <Link href="/aiq" className="mt-6 block text-sm font-semibold text-[#A3A8B8] underline">Back to AIQ India 2027</Link>
           </div>
         </div>
       </AiqShell>

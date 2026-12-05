@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { timeLeft } from '@/lib/aiqApi';
 
 /**
- * AIQ India 2026 — shared look (matches the AIQ design kit): deep ink ground,
+ * AIQ India 2027 — shared look (matches the AIQ design kit): deep ink ground,
  * the TiEEdu brand orange, warm gold for awards. The AIQ pages keep this look
  * in both the light and dark site themes, like an event microsite.
  */

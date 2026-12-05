@@ -29,7 +29,7 @@ export const DailyCalendar: React.FC<{ daily: NonNullable<AiqMe['daily']> }> = (
         <p className={aiqEyebrow}>Daily question calendar</p>
         <p className="text-sm text-[#A3A8B8]"><b className="text-[#F5F3EE]">{daily.correct}</b> right of <b className="text-[#F5F3EE]">{daily.answered}</b> answered</p>
       </div>
-      <ol className="mt-4 grid grid-cols-8 gap-2 sm:grid-cols-12" aria-label="Daily questions from 26 November to 19 December">
+      <ol className="mt-4 grid grid-cols-8 gap-2 sm:grid-cols-12" aria-label="Daily questions from 26 November to 31 December">
         {cal.map((c) => (
           <li key={c.day} className="flex flex-col items-center gap-1" title={`${short(c.day)}: ${DOT[c.state].label}`}>
             <span className={`h-6 w-6 rounded-full ${DOT[c.state].cls}`} aria-hidden="true" />
@@ -69,7 +69,7 @@ export const WarmupCard: React.FC = () => {
       ) : next ? (
         <>
           <h2 className="mt-2 font-display text-2xl font-extrabold">{next.label}: {when(next.opens)}</h2>
-          <p className="mt-1 text-[#C9CCD6]">{o.questions} questions in {o.minutes} minutes, 7–9 pm, with its own leaderboard. The best practice for 20 December.</p>
+          <p className="mt-1 text-[#C9CCD6]">{o.questions} questions in {o.minutes} minutes, 7–9 pm, with its own leaderboard. The best practice for 1 January.</p>
           <Link href="/aiq/warmup" className={`${aiqBtnGhost} mt-4`}>See the warm-ups</Link>
         </>
       ) : (
@@ -144,7 +144,7 @@ export const AmbassadorCard: React.FC = () => {
 // Test-day lobby (AIQ_NEXT_LEVEL_PLAN.md §3.2)
 // ---------------------------------------------------------------------------
 
-const LOBBY_FROM = new Date('2026-12-20T09:30:00+05:30').getTime();
+const LOBBY_FROM = new Date('2027-01-01T09:30:00+05:30').getTime();
 
 /** True from 9:30 am on test day until the last start. */
 export const isLobbyTime = (now: number, lastStart: string = AIQ_DATES.last_start) => now >= LOBBY_FROM && now <= new Date(lastStart).getTime();
@@ -168,7 +168,7 @@ export const Lobby: React.FC<{ canStart: boolean; firstName: string }> = ({ canS
               <iframe
                 className="aspect-video h-full w-full"
                 src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AIQ_LIVE_YOUTUBE_ID)}?autoplay=1&rel=0`}
-                title="AIQ India 2026 live"
+                title="AIQ India 2027 live"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
               />

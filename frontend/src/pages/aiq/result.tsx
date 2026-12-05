@@ -46,14 +46,14 @@ export default function AiqResult() {
 
   const top = r.percentile !== null ? Math.max(0.1, Math.round((100 - r.percentile) * 10) / 10) : null;
   const band = bandById(r.band) || bandOf(r.score);
-  const share = `I'm an ${band.name}! My AIQ is ${r.score}/200${r.rank_national ? `, national rank #${r.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq`;
+  const share = `I'm an ${band.name}! My AIQ is ${r.score}/200${r.rank_national ? `, national rank #${r.rank_national}` : ''} in AIQ India 2027! What's your AIQ? https://tieedu.in/aiq`;
   const ring = 2 * Math.PI * 88;
   const badges = [r.award === 'champion' || r.award?.startsWith('runner') ? 'champion' : r.award === 'finalist' ? 'finalist' : null, r.badge].filter(Boolean) as string[];
 
   return (
     <>
       <Head>
-        <title>My AIQ report — AIQ India 2026 | TiEEdu</title>
+        <title>My AIQ report — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
@@ -71,7 +71,7 @@ export default function AiqResult() {
               </div>
             </div>
             <div>
-              <p className={aiqEyebrow}>AIQ India 2026 · your report</p>
+              <p className={aiqEyebrow}>AIQ India 2027 · your report</p>
               <h1 className="mt-2 font-display text-3xl font-extrabold">{r.name}</h1>
               <p className="text-[#A3A8B8]">{r.institution} · {r.state}</p>
               <p className="mt-3 inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 font-display text-lg font-extrabold" style={{ borderColor: band.color, color: band.color }}>

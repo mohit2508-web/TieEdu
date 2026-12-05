@@ -1,5 +1,5 @@
 /**
- * AIQ India 2026 rank card — drawn in the browser on a canvas (story 1080×1920
+ * AIQ India 2027 rank card — drawn in the browser on a canvas (story 1080×1920
  * and square 1080×1080), so result day costs the server nothing. Same look as
  * the design kit: ink ground, dot grid, brand orange, gold for awards.
  */
@@ -151,7 +151,7 @@ export async function drawRankCard(canvas: HTMLCanvasElement, d: RankCardData, f
   ctx.font = `600 ${story ? 22 : 20}px ${fam}`;
   ctx.fillStyle = MUTED;
   if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '4px';
-  ctx.fillText('AIQ INDIA 2026', W - pad, story ? 160 : 98);
+  ctx.fillText('AIQ INDIA 2027', W - pad, story ? 160 : 98);
   if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '0px';
 
   // Score ring
@@ -245,7 +245,7 @@ export async function drawPartnerPost(canvas: HTMLCanvasElement, d: { name: stri
   ctx.fillStyle = GOLD;
   ctx.font = `700 24px ${fam}`;
   if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '4px';
-  ctx.fillText("INDIA'S NATIONAL AI QUIZ · 2026", pad, 200);
+  ctx.fillText("INDIA'S NATIONAL AI QUIZ · 2027", pad, 200);
   if ('letterSpacing' in ctx) (ctx as any).letterSpacing = '0px';
 
   const inviter = `${d.name} invites you`;
@@ -258,7 +258,7 @@ export async function drawPartnerPost(canvas: HTMLCanvasElement, d: { name: stri
   ctx.font = `800 210px ${fam}`;
   ctx.fillText('AIQ?', pad - 6, 560);
 
-  const facts = ['SUN 20 DEC', '25 MIN', 'FREE'];
+  const facts = ['FRI 1 JAN', '25 MIN', 'FREE'];
   let y = 640;
   ctx.font = `800 34px ${fam}`;
   for (const f of facts) {

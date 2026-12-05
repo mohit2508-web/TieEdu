@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { API_BASE_URL, apiFetch } from '@/lib/api';
 
 /**
- * Admin — AIQ India 2026 (AIQ_INDIA_2026_PLAN.md).
+ * Admin — AIQ India 2027 (AIQ_INDIA_2026_PLAN.md).
  * Switches, registrations (+ CSV), institution links, question import,
  * results (compute, publish, awards) and the staff dry run.
  */
@@ -48,8 +48,8 @@ export const AiqTab: React.FC = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="font-display text-2xl font-extrabold text-heading">AIQ India 2026</h2>
-        <p className="text-sm text-muted">One-day national AI quiz · Sun 20 Dec 2026 · test 11:00–14:00 IST · <a className="underline" href="/aiq" target="_blank" rel="noreferrer">open /aiq</a></p>
+        <h2 className="font-display text-2xl font-extrabold text-heading">AIQ India 2027</h2>
+        <p className="text-sm text-muted">One-day national AI quiz · Fri 1 Jan 2027 · test 11:00–14:00 IST · <a className="underline" href="/aiq" target="_blank" rel="noreferrer">open /aiq</a></p>
       </div>
       <div className="flex flex-wrap gap-2">
         {(['overview', 'live', 'registrations', 'institutions', 'questions', 'engage', 'results'] as Sub[]).map((s) => (
@@ -112,8 +112,8 @@ const Overview: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: strin
       </div>
       <div className="space-y-3 rounded-xl border border-line bg-card p-4">
         <h3 className="font-bold text-heading">Switches</h3>
-        <SwitchRow label="Registration" value={s.registration} onChange={(v) => save({ registration: v })} help="auto = 26 Nov 00:00 to 20 Dec 13:00 IST" />
-        <SwitchRow label="Test" value={s.test} onChange={(v) => save({ test: v }, v === 'on' ? 'Open the test for EVERY registered student right now?' : undefined)} help="auto = starts 11:00–13:35 on 20 Dec. Use on to extend if the site had trouble." />
+        <SwitchRow label="Registration" value={s.registration} onChange={(v) => save({ registration: v })} help="auto = 26 Nov 00:00 to 1 Jan 13:00 IST" />
+        <SwitchRow label="Test" value={s.test} onChange={(v) => save({ test: v }, v === 'on' ? 'Open the test for EVERY registered student right now?' : undefined)} help="auto = starts 11:00–13:35 on 1 Jan. Use on to extend if the site had trouble." />
       </div>
       <div className="rounded-xl border border-line bg-card p-4">
         <h3 className="font-bold text-heading">Dry run (staff only)</h3>
@@ -377,10 +377,10 @@ const Results: React.FC<{ ov: any; save: (p: Record<string, unknown>, c?: string
 const EMAIL_LABEL: Record<string, string> = {
   welcome: 'Welcome (within 48 h of registering)',
   parent: 'Parent of an under-18 student (within 48 h)',
-  d7: 'One week to go (13 Dec, 10 am)',
-  d1: 'Tomorrow checklist (19 Dec, 6 pm)',
-  t15: 'Opens in 15 minutes (20 Dec, 10:45 am)',
-  nonstarter: 'Not started yet (20 Dec, 12:30 pm)',
+  d7: 'Five days to go (27 Dec, 10 am)',
+  d1: 'Tomorrow checklist (31 Dec, 6 pm)',
+  t15: 'Opens in 15 minutes (1 Jan, 10:45 am)',
+  nonstarter: 'Not started yet (1 Jan, 12:30 pm)',
   results: 'Your AIQ is out (after results are published)',
   results_parent: 'Parent: your child’s AIQ is out (under-18, after results)',
 };

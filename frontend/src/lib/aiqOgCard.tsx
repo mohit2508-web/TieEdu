@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * AIQ India 2026: the link-preview card (AIQ_NEXT_LEVEL_PLAN.md §0.1, §0.2).
+ * AIQ India 2027: the link-preview card (AIQ_NEXT_LEVEL_PLAN.md §0.1, §0.2).
  *
  * Plain JSX with inline styles so the OG renderer (satori, via `next/og`) can
  * draw it: every element with more than one child is `display: flex`, and only
@@ -53,7 +53,7 @@ export function AiqOgCard({ logoSrc, invite }: AiqOgCardProps) {
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={logoSrc} width={125} height={80} />
         <div style={{ display: 'flex', fontSize: 24, fontWeight: 600, letterSpacing: 3, color: GOLD }}>
-          INDIA&apos;S NATIONAL AI QUIZ · 2026
+          INDIA&apos;S NATIONAL AI QUIZ · 2027
         </div>
       </div>
 
@@ -83,7 +83,7 @@ export function AiqOgCard({ logoSrc, invite }: AiqOgCardProps) {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 14 }}>
           {[
-            ['20 DEC', 'Sunday, 2026'],
+            ['1 JAN', 'Friday, 2027'],
             ['25 MIN', '25 questions'],
             ['FREE', 'Class 8 to College'],
           ].map(([a, b]) => (
@@ -140,7 +140,7 @@ export function AiqResultOgCard(p: AiqResultCardProps) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         <img src={p.logoSrc} width={125} height={80} />
-        <div style={{ display: 'flex', fontSize: 24, fontWeight: 600, letterSpacing: 3, color: GOLD }}>AIQ INDIA 2026 · RESULT</div>
+        <div style={{ display: 'flex', fontSize: 24, fontWeight: 600, letterSpacing: 3, color: GOLD }}>AIQ INDIA 2027 · RESULT</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column', maxWidth: 640 }}>

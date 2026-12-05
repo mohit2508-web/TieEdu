@@ -55,7 +55,7 @@ export default function AiqPractice() {
   return (
     <>
       <Head>
-        <title>Practice test — AIQ India 2026 | TiEEdu</title>
+        <title>Practice test — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>

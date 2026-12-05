@@ -46,7 +46,7 @@ export function owed(input: {
   }
   for (const w of input.warmups) out.push({ user_id: w.user_id, rule: 'aiq_warmup', key: `aiq:warmup:${w.round}:${w.user_id}`, note: 'AIQ: finished a Warm-up Sunday' });
   for (const t of input.tests) {
-    out.push({ user_id: t.user_id, rule: 'aiq_test', key: `aiq:test:${t.user_id}`, note: 'AIQ: finished the AIQ India 2026 test' });
+    out.push({ user_id: t.user_id, rule: 'aiq_test', key: `aiq:test:${t.user_id}`, note: 'AIQ: finished the AIQ India 2027 test' });
     if (t.referred_by) out.push({ user_id: t.referred_by, rule: 'aiq_friend', key: `aiq:friend:${t.user_id}`, note: 'AIQ: a friend you invited finished the test' });
   }
   for (const a of input.ambassadors) out.push({ user_id: a.user_id, rule: 'aiq_ambassador', key: `aiq:ambassador:${a.user_id}`, note: 'AIQ: Campus Ambassador' });

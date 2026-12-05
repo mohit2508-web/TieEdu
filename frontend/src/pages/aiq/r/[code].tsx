@@ -35,7 +35,7 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ params }) 
 export default function AiqPublicResult({ code, r }: Props) {
   const band = bandById(r.band);
   const award = r.award ? AWARD[r.award] : null;
-  const title = `${r.name} is an ${band?.name || 'AIQ'}: AIQ ${r.score}/${r.max_score} in AIQ India 2026`;
+  const title = `${r.name} is an ${band?.name || 'AIQ'}: AIQ ${r.score}/${r.max_score} in AIQ India 2027`;
   const ogImage = `${SITE}/aiq/og.png?r=${encodeURIComponent(code)}`;
   const ring = 2 * Math.PI * 88;
   return (
@@ -43,7 +43,7 @@ export default function AiqPublicResult({ code, r }: Props) {
       <Head>
         <title>{`${title} | TiEEdu`}</title>
         <meta name="robots" content="noindex" />
-        <meta name="description" content={`${r.name} of ${r.institution} scored ${r.score} out of ${r.max_score} in AIQ India 2026, India's national AI quiz for students.`} />
+        <meta name="description" content={`${r.name} of ${r.institution} scored ${r.score} out of ${r.max_score} in AIQ India 2027, India's national AI quiz for students.`} />
         <meta property="og:title" content={title} />
         <meta property="og:description" content="What's your AIQ? India's national AI quiz for students." />
         <meta property="og:image" content={ogImage} />
@@ -56,7 +56,7 @@ export default function AiqPublicResult({ code, r }: Props) {
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6">
-          <p className={aiqEyebrow}>AIQ India 2026 · result</p>
+          <p className={aiqEyebrow}>AIQ India 2027 · result</p>
           <div className={`${aiqCard} mt-4 grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8`}>
             <div className="relative mx-auto h-48 w-48">
               <svg viewBox="0 0 200 200" className="h-48 w-48 -rotate-90" aria-hidden="true">
