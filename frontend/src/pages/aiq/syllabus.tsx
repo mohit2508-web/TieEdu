@@ -171,48 +171,48 @@ export default function AiqSyllabus() {
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:image" content="https://tieedu.in/aiq/og-card.png" />
-        <meta name="theme-color" content="#0B0D14" />
+        <meta name="theme-color" content="#FFFFFF" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Syllabus and prep</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">What AIQ asks, and how to get ready</h1>
-          <p className="mt-4 max-w-3xl text-lg text-[#C9CCD6]">
+          <p className="mt-4 max-w-3xl text-lg text-[#40566D]">
             25 questions, 25 minutes, no coding. Every track has questions from all five topics below. Junior questions use simpler words and pictures;
             College questions go deeper into using AI at work.
           </p>
 
           <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
             {TOPICS.map((t) => (
-              <a key={t.id} href={`#${t.id}`} className="rounded-full border border-white/20 px-4 py-2 text-sm font-semibold hover:border-[#F84109]">{t.name}</a>
+              <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[#D7DEE8] px-4 py-2 text-sm font-semibold hover:border-[#305EFF]">{t.name}</a>
             ))}
           </nav>
 
           <div className="mt-8 space-y-6">
             {TOPICS.map((t, n) => (
               <section key={t.id} id={t.id} className={`${aiqCard} scroll-mt-24 p-6 sm:p-8`}>
-                <p className="font-display text-sm font-extrabold text-[#F84109]">Topic {n + 1}</p>
+                <p className="font-display text-sm font-extrabold text-[#305EFF]">Topic {n + 1}</p>
                 <h2 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{t.name}</h2>
-                <p className="mt-2 text-[#C9CCD6]">{t.covers}</p>
+                <p className="mt-2 text-[#40566D]">{t.covers}</p>
                 <h3 className="mt-6 font-display text-lg font-extrabold">Key ideas</h3>
                 <ul className="mt-3 space-y-2">
                   {t.ideas.map((i) => (
-                    <li key={i} className="flex gap-3 text-[#E3E5EB]"><span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#F84109]" />{i}</li>
+                    <li key={i} className="flex gap-3 text-[#1E3448]"><span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#305EFF]" />{i}</li>
                   ))}
                 </ul>
                 <h3 className="mt-6 font-display text-lg font-extrabold">Sample questions</h3>
                 <div className="mt-3 space-y-3">
                   {t.samples.map((s) => (
-                    <details key={s.q} className="group rounded-xl border border-white/15 bg-[#0B0D14] p-4">
+                    <details key={s.q} className="group rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
                       <summary className="cursor-pointer list-none marker:hidden">
                         <p className="font-semibold">{s.q}</p>
-                        <ol className="mt-2 grid gap-1 text-[#C9CCD6] sm:grid-cols-2">
-                          {s.options.map((o, k) => <li key={o}><b className="text-[#A3A8B8]">{L[k]}.</b> {o}</li>)}
+                        <ol className="mt-2 grid gap-1 text-[#40566D] sm:grid-cols-2">
+                          {s.options.map((o, k) => <li key={o}><b className="text-[#5B6B7F]">{L[k]}.</b> {o}</li>)}
                         </ol>
-                        <span className="mt-3 inline-block text-sm font-semibold text-[#FF6A3D] group-open:hidden">Show the answer</span>
+                        <span className="mt-3 inline-block text-sm font-semibold text-[#2950DA] group-open:hidden">Show the answer</span>
                       </summary>
-                      <p className="mt-3 text-[#C9CCD6]"><b className="text-[#3CC8B4]">Answer: {L[s.answer]}. {s.options[s.answer]}</b> {s.why}</p>
+                      <p className="mt-3 text-[#40566D]"><b className="text-[#047857]">Answer: {L[s.answer]}. {s.options[s.answer]}</b> {s.why}</p>
                     </details>
                   ))}
                 </div>
@@ -226,8 +226,8 @@ export default function AiqSyllabus() {
             <ol className="mt-5 grid gap-4 sm:grid-cols-2">
               {PREP.map(([t, d], i) => (
                 <li key={t} className="flex gap-4">
-                  <span className="font-display text-3xl font-extrabold text-[#F84109]">{i + 1}</span>
-                  <span><b className="block font-display text-lg">{t}</b><span className="text-[#C9CCD6]">{d}</span></span>
+                  <span className="font-display text-3xl font-extrabold text-[#305EFF]">{i + 1}</span>
+                  <span><b className="block font-display text-lg">{t}</b><span className="text-[#40566D]">{d}</span></span>
                 </li>
               ))}
             </ol>
@@ -240,7 +240,7 @@ export default function AiqSyllabus() {
           <section className={`${aiqCard} mt-6 p-6 sm:p-8`}>
             <p className={aiqEyebrow}>Learn more</p>
             <h2 className="mt-2 font-display text-2xl font-extrabold">Want to go further than the quiz?</h2>
-            <p className="mt-2 text-[#C9CCD6]">AI.FIRST is TiEEdu&apos;s full AI course for students: how AI works, using AI tools at work, and building with AI. The top 1% of AIQ get it free.</p>
+            <p className="mt-2 text-[#40566D]">AI.FIRST is TiEEdu&apos;s full AI course for students: how AI works, using AI tools at work, and building with AI. The top 1% of AIQ get it free.</p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/courses/ai-first" className={aiqBtnGhost}>See AI.FIRST</Link>
               <Link href="/courses" className={aiqBtnGhost}>Browse free courses</Link>

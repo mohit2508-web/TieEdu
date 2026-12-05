@@ -47,18 +47,18 @@ export const Reveal: React.FC<{ r: ResultView; onDone: () => void }> = ({ r, onD
   const ring = 2 * Math.PI * 120;
   const top = r.percentile !== null ? Math.max(0.1, Math.round((100 - r.percentile) * 10) / 10) : null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Your AIQ" className="fixed inset-0 z-[60] grid place-items-center bg-[#0B0D14]/97 px-4">
+    <div role="dialog" aria-modal="true" aria-label="Your AIQ" className="fixed inset-0 z-[60] grid place-items-center bg-white/95 px-4">
       <div className="w-full max-w-md text-center">
         <p className={aiqEyebrow}>AIQ India 2027 · your result</p>
         <div className="relative mx-auto mt-6 h-64 w-64">
           <svg viewBox="0 0 280 280" className="h-64 w-64 -rotate-90" aria-hidden="true">
-            <circle cx="140" cy="140" r="120" fill="none" stroke="rgba(245,243,238,0.1)" strokeWidth="16" />
+            <circle cx="140" cy="140" r="120" fill="none" stroke="#E8EDF5" strokeWidth="16" />
             <circle cx="140" cy="140" r="120" fill="none" stroke={band.color} strokeWidth="16" strokeLinecap="round" strokeDasharray={`${(n / r.max_score) * ring} ${ring}`} />
           </svg>
           <div className="absolute inset-0 grid place-items-center">
             <div>
               <p className="font-display text-7xl font-extrabold tabular-nums leading-none" aria-live="polite">{n}</p>
-              <p className="mt-1 text-sm text-[#A3A8B8]">AIQ out of {r.max_score}</p>
+              <p className="mt-1 text-sm text-[#5B6B7F]">AIQ out of {r.max_score}</p>
             </div>
           </div>
         </div>
@@ -67,13 +67,13 @@ export const Reveal: React.FC<{ r: ResultView; onDone: () => void }> = ({ r, onD
         </p>
         <div className={`mt-4 grid grid-cols-3 gap-2 transition-opacity duration-700 ${step >= 2 ? 'opacity-100' : 'opacity-0'}`}>
           {[['India', r.rank_national], [r.state, r.rank_state], ['Institution', r.rank_institution]].map(([l, v]) => (
-            <div key={String(l)} className="rounded-xl bg-white/5 px-2 py-3">
-              <p className="truncate text-xs uppercase tracking-wider text-[#A3A8B8]">{l}</p>
+            <div key={String(l)} className="rounded-xl bg-[#F4F7FB] px-2 py-3">
+              <p className="truncate text-xs uppercase tracking-wider text-[#5B6B7F]">{l}</p>
               <p className="font-display text-2xl font-extrabold">{v ? `#${Number(v).toLocaleString('en-IN')}` : '—'}</p>
             </div>
           ))}
         </div>
-        {top !== null && <p className={`mt-3 text-[#C9CCD6] transition-opacity duration-700 ${step >= 2 ? 'opacity-100' : 'opacity-0'}`}>Top {top}% of your track in India</p>}
+        {top !== null && <p className={`mt-3 text-[#40566D] transition-opacity duration-700 ${step >= 2 ? 'opacity-100' : 'opacity-0'}`}>Top {top}% of your track in India</p>}
         <button type="button" onClick={finish} className={`${step >= 3 ? aiqBtn : aiqBtnGhost} mt-8`}>{step >= 3 ? 'See my full report' : 'Skip'}</button>
       </div>
     </div>
@@ -98,9 +98,9 @@ export const TopicsVsIndia: React.FC<{ r: ResultView }> = ({ r }) => {
     <div className={`${aiqCard} mt-4 p-6`}>
       <h2 className="font-display text-xl font-extrabold">Your topics{hasIndia ? ' vs India' : ''}</h2>
       {hasIndia && (
-        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#C9CCD6]" aria-hidden="true">
-          <span className="flex items-center gap-2"><span className="h-2 w-6 rounded-full bg-[#F84109]" />You</span>
-          <span className="flex items-center gap-2"><span className="h-3 w-0.5 rounded bg-[#F5F3EE]" />India average, {r.track} track</span>
+        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-[#40566D]" aria-hidden="true">
+          <span className="flex items-center gap-2"><span className="h-2 w-6 rounded-full bg-[#305EFF]" />You</span>
+          <span className="flex items-center gap-2"><span className="h-3 w-0.5 rounded bg-[#021C29]" />India average, {r.track} track</span>
         </div>
       )}
       <ul className="mt-4 space-y-4">
@@ -108,19 +108,19 @@ export const TopicsVsIndia: React.FC<{ r: ResultView }> = ({ r }) => {
           <li key={x.id} title={`${x.label}: you ${x.you}% (${x.right} of ${x.total})${x.india !== null ? `, India ${x.india}%` : ''}`}>
             <div className="flex flex-wrap justify-between gap-x-3 text-sm">
               <span className="font-semibold">{x.label}</span>
-              <span className="tabular-nums text-[#C9CCD6]">
-                {x.right}/{x.total} · <b className="text-[#F5F3EE]">{x.you}%</b>{x.india !== null ? <> · India {x.india}%</> : null}
+              <span className="tabular-nums text-[#40566D]">
+                {x.right}/{x.total} · <b className="text-[#021C29]">{x.you}%</b>{x.india !== null ? <> · India {x.india}%</> : null}
               </span>
             </div>
-            <div className="relative mt-1.5 h-2.5 rounded-full bg-white/10" aria-hidden="true">
-              <div className="h-2.5 rounded-full bg-[#F84109]" style={{ width: `${Math.max(x.you ? 2 : 0, x.you)}%` }} />
-              {x.india !== null && <span className="absolute -top-1 h-[18px] w-0.5 rounded bg-[#F5F3EE] ring-2 ring-[#121520]" style={{ left: `calc(${x.india}% - 1px)` }} />}
+            <div className="relative mt-1.5 h-2.5 rounded-full bg-[#EEF2F8]" aria-hidden="true">
+              <div className="h-2.5 rounded-full bg-[#305EFF]" style={{ width: `${Math.max(x.you ? 2 : 0, x.you)}%` }} />
+              {x.india !== null && <span className="absolute -top-1 h-[18px] w-0.5 rounded bg-[#021C29] ring-2 ring-white" style={{ left: `calc(${x.india}% - 1px)` }} />}
             </div>
           </li>
         ))}
       </ul>
       {r.national && (
-        <p className="mt-4 text-sm text-[#A3A8B8]">India average AIQ in your track: <b className="text-[#F5F3EE]">{r.national.avg_score}</b> across {r.national.students.toLocaleString('en-IN')} students.</p>
+        <p className="mt-4 text-sm text-[#5B6B7F]">India average AIQ in your track: <b className="text-[#021C29]">{r.national.avg_score}</b> across {r.national.students.toLocaleString('en-IN')} students.</p>
       )}
     </div>
   );
@@ -148,15 +148,15 @@ export const LearnNext: React.FC<{ r: ResultView }> = ({ r }) => {
       {elite ? (
         <>
           <h2 className="mt-2 font-display text-xl font-extrabold">Top 1% of India: AI.FIRST is free for you</h2>
-          <p className="mt-2 text-[#C9CCD6]">As promised, the top 1% get TiEEdu&apos;s AI.FIRST course free. We will add it to this account and email you when it is ready.</p>
+          <p className="mt-2 text-[#40566D]">As promised, the top 1% get TiEEdu&apos;s AI.FIRST course free. We will add it to this account and email you when it is ready.</p>
         </>
       ) : weak.length ? (
         <>
           <h2 className="mt-2 font-display text-xl font-extrabold">Grow your AIQ where it counts</h2>
           <ul className="mt-3 space-y-2">
             {weak.map((w) => (
-              <li key={w.t} className="text-[#E3E5EB]">
-                <b>{TOPIC_LABEL[w.t] || w.t}</b>: learn {LEARN[w.t] || 'the key ideas'}. <Link href={`/aiq/syllabus#${w.t}`} className="font-semibold text-[#FF6A3D] underline">Read the key ideas</Link>
+              <li key={w.t} className="text-[#1E3448]">
+                <b>{TOPIC_LABEL[w.t] || w.t}</b>: learn {LEARN[w.t] || 'the key ideas'}. <Link href={`/aiq/syllabus#${w.t}`} className="font-semibold text-[#2950DA] underline">Read the key ideas</Link>
               </li>
             ))}
           </ul>
@@ -186,19 +186,19 @@ export const PublicSwitch: React.FC<{ r: ResultView; onChange: (v: boolean) => v
     <div className={`${aiqCard} mt-4 p-6`}>
       <p className={aiqEyebrow}>Public result page</p>
       <label className="mt-3 flex items-start gap-3">
-        <input type="checkbox" className="mt-1 h-5 w-5 accent-[#F84109]" checked={!!r.result_public} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
+        <input type="checkbox" className="mt-1 h-5 w-5 accent-[#305EFF]" checked={!!r.result_public} disabled={busy} onChange={(e) => toggle(e.target.checked)} />
         <span>
           <b>Make my result page public</b>
-          <span className="block text-sm text-[#C9CCD6]">
+          <span className="block text-sm text-[#40566D]">
             Anyone with the link sees your score, your AIQ Scale title, your rank and your institution, with a link to verify your certificate.
             {minor ? ' You appear by first name and initial only.' : ' Your name shows as on the leaderboards.'} Never your email or phone. You can turn it off any time.
           </span>
         </span>
       </label>
       {r.result_public && url && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/15 bg-[#0B0D14] p-2">
+        <div className="mt-4 flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-2">
           <code className="flex-1 truncate px-2 text-sm">{url}</code>
-          <button type="button" className="rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20"
+          <button type="button" className="rounded-lg bg-[#EEF2F8] px-3 py-2 text-sm font-semibold hover:bg-[#E2E8F0]"
             onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* ignore */ } }}>
             {copied ? 'Copied' : 'Copy'}
           </button>

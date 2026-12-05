@@ -18,7 +18,8 @@ const dayNumber = (day: string) => Math.round(T(`${day}T00:00:00Z`) / 86_400_000
 export function countdownPhrase(now: number): string | null {
   const testDay = istDay(T(AIQ_DATES.test_opens));
   const days = dayNumber(testDay) - dayNumber(istDay(now));
-  if (days > 6) return `${days} days to go`;
+  // A week or more out: whole days left, the same number the countdown shows.
+  if (days > 6) return `${Math.floor((T(AIQ_DATES.test_opens) - now) / 86_400_000)} days to go`;
   if (days > 1) return 'This Friday';
   if (days === 1) return 'Tomorrow, 11 am';
   if (days < 0) return null;

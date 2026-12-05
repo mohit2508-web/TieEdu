@@ -768,7 +768,8 @@ const normalizePath = (value: string): string => {
  * `/company/[slug]` is a vault, `/verify/[serial]` is a certificate. Both are
  * reached by drilling into something else, so both cover the tab bar.
  */
-export const NAV_DETAIL_PREFIXES: string[] = ['/company', '/verify'];
+// /aiq/test: no tab bar during the AIQ test, so one tap cannot take a student out of it.
+export const NAV_DETAIL_PREFIXES: string[] = ['/company', '/verify', '/aiq/test'];
 
 /**
  * True when `path` is nested *strictly below* `prefix` — at least one more

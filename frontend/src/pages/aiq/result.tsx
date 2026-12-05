@@ -36,7 +36,7 @@ export default function AiqResult() {
     return (
       <AiqShell>
         <div className="mx-auto max-w-xl px-4 py-20 text-center">
-          <p className="text-lg text-[#C9CCD6]">{error}</p>
+          <p className="text-lg text-[#40566D]">{error}</p>
           <Link href="/aiq/dashboard" className={`${aiqBtnGhost} mt-6`}>Back to my dashboard</Link>
         </div>
       </AiqShell>
@@ -59,37 +59,37 @@ export default function AiqResult() {
       <AiqShell>
         {reveal && <Reveal r={r} onDone={() => setReveal(false)} />}
         <div className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← My AIQ dashboard</Link>
+          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← My AIQ dashboard</Link>
           <div className={`${aiqCard} mt-6 grid items-center gap-6 p-6 sm:grid-cols-[auto_1fr] sm:p-8`}>
             <div className="relative mx-auto h-48 w-48">
               <svg viewBox="0 0 200 200" className="h-48 w-48 -rotate-90" aria-hidden="true">
-                <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(245,243,238,0.1)" strokeWidth="14" />
-                <circle cx="100" cy="100" r="88" fill="none" stroke="#F84109" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(r.score / r.max_score) * ring} ${ring}`} />
+                <circle cx="100" cy="100" r="88" fill="none" stroke="#E8EDF5" strokeWidth="14" />
+                <circle cx="100" cy="100" r="88" fill="none" stroke="#305EFF" strokeWidth="14" strokeLinecap="round" strokeDasharray={`${(r.score / r.max_score) * ring} ${ring}`} />
               </svg>
               <div className="absolute inset-0 grid place-items-center text-center">
-                <div><p className="font-display text-6xl font-extrabold leading-none">{r.score}</p><p className="mt-1 text-sm text-[#A3A8B8]">AIQ out of {r.max_score}</p></div>
+                <div><p className="font-display text-6xl font-extrabold leading-none">{r.score}</p><p className="mt-1 text-sm text-[#5B6B7F]">AIQ out of {r.max_score}</p></div>
               </div>
             </div>
             <div>
               <p className={aiqEyebrow}>AIQ India 2027 · your report</p>
               <h1 className="mt-2 font-display text-3xl font-extrabold">{r.name}</h1>
-              <p className="text-[#A3A8B8]">{r.institution} · {r.state}</p>
+              <p className="text-[#5B6B7F]">{r.institution} · {r.state}</p>
               <p className="mt-3 inline-flex items-center gap-2 rounded-full border-2 px-4 py-1.5 font-display text-lg font-extrabold" style={{ borderColor: band.color, color: band.color }}>
                 You&apos;re an {band.name}
               </p>
-              <p className="mt-1 text-sm text-[#C9CCD6]">{band.line}.</p>
+              <p className="mt-1 text-sm text-[#40566D]">{band.line}.</p>
               {r.state_beat !== null && r.state_beat !== undefined && (
-                <p className="mt-2 text-sm text-[#C9CCD6]">You did better than <b className="text-[#F5F3EE]">{r.state_beat}%</b> of students in {r.state}.</p>
+                <p className="mt-2 text-sm text-[#40566D]">You did better than <b className="text-[#021C29]">{r.state_beat}%</b> of students in {r.state}.</p>
               )}
               <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
                 {[['India', r.rank_national], [r.state, r.rank_state], ['Institution', r.rank_institution]].map(([l, v]) => (
-                  <div key={String(l)} className="rounded-xl bg-white/5 px-2 py-3">
-                    <dt className="truncate text-xs uppercase tracking-wider text-[#A3A8B8]">{l}</dt>
+                  <div key={String(l)} className="rounded-xl bg-[#F4F7FB] px-2 py-3">
+                    <dt className="truncate text-xs uppercase tracking-wider text-[#5B6B7F]">{l}</dt>
                     <dd className="font-display text-2xl font-extrabold">{v ? `#${Number(v).toLocaleString('en-IN')}` : '—'}</dd>
                   </div>
                 ))}
               </dl>
-              {top !== null && <p className="mt-3 text-[#C9CCD6]">You are in the <b className="text-[#F5F3EE]">top {top}%</b> of your track. {r.correct} of {r.total} right.</p>}
+              {top !== null && <p className="mt-3 text-[#40566D]">You are in the <b className="text-[#021C29]">top {top}%</b> of your track. {r.correct} of {r.total} right.</p>}
               <div className="mt-3 flex flex-wrap gap-2">{badges.map((b) => <BadgeChip key={b} id={b} label={BADGE_LABEL[b] || b} />)}</div>
               <div className="mt-5 flex flex-wrap gap-3">
                 <a href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noopener noreferrer" className={aiqBtn}>Share my AIQ</a>
@@ -112,16 +112,16 @@ export default function AiqResult() {
           <ol className="mt-4 space-y-3">
             {r.review.map((q, i) => (
               <li key={q.id} className={`${aiqCard} p-5`}>
-                <p className="text-sm font-semibold"><span className={q.correct ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{q.correct ? 'Right' : q.choice === null ? 'Skipped' : 'Wrong'}</span><span className="text-[#A3A8B8]"> · Question {i + 1}</span></p>
+                <p className="text-sm font-semibold"><span className={q.correct ? 'text-[#047857]' : 'text-[#C2410C]'}>{q.correct ? 'Right' : q.choice === null ? 'Skipped' : 'Wrong'}</span><span className="text-[#5B6B7F]"> · Question {i + 1}</span></p>
                 <h3 className="mt-1 font-semibold">{q.text}</h3>
                 <ul className="mt-2 space-y-1 text-sm">
                   {q.options.map((o, k) => (
-                    <li key={k} className={k === q.correct_index ? 'font-semibold text-[#9EE8DD]' : k === q.choice ? 'text-[#FFB59A] line-through' : 'text-[#A3A8B8]'}>
+                    <li key={k} className={k === q.correct_index ? 'font-semibold text-[#047857]' : k === q.choice ? 'text-[#C2410C] line-through' : 'text-[#5B6B7F]'}>
                       {String.fromCharCode(65 + k)}. {o}
                     </li>
                   ))}
                 </ul>
-                {q.explanation && <p className="mt-2 text-sm text-[#C9CCD6]">{q.explanation}</p>}
+                {q.explanation && <p className="mt-2 text-sm text-[#40566D]">{q.explanation}</p>}
               </li>
             ))}
           </ol>

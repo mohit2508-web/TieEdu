@@ -14,11 +14,11 @@ import { countdownPhrase, googleCalendarUrl, icsText, istDay } from '@/lib/aiqCa
 // §1.5 countdown line and Add to calendar
 // ---------------------------------------------------------------------------
 
-export const CountdownPhrase: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const CountdownPhrase: React.FC<{ className?: string; onBlue?: boolean }> = ({ className = '', onBlue = false }) => {
   const now = useNow(60_000);
   const line = now === null ? null : countdownPhrase(now);
   if (!line) return null;
-  return <p className={`font-display font-extrabold text-[#F2C14E] ${className}`}>{line}</p>;
+  return <p className={`font-display font-extrabold ${onBlue ? 'text-white' : 'text-[#305EFF]'} ${className}`}>{line}</p>;
 };
 
 export const AddToCalendar: React.FC<{ className?: string }> = ({ className = '' }) => {
@@ -34,9 +34,9 @@ export const AddToCalendar: React.FC<{ className?: string }> = ({ className = ''
   };
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm ${className}`}>
-      <span className="font-semibold text-[#A3A8B8]">Add to calendar:</span>
-      <a href={googleCalendarUrl()} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#FF6A3D] underline underline-offset-2">Google</a>
-      <button type="button" onClick={saveIcs} className="font-semibold text-[#FF6A3D] underline underline-offset-2">Apple / Outlook (.ics)</button>
+      <span className="font-semibold text-[#5B6B7F]">Add to calendar:</span>
+      <a href={googleCalendarUrl()} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#2950DA] underline underline-offset-2">Google</a>
+      <button type="button" onClick={saveIcs} className="font-semibold text-[#2950DA] underline underline-offset-2">Apple / Outlook (.ics)</button>
     </div>
   );
 };
@@ -57,7 +57,7 @@ export const TeaserButton: React.FC = () => {
     );
   }
   return (
-    <div className="mt-4 w-full overflow-hidden rounded-2xl border border-white/15" style={{ aspectRatio: '16 / 9' }}>
+    <div className="mt-4 w-full overflow-hidden rounded-2xl border border-[#E2E8F0]" style={{ aspectRatio: '16 / 9' }}>
       <iframe
         className="h-full w-full"
         src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AIQ_TEASER_YOUTUBE_ID)}?autoplay=1&rel=0`}
@@ -85,9 +85,9 @@ export const TryOneNow: React.FC<{ ctaHref: string; ctaLabel: string }> = ({ cta
     return (
       <div className={`${aiqCard} p-6 text-center sm:p-8`}>
         <p className={aiqEyebrow}>Your sample score</p>
-        <p className="mt-3 font-display text-6xl font-extrabold">{right}<span className="text-2xl text-[#A3A8B8]"> / {qs.length}</span></p>
-        <p className="mt-3 text-lg text-[#C9CCD6]">{right === qs.length ? 'All right! You are ready for the real thing.' : 'Good start. The daily question and the practice test will get you ready.'}</p>
-        <p className="mt-1 text-[#C9CCD6]">Find your real AIQ on Friday 1 January.</p>
+        <p className="mt-3 font-display text-6xl font-extrabold">{right}<span className="text-2xl text-[#5B6B7F]"> / {qs.length}</span></p>
+        <p className="mt-3 text-lg text-[#40566D]">{right === qs.length ? 'All right! You are ready for the real thing.' : 'Good start. The daily question and the practice test will get you ready.'}</p>
+        <p className="mt-1 text-[#40566D]">Find your real AIQ on Friday 1 January.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href={ctaHref} className={aiqBtn}>{ctaLabel}</Link>
           <button type="button" onClick={() => { setPicks(qs.map(() => null)); setI(0); }} className={aiqBtnGhost}>Try again</button>
@@ -102,15 +102,15 @@ export const TryOneNow: React.FC<{ ctaHref: string; ctaLabel: string }> = ({ cta
   return (
     <div className={`${aiqCard} p-6 sm:p-8`}>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-[#A3A8B8]">{q.track}</p>
-        <p className="text-sm tabular-nums text-[#A3A8B8]">Question {i + 1} of {qs.length}</p>
+        <p className="text-sm font-semibold text-[#5B6B7F]">{q.track}</p>
+        <p className="text-sm tabular-nums text-[#5B6B7F]">Question {i + 1} of {qs.length}</p>
       </div>
       <h3 className="mt-3 font-display text-xl font-extrabold sm:text-2xl">{q.text}</h3>
       <div className="mt-5 grid gap-2" role="group" aria-label="Choose an answer">
         {q.options.map((o, k) => {
           const tone = !answered
-            ? 'border-white/20 hover:border-[#F84109]'
-            : k === q.answer ? 'border-[#3CC8B4] bg-[#3CC8B4]/10' : k === picked ? 'border-[#F84109] bg-[#F84109]/10' : 'border-white/10 opacity-70';
+            ? 'border-[#D7DEE8] hover:border-[#305EFF]'
+            : k === q.answer ? 'border-[#059669] bg-[#059669]/10' : k === picked ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#EDF1F6] opacity-70';
           return (
             <button
               key={k}
@@ -120,14 +120,14 @@ export const TryOneNow: React.FC<{ ctaHref: string; ctaLabel: string }> = ({ cta
               onClick={() => setPicks((p) => p.map((v, n) => (n === i ? k : v)))}
               className={`min-h-[48px] rounded-xl border-2 px-4 py-3 text-left transition ${tone}`}
             >
-              <span className="mr-2 font-bold text-[#A3A8B8]">{String.fromCharCode(65 + k)}.</span>{o}
+              <span className="mr-2 font-bold text-[#5B6B7F]">{String.fromCharCode(65 + k)}.</span>{o}
             </button>
           );
         })}
       </div>
       {answered && (
         <div className="mt-4" role="status">
-          <p className="text-[#C9CCD6]"><b className={picked === q.answer ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{picked === q.answer ? 'Correct!' : 'Not quite.'}</b> {q.explanation}</p>
+          <p className="text-[#40566D]"><b className={picked === q.answer ? 'text-[#047857]' : 'text-[#C2410C]'}>{picked === q.answer ? 'Correct!' : 'Not quite.'}</b> {q.explanation}</p>
           <button type="button" onClick={() => setI(i + 1)} className={`${aiqBtn} mt-4`}>{i + 1 < qs.length ? 'Next question' : 'See my score'}</button>
         </div>
       )}
@@ -145,29 +145,29 @@ export const SpeakerSlots: React.FC = () => {
   const now = useNow(60_000);
   const today = now === null ? null : istDay(now);
   return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       {AIQ_SPEAKER_SLOTS.map((s) => {
         const due = today !== null && today >= s.reveal;
         const shown = due && s.speaker;
         return (
-          <div key={s.slot} className={`${aiqCard} p-5 text-center`}>
+          <div key={s.slot} className={`${aiqCard} p-4 text-center sm:p-5`}>
             {shown ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.speaker!.photo} alt={s.speaker!.name} className="mx-auto h-32 w-32 rounded-full object-cover ring-2 ring-[#F84109]" />
+                <img src={s.speaker!.photo} alt={s.speaker!.name} className="mx-auto h-20 w-20 rounded-full object-cover ring-2 ring-[#305EFF] sm:h-32 sm:w-32" />
                 <h3 className="mt-4 font-display text-lg font-extrabold">{s.speaker!.name}</h3>
-                <p className="text-sm text-[#A3A8B8]">{s.speaker!.title}</p>
+                <p className="text-sm text-[#5B6B7F]">{s.speaker!.title}</p>
               </>
             ) : (
               <>
-                <div className="mx-auto grid h-32 w-32 place-items-center rounded-full border-2 border-dashed border-white/25 bg-white/5" aria-hidden="true">
-                  <svg width="56" height="56" viewBox="0 0 24 24" fill="rgba(245,243,238,0.25)"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
+                <div className="mx-auto grid h-20 w-20 place-items-center rounded-full border-2 border-dashed border-[#CBD5E1] bg-[#F4F7FB] sm:h-32 sm:w-32" aria-hidden="true">
+                  <svg width="56" height="56" viewBox="0 0 24 24" fill="#CBD5E1"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" /></svg>
                 </div>
-                <h3 className="mt-4 font-display text-lg font-extrabold text-[#C9CCD6]">{due ? 'Coming soon' : `Revealed on ${fmtDay(s.reveal)}`}</h3>
-                <p className="text-sm text-[#A3A8B8]">International speaker · APD Academy</p>
+                <h3 className="mt-3 font-display text-base font-extrabold text-[#40566D] sm:mt-4 sm:text-lg">{due ? 'Coming soon' : `Revealed on ${fmtDay(s.reveal)}`}</h3>
+                <p className="text-xs text-[#5B6B7F] sm:text-sm">International speaker · APD Academy</p>
               </>
             )}
-            <p className="mt-2 text-sm font-semibold text-[#F2C14E]">{s.slot}</p>
+            <p className="mt-2 text-xs font-semibold text-[#305EFF] sm:text-sm">{s.slot}</p>
           </div>
         );
       })}
@@ -225,31 +225,31 @@ export const IndiaMap: React.FC = () => {
                 style={{ cursor: 'pointer' }}
               >
                 <title>{`${name}: ${n.toLocaleString('en-IN')} registered`}</title>
-                <rect width={S} height={S} rx={10} fill={n ? `rgba(248,65,9,${t.toFixed(3)})` : 'rgba(245,243,238,0.06)'} stroke={hover === name ? '#F2C14E' : 'rgba(245,243,238,0.14)'} strokeWidth={hover === name ? 3 : 1} />
-                <text x={S / 2} y={S / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="700" fill={t > 0.55 ? '#0B0D14' : '#F5F3EE'}>{short}</text>
+                <rect width={S} height={S} rx={10} fill={n ? `rgba(48,94,255,${t.toFixed(3)})` : '#F1F5F9'} stroke={hover === name ? '#021C29' : '#E2E8F0'} strokeWidth={hover === name ? 3 : 1} />
+                <text x={S / 2} y={S / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="700" fill={t > 0.55 ? '#FFFFFF' : '#021C29'}>{short}</text>
               </g>
             );
           })}
         </svg>
-        <p className="mt-3 text-center text-sm text-[#C9CCD6]" aria-live="polite">{shown}</p>
+        <p className="mt-3 text-center text-sm text-[#40566D]" aria-live="polite">{shown}</p>
       </div>
       <div>
         <p className="font-display text-5xl font-extrabold tabular-nums">{total.toLocaleString('en-IN')}</p>
-        <p className="text-[#A3A8B8]">students registered from {states.length} {states.length === 1 ? 'state' : 'states and UTs'}</p>
+        <p className="text-[#5B6B7F]">students registered from {states.length} {states.length === 1 ? 'state' : 'states and UTs'}</p>
         {states.length ? (
           <ol className="mt-5 space-y-2">
             {states.slice(0, 5).map((s, i) => (
               <li key={s.state} className="flex items-center gap-3">
-                <span className={`w-6 font-display text-lg font-extrabold ${i < 3 ? 'text-[#F2C14E]' : 'text-[#A3A8B8]'}`}>{i + 1}</span>
+                <span className={`w-6 font-display text-lg font-extrabold ${i < 3 ? 'text-[#A16207]' : 'text-[#5B6B7F]'}`}>{i + 1}</span>
                 <span className="flex-1">{s.state}</span>
-                <span className="tabular-nums text-[#C9CCD6]">{s.registrations.toLocaleString('en-IN')}</span>
+                <span className="tabular-nums text-[#40566D]">{s.registrations.toLocaleString('en-IN')}</span>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="mt-5 text-[#C9CCD6]">{rows === null ? 'Loading…' : 'Be the first from your state.'}</p>
+          <p className="mt-5 text-[#40566D]">{rows === null ? 'Loading…' : 'Be the first from your state.'}</p>
         )}
-        <p className="mt-5 text-sm text-[#A3A8B8]">Is your state on top? Share your link and pull it up the board.</p>
+        <p className="mt-5 text-sm text-[#5B6B7F]">Is your state on top? Share your link and pull it up the board.</p>
       </div>
     </div>
   );

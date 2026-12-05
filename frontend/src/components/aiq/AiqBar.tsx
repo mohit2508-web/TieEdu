@@ -49,10 +49,10 @@ export const AiqBar: React.FC = () => {
   if (!show || now === null) return null;
   const l = line(now);
   return (
-    <div className="festival-bar" style={{ background: '#0B0D14', animation: 'none', borderBottom: '1px solid rgba(248,65,9,0.45)' }} role="region" aria-label="AIQ India 2027">
+    <div className="festival-bar" style={{ background: '#305EFF', color: '#FFFFFF', animation: 'none' }} role="region" aria-label="AIQ India 2027">
       <span className="hidden sm:inline">{l.text}</span>
       <span className="sm:hidden">{l.short}</span>
-      <Link href={l.href} style={{ color: '#FF6A3D' }}>{l.cta} →</Link>
+      <Link href={l.href} style={{ color: '#FFFFFF', textDecoration: 'underline', textUnderlineOffset: 3 }}>{l.cta} →</Link>
       <button type="button" className="festival-bar__close" aria-label="Hide the AIQ bar for today" onClick={() => {
         try { sessionStorage.setItem(KEY(), '1'); } catch { /* private mode */ }
         setHidden(true);

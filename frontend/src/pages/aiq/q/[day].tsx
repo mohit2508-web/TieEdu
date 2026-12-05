@@ -51,16 +51,16 @@ export default function AiqSharedQuestion() {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:image" content="https://tieedu.in/aiq/og-card.png" />
         <meta name="robots" content="noindex" />
-        <meta name="theme-color" content="#0B0D14" />
+        <meta name="theme-color" content="#FFFFFF" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-2xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← AIQ India 2027</Link>
+          <Link href="/aiq" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>AIQ question{dateLabel ? ` · ${dateLabel}` : ''}</p>
           <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">Can you get this right?</h1>
-          {TRACK[track] && <p className="mt-1 text-sm text-[#A3A8B8]">{TRACK[track]} track</p>}
+          {TRACK[track] && <p className="mt-1 text-sm text-[#5B6B7F]">{TRACK[track]} track</p>}
 
-          {error && <p role="alert" className="mt-6 text-[#FFB59A]">{error}</p>}
+          {error && <p role="alert" className="mt-6 text-[#C2410C]">{error}</p>}
           {!q && !error && <div className={`${aiqCard} mt-6 h-64 animate-pulse`} />}
           {q && (
             <div className={`${aiqCard} mt-6 p-6`}>
@@ -71,26 +71,26 @@ export default function AiqSharedQuestion() {
               )}
               <div className="mt-4 grid gap-2">
                 {q.question.options.map((o, i) => {
-                  const tone = !res ? 'border-white/20 hover:border-[#F84109]' : i === res.correct_index ? 'border-[#3CC8B4] bg-[#3CC8B4]/10' : i === picked ? 'border-[#F84109] bg-[#F84109]/10' : 'border-white/10 opacity-70';
+                  const tone = !res ? 'border-[#D7DEE8] hover:border-[#305EFF]' : i === res.correct_index ? 'border-[#059669] bg-[#059669]/10' : i === picked ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#EDF1F6] opacity-70';
                   return (
                     <button key={i} type="button" disabled={!!res || busy} aria-pressed={picked === i} onClick={() => pick(i)} className={`min-h-[48px] rounded-xl border-2 px-4 py-3 text-left transition ${tone}`}>
-                      <span className="mr-2 font-bold text-[#A3A8B8]">{String.fromCharCode(65 + i)}.</span>{o}
+                      <span className="mr-2 font-bold text-[#5B6B7F]">{String.fromCharCode(65 + i)}.</span>{o}
                     </button>
                   );
                 })}
               </div>
               {res && (
                 <div role="status" className="mt-4">
-                  <p className="text-[#C9CCD6]"><b className={res.correct ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{res.correct ? 'Correct!' : 'Not quite.'}</b> {res.explanation}</p>
-                  {q.stats && <p className="mt-2 text-sm font-semibold text-[#F2C14E]">{q.stats.percent_right}% of {q.stats.answered.toLocaleString('en-IN')} students got this right.</p>}
+                  <p className="text-[#40566D]"><b className={res.correct ? 'text-[#047857]' : 'text-[#C2410C]'}>{res.correct ? 'Correct!' : 'Not quite.'}</b> {res.explanation}</p>
+                  {q.stats && <p className="mt-2 text-sm font-semibold text-[#A16207]">{q.stats.percent_right}% of {q.stats.answered.toLocaleString('en-IN')} students got this right.</p>}
                 </div>
               )}
             </div>
           )}
 
           <div className={`${aiqCard} mt-6 p-6 text-center`}>
-            <p className="font-display text-2xl font-extrabold">What&apos;s your <span className="text-[#F84109]">AIQ</span>?</p>
-            <p className="mt-2 text-[#C9CCD6]">A new question like this every day, a free practice test, and the national AI quiz on Friday 1 January. 25 minutes, free, Class 8 to college.</p>
+            <p className="font-display text-2xl font-extrabold">What&apos;s your <span className="text-[#305EFF]">AIQ</span>?</p>
+            <p className="mt-2 text-[#40566D]">A new question like this every day, a free practice test, and the national AI quiz on Friday 1 January. 25 minutes, free, Class 8 to college.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Link href="/aiq/register" className={aiqBtn}>Register free</Link>
               <Link href="/aiq" className={aiqBtnGhost}>About AIQ</Link>

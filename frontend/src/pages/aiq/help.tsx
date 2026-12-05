@@ -42,19 +42,19 @@ export default function AiqHelp() {
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← My AIQ dashboard</Link>
+          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← My AIQ dashboard</Link>
           <AiqBanner className="mt-6" />
           <p className={`${aiqEyebrow} mt-6`}>Help</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">Something went wrong?</h1>
-          <p className="mt-2 text-[#C9CCD6]">Most problems on test day are solved by reopening the test page. Your answers are safe.</p>
+          <p className="mt-2 text-[#40566D]">Most problems on test day are solved by reopening the test page. Your answers are safe.</p>
 
           <div className="mt-8 space-y-3">
             {ANSWERS.map(([q, a]) => (
               <details key={q} className={`${aiqCard} group p-5`}>
                 <summary className="cursor-pointer list-none font-semibold marker:hidden">
-                  <span className="flex items-center justify-between gap-4">{q}<span aria-hidden="true" className="text-[#F84109] transition group-open:rotate-45">+</span></span>
+                  <span className="flex items-center justify-between gap-4">{q}<span aria-hidden="true" className="text-[#305EFF] transition group-open:rotate-45">+</span></span>
                 </summary>
-                <p className="mt-3 text-[#C9CCD6]">{a}</p>
+                <p className="mt-3 text-[#40566D]">{a}</p>
               </details>
             ))}
           </div>
@@ -66,9 +66,9 @@ export default function AiqHelp() {
           <section className={`${aiqCard} mt-10 p-6`} aria-labelledby="help-form">
             <h2 id="help-form" className="font-display text-2xl font-extrabold">Still stuck? Tell the AIQ team</h2>
             {!user ? (
-              <p className="mt-3 text-[#C9CCD6]">Sign in to send a message, or email <a className="font-semibold text-[#FF6A3D] underline" href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20help">contact@tieedu.in</a>.</p>
+              <p className="mt-3 text-[#40566D]">Sign in to send a message, or email <a className="font-semibold text-[#2950DA] underline" href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20help">contact@tieedu.in</a>.</p>
             ) : state === 'sent' ? (
-              <p role="status" className="mt-3 font-semibold text-[#9EE8DD]">Got it. Our team can see your account and test, and will reply by email. Meanwhile, go back to your test: the clock keeps running.</p>
+              <p role="status" className="mt-3 font-semibold text-[#047857]">Got it. Our team can see your account and test, and will reply by email. Meanwhile, go back to your test: the clock keeps running.</p>
             ) : (
               <form onSubmit={send} className="mt-4 space-y-4">
                 <label className="block text-sm font-semibold">What happened?
@@ -79,7 +79,7 @@ export default function AiqHelp() {
                 <label className="block text-sm font-semibold">A few words
                   <textarea className={`${aiqInput} min-h-[110px]`} value={msg} maxLength={1000} onChange={(e) => setMsg(e.target.value)} placeholder="e.g. My internet went off at question 12 and the page closed" required />
                 </label>
-                {err && <p role="alert" className="text-sm text-[#FFB59A]">{err}</p>}
+                {err && <p role="alert" className="text-sm text-[#C2410C]">{err}</p>}
                 <div className="flex flex-wrap gap-3">
                   <button type="submit" className={aiqBtn} disabled={state === 'sending' || msg.trim().length < 5}>{state === 'sending' ? 'Sending…' : 'Send'}</button>
                   <a className={aiqBtnGhost} href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20help">Email instead</a>

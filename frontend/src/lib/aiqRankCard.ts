@@ -22,15 +22,18 @@ export interface RankCardData {
 
 export type CardFormat = 'story' | 'square';
 
-const INK = '#0B0D14';
-const PANEL = '#121520';
-const TEXT = '#F5F3EE';
-const MUTED = '#A3A8B8';
-const ORANGE = '#F84109';
-const GOLD = '#F2C14E';
+// AIQ India 2027 look: electric blue ground, white type, soft gold for awards.
+const INK = '#305EFF';
+const PANEL = 'rgba(255,255,255,0.14)';
+const TEXT = '#FFFFFF';
+const MUTED = 'rgba(255,255,255,0.78)';
+const ORANGE = '#FFFFFF';
+const GOLD = '#FFD166';
 
 function family(): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim();
+  // The AIQ display face (TASA Orbiter) is defined on the AIQ page wrapper; fall back to the site's.
+  const scope = document.querySelector('.aiq-scope');
+  const v = (scope && getComputedStyle(scope).getPropertyValue('--aiq-display').trim()) || getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim();
   return v ? `${v}, system-ui, sans-serif` : 'system-ui, sans-serif';
 }
 
@@ -85,7 +88,7 @@ function neural(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number
     const rr = r * (i % 2 ? 0.92 : 1);
     return [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
   });
-  ctx.strokeStyle = 'rgba(248,65,9,0.22)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   pts.forEach(([x, y], i) => { ctx.moveTo(cx, cy); ctx.lineTo(x, y); const [nx, ny] = pts[(i + 1) % 8]; ctx.moveTo(x, y); ctx.lineTo(nx, ny); });
@@ -95,7 +98,7 @@ function neural(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number
     ctx.arc(x, y, 9, 0, Math.PI * 2);
     ctx.fillStyle = INK;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(248,65,9,0.55)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.lineWidth = 3;
     ctx.stroke();
   });

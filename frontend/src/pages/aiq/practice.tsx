@@ -60,20 +60,20 @@ export default function AiqPractice() {
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← My AIQ dashboard</Link>
+          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← My AIQ dashboard</Link>
           <p className={`${aiqEyebrow} mt-6`}>Free practice</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">AIQ practice test</h1>
-          <p className="mt-2 text-[#C9CCD6]">10 questions like the real test. No timer, no limit: take it as often as you like.</p>
+          <p className="mt-2 text-[#40566D]">10 questions like the real test. No timer, no limit: take it as often as you like.</p>
 
           {results && (
             <div className={`${aiqCard} mt-6 p-6`} role="status">
-              <p className="font-display text-5xl font-extrabold text-[#F84109]">{results.correct}<span className="text-2xl text-[#A3A8B8]"> / {results.total}</span></p>
-              <p className="mt-1 text-[#C9CCD6]">That&apos;s an AIQ of about <b className="text-[#F5F3EE]">{Math.round((results.correct / Math.max(1, results.total)) * 200)}</b> out of 200. Read the explanations below, then try a fresh set.</p>
+              <p className="font-display text-5xl font-extrabold text-[#305EFF]">{results.correct}<span className="text-2xl text-[#5B6B7F]"> / {results.total}</span></p>
+              <p className="mt-1 text-[#40566D]">That&apos;s an AIQ of about <b className="text-[#021C29]">{Math.round((results.correct / Math.max(1, results.total)) * 200)}</b> out of 200. Read the explanations below, then try a fresh set.</p>
               <button type="button" onClick={load} className={`${aiqBtn} mt-4`}>Try another set</button>
             </div>
           )}
 
-          {error && <p role="alert" className="mt-6 text-[#FFB59A]">{error}</p>}
+          {error && <p role="alert" className="mt-6 text-[#C2410C]">{error}</p>}
           {!items && !error && <div className={`${aiqCard} mt-6 h-72 animate-pulse`} />}
 
           {items && (
@@ -82,7 +82,7 @@ export default function AiqPractice() {
                 const r = byId.get(q.id);
                 return (
                   <li key={q.id} className={`${aiqCard} p-5`}>
-                    <p className="text-sm font-semibold text-[#A3A8B8]">Question {qi + 1}</p>
+                    <p className="text-sm font-semibold text-[#5B6B7F]">Question {qi + 1}</p>
                     <h2 className="mt-1 font-display text-lg font-extrabold">{q.text}</h2>
                     {q.image_url && (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -92,16 +92,16 @@ export default function AiqPractice() {
                       {q.options.map((o, i) => {
                         const picked = answers[qi] === i;
                         const tone = r
-                          ? i === r.correct_index ? 'border-[#3CC8B4] bg-[#3CC8B4]/10' : picked ? 'border-[#F84109] bg-[#F84109]/10' : 'border-white/10 opacity-70'
-                          : picked ? 'border-[#F84109] bg-[#F84109]/15' : 'border-white/20 hover:border-white/50';
+                          ? i === r.correct_index ? 'border-[#059669] bg-[#059669]/10' : picked ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#EDF1F6] opacity-70'
+                          : picked ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#D7DEE8] hover:border-[#94A3B8]';
                         return (
                           <button key={i} type="button" disabled={!!r} onClick={() => setAnswers((a) => a.map((x, k) => (k === qi ? i : x)))} className={`min-h-[48px] rounded-xl border-2 px-4 py-2 text-left transition ${tone}`}>
-                            <span className="mr-2 font-bold text-[#A3A8B8]">{String.fromCharCode(65 + i)}.</span>{o}
+                            <span className="mr-2 font-bold text-[#5B6B7F]">{String.fromCharCode(65 + i)}.</span>{o}
                           </button>
                         );
                       })}
                     </div>
-                    {r && r.explanation && <p className="mt-3 text-sm text-[#C9CCD6]"><b className={r.correct ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>{r.correct ? 'Correct.' : 'Not quite.'}</b> {r.explanation}</p>}
+                    {r && r.explanation && <p className="mt-3 text-sm text-[#40566D]"><b className={r.correct ? 'text-[#047857]' : 'text-[#C2410C]'}>{r.correct ? 'Correct.' : 'Not quite.'}</b> {r.explanation}</p>}
                   </li>
                 );
               })}

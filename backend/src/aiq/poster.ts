@@ -11,14 +11,14 @@ import { ascii } from './certificate';
  */
 
 const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
-const INK = hex('#0B0D14');
+const INK = hex('#305EFF');
 const TEXT = hex('#F5F3EE');
 const BODY = hex('#2A2E3A');
 const MUTED = hex('#5A5F6E');
-const ORANGE = hex('#F84109');
-const ORANGE_TEXT = hex('#C43300');
-const GOLD = hex('#F2C14E');
-const PAPER = hex('#FBF8F1');
+const ORANGE = hex('#305EFF');
+const ORANGE_TEXT = hex('#2950DA');
+const GOLD = hex('#FFFFFF');
+const PAPER = hex('#FFFFFF');
 const LINE = hex('#E4DFD3');
 
 function wrap(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -61,19 +61,22 @@ export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
   // Header band.
   const bandH = 318;
   page.drawRectangle({ x: 0, y: H - bandH, width: W, height: bandH, color: INK });
-  page.drawRectangle({ x: 0, y: H - bandH, width: W, height: 6, color: ORANGE });
+  page.drawRectangle({ x: 0, y: H - bandH, width: W, height: 6, color: hex('#021C29') });
   const logo = await pdf.embedPng(Buffer.from(TIEEDU_LOGO_PNG_B64, 'base64'));
-  const logoH = 62;
-  page.drawImage(logo, { x: M, y: H - M - logoH, width: (logo.width / logo.height) * logoH, height: logoH });
+  const logoH = 44;
+  const logoW = (logo.width / logo.height) * logoH;
+  // The logo keeps its own colours, so it sits on a white chip on the blue band.
+  page.drawRectangle({ x: M - 10, y: H - M - logoH - 8, width: logoW + 20, height: logoH + 16, color: hex('#FFFFFF') });
+  page.drawImage(logo, { x: M, y: H - M - logoH, width: logoW, height: logoH });
   const eyebrow = "INDIA'S NATIONAL AI QUIZ  -  2027";
   page.drawText(eyebrow, { x: W - M - bold.widthOfTextAtSize(eyebrow, 9.5), y: H - M - 26, size: 9.5, font: bold, color: GOLD });
   page.drawText("What's your", { x: M, y: H - 150, size: 40, font: bold, color: TEXT });
-  page.drawText('AIQ?', { x: M - 4, y: H - 262, size: 118, font: bold, color: ORANGE });
+  page.drawText('AIQ?', { x: M - 4, y: H - 262, size: 118, font: bold, color: TEXT });
   const facts = ['FRI 1 JAN 2027', '25 QUESTIONS - 25 MIN', 'FREE'];
   let fy = H - 140;
   for (const f of facts) {
     const w = bold.widthOfTextAtSize(f, 12) + 28;
-    page.drawRectangle({ x: W - M - w, y: fy - 9, width: w, height: 30, borderColor: hex('#3A3F50'), borderWidth: 1, color: hex('#121520') });
+    page.drawRectangle({ x: W - M - w, y: fy - 9, width: w, height: 30, borderColor: hex('#FFFFFF'), borderWidth: 1, color: hex('#2950DA') });
     page.drawText(f, { x: W - M - w + 14, y: fy + 1, size: 12, font: bold, color: TEXT });
     fy -= 42;
   }
@@ -124,7 +127,7 @@ export async function buildPartnerPosterPdf(p: PosterInput): Promise<Buffer> {
 
   // Prizes and partner.
   const by = 30;
-  page.drawRectangle({ x: M, y: by, width: W - 2 * M, height: 54, color: hex('#FFF1EA'), borderColor: hex('#F8C9B4'), borderWidth: 1 });
+  page.drawRectangle({ x: M, y: by, width: W - 2 * M, height: 54, color: hex('#E8F0FB'), borderColor: hex('#C7D7F5'), borderWidth: 1 });
   center(page, 'Rs 1 Lakh+ in prizes  -  Top 15 go live with international AI speakers', by + 31, bold, 11.5, hex('#12141C'));
   center(page, 'Knowledge Partner: APD Academy  -  Run by TiEEdu  -  tieedu.in/aiq', by + 14, sans, 9.5, MUTED);
 
