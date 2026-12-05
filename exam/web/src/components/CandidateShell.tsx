@@ -34,9 +34,15 @@ export default function CandidateShell({ title, children }: { title: string; chi
           <Link href="/exams">
             <Wordmark small />
           </Link>
-          <nav className="flex items-center gap-4 text-sm font-semibold">
+          <nav className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold" aria-label="Main">
             <Link href="/exams" className="text-teal underline">
               My exams
+            </Link>
+            <Link href="/contests" className="text-teal underline">
+              Contests
+            </Link>
+            <Link href="/certificates" className="text-teal underline">
+              Certificates
             </Link>
             <Link href="/profile" className="text-teal underline">
               Profile

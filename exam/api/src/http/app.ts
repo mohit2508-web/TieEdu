@@ -28,6 +28,7 @@ import * as seb from '../services/seb';
 import * as centre from '../services/centre';
 import * as marking from '../services/marking';
 import * as trace from '../services/trace';
+import * as contests from '../services/contests';
 import type { SebProof } from '../seb/config';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
@@ -532,6 +533,20 @@ export function createApp(deps: Deps) {
   // ---- E6b writing history and leak tracing -------------------------------------------
   r.get('/ops/attempts/:id/history', requireStaff, ah(async (req) => trace.writingHistory(db, req.staff!, req.params.id)));
   r.post('/ops/leaks/trace', requireStaff, ah(async (req) => trace.traceLeak(db, req.staff!, deps.dataKey, req.body || {})));
+
+  // ---- E7a contests ------------------------------------------------------------------------
+  r.get('/ops/contests', requireStaff, ah(async (req) => contests.listContests(db, req.staff!)));
+  r.post('/ops/contests', requireStaff, ah(async (req) => contests.createContest(db, req.staff!, req.body || {})));
+  r.get('/ops/contests/:id', requireStaff, ah(async (req) => contests.staffContest(db, req.staff!, req.params.id)));
+  r.post('/ops/contests/:id/publish', requireStaff, ah(async (req) => contests.publishContest(db, req.staff!, req.params.id)));
+  r.post('/ops/contests/:id/results', requireStaff, ah(async (req) => contests.publishResults(db, req.staff!, deps.dataKey, req.params.id)));
+  r.get('/public/contests', ah(async () => contests.publicContests(db, now())));
+  r.get('/public/contests/:slug', ah(async (req) => contests.publicContest(db, req.params.slug, now(), null)));
+  r.get('/public/contests/:slug/board', ah(async (req) => contests.publicBoard(db, req.params.slug, now())));
+  r.get('/public/certificates/:code', ah(async (req) => contests.verifyCertificate(db, req.params.code)));
+  r.get('/candidate/contests/:slug', requireCandidate, ah(async (req) => contests.publicContest(db, req.params.slug, now(), cid(req))));
+  r.post('/candidate/contests/:slug/register', requireCandidate, ah(async (req) => contests.register(db, cid(req), req.params.slug, req.body || {}, now())));
+  r.get('/candidate/certificates', requireCandidate, ah(async (req) => contests.myCertificates(db, cid(req))));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

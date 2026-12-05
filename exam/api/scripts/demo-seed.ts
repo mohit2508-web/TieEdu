@@ -110,6 +110,20 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   await assessments.requestPublish(db, A, ta.assessmentId, {});
   await assessments.decidePublish(db, B, ta.assessmentId, true, {});
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: ta.assessmentId, title: 'Demo typing test', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'TYPE1' });
+
+  // E7a (dev only): a finished contest with a winner certificate, to look at the certificate pages.
+  // Sign in as champ@demo-cand.test with the demo candidate password; certificate code C-DEMOCHAMP1.
+  const candsSvc = await import('../src/services/candidates');
+  const champ = await candsSvc.signup(db, { name: 'Champa Demo Rao', email: 'champ@demo-cand.test', password: DEMO_CAND_PASSWORD }, '127.0.0.1', null, now);
+  const champId = (await db.query<{ candidate_id: string }>('SELECT candidate_id FROM ex_candidate WHERE exam_id = $1', [champ.examId])).rows[0].candidate_id;
+  const past = (h: number) => new Date(now.getTime() - h * 3600_000);
+  await db.query(
+    `INSERT INTO ex_contest (contest_id, org_id, slug, title, tagline, format, team_size, assessment_id, level, registration_opens_at, registration_closes_at, starts_at, status, results_published_at, created_by, created_at, updated_at)
+     VALUES ('demo-contest-past', 'org-tieedu', 'demo-cup-2026', 'Demo Cup 2026 (dev)', 'A finished demo contest', 'quiz', 1, $1, 'L1', $2, $3, $4, 'final', $5, 'dev', $2, $5)`,
+    [assessmentId, past(72), past(30), past(26), past(2)]
+  );
+  await db.query(`INSERT INTO ex_contest_entry (contest_id, candidate_id, board_name, consent_at, registered_at) VALUES ('demo-contest-past', $1, 'Champa R', $2, $2)`, [champId, past(48)]);
+  await db.query(`INSERT INTO ex_certificate (code, contest_id, candidate_id, kind, rank, score, of_total, issued_at) VALUES ('C-DEMOCHAMP1', 'demo-contest-past', $1, 'winner', 1, 28, 120, $2)`, [champId, past(2)]);
   return { assessmentId };
 }
 

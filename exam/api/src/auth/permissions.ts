@@ -98,6 +98,8 @@ export const EX_PERMISSIONS = [
   'ex.marking.mark',
   // E6b: trace a leaked question back to the paper it came from
   'ex.leak.trace',
+  // E7a contests: create, publish, publish final results
+  'ex.contest.manage',
 ] as const;
 export type ExPermission = (typeof EX_PERMISSIONS)[number];
 
@@ -108,7 +110,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, (ExPermission | typeof WILDCARD
   ops_manager: [
     'ex.staff.view', 'ex.staff.manage', 'ex.org.view', 'ex.org.manage', 'ex.org.verify',
     'ex.access.view', 'ex.access.request', 'ex.access.approve', 'ex.audit.view', 'ex.task.view', 'ex.task.manage',
-    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead', 'ex.centre.manage', 'ex.centre.invigilate', 'ex.marking.mark', 'ex.leak.trace',
+    'ex.item.view', 'ex.assessment.view', 'ex.assessment.publish', 'ex.sitting.view', 'ex.sitting.manage', 'ex.drive.view', 'ex.drive.approve', 'ex.results.release', 'ex.proctor.act', 'ex.proctor.lead', 'ex.integrity.review', 'ex.integrity.lead', 'ex.centre.manage', 'ex.centre.invigilate', 'ex.marking.mark', 'ex.leak.trace', 'ex.contest.manage',
   ],
   onboarding: ['ex.org.view', 'ex.org.manage', 'ex.org.verify', 'ex.access.request', 'ex.task.view', 'ex.task.manage'],
   content_lead: [

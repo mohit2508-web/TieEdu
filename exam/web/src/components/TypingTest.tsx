@@ -47,7 +47,7 @@ export default function TypingTest({ item, response, onChange }: { item: Deliver
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-soft">
-        Type the passage exactly, including capitals and punctuation. The clock ({t.seconds} s) starts at your first key. Mistakes lower your speed; you can correct them.
+        Type the passage exactly, including capitals and punctuation. The clock ({t.seconds} s) starts at your first key. Your speed is counted over the whole {t.seconds} seconds unless you finish the passage, so keep typing. Mistakes lower your speed; you can correct them.
       </p>
       <div className="select-none rounded-lg border border-rule bg-paper p-3 font-mono text-base leading-relaxed" aria-label="Passage to type">
         {[...t.passage].map((ch, i) => {

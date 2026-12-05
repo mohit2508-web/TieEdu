@@ -950,6 +950,76 @@ CREATE TABLE ex_answer_history (
 );
 `,
   },
+  {
+    version: 15,
+    name: 'e7a_contests',
+    sql: `
+-- Public contests (§4.7): registration (solo or teams), a live leaderboard with a freeze, certificates.
+CREATE TABLE ex_contest (
+  contest_id            TEXT PRIMARY KEY,
+  org_id                TEXT NOT NULL REFERENCES ex_org(org_id),
+  slug                  TEXT NOT NULL UNIQUE,
+  title                 TEXT NOT NULL,
+  tagline               TEXT NOT NULL DEFAULT '',
+  description           TEXT NOT NULL DEFAULT '',
+  rules                 TEXT NOT NULL DEFAULT '',
+  format                TEXT NOT NULL CHECK (format IN ('quiz','coding')),
+  team_size             INT NOT NULL DEFAULT 1 CHECK (team_size BETWEEN 1 AND 4),
+  assessment_id         TEXT NOT NULL REFERENCES ex_assessment(assessment_id),
+  practice_assessment_id TEXT REFERENCES ex_assessment(assessment_id),
+  level                 TEXT NOT NULL CHECK (level IN ('L0','L1','L2')),
+  registration_opens_at TIMESTAMPTZ NOT NULL,
+  registration_closes_at TIMESTAMPTZ NOT NULL,
+  starts_at             TIMESTAMPTZ NOT NULL,
+  freeze_minutes        INT NOT NULL DEFAULT 15,
+  winners               INT NOT NULL DEFAULT 3,
+  merit_percent         INT NOT NULL DEFAULT 10,
+  sponsors              JSONB NOT NULL DEFAULT '[]'::JSONB,
+  sitting_id            TEXT REFERENCES ex_sitting(sitting_id),
+  practice_sitting_id   TEXT REFERENCES ex_sitting(sitting_id),
+  status                TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published','final','cancelled')),
+  results_published_at  TIMESTAMPTZ,
+  created_by            TEXT NOT NULL,
+  created_at            TIMESTAMPTZ NOT NULL,
+  updated_at            TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE ex_contest_team (
+  team_id      TEXT PRIMARY KEY,
+  contest_id   TEXT NOT NULL REFERENCES ex_contest(contest_id),
+  name         TEXT NOT NULL,
+  join_code    TEXT NOT NULL,
+  captain_id   TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  created_at   TIMESTAMPTZ NOT NULL,
+  UNIQUE (contest_id, join_code)
+);
+CREATE UNIQUE INDEX ex_contest_team_name ON ex_contest_team (contest_id, lower(name));
+
+CREATE TABLE ex_contest_entry (
+  contest_id     TEXT NOT NULL REFERENCES ex_contest(contest_id),
+  candidate_id   TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  team_id        TEXT REFERENCES ex_contest_team(team_id),
+  board_name     TEXT NOT NULL,
+  consent_at     TIMESTAMPTZ NOT NULL,
+  registered_at  TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (contest_id, candidate_id)
+);
+CREATE UNIQUE INDEX ex_contest_entry_board ON ex_contest_entry (contest_id, lower(board_name));
+
+CREATE TABLE ex_certificate (
+  code          TEXT PRIMARY KEY,
+  contest_id    TEXT NOT NULL REFERENCES ex_contest(contest_id),
+  candidate_id  TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  team_name     TEXT,
+  kind          TEXT NOT NULL CHECK (kind IN ('winner','merit','participation')),
+  rank          INT NOT NULL,
+  score         NUMERIC NOT NULL,
+  of_total      INT NOT NULL,
+  issued_at     TIMESTAMPTZ NOT NULL,
+  UNIQUE (contest_id, candidate_id)
+);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

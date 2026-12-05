@@ -542,16 +542,19 @@ export function itemAnalysis(rows: Array<{ item: number; total: number }>) {
 
 /**
  * Net speed counts only characters typed correctly (in place against the
- * passage), so mistakes lower the speed. The time is the longer of what the
- * browser measured and what the server saw between the first and the last
- * save, never less than 1 second and never more than the time allowed.
+ * passage), so mistakes lower the speed. The time is the whole time allowed,
+ * unless the passage was finished early: then the longer of what the browser
+ * measured and what the server saw between the first and the last save.
  */
 export function typingScore(t: TypingSpec, response: unknown): { fraction: number; netWpm: number; accuracy: number; correct: number; typed: number; seconds: number } {
   const r = (response && typeof response === 'object' ? response : {}) as { typed?: unknown; ms?: unknown; _server_ms?: unknown };
   const typed = String(r.typed ?? '').slice(0, t.passage.length + 200);
   let correct = 0;
   for (let i = 0; i < typed.length && i < t.passage.length; i++) if (typed[i] === t.passage[i]) correct++;
-  const ms = Math.min(t.seconds * 1000, Math.max(1000, Number(r.ms) || 0, Number(r._server_ms) || 0));
+  // Like any typing test: speed over the whole time allowed, unless the passage was finished early
+  // (then over the time actually taken). Typing one fast line and stopping does not win.
+  const finished = typed.length >= t.passage.length;
+  const ms = finished ? Math.min(t.seconds * 1000, Math.max(1000, Number(r.ms) || 0, Number(r._server_ms) || 0)) : t.seconds * 1000;
   const netWpm = typed.length ? correct / 5 / (ms / 60_000) : 0;
   const accuracy = typed.length ? correct / typed.length : 0;
   return { fraction: Math.round(Math.min(1, netWpm / t.target_wpm) * 10000) / 10000, netWpm: Math.round(netWpm * 10) / 10, accuracy: Math.round(accuracy * 1000) / 1000, correct, typed: typed.length, seconds: Math.round(ms / 100) / 10 };

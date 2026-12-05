@@ -7,20 +7,22 @@ import { buildPaper } from '../src/runner/rules';
 
 const passage = 'The quick brown fox jumps over the lazy dog while the cat sleeps by the warm window on a quiet afternoon in May.';
 
-test('typing: net speed counts only correct characters; the slower clock wins; capped at the time allowed', () => {
-  const t = { passage, seconds: 60, target_wpm: 40 };
+test('typing: net speed counts only correct characters; over the whole time unless finished; the slower clock wins', () => {
+  const t = { passage, seconds: 30, target_wpm: 40 };
   const exact = passage.slice(0, 100);
   const r = typingScore(t, { typed: exact, ms: 30_000 });
   assert.equal(r.correct, 100);
   assert.equal(r.accuracy, 1);
   assert.equal(r.netWpm, 40, '100 chars = 20 words in 30 s = 40 wpm');
   assert.equal(r.fraction, 1);
-  assert.equal(typingScore(t, { typed: exact, ms: 1000, _server_ms: 30_000 }).netWpm, 40, 'a browser claiming 1 second is ignored when the server saw 30');
+  assert.equal(typingScore(t, { typed: passage.slice(0, 50), ms: 3000 }).netWpm, 20, 'stopping early: 10 words over the whole 30 s, not 3 s');
+  const done = typingScore({ passage, seconds: 60, target_wpm: 40 }, { typed: passage, ms: 1000, _server_ms: 30_000 });
+  assert.equal(done.seconds, 30, 'finished early: the slower clock (the server saw 30 s) counts, not the 1 s the browser claimed');
   const typos = exact.replace(/[aeo]/g, 'x');
   assert.ok(typingScore(t, { typed: typos, ms: 30_000 }).accuracy < 0.9);
   assert.ok(typingScore(t, { typed: typos, ms: 30_000 }).fraction < 1);
   assert.equal(typingScore(t, { typed: '', ms: 5000 }).fraction, 0);
-  assert.equal(typingScore(t, { typed: exact, ms: 999_999 }).seconds, 60, 'never more than the time allowed');
+  assert.equal(typingScore(t, { typed: exact, ms: 999_999 }).seconds, 30, 'never more than the time allowed');
   const item: ItemContent = { kind: 'typing', stem: 'Type the passage below as fast and accurately as you can.', options: [], answer: null, coding: null, sql: null, typing: { passage: 'too short', seconds: 60, target_wpm: 40 }, explanation: 'Speed and accuracy are measured on the passage.', source_type: 'original', source_note: '' };
   assert.ok(validateItem({ topic: 't', difficulty: 'easy', kind: 'typing', passage_id: null }, item, ['t']).errors.some((e) => /100 to 3,000/.test(e)));
   assert.deepEqual(validateItem({ topic: 't', difficulty: 'easy', kind: 'typing', passage_id: null }, { ...item, typing: { passage: passage.repeat(3), seconds: 60, target_wpm: 40 } }, ['t']).errors, []);
