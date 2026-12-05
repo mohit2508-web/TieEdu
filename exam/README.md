@@ -89,6 +89,13 @@ Settings (API):
 - Nothing to configure on the server. Nginx must pass the `X-SafeExamBrowser-*` headers through (it does by default).
 - Demo: `dev-pglite.ts --fresh --demo` adds **LOCK1**.
 
+## Test centres, L4 (E5b)
+
+- **Test centres** (ops): add the lab with its rows × PCs, broken PCs, and the lab's public internet address (ask the college IT team; the address our server sees).
+- Create the exam with level **L4** and the centre; add candidates; press **Give seats to the roster** on the exam page.
+- On the day, invigilators (role "Centre Invigilator") open **Door check-in** on their phone: scan the candidate's QR (or type the code), check a photo ID, let in. The seat map shows who is in.
+- Nginx must pass the real client address (`X-Forwarded-For`) and the API must run with the right `EXAM_TRUST_PROXY`, otherwise every request looks like it comes from the server itself.
+
 ## Local development (no Postgres needed)
 
 ```bash

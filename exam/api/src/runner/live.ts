@@ -15,6 +15,7 @@ export const EVENT_SEVERITY: Record<string, Severity> = {
   camera_off: 'high',
   side_cam_lost: 'high',
   devtools: 'high',
+  invigilator_incident: 'high',
   no_face: 'medium',
   voice: 'medium',
   focus_lost: 'medium',

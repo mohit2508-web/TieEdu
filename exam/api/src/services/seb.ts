@@ -16,7 +16,7 @@ import { HttpError, audit, bad, forbidden, notFound, requirePerm, type StaffCtx 
 interface SittingSeb { sitting_id: string; level: string; status: string; org_id: string; seb_extra_keys: string[] | string }
 
 async function loadSitting(q: Queryable, sittingId: string): Promise<SittingSeb> {
-  const s = (await q.query<SittingSeb>('SELECT sitting_id, level, status, org_id, seb_extra_keys FROM ex_sitting WHERE sitting_id = $1', [sittingId])).rows[0];
+  const s = (await q.query<SittingSeb>(`SELECT sitting_id, CASE WHEN level = 'L4' AND centre_seb THEN 'L3' ELSE level END AS level, status, org_id, seb_extra_keys FROM ex_sitting WHERE sitting_id = $1`, [sittingId])).rows[0];
   if (!s) throw notFound('Exam not found.');
   return s;
 }
@@ -56,8 +56,8 @@ export async function sebStart(q: Queryable, webUrl: string, sitting: { sitting_
 
 /** Every write of an L3 attempt must come from the SEB session that started it. */
 export async function sebGuard(q: Queryable, attemptId: string, token: string | undefined) {
-  const r = (await q.query<{ level: string; seb_token_hash: string | null }>('SELECT s.level, a.seb_token_hash FROM ex_attempt a JOIN ex_sitting s ON s.sitting_id = a.sitting_id WHERE a.attempt_id = $1', [attemptId])).rows[0];
-  if (!r || r.level !== 'L3') return;
+  const r = (await q.query<{ level: string; centre_seb: boolean; seb_token_hash: string | null }>('SELECT s.level, s.centre_seb, a.seb_token_hash FROM ex_attempt a JOIN ex_sitting s ON s.sitting_id = a.sitting_id WHERE a.attempt_id = $1', [attemptId])).rows[0];
+  if (!r || !(r.level === 'L3' || (r.level === 'L4' && r.centre_seb))) return;
   const want = r.seb_token_hash;
   const got = token ? sha256(token) : '';
   if (!want || got.length !== want.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want))) {

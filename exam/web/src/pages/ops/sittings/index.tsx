@@ -16,7 +16,8 @@ function Sittings() {
   const [published, setPublished] = useState<{ assessment_id: string; title: string; org_name: string; latest_version: number | null; totals: { minutes: number } }[]>([]);
   const [adding, setAdding] = useState(false);
   const soon = new Date(Date.now() + 60 * 60_000);
-  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '', snapshotSeconds: 20, requireSideCam: false });
+  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '', snapshotSeconds: 20, requireSideCam: false, centreId: '', seatSpacing: false, centreSeb: false });
+  const [centres, setCentres] = useState<{ centreId: string; name: string; city: string; seats: number; status: string }[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -24,6 +25,7 @@ function Sittings() {
   }, []);
   useEffect(() => {
     if (adding) api<{ assessments: typeof published }>('/ops/assessments').then((r) => setPublished(r.assessments.filter((a) => a.latest_version)), () => {});
+    if (adding) api<{ centres: typeof centres }>('/ops/centres').then((r) => setCentres(r.centres.filter((c) => c.status === 'active')), () => {});
   }, [adding]);
 
   const create = async (e: FormEvent) => {
@@ -73,8 +75,33 @@ function Sittings() {
               <option value="L0">L0 practice: records events, no strikes</option>
               <option value="L2">L2 proctored: L1 + camera, microphone, entire-screen share, ID check</option>
               <option value="L3">L3 Safe Exam Browser: opens only inside SEB with this exam&apos;s settings (Windows, macOS)</option>
+              <option value="L4">L4 test centre: in a college lab with seats, door check-in and an invigilator</option>
             </select>
           </Field>
+          {form.level === 'L4' && (
+            <>
+              <Field label="Test centre" hint={centres.length ? undefined : 'Add a centre first under Test centres.'}>
+                <select className="input" required value={form.centreId} onChange={(e) => setForm({ ...form, centreId: e.target.value })}>
+                  <option value="">Choose…</option>
+                  {centres.map((c) => (
+                    <option key={c.centreId} value={c.centreId}>
+                      {c.name}, {c.city} ({c.seats} seats)
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="space-y-2 self-end text-sm">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={form.seatSpacing} onChange={(e) => setForm({ ...form, seatSpacing: e.target.checked })} />
+                  Leave every other seat empty
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={form.centreSeb} onChange={(e) => setForm({ ...form, centreSeb: e.target.checked })} />
+                  Lab PCs use Safe Exam Browser
+                </label>
+              </div>
+            </>
+          )}
           {form.level === 'L2' && (
             <>
               <Field label="Camera picture every (seconds)" hint="10 to 60. Shorter gives reviewers more to see; 20 is a good default.">

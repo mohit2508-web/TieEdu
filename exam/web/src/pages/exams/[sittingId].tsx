@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import L2Setup from '@/components/L2Setup';
 import SebPanel, { type SebStatus } from '@/components/SebPanel';
+import { CandidateCentre } from '@/components/CentrePanel';
 import { sebJsProof, sebTokenStore } from '@/lib/seb';
 import ProctorMessages from '@/components/ProctorMessages';
 import { useLive } from '@/lib/live';
@@ -13,7 +14,7 @@ import { proctor } from '@/lib/proctor';
 
 interface Preload {
   blob: string;
-  sitting: { title: string; mode: 'scheduled' | 'window'; level: 'L0' | 'L1' | 'L2' | 'L3'; opensAt: string; closesAt: string; minutes: number; strikeLimit: number; snapshotSeconds: number; requireSideCam: boolean };
+  sitting: { title: string; mode: 'scheduled' | 'window'; level: 'L0' | 'L1' | 'L2' | 'L3' | 'L4'; opensAt: string; closesAt: string; minutes: number; strikeLimit: number; snapshotSeconds: number; requireSideCam: boolean; seb?: boolean };
   serverNow: string;
 }
 
@@ -35,6 +36,7 @@ function Lobby() {
   const [busy, setBusy] = useState(false);
   const [l2Ready, setL2Ready] = useState(false);
   const [sebSt, setSebSt] = useState<SebStatus | null>(null);
+  const [checkedIn, setCheckedIn] = useState(false);
   const live = useLive(attemptId, !!attemptId, 10_000);
   const opened = useRef(false);
 
@@ -75,15 +77,15 @@ function Lobby() {
   }, []);
 
   // L3: is this Safe Exam Browser with this exam's settings? (the server checks the keys)
-  const sittingLevel = pre?.sitting.level;
+  const sittingSeb = pre?.sitting.level === 'L3' || (pre?.sitting.level === 'L4' && !!pre?.sitting.seb);
   const checkSeb = useCallback(async () => {
-    if (sittingLevel !== 'L3') return;
+    if (!sittingSeb) return;
     try {
       setSebSt(await api<SebStatus>(`/seb/${sittingId}/check`, { body: { seb: await sebJsProof() } }));
     } catch {
       setSebSt(null);
     }
-  }, [sittingLevel, sittingId]);
+  }, [sittingSeb, sittingId]);
   useEffect(() => {
     void checkSeb();
   }, [checkSeb]);
@@ -96,12 +98,14 @@ function Lobby() {
   const startsIn = new Date(s.opensAt).getTime() - serverNow;
   const l1 = s.level !== 'L0';
   const l2 = s.level === 'L2';
-  const l3 = s.level === 'L3';
+  const l4 = s.level === 'L4';
+  // Safe Exam Browser: L3, or an L4 centre whose PCs use it
+  const l3 = s.level === 'L3' || (l4 && !!s.seb);
   const problems: string[] = [];
   if (l1 && !l3 && !checks.chromium) problems.push('Use Google Chrome or Microsoft Edge on a laptop or desktop for this exam.');
   if (l1 && !l3 && checks.extendedScreen) problems.push('A second screen is connected. Disconnect it, or set your display to show on one screen only.');
   if (!navigator.onLine) problems.push('You are offline. Connect to the internet.');
-  const canStart = startsIn <= 0 && agreed && problems.length === 0 && (!l2 || l2Ready) && (!l3 || !!sebSt?.ok);
+  const canStart = startsIn <= 0 && agreed && problems.length === 0 && (!l2 || l2Ready) && (!l3 || !!sebSt?.ok) && (!l4 || checkedIn);
 
   const start = async () => {
     setBusy(true);
@@ -126,7 +130,7 @@ function Lobby() {
 
   return (
     <>
-      <PageHead title={s.title} sub={`${s.minutes} minutes · ${l3 ? 'Safe Exam Browser' : l2 ? 'Proctored (camera and screen)' : l1 ? 'Secure mode' : 'Practice mode'} · ${s.mode === 'scheduled' ? `starts ${fmtDate(s.opensAt)}` : `open until ${fmtDate(s.closesAt)}`}`} />
+      <PageHead title={s.title} sub={`${s.minutes} minutes · ${l4 ? 'Test centre' : l3 ? 'Safe Exam Browser' : l2 ? 'Proctored (camera and screen)' : l1 ? 'Secure mode' : 'Practice mode'} · ${s.mode === 'scheduled' ? `starts ${fmtDate(s.opensAt)}` : `open until ${fmtDate(s.closesAt)}`}`} />
       <div className="space-y-6">
         {error && <Notice kind="error">{error}</Notice>}
         <div className="card text-center">
@@ -164,6 +168,7 @@ function Lobby() {
 
         {live.messages.length > 0 && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} floating={false} />}
 
+        {l4 && <CandidateCentre sittingId={sittingId} onCheckedIn={setCheckedIn} />}
         {l3 && sebSt && <SebPanel st={sebSt} onRecheck={checkSeb} />}
         {l2 && attemptId && <L2Setup attemptId={attemptId} requireSideCam={s.requireSideCam} onReady={setL2Ready} />}
 
@@ -185,7 +190,7 @@ function Lobby() {
         </div>
 
         <button className="btn-primary w-full py-3 text-base" disabled={!canStart || busy} onClick={start}>
-          {busy ? 'Starting…' : startsIn > 0 ? 'Waiting for the start time' : l2 && !l2Ready ? 'Finish the proctoring set-up above' : l3 && !sebSt?.ok ? 'Open this exam in Safe Exam Browser' : l3 ? 'Start the exam' : l1 ? 'Start in full screen' : 'Start the exam'}
+          {busy ? 'Starting…' : startsIn > 0 ? 'Waiting for the start time' : l2 && !l2Ready ? 'Finish the proctoring set-up above' : l4 && !checkedIn ? 'Check in at the door first' : l3 && !sebSt?.ok ? 'Open this exam in Safe Exam Browser' : l3 ? 'Start the exam' : l1 ? 'Start in full screen' : 'Start the exam'}
         </button>
       </div>
     </>

@@ -29,6 +29,7 @@ import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 import { readiness, readinessProblems } from './proctoring';
 import { candidateIntegrity } from './integrity';
 import { sebStart } from './seb';
+import { centreStartCheck } from './centre';
 import type { SebProof } from '../seb/config';
 
 /**
@@ -50,7 +51,9 @@ export interface SittingRow {
   closes_at: Date;
   lobby_minutes: number;
   duration_minutes: number;
-  level: 'L0' | 'L1' | 'L2' | 'L3';
+  level: 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+  centre_id: string | null;
+  centre_seb: boolean;
   snapshot_seconds: number;
   require_side_cam: boolean;
   strike_limit: number;
@@ -226,7 +229,7 @@ export async function preload(db: Db, candidateId: string, attemptId: string, no
   }
   return {
     blob: a.paper_blob,
-    sitting: { title: s.title, mode: s.mode, level: s.level, opensAt: t.opens_at, closesAt: t.closes_at, minutes: t.duration_minutes, strikeLimit: Number(s.strike_limit), snapshotSeconds: Number(s.snapshot_seconds), requireSideCam: !!s.require_side_cam },
+    sitting: { title: s.title, mode: s.mode, level: s.level, opensAt: t.opens_at, closesAt: t.closes_at, minutes: t.duration_minutes, strikeLimit: Number(s.strike_limit), snapshotSeconds: Number(s.snapshot_seconds), requireSideCam: !!s.require_side_cam, seb: s.level === 'L3' || (s.level === 'L4' && !!s.centre_seb) },
     serverNow: now,
   };
 }
@@ -243,16 +246,19 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
     if (a.status === 'in_progress') {
       const endsAt = new Date(a.ends_at!);
       if (!acceptsWrites(endsAt, now)) throw conflict('Your time is over.');
-      // L3: resuming also needs Safe Exam Browser (no finishing the exam in a normal browser).
-      const sebToken = s.level === 'L3' ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
+      // L3 (and L4 with SEB): resuming also needs Safe Exam Browser; L4: still on the lab network.
+      if (s.level === 'L4') await centreStartCheck(q, s.sitting_id, s.centre_id, candidateId, ip);
+      const sebToken = s.level === 'L3' || (s.level === 'L4' && s.centre_seb) ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
       await q.query(`INSERT INTO ex_attempt_event (event_id, attempt_id, type, detail, at) VALUES ($1,$2,'resume',$3,$4)`, [newId(), attemptId, JSON.stringify({ ip }), now]);
       return { key: paperKeyOf(a, key), endsAt, serverNow: now, resumed: true, sebToken };
     }
     const why = canStart(t, now);
     if (why) throw conflict(why);
     // L3 runs inside Safe Exam Browser, which locks the whole computer (one screen, kiosk mode).
-    const sebToken = s.level === 'L3' ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
-    if (s.level === 'L1' || s.level === 'L2') {
+    // L4: checked in at the door by an invigilator, and on the lab network.
+    if (s.level === 'L4') await centreStartCheck(q, s.sitting_id, s.centre_id, candidateId, ip);
+    const sebToken = s.level === 'L3' || (s.level === 'L4' && s.centre_seb) ? await sebStart(q, seb?.webUrl ?? '', s, attemptId, seb?.proof) : null;
+    if (s.level === 'L1' || s.level === 'L2' || (s.level === 'L4' && !s.centre_seb)) {
       if (client.extendedScreen === true) throw conflict('A second screen is connected. Disconnect it (or close the extra display) and try again.');
       if (client.fullscreen !== true) throw conflict('This exam runs in full screen. Allow full screen and try again.');
     }
@@ -277,6 +283,7 @@ export async function state(db: Db, candidateId: string, attemptId: string, now:
   return {
     status: a.status,
     examId: me?.exam_id ?? null,
+    seb: s.level === 'L3' || (s.level === 'L4' && !!s.centre_seb),
     endsAt: a.ends_at,
     serverNow: now,
     strikes: Number(a.strikes),

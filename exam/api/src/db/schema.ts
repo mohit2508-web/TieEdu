@@ -838,6 +838,64 @@ ALTER TABLE ex_sitting ADD COLUMN seb_extra_keys JSONB NOT NULL DEFAULT '[]'::JS
 ALTER TABLE ex_attempt ADD COLUMN seb_token_hash TEXT;
 `,
   },
+  {
+    version: 12,
+    name: 'e5b_test_centres',
+    sql: `
+-- L4: an exam in a test centre (college lab) with seats, door check-in and an invigilator (§7.1, E5).
+ALTER TABLE ex_sitting DROP CONSTRAINT ex_sitting_level_check;
+ALTER TABLE ex_sitting ADD CONSTRAINT ex_sitting_level_check CHECK (level IN ('L0','L1','L2','L3','L4'));
+ALTER TABLE ex_staff_role DROP CONSTRAINT ex_staff_role_role_check;
+ALTER TABLE ex_staff_role ADD CONSTRAINT ex_staff_role_role_check CHECK (role IN (${list(STAFF_ROLES)}));
+
+CREATE TABLE ex_centre (
+  centre_id      TEXT PRIMARY KEY,
+  name           TEXT NOT NULL,
+  city           TEXT NOT NULL,
+  address        TEXT NOT NULL,
+  contact        TEXT,
+  seat_rows      INT NOT NULL CHECK (seat_rows BETWEEN 1 AND 40),
+  seat_cols      INT NOT NULL CHECK (seat_cols BETWEEN 1 AND 40),
+  blocked_seats  JSONB NOT NULL DEFAULT '[]'::JSONB,
+  networks       JSONB NOT NULL DEFAULT '[]'::JSONB,
+  status         TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','archived')),
+  created_by     TEXT NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL,
+  updated_at     TIMESTAMPTZ NOT NULL
+);
+
+ALTER TABLE ex_sitting ADD COLUMN centre_id TEXT REFERENCES ex_centre(centre_id);
+ALTER TABLE ex_sitting ADD COLUMN centre_seb BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE ex_sitting ADD COLUMN seat_spacing BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- One seat per candidate per sitting; the door code is what the QR carries.
+CREATE TABLE ex_seat (
+  sitting_id     TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  candidate_id   TEXT NOT NULL REFERENCES ex_candidate(candidate_id),
+  seat           TEXT NOT NULL,
+  checkin_code   TEXT NOT NULL,
+  checked_in_at  TIMESTAMPTZ,
+  checked_in_by  TEXT,
+  absent_at      TIMESTAMPTZ,
+  absent_by      TEXT,
+  PRIMARY KEY (sitting_id, candidate_id),
+  UNIQUE (sitting_id, seat),
+  UNIQUE (sitting_id, checkin_code)
+);
+
+-- What invigilators write down (a phone found, a seat change, a refused entry).
+CREATE TABLE ex_centre_note (
+  note_id       TEXT PRIMARY KEY,
+  sitting_id    TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  candidate_id  TEXT REFERENCES ex_candidate(candidate_id),
+  kind          TEXT NOT NULL CHECK (kind IN ('incident','seat_move','refused','absent','note')),
+  body          TEXT NOT NULL,
+  staff_id      TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX ex_centre_note_sitting ON ex_centre_note (sitting_id, created_at);
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

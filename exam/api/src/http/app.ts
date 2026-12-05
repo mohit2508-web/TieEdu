@@ -25,6 +25,7 @@ import * as proctoring from '../services/proctoring';
 import * as control from '../services/control';
 import * as integrity from '../services/integrity';
 import * as seb from '../services/seb';
+import * as centre from '../services/centre';
 import type { SebProof } from '../seb/config';
 import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
@@ -283,7 +284,9 @@ export function createApp(deps: Deps) {
   // L3: answers, events, runs and submit only from the SEB session that started the exam.
   r.use('/candidate/attempts/:id/:action', (req, res, next) => {
     if (!['answers', 'events', 'runs', 'submit'].includes(req.params.action) || req.method !== 'POST') return next();
-    seb.sebGuard(db, req.params.id, req.get('x-exam-seb') || undefined).then(() => next(), next);
+    seb.sebGuard(db, req.params.id, req.get('x-exam-seb') || undefined)
+      .then(() => centre.centreGuard(db, req.params.id, ip(req)))
+      .then(() => next(), next);
   });
   r.post('/candidate/attempts/:id/start', requireCandidate, ah(async (req) => attempts.start(db, cid(req), req.params.id, (req.body?.client as Record<string, unknown>) || {}, deps.dataKey, now(), ip(req), { proof: sebProof(req), webUrl: deps.webUrl })));
   r.get('/candidate/attempts/:id/state', requireCandidate, ah(async (req) => attempts.state(db, cid(req), req.params.id, now())));
@@ -487,6 +490,31 @@ export function createApp(deps: Deps) {
   r.post('/seb/:sittingId/check', ah(async (req) => seb.check(db, deps.webUrl, req.params.sittingId, sebProof(req))));
   r.get('/ops/sittings/:id/seb', requireStaff, ah(async (req) => seb.staffInfo(db, req.staff!, deps.webUrl, req.params.id)));
   r.put('/ops/sittings/:id/seb', requireStaff, ah(async (req) => seb.setExtraKeys(db, req.staff!, req.params.id, req.body || {})));
+
+  // ---- E5b test centres (L4) ---------------------------------------------------------------
+  r.get('/ops/centre-sittings', requireStaff, ah(async (req) => centre.centreSittings(db, req.staff!)));
+  r.get('/ops/centres', requireStaff, ah(async (req) => centre.listCentres(db, req.staff!)));
+  r.post('/ops/centres', requireStaff, ah(async (req) => centre.createCentre(db, req.staff!, req.body || {})));
+  r.put('/ops/centres/:id', requireStaff, ah(async (req) => centre.updateCentre(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/sittings/:id/seats/allocate', requireStaff, ah(async (req) => centre.allocateSeats(db, req.staff!, req.params.id)));
+  r.get('/ops/sittings/:id/centre', requireStaff, ah(async (req) => centre.centreView(db, req.staff!, req.params.id)));
+  r.post('/ops/sittings/:id/checkin/lookup', requireStaff, ah(async (req) => centre.lookupCode(db, req.staff!, req.params.id, req.body || {})));
+  r.post('/ops/sittings/:id/seats/:cid/checkin', requireStaff, ah(async (req) => centre.checkIn(db, req.staff!, req.params.id, req.params.cid, req.body || {})));
+  r.post('/ops/sittings/:id/seats/:cid/refuse', requireStaff, ah(async (req) => centre.refuseEntry(db, req.staff!, req.params.id, req.params.cid, req.body || {})));
+  r.post('/ops/sittings/:id/seats/:cid/absent', requireStaff, ah(async (req) => centre.markAbsent(db, req.staff!, req.params.id, req.params.cid)));
+  r.post('/ops/sittings/:id/seats/:cid/move', requireStaff, ah(async (req) => centre.moveSeat(db, req.staff!, req.params.id, req.params.cid, req.body || {})));
+  r.post('/ops/sittings/:id/seats/:cid/incident', requireStaff, ah(async (req) => centre.incident(db, req.staff!, req.params.id, req.params.cid, req.body || {})));
+  r.get('/ops/sittings/:id/seats.csv', requireStaff, async (req, res, next) => {
+    try {
+      const csv = await centre.seatsCsv(db, req.staff!, req.params.id);
+      res.setHeader('content-type', 'text/csv; charset=utf-8');
+      res.setHeader('content-disposition', `attachment; filename="seats-${req.params.id.slice(0, 8)}.csv"`);
+      res.send(csv);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.get('/candidate/sittings/:id/centre', requireCandidate, ah(async (req) => centre.candidateCentre(db, cid(req), req.params.id)));
 
   // ---- E3a public directory (no sign-in) -----------------------------------------------
   r.get('/public/orgs', ah(async (req) => ({ orgs: await orgWs.publicDirectory(db, req.query) })));

@@ -17,7 +17,8 @@ interface StateRes {
   serverNow: string;
   strikes: number;
   strikeLimit: number;
-  level: 'L0' | 'L1' | 'L2' | 'L3';
+  level: 'L0' | 'L1' | 'L2' | 'L3' | 'L4';
+  seb?: boolean;
   proctoring: { snapshotSeconds: number; requireSideCam: boolean } | null;
   examId: string | null;
   answers: { itemId: string; response: unknown; marked: boolean; seq: number }[];
@@ -96,11 +97,11 @@ function Runner() {
         let key = keyStore.get(aid);
         let ends = st.endsAt;
         // L3: writes need the token of this Safe Exam Browser session; a reload in SEB asks for a new one.
-        const sebTok = st.level === 'L3' ? sebTokenStore.get(aid) : null;
+        const sebTok = st.seb ? sebTokenStore.get(aid) : null;
         if (sebTok) setSebHeader(sebTok);
-        if (!key || st.status === 'lobby' || (st.level === 'L3' && !sebTok)) {
+        if (!key || st.status === 'lobby' || (st.seb && !sebTok)) {
           const r = await api<{ key: string; endsAt: string; serverNow: string; sebToken?: string | null }>(`/candidate/attempts/${aid}/start`, {
-            body: { client: { fullscreen: !!document.fullscreenElement }, seb: st.level === 'L3' ? await sebJsProof() : undefined },
+            body: { client: { fullscreen: !!document.fullscreenElement }, seb: st.seb ? await sebJsProof() : undefined },
           });
           key = r.key;
           ends = r.endsAt;
@@ -128,7 +129,8 @@ function Runner() {
           }
         };
         reporter.current = rep;
-        setLevel(st.level);
+        // Security rules: SEB exams (L3, or a centre with SEB) like L3; a centre without SEB like L1.
+        setLevel(st.seb ? 'L3' : st.level === 'L4' ? 'L1' : st.level);
         setExamId(st.examId || '');
         if (st.proctoring) setSnapSeconds(st.proctoring.snapshotSeconds);
         setStrikes({ n: st.strikes, limit: st.strikeLimit });

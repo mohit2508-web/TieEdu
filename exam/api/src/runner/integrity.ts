@@ -31,6 +31,7 @@ export const EVENT_POINTS: Record<string, { each: number; cap: number; label: st
   devtools: { each: 3, cap: 6, label: 'Developer tools seemed open' },
   paste: { each: 1, cap: 3, label: 'Pasted text' },
   print_screen: { each: 2, cap: 4, label: 'Print Screen pressed' },
+  invigilator_incident: { each: 5, cap: 10, label: 'Incident written down by the invigilator' },
 };
 
 export interface IntegrityInput {
