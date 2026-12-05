@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { PHASE_CLS, PHASE_TEXT, type PublicContest } from '@/lib/contest';
 import { serverGet } from '@/lib/server';
+import { SITE_URL, ld } from '@/lib/site';
 
 interface Mine { boardName: string; team: { name: string; joinCode: string | null; members: string[] } | null; sittingId: string | null; practiceSittingId: string | null; certificate: { code: string; kind: string; rank: number } | null }
 interface Props { contest: PublicContest }
@@ -59,6 +60,29 @@ export default function ContestPage({ contest: c }: Props) {
       <Head>
         <title>{`${c.title} · TiEEdu Exam contests`}</title>
         <meta name="description" content={c.tagline || `${c.title}: a ${c.format} contest on TiEEdu Exam.`} />
+        <link rel="canonical" href={`${SITE_URL}/contests/${c.slug}`} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={c.title} />
+        <meta property="og:description" content={c.tagline || `A ${c.format} contest on TiEEdu Exam. Free to join.`} />
+        <meta property="og:url" content={`${SITE_URL}/contests/${c.slug}`} />
+        <meta property="og:site_name" content="TiEEdu Exam" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={ld({
+            '@context': 'https://schema.org',
+            '@type': 'Event',
+            name: c.title,
+            description: c.tagline || c.description.slice(0, 300) || `A ${c.format} contest on TiEEdu Exam.`,
+            startDate: c.startsAt,
+            ...(c.endsAt ? { endDate: c.endsAt } : {}),
+            eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+            eventStatus: 'https://schema.org/EventScheduled',
+            location: { '@type': 'VirtualLocation', url: `${SITE_URL}/contests/${c.slug}` },
+            organizer: { '@type': 'Organization', name: 'TiEEdu', url: SITE_URL },
+            offers: { '@type': 'Offer', price: 0, priceCurrency: 'INR', availability: 'https://schema.org/InStock', url: `${SITE_URL}/contests/${c.slug}`, validFrom: c.registrationOpensAt },
+            ...(c.sponsors.length ? { sponsor: c.sponsors.map((s) => ({ '@type': 'Organization', name: s.name, ...(s.url ? { url: s.url } : {}) })) } : {}),
+          })}
+        />
       </Head>
       <PublicHeader />
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">

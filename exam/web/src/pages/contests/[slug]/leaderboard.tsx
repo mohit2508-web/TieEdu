@@ -14,16 +14,18 @@ interface Board {
   rows: { rank: number; name: string; members?: string[]; score: number; minutes: number; underReview?: boolean }[];
   total: number;
 }
-interface Props { initial: Board }
+interface Report { finished: string; registered: string; reviewedByPeople: string; clearedAfterReview: string; invalid: string; invalidShare: string | null; appeals: string; appealsOpen: string; appealsUpheldForCandidate: string; level: string }
+interface Props { initial: Board; report: Report | null }
 
 export const getServerSideProps: GetServerSideProps<Props> = async ({ params }) => {
   const r = await serverGet<Board>(`/public/contests/${encodeURIComponent(String(params?.slug))}/board`);
   if (!r.data) return { notFound: true };
-  return { props: { initial: r.data } };
+  const rep = r.data.final ? await serverGet<Report>(`/public/contests/${encodeURIComponent(String(params?.slug))}/integrity`) : null;
+  return { props: { initial: r.data, report: rep?.data ?? null } };
 };
 
 /** The leaderboard: live, frozen for the last minutes, final after the fairness check. Refreshes every 15 s. */
-export default function Leaderboard({ initial }: Props) {
+export default function Leaderboard({ initial, report }: Props) {
   const [b, setB] = useState(initial);
   useEffect(() => {
     if (b.final) return;
@@ -78,6 +80,30 @@ export default function Leaderboard({ initial }: Props) {
               </tbody>
             </table>
           </div>
+        )}
+        {report && (
+          <section className="card space-y-2 text-sm" aria-labelledby="fair-h">
+            <h2 id="fair-h" className="font-bold">
+              How fairness was checked
+            </h2>
+            <p className="text-ink-soft">Counts only. Numbers from 1 to 4 are shown as “fewer than 5” so nobody can be singled out.</p>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+              {[
+                ['Finished', report.finished],
+                ['Checked by people', report.reviewedByPeople],
+                ['Cleared after a check', report.clearedAfterReview],
+                ['Found invalid (two people agreed)', `${report.invalid}${report.invalidShare ? ` (${report.invalidShare})` : ''}`],
+                ['Appeals', report.appeals],
+                ['Appeals decided for the candidate', report.appealsUpheldForCandidate],
+              ].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-xs text-ink-soft">{k}</dt>
+                  <dd className="font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-ink-soft">Every attempt is rated by what was recorded (leaving the window, copying, identical unusual answers, near-identical code). A computer only flags; people decide, and an invalid decision needs two of them.</p>
+          </section>
         )}
         <p className="text-xs text-ink-soft">
           {b.total} ranked{b.total > b.rows.length ? `; showing the top ${b.rows.length}` : ''}. Names are the leaderboard names people chose.

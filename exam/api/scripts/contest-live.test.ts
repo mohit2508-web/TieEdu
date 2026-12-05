@@ -190,4 +190,25 @@ test('E7a contest: registration, freeze, integrity gate, certificates', async (t
     const mine = (await people[0].c.get('/candidate/contests/aiq-mock-2027')).body.mine;
     assert.equal(mine.certificate.kind, 'participation');
   });
+
+  await t.test('E7b: share cards, the public integrity report, the sitemap', async () => {
+    const pub = new Client(base);
+    const certs = (await people[4].c.get('/candidate/certificates')).body.certificates;
+    const card = (await pub.get(`/public/share/${certs[0].code}`)).body;
+    assert.equal(card.boardName, 'Player 4');
+    assert.equal(card.rank, 1);
+    assert.equal(card.topPercent, 12, 'rank 1 of 9 is the top 12%');
+    assert.ok(!JSON.stringify(card).includes('Kumar'), 'never the real name');
+    assert.equal((await pub.get('/public/share/C-NOPE')).status, 404);
+    const rep = (await pub.get('/public/contests/aiq-mock-2027/integrity')).body;
+    assert.equal(rep.finished, '10');
+    assert.equal(rep.invalid, 'fewer than 5', 'small numbers are not shown exactly');
+    assert.equal(rep.reviewedByPeople, 'fewer than 5');
+    assert.equal(rep.invalidShare, '10%');
+    assert.equal((await pub.get('/public/contests/team-cup/integrity')).status, 404, 'only after final results');
+    const sm = (await pub.get('/public/sitemap')).body;
+    assert.deepEqual(sm.contests.map((x: any) => x.slug).sort(), ['aiq-mock-2027', 'team-cup']);
+    await contests.createContest(db, ops(), { slug: 'secret-draft', title: 'Secret draft contest', format: 'quiz', assessmentId: quiz, registrationOpensAt: T(10), registrationClosesAt: T(20), startsAt: T(30) });
+    assert.ok(!(await pub.get('/public/sitemap')).body.contests.some((x: any) => x.slug === 'secret-draft'), 'drafts are not listed');
+  });
 });

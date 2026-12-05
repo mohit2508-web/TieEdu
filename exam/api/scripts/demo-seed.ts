@@ -118,8 +118,8 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   const champId = (await db.query<{ candidate_id: string }>('SELECT candidate_id FROM ex_candidate WHERE exam_id = $1', [champ.examId])).rows[0].candidate_id;
   const past = (h: number) => new Date(now.getTime() - h * 3600_000);
   await db.query(
-    `INSERT INTO ex_contest (contest_id, org_id, slug, title, tagline, format, team_size, assessment_id, level, registration_opens_at, registration_closes_at, starts_at, status, results_published_at, created_by, created_at, updated_at)
-     VALUES ('demo-contest-past', 'org-tieedu', 'demo-cup-2026', 'Demo Cup 2026 (dev)', 'A finished demo contest', 'quiz', 1, $1, 'L1', $2, $3, $4, 'final', $5, 'dev', $2, $5)`,
+    `INSERT INTO ex_contest (contest_id, org_id, slug, title, tagline, format, team_size, assessment_id, level, registration_opens_at, registration_closes_at, starts_at, status, results_published_at, created_by, created_at, updated_at, sitting_id)
+     VALUES ('demo-contest-past', 'org-tieedu', 'demo-cup-2026', 'Demo Cup 2026 (dev)', 'A finished demo contest', 'quiz', 1, $1, 'L1', $2, $3, $4, 'final', $5, 'dev', $2, $5, (SELECT sitting_id FROM ex_sitting WHERE join_code = 'DEMO1'))`,
     [assessmentId, past(72), past(30), past(26), past(2)]
   );
   await db.query(`INSERT INTO ex_contest_entry (contest_id, candidate_id, board_name, consent_at, registered_at) VALUES ('demo-contest-past', $1, 'Champa R', $2, $2)`, [champId, past(48)]);
@@ -219,4 +219,17 @@ export async function seedResultsDemo(db: Db, key: Buffer, now = new Date()) {
     await att.submit(db, cid, o.attemptId, at(97), null, (id) => att.finalizeScore(db, id, key));
   }
   return { driveId: d.driveId, slug: d.slug };
+}
+
+/** Dev only: a contest on the demo test for the contest load test (registration open now). */
+export async function seedContestLoad(db: Db, key: Buffer, startInMinutes: number, now = new Date()) {
+  void key;
+  const contests = await import('../src/services/contests');
+  const ctx = (id: string): StaffCtx => ({ staffId: id, email: `${id}@dev`, roles: ['super_admin'], perms: permissionsFor(['super_admin']), ip: null, now });
+  const a = (await db.query<{ assessment_id: string }>(`SELECT assessment_id FROM ex_assessment WHERE title = 'Demo test (dev)'`)).rows[0];
+  if (!a) throw new Error('Run with --demo too.');
+  const startsAt = new Date(Math.ceil((now.getTime() + startInMinutes * 60_000) / 60_000) * 60_000);
+  const { contestId } = await contests.createContest(db, ctx('dev-contest'), { slug: 'load-cup', title: 'Load Cup (dev)', format: 'quiz', teamSize: 1, assessmentId: a.assessment_id, level: 'L1', registrationOpensAt: new Date(now.getTime() - 60_000).toISOString(), registrationClosesAt: startsAt.toISOString(), startsAt: startsAt.toISOString(), freezeMinutes: 5 });
+  await contests.publishContest(db, ctx('dev-contest'), contestId);
+  return startsAt;
 }

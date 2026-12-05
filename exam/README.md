@@ -96,6 +96,13 @@ Settings (API):
 - On the day, invigilators (role "Centre Invigilator") open **Door check-in** on their phone: scan the candidate's QR (or type the code), check a photo ID, let in. The seat map shows who is in.
 - Nginx must pass the real client address (`X-Forwarded-For`) and the API must run with the right `EXAM_TRUST_PROXY`, otherwise every request looks like it comes from the server itself.
 
+## Contests (E7)
+
+- **Ops → Contests**: create on a published assessment, publish (creates the contest exam and the practice round), then **Publish final results** after the contest (needs every integrity review closed). Certificates and share cards follow.
+- Set `NEXT_PUBLIC_SITE_URL` (web) to the public address for canonical links, the sitemap and share links. Submit `https://exam.tieedu.in/sitemap.xml` in Google Search Console.
+- Before a big contest, rehearse on staging: `dev-pglite.ts --demo --contest-load` (dev) or a real contest, then
+  `npx ts-node --transpile-only scripts/loadtest.ts --base <api> --contest <slug> --candidates 500 --watchers 200 --minutes 5`.
+
 ## Local development (no Postgres needed)
 
 ```bash

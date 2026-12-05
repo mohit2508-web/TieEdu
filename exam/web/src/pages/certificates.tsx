@@ -64,9 +64,14 @@ function Certificates() {
                 {KIND[c.kind]} · rank {c.rank} of {c.ofTotal} · {fmtDate(c.issuedAt)}
               </p>
             </div>
-            <Link className="btn-ghost" href={`/certificates?code=${c.code}`}>
-              View and print
-            </Link>
+            <div className="flex gap-2">
+              <Link className="btn-ghost" href={`/certificates?code=${c.code}`}>
+                View and print
+              </Link>
+              <Link className="btn-ghost" href={`/share/${c.code}`}>
+                Share
+              </Link>
+            </div>
           </li>
         ))}
       </ul>

@@ -337,3 +337,71 @@ export async function verifyCertificate(db: Db, code: string) {
   return { valid: true, name: mask(r.name), boardName: r.board_name, kind: r.kind, rank: Number(r.rank), ofTotal: Number(r.of_total), team: r.team_name, contest: r.title, slug: r.slug, org: r.org, issuedAt: r.issued_at };
 }
 
+
+// ---------------------------------------------------------------------------
+// E7b: share cards, the public integrity report, sitemap data
+// ---------------------------------------------------------------------------
+
+/**
+ * A result anyone can share: the leaderboard name (never the real name),
+ * rank, "top X%", contest. Checked against our records by its code, so it
+ * cannot be faked by editing a screenshot.
+ */
+export async function shareCard(db: Db, code: string) {
+  const r = (await db.query<{ kind: string; rank: number; of_total: number; score: string; issued_at: Date; team_name: string | null; title: string; slug: string; board_name: string; org: string; format: string }>(
+    `SELECT x.kind, x.rank, x.of_total, x.score, x.issued_at, x.team_name, c.title, c.slug, c.format, e.board_name, o.name AS org FROM ex_certificate x JOIN ex_contest c ON c.contest_id = x.contest_id
+     JOIN ex_contest_entry e ON e.contest_id = x.contest_id AND e.candidate_id = x.candidate_id JOIN ex_org o ON o.org_id = c.org_id WHERE x.code = $1`, [String(code).toUpperCase().slice(0, 20)]
+  )).rows[0];
+  if (!r) throw notFound('No result has this code.');
+  const top = Math.max(1, Math.ceil((100 * Number(r.rank)) / Math.max(1, Number(r.of_total))));
+  return { code: String(code).toUpperCase(), boardName: r.board_name, team: r.team_name, kind: r.kind, rank: Number(r.rank), ofTotal: Number(r.of_total), topPercent: top, score: Number(r.score), contest: r.title, slug: r.slug, format: r.format, org: r.org, issuedAt: r.issued_at };
+}
+
+/** Counts of 1–4 are shown as "fewer than 5", so nobody in a small contest can be singled out. */
+export const SMALL = 5;
+const blur = (n: number) => (n > 0 && n < SMALL ? `fewer than ${SMALL}` : String(n));
+
+/** After final results: how fairness was checked, as counts only (plan §7.4, §11). */
+export async function integrityReport(db: Db, slug: string) {
+  const c = await load(db, { slug });
+  if (c.status !== 'final' || !c.sitting_id) throw notFound('The report is published with the final results.');
+  const r = (await db.query<{ registered: string; finished: string; reviewed: string; invalid: string; cleared: string; appeals: string; appeals_open: string; overturned: string }>(
+    `SELECT
+       (SELECT COUNT(*)::INT FROM ex_contest_entry WHERE contest_id = $1) AS registered,
+       (SELECT COUNT(*)::INT FROM ex_attempt WHERE sitting_id = $2 AND status = 'submitted') AS finished,
+       (SELECT COUNT(*)::INT FROM ex_integrity WHERE sitting_id = $2 AND (status IN ('cleared','invalid') OR EXISTS (SELECT 1 FROM ex_integrity_vote v WHERE v.attempt_id = ex_integrity.attempt_id))) AS reviewed,
+       (SELECT COUNT(*)::INT FROM ex_integrity WHERE sitting_id = $2 AND status = 'invalid') AS invalid,
+       (SELECT COUNT(*)::INT FROM ex_integrity WHERE sitting_id = $2 AND status = 'cleared') AS cleared,
+       (SELECT COUNT(*)::INT FROM ex_appeal p JOIN ex_attempt a ON a.attempt_id = p.attempt_id WHERE a.sitting_id = $2) AS appeals,
+       (SELECT COUNT(*)::INT FROM ex_appeal p JOIN ex_attempt a ON a.attempt_id = p.attempt_id WHERE a.sitting_id = $2 AND p.status = 'open') AS appeals_open,
+       (SELECT COUNT(*)::INT FROM ex_appeal p JOIN ex_attempt a ON a.attempt_id = p.attempt_id WHERE a.sitting_id = $2 AND p.status = 'overturned') AS overturned`,
+    [c.contest_id, c.sitting_id]
+  )).rows[0];
+  const finished = Number(r.finished);
+  return {
+    contest: c.title,
+    level: c.level,
+    finished: blur(finished),
+    registered: blur(Number(r.registered)),
+    reviewedByPeople: blur(Number(r.reviewed)),
+    clearedAfterReview: blur(Number(r.cleared)),
+    invalid: blur(Number(r.invalid)),
+    invalidShare: finished >= SMALL ? `${Math.round((1000 * Number(r.invalid)) / finished) / 10}%` : null,
+    appeals: blur(Number(r.appeals)),
+    appealsOpen: blur(Number(r.appeals_open)),
+    appealsUpheldForCandidate: blur(Number(r.overturned)),
+    publishedAt: c.results_published_at,
+  };
+}
+
+/** What search engines may index: published contests, verified organisations, open public drives. */
+export async function sitemapData(db: Db, now: Date) {
+  const contestsRows = (await db.query<{ slug: string; updated_at: Date }>(`SELECT slug, updated_at FROM ex_contest WHERE status IN ('published','final') ORDER BY updated_at DESC LIMIT 1000`)).rows;
+  const orgRows = (await db.query<{ slug: string; updated_at: Date }>(`SELECT o.slug, p.updated_at FROM ex_org_page p JOIN ex_org o ON o.org_id = p.org_id WHERE p.status = 'published' AND o.status = 'verified' LIMIT 2000`)).rows;
+  const driveRows = (await db.query<{ slug: string; updated_at: Date }>(`SELECT d.slug, d.updated_at FROM ex_drive d JOIN ex_org o ON o.org_id = d.org_id WHERE d.status = 'open' AND o.status = 'verified' AND d.visibility = 'public' AND d.registration_closes_at > $1 LIMIT 2000`, [now])).rows;
+  return {
+    contests: contestsRows.map((r) => ({ slug: r.slug, updatedAt: r.updated_at })),
+    orgs: orgRows.map((r) => ({ slug: r.slug, updatedAt: r.updated_at })),
+    drives: driveRows.map((r) => ({ slug: r.slug, updatedAt: r.updated_at })),
+  };
+}

@@ -13,6 +13,13 @@
  *      --candidates 1000 --ramp 120 --minutes 10 --save-every 10
  *
  * Target for a paid drive: p95 autosave under 300 ms with zero lost saves.
+ *
+ * Contest mode (E7b): everyone registers, waits for the common start, then
+ * takes the contest, while "watchers" refresh the public leaderboard:
+ *
+ *   npx ts-node --transpile-only scripts/loadtest.ts --contest load-cup --candidates 500 --watchers 200 --minutes 5
+ *
+ * (dev: `dev-pglite.ts --fresh --demo --contest-load` creates load-cup, starting LOAD_START_MIN minutes later.)
  */
 const arg = (name: string, def: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -25,6 +32,8 @@ const RAMP_S = Number(arg('ramp', '20'));
 const MINUTES = Number(arg('minutes', '2'));
 const SAVE_EVERY_S = Number(arg('save-every', '10'));
 const RUN_ID = Date.now().toString(36);
+const CONTEST = arg('contest', '');
+const WATCHERS = Number(arg('watchers', '0'));
 
 const timings = new Map<string, number[]>();
 const errors = new Map<string, number>();
@@ -61,12 +70,34 @@ async function candidate(i: number) {
   await sleep((RAMP_S * 1000 * i) / Math.max(1, N));
   const jar = new Map<string, string>();
   if (!(await call('signup', jar, 'POST', '/candidate/auth/signup', { name: `Load Test ${i}`, email: `load-${RUN_ID}-${i}@loadtest.invalid`, password: 'load-test-pass-1' }))) return;
-  const join = await call('join', jar, 'POST', '/candidate/sittings/join', { code: CODE });
-  if (!join) return;
-  const open = await call('open', jar, 'POST', `/candidate/sittings/${join.sittingId}/open`);
+  let sittingId = '';
+  if (CONTEST) {
+    if (!(await call('register', jar, 'POST', `/candidate/contests/${CONTEST}/register`, { boardName: `L${RUN_ID}x${i}`, consent: true }))) return;
+    const mine = await call('contest', jar, 'GET', `/candidate/contests/${CONTEST}`);
+    if (!mine?.mine?.sittingId) return;
+    sittingId = mine.mine.sittingId;
+    // Like the real lobby: open the exam and download the (encrypted) paper early,
+    // then press start at the start time.
+    const early = await call('open', jar, 'POST', `/candidate/sittings/${sittingId}/open`);
+    if (!early) return;
+    if (!(await call('paper', jar, 'GET', `/candidate/attempts/${early.attemptId}/paper`))) return;
+    const wait = new Date(mine.contest.startsAt).getTime() - Date.now();
+    if (wait > 0) await sleep(wait + Math.random() * 5000);
+    return taking(jar, early.attemptId);
+  } else {
+    const join = await call('join', jar, 'POST', '/candidate/sittings/join', { code: CODE });
+    if (!join) return;
+    sittingId = join.sittingId;
+  }
+  const open = await call('open', jar, 'POST', `/candidate/sittings/${sittingId}/open`);
   if (!open) return;
   const aid = open.attemptId;
   if (!(await call('paper', jar, 'GET', `/candidate/attempts/${aid}/paper`))) return;
+  return taking(jar, aid);
+}
+
+/** From the start of the exam to submit. */
+async function taking(jar: Map<string, string>, aid: string) {
   const start = await call('start', jar, 'POST', `/candidate/attempts/${aid}/start`, { client: { fullscreen: true, extendedScreen: false } });
   if (!start) return;
   await call('state', jar, 'GET', `/candidate/attempts/${aid}/state`);
@@ -100,10 +131,26 @@ const pct = (xs: number[], p: number) => {
   return s.length ? s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))] : 0;
 };
 
+/** Someone keeping the public leaderboard open (it refreshes every 15 s). */
+async function watcher(i: number, until: number) {
+  await sleep(Math.random() * 15_000);
+  const jar = new Map<string, string>();
+  while (Date.now() < until) {
+    await call('board', jar, 'GET', `/public/contests/${CONTEST}/board`);
+    await sleep(15_000);
+  }
+  void i;
+}
+
 (async () => {
-  console.log(`Load test: ${N} candidates, ramp ${RAMP_S}s, ${MINUTES} min, save every ~${SAVE_EVERY_S}s, against ${BASE} (code ${CODE})`);
+  console.log(`Load test: ${N} candidates${CONTEST ? ` in contest ${CONTEST}, ${WATCHERS} leaderboard watchers` : ''}, ramp ${RAMP_S}s, ${MINUTES} min, save every ~${SAVE_EVERY_S}s, against ${BASE}${CONTEST ? '' : ` (code ${CODE})`}`);
   const t0 = Date.now();
-  await Promise.all(Array.from({ length: N }, (_, i) => candidate(i)));
+  let watchUntil = Date.now() + (RAMP_S + MINUTES * 60 + 60) * 1000;
+  if (CONTEST) {
+    const pub = await call('contest-page', new Map(), 'GET', `/public/contests/${CONTEST}`);
+    if (pub?.contest?.startsAt) watchUntil = Math.max(watchUntil, new Date(pub.contest.startsAt).getTime() + (MINUTES * 60 + 60) * 1000);
+  }
+  await Promise.all([...Array.from({ length: N }, (_, i) => candidate(i)), ...(CONTEST ? Array.from({ length: WATCHERS }, (_, i) => watcher(i, watchUntil)) : [])]);
   const secs = (Date.now() - t0) / 1000;
   console.log(`\nDone in ${secs.toFixed(0)} s\n`);
   console.log('step            count     p50      p95      p99      max  (ms)');

@@ -56,6 +56,12 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
       console.log(`[dev] sitting ${r.join_code} = ${r.sitting_id}`);
     }
   }
+  if (process.argv.includes('--contest-load')) {
+    // A contest for scripts/loadtest.ts --contest load-cup, starting LOAD_START_MIN minutes from now.
+    const { seedContestLoad } = await import('./demo-seed');
+    const at = await seedContestLoad(db, dataKey, Number(process.env.LOAD_START_MIN) || 4);
+    console.log(`[dev] contest load-cup starts ${at.toISOString()} (registration open now)`);
+  }
   if (process.argv.includes('--drive-demo') || process.argv.includes('--results-demo')) {
     if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-company'`)).rows.length) await seedDriveDemo(db, dataKey);
     console.log(`[dev] Demo Company owner: ${DEMO_ORG_OWNER.email} / ${DEMO_ORG_OWNER.password}, authenticator key ${DEMO_ORG_OWNER.totpSecret}`);

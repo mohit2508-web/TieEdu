@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Notice, Wordmark } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
+import { SITE_URL, ld } from '@/lib/site';
 
 interface PublicDrive {
   slug: string; title: string; roleTitle: string; description: string; location: string; ctc: string; orgName: string; orgSlug: string; visibility: string;
@@ -192,6 +193,24 @@ export default function DrivePage({ drive, invite }: { drive: PublicDrive; invit
         <title>{`${drive.title} · ${drive.orgName} · TiEEdu Exam`}</title>
         <meta name="description" content={`${drive.orgName} is hiring: ${drive.roleTitle}${drive.location ? ` in ${drive.location}` : ''}. Register free on TiEEdu Exam.`} />
         {drive.visibility === 'invite_only' && <meta name="robots" content="noindex" />}
+        {drive.visibility === 'public' && <link rel="canonical" href={`${SITE_URL}/drives/${drive.slug}`} />}
+        {drive.visibility === 'public' && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={ld({
+              '@context': 'https://schema.org',
+              '@type': 'JobPosting',
+              title: drive.roleTitle || drive.title,
+              description: drive.description || `${drive.orgName} is hiring through TiEEdu Exam.`,
+              datePosted: drive.registrationOpensAt,
+              validThrough: drive.registrationClosesAt,
+              hiringOrganization: { '@type': 'Organization', name: drive.orgName, sameAs: `${SITE_URL}/c/${drive.orgSlug}` },
+              ...(drive.location ? { jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: drive.location, addressCountry: 'IN' } } } : { jobLocationType: 'TELECOMMUTE' }),
+              directApply: true,
+              url: `${SITE_URL}/drives/${drive.slug}`,
+            })}
+          />
+        )}
       </Head>
       <header className="border-b border-rule bg-card">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">

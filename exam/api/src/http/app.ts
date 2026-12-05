@@ -544,6 +544,9 @@ export function createApp(deps: Deps) {
   r.get('/public/contests/:slug', ah(async (req) => contests.publicContest(db, req.params.slug, now(), null)));
   r.get('/public/contests/:slug/board', ah(async (req) => contests.publicBoard(db, req.params.slug, now())));
   r.get('/public/certificates/:code', ah(async (req) => contests.verifyCertificate(db, req.params.code)));
+  r.get('/public/share/:code', ah(async (req) => contests.shareCard(db, req.params.code)));
+  r.get('/public/contests/:slug/integrity', ah(async (req) => contests.integrityReport(db, req.params.slug)));
+  r.get('/public/sitemap', ah(async () => contests.sitemapData(db, now())));
   r.get('/candidate/contests/:slug', requireCandidate, ah(async (req) => contests.publicContest(db, req.params.slug, now(), cid(req))));
   r.post('/candidate/contests/:slug/register', requireCandidate, ah(async (req) => contests.register(db, cid(req), req.params.slug, req.body || {}, now())));
   r.get('/candidate/certificates', requireCandidate, ah(async (req) => contests.myCertificates(db, cid(req))));
