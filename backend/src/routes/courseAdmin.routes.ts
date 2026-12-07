@@ -83,6 +83,7 @@ import {
   verificationUrlFor,
 } from '../lib/certificate';
 import { pingIndexNow } from '../lib/indexNow';
+import { cleanExamPortal } from '../lib/skillExamPortal';
 
 export const courseAdminRouter = Router();
 
@@ -958,6 +959,20 @@ courseAdminRouter.delete('/courses/:id', async (req: Request, res: Response) => 
 // ============================================================================
 // MODULES
 // ============================================================================
+
+// E8c: run this course's readiness test on TiEEdu Exam (off by default).
+// Each TiEEdu Exam section's key must be a module id; the reply lists them.
+courseAdminRouter.put('/courses/:id/readiness/exam-portal', (req: Request, res: Response) => {
+  const db = loadDb();
+  const course = (db.courses || []).find((c: Course) => c.id === req.params.id);
+  if (!course) return res.status(404).json({ error: 'Course not found' });
+  if (!course.readiness) return res.status(409).json({ error: 'This course has no readiness test.' });
+  const clean = cleanExamPortal(req.body);
+  if ('error' in clean) return res.status(400).json({ error: clean.error });
+  course.readiness.examPortal = clean.value;
+  saveDb(db);
+  res.json({ examPortal: clean.value, sectionKeys: orderedModules(course).map((m) => ({ key: m.id, title: m.title, testable: !(course.readiness!.untestable_module_ids || []).includes(m.id) })) });
+});
 
 function findCourse(db: any, id: string) {
   const course = (db.courses || []).find((c: Course) => c.id === id);

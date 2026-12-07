@@ -600,6 +600,13 @@ export const deleteAdminCourse = async (courseId: string) => {
   return res.json();
 };
 
+/** E8c: run this course's readiness test on TiEEdu Exam (off by default). */
+export const setReadinessExamPortal = async (courseId: string, body: { enabled: boolean; providerExamId: string }) => {
+  const res = await apiFetch(`${COURSE_ADMIN}/courses/${encodeURIComponent(courseId)}/readiness/exam-portal`, { method: 'PUT', body: JSON.stringify(body) });
+  if (!res.ok) throw await apiError(res, 'Could not save the TiEEdu Exam setting');
+  return res.json() as Promise<{ examPortal: { enabled: boolean; providerExamId: string } | null; sectionKeys: { key: string; title: string; testable: boolean }[] }>;
+};
+
 export const duplicateAdminCourse = async (courseId: string) => {
   const res = await apiFetch(`${COURSE_ADMIN}/courses/${encodeURIComponent(courseId)}/duplicate`, { method: 'POST' });
   if (!res.ok) throw await apiError(res, 'Could not duplicate the course');
@@ -918,9 +925,10 @@ export const fetchReadiness = async (
   return res.json();
 };
 
+/** The paper for the in-house test, or (E8c) a one-time link when the test runs on TiEEdu Exam. */
 export const startReadiness = async (
   slug: string
-): Promise<{ attempt_id: string; started_at: string; deadline_at: string; duration_minutes: number; questions: ReadinessQuestion[]; resumed: boolean }> => {
+): Promise<{ attempt_id: string; started_at: string; deadline_at: string; duration_minutes: number; questions: ReadinessQuestion[]; resumed: boolean; launch_url?: string }> => {
   const res = await apiFetch(`${COURSES}/${encodeURIComponent(slug)}/readiness/start`, {
     method: 'POST',
     body: JSON.stringify({}),

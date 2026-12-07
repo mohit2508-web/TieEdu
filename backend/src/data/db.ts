@@ -417,6 +417,11 @@ export interface CourseReadinessConfig {
   offer_tiers: { min_tested_out: number; price_inr: number }[];
   /** Each question's `topic` is the module id it tests. */
   bank: ExamQuestion[];
+  /**
+   * E8b/E8c: run the paper on TiEEdu Exam (exam.tieedu.in) instead. Off unless
+   * an admin turns it on; each Exam section's key must be a module id.
+   */
+  examPortal?: { enabled: boolean; providerExamId: string; providerCode?: string } | null;
 }
 
 /** One readiness attempt. Written only by the server readiness engine. */
@@ -433,6 +438,8 @@ export interface ReadinessAttempt {
   strikes: number;
   /** True when integrity strikes voided the module credits. */
   credits_voided: boolean;
+  /** Set when the paper was sat on TiEEdu Exam (lib/readinessExamPortal). */
+  exam_portal?: { provider_attempt_id: string; unmatched_sections: string[]; flagged: boolean };
 }
 
 /**

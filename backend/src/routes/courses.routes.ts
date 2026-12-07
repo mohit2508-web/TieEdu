@@ -15,6 +15,9 @@
 //    server, not just in the UI.
 // ============================================================================
 
+import { getPool } from '../db/client';
+import { COURSE_READINESS_DRIVE, readinessPortalOf } from '../lib/readinessExamPortal';
+import { bridgeUnavailable, generateLaunchToken, getProviderByCode, LAUNCH_TOKEN_TTL_SECONDS, withQuery } from '../lib/bridge/core';
 import { Request, Response } from 'express';
 import { Router } from 'express';
 import { isLinkedInPostUrl, linkedInAddToProfileUrl } from '../lib/linkedinShare';
@@ -970,10 +973,34 @@ coursesRouter.get('/:slug/readiness', optionalAuth, (req: Request, res: Response
   });
 });
 
-coursesRouter.post('/:slug/readiness/start', requireAuth, rateLimit(20), (req: Request, res: Response) => {
+coursesRouter.post('/:slug/readiness/start', requireAuth, rateLimit(20), async (req: Request, res: Response) => {
   const db = loadDb();
   const course = findBySlug(db, req.params.slug);
   if (!course || !course.published) return res.status(404).json({ error: 'Course not found' });
+  // E8c: this readiness test runs on TiEEdu Exam (switch per course, off by default).
+  // Same attempt limit and cooldown; an in-house paper already open is finished in-house.
+  const portal = readinessPortalOf(course);
+  if (portal) {
+    const state = readinessStateFor(db, req.user!.id, course);
+    if (state && !state.in_progress_attempt_id) {
+      if (state.block_reason) return res.status(409).json({ error: state.block_reason });
+      try {
+        const provider = await getProviderByCode(portal.providerCode);
+        if (!provider || provider.status !== 'active') return res.status(503).json({ error: 'TiEEdu Exam is not reachable right now. Try again in a few minutes.' });
+        const { token, token_hash, token_jti } = generateLaunchToken();
+        const expiresAt = new Date(Date.now() + LAUNCH_TOKEN_TTL_SECONDS * 1000);
+        const origin = String(req.headers.origin || process.env.SITE_URL || 'https://tieedu.in');
+        await getPool().query(
+          `INSERT INTO drive_launch (token_hash, token_jti, drive_id, test_id, user_id, provider_id, provider_exam_id, return_url, expires_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          [token_hash, token_jti, COURSE_READINESS_DRIVE, course.id, req.user!.id, provider.provider_id, portal.providerExamId, `${origin}/courses/${encodeURIComponent(course.slug)}/readiness?exam=done`, expiresAt]
+        );
+        return res.json({ status: 'success', launch_url: withQuery(provider.launch_url, 'lt', token) });
+      } catch (err: any) {
+        return bridgeUnavailable(res, err);
+      }
+    }
+  }
   const out = startReadiness(db, req.user!.id, course);
   if ('error' in out) return res.status(409).json({ error: out.error });
   saveDb(db);

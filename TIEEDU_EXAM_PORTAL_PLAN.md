@@ -895,3 +895,25 @@ E3 is built in parts: **E3a** workspace + pages, **E3b** drives/rounds/registrat
   3. Create one on-demand test on Exam with the same questions.
   4. Switch ONE skill test on and take it end to end.
   5. Then switch on more, one at a time.
+
+### E8c Course readiness tests on TiEEdu Exam (built 2026-12-07, branch `feat/exam-portal`)
+
+- Scope: a course's **readiness test** (today AI.FIRST; any course with `readiness`). The CNS course has no readiness test. The Fellowship entry test is a separate subsystem (HQ bank, blueprints, delivery, coding) → **E8d**, with its own design.
+- **Switch per course, off by default:** tieedu.in Admin → Courses → the course → "Readiness test on TiEEdu Exam" + the on-demand exam id. It is saved through its own checked endpoint (`PUT /api/course-admin/courses/:id/readiness/exam-portal`); the general course update never touches readiness. The panel lists the module ids that the TiEEdu Exam paper must use as section keys.
+- **Start:** the same attempt limit and cooldown as the built-in paper, then a single-use bridge launch (`drive_id = '__course_readiness__'`, `test_id` = the course id). An in-house paper already open is finished in-house.
+- **Result** (`lib/readinessExamPortal.ts`): each TiEEdu Exam section whose key is a module id gives that module's correct/total. The in-house rules then apply unchanged:
+  - a module is tested out only on a perfect module score (never an untestable module);
+  - 2+ warnings or a warning-limit submit void the credits;
+  - credits are written into course progress; the offer price and the path choice reset as in-house.
+  - Sections whose key is not a module are kept on the attempt (`exam_portal.unmatched_sections`) for the admin and earn nothing. Recording is idempotent per Exam attempt, and the result counts towards the attempt limit.
+- **Learner:** Start follows the launch link. Back on `/courses/<slug>/readiness?exam=done`, the page waits for the result and then shows the usual report (modules, credits, offer).
+- Exam side: no change (uses E8b's on-demand sittings).
+- Checks:
+  - tieedu.in new `test:readinessportal` **7/7**: switch; perfect modules tested out and untestable never; credits in progress; offer; warnings and flagged void; unmatched sections; delivered twice = once; **same answers → same credits and offer as the in-house paper**; refusals.
+  - Related suites pass: readiness, cns, courses, skillportal, assessment, drivebridge.
+  - Backend and frontend tsc: 0 errors; `next lint`: 0 errors.
+  - Browser check **11/11**, with the fake tieedu.in running the real readiness code. Flow: the exam paper's section keys become the course's module ids → on-demand test → launch → sit and submit → signed result → module scores equal section scores, tested out equals exactly the perfect sections, credits in progress match, it counts as an attempt → no JS errors.
+  - The demo answers gave no perfect section, so the tested-out path is proven by the unit test.
+  - E8b 15/15 again.
+- Not checked in a browser: tieedu.in's own readiness page and admin panel (needs tieedu.in running with Postgres).
+- Before going live: build the AI.FIRST readiness paper on TiEEdu Exam with one section per module (key = module id, e.g. `aif-m3`), make it on demand, switch the course on, and take it once end to end.

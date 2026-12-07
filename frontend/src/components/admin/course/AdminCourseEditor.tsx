@@ -11,6 +11,7 @@ import {
   reorderLessons,
   duplicateAdminCourse,
   deleteAdminCourse,
+  setReadinessExamPortal,
 } from '@/lib/coursesApi';
 import { Btn, Field, TextInput, TextArea, Toggle, ErrorNote, Pill, Loading } from './CourseAdminUi';
 import { AdminLessonEditor } from './AdminLessonEditor';
@@ -161,6 +162,8 @@ export const AdminCourseEditor: React.FC<{
         Publishing is the whole visibility switch, so state plainly what is
         still missing rather than letting an empty course go live.
       */}
+      {(course as any).readiness && <ReadinessPortalPanel course={course} />}
+
       {course.published && course.stats.lesson_count === 0 && (
         <ErrorNote>
           This course is published but has no lessons. Students can see it and enrol in nothing.
@@ -283,3 +286,58 @@ export const AdminCourseEditor: React.FC<{
     </div>
   );
 };
+
+/**
+ * E8c: the readiness test can run on TiEEdu Exam (exam.tieedu.in). Off by
+ * default. The paper on TiEEdu Exam needs one section per module, with the
+ * module id as the section key, so module credits still work.
+ */
+function ReadinessPortalPanel({ course }: { course: AdminCourseForEditor }) {
+  const initial = (course as any).readiness?.examPortal || null;
+  const [enabled, setEnabled] = useState<boolean>(initial?.enabled === true);
+  const [examId, setExamId] = useState<string>(initial?.providerExamId || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const untestable: string[] = (course as any).readiness?.untestable_module_ids || [];
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const r = await setReadinessExamPortal(course.id, { enabled, providerExamId: examId.trim() });
+      setMsg(r.examPortal?.enabled ? 'Saved. The next Start opens the test on TiEEdu Exam.' : 'Saved. The readiness test runs here (built-in paper).');
+    } catch (e: any) {
+      setErr(e?.message || 'Could not save');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="rounded-xl border border-line bg-white p-4 space-y-3">
+      <p className="text-sm font-bold text-heading">Readiness test on TiEEdu Exam</p>
+      <Toggle checked={enabled} onChange={setEnabled} label="Run the readiness test on TiEEdu Exam" hint="Secure exam on exam.tieedu.in; the module report, credits and offer price come back here. Turn off to go back to the built-in paper at once." />
+      {enabled && (
+        <>
+          <Field label="On-demand exam id on TiEEdu Exam">
+            <TextInput value={examId} onChange={(e) => setExamId(e.target.value)} placeholder="From TiEEdu Exam: Exams → the on-demand test → its id" />
+          </Field>
+          <div className="text-xs text-text-light">
+            <p className="font-semibold">Section keys on TiEEdu Exam must be these module ids:</p>
+            <ul className="mt-1 grid gap-0.5 sm:grid-cols-2">
+              {(course.modules || []).map((m) => (
+                <li key={m.id}>
+                  <code>{m.id}</code> {m.title}
+                  {untestable.includes(m.id) && ' (never tested out)'}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+      {err && <ErrorNote>{err}</ErrorNote>}
+      {msg && <p className="text-xs text-text-light" role="status">{msg}</p>}
+      <Btn variant="primary" onClick={save} busy={busy}>Save</Btn>
+    </div>
+  );
+}

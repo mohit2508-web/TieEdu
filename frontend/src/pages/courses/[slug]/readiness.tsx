@@ -18,7 +18,7 @@ import {
   type ReadinessState, type ReadinessQuestion, type ReadinessReport,
 } from '@/lib/coursesApi';
 
-type Phase = 'loading' | 'intro' | 'test' | 'submitting' | 'result' | 'error';
+type Phase = 'loading' | 'intro' | 'test' | 'submitting' | 'result' | 'error' | 'waiting';
 
 const pad = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
 const clock = (sec: number) => `${pad(sec / 60)}:${pad(sec % 60)}`;
@@ -67,9 +67,31 @@ function ReadinessPage() {
   const submittedRef = useRef(false);
   const strikesRef = useRef(0);
 
+  // E8c: back from TiEEdu Exam; the result arrives a few seconds after submit.
+  const backFromExam = router.query.exam === 'done';
+  const since = useRef(Date.now() - 30 * 60_000);
   const load = useCallback(async () => {
     if (!slug) return;
     try {
+      if (backFromExam) {
+        setPhase('waiting');
+        for (let i = 0; i < 45; i++) {
+          const r = await fetchReadiness(slug).catch(() => null);
+          const at = r?.readiness.latest?.submitted_at ? Date.parse(r.readiness.latest.submitted_at) : 0;
+          if (r && at >= since.current) {
+            setState(r.readiness);
+            setCourse(r.course);
+            setOwned(r.owned);
+            setReport(r.readiness.latest);
+            setPhase('result');
+            return;
+          }
+          await new Promise((ok) => setTimeout(ok, 4000));
+        }
+        setError('Your result is taking longer than usual. Come back to this page in a few minutes; you do not need to take the test again.');
+        setPhase('error');
+        return;
+      }
       const res = await fetchReadiness(slug);
       setState(res.readiness);
       setCourse(res.course);
@@ -82,7 +104,7 @@ function ReadinessPage() {
       setError(e?.message || 'Could not load the readiness test.');
       setPhase('error');
     }
-  }, [slug]);
+  }, [slug, backFromExam]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -125,6 +147,12 @@ function ReadinessPage() {
     setError(null);
     try {
       const res = await startReadiness(slug);
+      if (res.launch_url) {
+        // E8c: this readiness test runs on TiEEdu Exam.
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        window.location.assign(res.launch_url);
+        return;
+      }
       setAttemptId(res.attempt_id);
       setQuestions(res.questions);
       setDeadline(new Date(res.deadline_at).getTime());
@@ -160,6 +188,17 @@ function ReadinessPage() {
   const answeredCount = useMemo(() => questions.filter((q) => answers[q.id] !== undefined).length, [questions, answers]);
 
   // ------------------------------------------------------------------ render
+
+  if (phase === 'waiting') {
+    return (
+      <Shell>
+        <div className="rounded-[var(--radius-md)] bg-[var(--bg-surface)] p-6 text-center" role="status">
+          <p className="text-lg font-semibold">Test submitted on TiEEdu Exam</p>
+          <p className="mt-2 text-sm opacity-80">Getting your result… this usually takes a few seconds.</p>
+        </div>
+      </Shell>
+    );
+  }
 
   if (phase === 'loading') {
     return <Shell><div className="h-64 animate-pulse rounded-[var(--radius-md)] bg-[var(--bg-surface)]" /></Shell>;

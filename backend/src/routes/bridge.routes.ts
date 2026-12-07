@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { getPool } from '../db/client';
 import { loadDb, saveDb } from '../data/db';
 import { recordPortalResult, SKILL_TEST_DRIVE } from '../lib/skillExamPortal';
+import { COURSE_READINESS_DRIVE, recordPortalReadiness } from '../lib/readinessExamPortal';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
 import {
   bridgeUnavailable,
@@ -121,6 +122,33 @@ router.post('/introspect', bridgeAuth('introspect', (s) => s.introspect), async 
       return res.status(401).json({ error: 'invalid_token', message: 'Launch token is invalid, expired or already used.' });
     }
     const launch = upd.rows[0];
+
+    // E8c: a course readiness test running on TiEEdu Exam (lib/readinessExamPortal).
+    if (launch.drive_id === COURSE_READINESS_DRIVE) {
+      const store = loadDb();
+      const course = (store.courses || []).find((c: any) => c.id === launch.test_id);
+      const cfg = course?.readiness;
+      if (!course || !cfg) return res.status(409).json({ error: 'drive_config_changed', message: 'The test this token pointed at no longer exists.' });
+      const user = (store.users || []).find((u: any) => u.id === launch.user_id) || ({} as any);
+      const done = (store.course_readiness?.[launch.user_id]?.[course.id]?.attempts || []).filter((a: any) => a.graded).length;
+      return res.json({
+        ok: true,
+        sub: launch.user_id,
+        drive_id: COURSE_READINESS_DRIVE,
+        test_id: course.id,
+        provider_exam_id: launch.provider_exam_id,
+        roll_no: user.roll_no || null,
+        license_id: user.license_id || null,
+        name: user.name || null,
+        email: user.email || null,
+        drive: { drive_id: COURSE_READINESS_DRIVE, title: `${course.title}: readiness test`, company_name: 'TiEEdu', ends_at: null },
+        attempt: { number: done + 1, max_attempts: Number(cfg.max_attempts || 1) },
+        window: { closes_at: null, hard_close: false },
+        resume: false,
+        return_url: launch.return_url || '',
+        server_time: new Date().toISOString(),
+      });
+    }
 
     // E8b: a skill test or company mock running on TiEEdu Exam (lib/skillExamPortal).
     if (launch.drive_id === SKILL_TEST_DRIVE) {
@@ -356,6 +384,8 @@ async function applyEvent(provider: DriveProviderRow, body: any): Promise<EventR
 
   // E8b: a skill test / company mock taken on TiEEdu Exam.
   if (driveId === SKILL_TEST_DRIVE) return applySkillEvent(type, userId, testId, pAttempt, body);
+  // E8c: a course readiness test taken on TiEEdu Exam.
+  if (driveId === COURSE_READINESS_DRIVE) return applyReadinessEvent(type, userId, testId, pAttempt, body);
 
   const regR = await getPool().query(`SELECT * FROM drive_registration WHERE drive_id=$1 AND user_id=$2`, [driveId, userId]);
   const reg = regR.rows[0] || null;
@@ -470,6 +500,23 @@ async function applySkillEvent(type: string, userId: string, assessmentId: strin
     certificateId: out.certificate?.certificateId || null,
     weakTopics: out.weakTopics.map((t) => t.topicName),
   }));
+  return { status: 'processed' };
+}
+
+async function applyReadinessEvent(type: string, userId: string, courseId: string, pAttempt: string | null, body: any): Promise<EventResult> {
+  if (type !== 'attempt.completed') return { status: 'ignored' };
+  if (!pAttempt) return { status: 'unmatched', error: 'completed event without provider_attempt_id' };
+  const store = loadDb();
+  const course = (store.courses || []).find((c: any) => c.id === courseId);
+  if (!course) return { status: 'failed', error: 'unknown course' };
+  const out = recordPortalReadiness(store, course, {
+    userId, providerAttemptId: pAttempt,
+    startedAt: body.started_at || null, submittedAt: body.submitted_at || null,
+    sections: Array.isArray(body.sections) ? body.sections : null,
+    violations: body.violations && typeof body.violations === 'object' ? body.violations : null,
+  });
+  if ('error' in out) return { status: 'failed', error: out.error };
+  if (out.created) saveDb(store);
   return { status: 'processed' };
 }
 
