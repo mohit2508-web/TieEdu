@@ -28,8 +28,30 @@ export interface ClassRow {
   real_brain: boolean;
   live: LiveState | null;
   assignments: Assignment[];
+  /** The school this class belongs to (joined with the school's invite code). */
+  school_id?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A parent's consent, kept with its history (DPDP Act 2023). */
+export interface ConsentEntry {
+  given: boolean;
+  parent_name: string;
+  relation: string;
+  at: string;
+}
+export interface Consent extends ConsentEntry {
+  history: ConsentEntry[];
+}
+
+export interface SchoolRow {
+  school_id: string;
+  name: string;
+  city: string;
+  principal_id: string;
+  invite_code: string;
+  created_at: string;
 }
 
 export interface StudentRow {
@@ -44,6 +66,11 @@ export interface StudentRow {
   at_mission: string | null;
   /** The latest placement test result. */
   placement?: (PlacementResult & { at: string }) | null;
+  /** The parent's code (printed on the parent card). */
+  parent_code?: string | null;
+  consent?: Consent | null;
+  /** Seconds on the playground per IST day, last 35 days. */
+  activity?: Record<string, number>;
   created_at: string;
 }
 
@@ -69,6 +96,13 @@ export interface ClassStore {
   classProgress(classId: string): Promise<ProgressRow[]>;
   studentProgress(studentId: string): Promise<ProgressRow[]>;
   saveProgress(p: ProgressRow): Promise<void>;
+  byParentCode(code: string): Promise<StudentRow | null>;
+  classesBySchool(schoolId: string): Promise<ClassRow[]>;
+  saveSchool(s: SchoolRow): Promise<void>;
+  getSchool(id: string): Promise<SchoolRow | null>;
+  schoolByInvite(code: string): Promise<SchoolRow | null>;
+  listSchools(principalId: string): Promise<SchoolRow[]>;
+  removeSchool(id: string): Promise<void>;
 }
 
 export class ClassError extends Error {
@@ -136,13 +170,39 @@ export class MemoryClassStore implements ClassStore {
   async saveProgress(p: ProgressRow) {
     this.prog.set(`${p.student_id}|${p.mission_id}`, clone(p));
   }
+  schools = new Map<string, SchoolRow>();
+  async byParentCode(code: string) {
+    const s = [...this.students.values()].find((x) => x.parent_code === code);
+    return s ? clone(s) : null;
+  }
+  async classesBySchool(schoolId: string) {
+    return [...this.classes.values()].filter((c) => c.school_id === schoolId).map(clone);
+  }
+  async saveSchool(s: SchoolRow) {
+    this.schools.set(s.school_id, clone(s));
+  }
+  async getSchool(id: string) {
+    const s = this.schools.get(id);
+    return s ? clone(s) : null;
+  }
+  async schoolByInvite(code: string) {
+    const s = [...this.schools.values()].find((x) => x.invite_code === code);
+    return s ? clone(s) : null;
+  }
+  async listSchools(principalId: string) {
+    return [...this.schools.values()].filter((x) => x.principal_id === principalId).map(clone);
+  }
+  async removeSchool(id: string) {
+    this.schools.delete(id);
+    for (const c of this.classes.values()) if (c.school_id === id) c.school_id = null;
+  }
 }
 
 const iso = (v: any) => (v ? new Date(v).toISOString() : null);
 
 export class PgClassStore implements ClassStore {
-  private c = (r: any): ClassRow => ({ class_id: r.class_id, code: r.code, teacher_id: r.teacher_id, name: r.name, grade: r.grade, real_brain: r.real_brain, live: r.live, assignments: r.assignments || [], created_at: iso(r.created_at)!, updated_at: iso(r.updated_at)! });
-  private s = (r: any): StudentRow => ({ student_id: r.student_id, class_id: r.class_id, name: r.name, pictures: r.pictures, fails: r.fails, locked_until: iso(r.locked_until), last_seen: iso(r.last_seen), at_mission: r.at_mission, placement: r.placement ?? null, created_at: iso(r.created_at)! });
+  private c = (r: any): ClassRow => ({ class_id: r.class_id, code: r.code, teacher_id: r.teacher_id, name: r.name, grade: r.grade, real_brain: r.real_brain, live: r.live, assignments: r.assignments || [], school_id: r.school_id ?? null, created_at: iso(r.created_at)!, updated_at: iso(r.updated_at)! });
+  private s = (r: any): StudentRow => ({ student_id: r.student_id, class_id: r.class_id, name: r.name, pictures: r.pictures, fails: r.fails, locked_until: iso(r.locked_until), last_seen: iso(r.last_seen), at_mission: r.at_mission, placement: r.placement ?? null, parent_code: r.parent_code ?? null, consent: r.consent ?? null, activity: r.activity || {}, created_at: iso(r.created_at)! });
   private p = (r: any): ProgressRow => ({ student_id: r.student_id, class_id: r.class_id, mission_id: r.mission_id, stars: r.stars, runs: r.runs, runs_since_best: r.runs_since_best, hints: r.hints, last_run_at: iso(r.last_run_at), work: r.work ?? null });
   private q = (sql: string, args: unknown[] = []) => getPool().query(sql, args);
 
@@ -162,9 +222,9 @@ export class PgClassStore implements ClassStore {
   }
   async saveClass(c: ClassRow) {
     await this.q(
-      `INSERT INTO pg_class (class_id, code, teacher_id, name, grade, real_brain, live, assignments, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       ON CONFLICT (class_id) DO UPDATE SET name=EXCLUDED.name, grade=EXCLUDED.grade, real_brain=EXCLUDED.real_brain, live=EXCLUDED.live, assignments=EXCLUDED.assignments, updated_at=EXCLUDED.updated_at`,
-      [c.class_id, c.code, c.teacher_id, c.name, c.grade, c.real_brain, c.live ? JSON.stringify(c.live) : null, JSON.stringify(c.assignments), c.created_at, c.updated_at],
+      `INSERT INTO pg_class (class_id, code, teacher_id, name, grade, real_brain, live, assignments, school_id, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+       ON CONFLICT (class_id) DO UPDATE SET name=EXCLUDED.name, grade=EXCLUDED.grade, real_brain=EXCLUDED.real_brain, live=EXCLUDED.live, assignments=EXCLUDED.assignments, school_id=EXCLUDED.school_id, updated_at=EXCLUDED.updated_at`,
+      [c.class_id, c.code, c.teacher_id, c.name, c.grade, c.real_brain, c.live ? JSON.stringify(c.live) : null, JSON.stringify(c.assignments), c.school_id ?? null, c.created_at, c.updated_at],
     );
   }
   async removeClass(id: string) {
@@ -184,9 +244,9 @@ export class PgClassStore implements ClassStore {
   }
   async saveStudent(s: StudentRow) {
     await this.q(
-      `INSERT INTO pg_class_student (student_id, class_id, name, pictures, fails, locked_until, last_seen, at_mission, placement, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-       ON CONFLICT (student_id) DO UPDATE SET name=EXCLUDED.name, pictures=EXCLUDED.pictures, fails=EXCLUDED.fails, locked_until=EXCLUDED.locked_until, last_seen=EXCLUDED.last_seen, at_mission=EXCLUDED.at_mission, placement=EXCLUDED.placement`,
-      [s.student_id, s.class_id, s.name, JSON.stringify(s.pictures), s.fails, s.locked_until, s.last_seen, s.at_mission, s.placement ? JSON.stringify(s.placement) : null, s.created_at],
+      `INSERT INTO pg_class_student (student_id, class_id, name, pictures, fails, locked_until, last_seen, at_mission, placement, parent_code, consent, activity, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+       ON CONFLICT (student_id) DO UPDATE SET name=EXCLUDED.name, pictures=EXCLUDED.pictures, fails=EXCLUDED.fails, locked_until=EXCLUDED.locked_until, last_seen=EXCLUDED.last_seen, at_mission=EXCLUDED.at_mission, placement=EXCLUDED.placement, parent_code=EXCLUDED.parent_code, consent=EXCLUDED.consent, activity=EXCLUDED.activity`,
+      [s.student_id, s.class_id, s.name, JSON.stringify(s.pictures), s.fails, s.locked_until, s.last_seen, s.at_mission, s.placement ? JSON.stringify(s.placement) : null, s.parent_code ?? null, s.consent ? JSON.stringify(s.consent) : null, JSON.stringify(s.activity || {}), s.created_at],
     );
   }
   async removeStudent(id: string) {
@@ -209,6 +269,36 @@ export class PgClassStore implements ClassStore {
        ON CONFLICT (student_id, mission_id) DO UPDATE SET stars=EXCLUDED.stars, runs=EXCLUDED.runs, runs_since_best=EXCLUDED.runs_since_best, hints=EXCLUDED.hints, last_run_at=EXCLUDED.last_run_at, work=EXCLUDED.work`,
       [p.student_id, p.class_id, p.mission_id, p.stars, p.runs, p.runs_since_best, p.hints, p.last_run_at, p.work ? JSON.stringify(p.work) : null],
     );
+  }
+  private sc = (r: any): SchoolRow => ({ school_id: r.school_id, name: r.name, city: r.city, principal_id: r.principal_id, invite_code: r.invite_code, created_at: iso(r.created_at)! });
+  async byParentCode(code: string) {
+    const r = await this.q('SELECT * FROM pg_class_student WHERE parent_code = $1', [code]);
+    return r.rows[0] ? this.s(r.rows[0]) : null;
+  }
+  async classesBySchool(schoolId: string) {
+    return (await this.q('SELECT * FROM pg_class WHERE school_id = $1 ORDER BY grade, name', [schoolId])).rows.map(this.c);
+  }
+  async saveSchool(s: SchoolRow) {
+    await this.q(
+      `INSERT INTO pg_school (school_id, name, city, principal_id, invite_code, created_at) VALUES ($1,$2,$3,$4,$5,$6)
+       ON CONFLICT (school_id) DO UPDATE SET name=EXCLUDED.name, city=EXCLUDED.city, invite_code=EXCLUDED.invite_code`,
+      [s.school_id, s.name, s.city, s.principal_id, s.invite_code, s.created_at],
+    );
+  }
+  async getSchool(id: string) {
+    const r = await this.q('SELECT * FROM pg_school WHERE school_id = $1', [id]);
+    return r.rows[0] ? this.sc(r.rows[0]) : null;
+  }
+  async schoolByInvite(code: string) {
+    const r = await this.q('SELECT * FROM pg_school WHERE invite_code = $1', [code]);
+    return r.rows[0] ? this.sc(r.rows[0]) : null;
+  }
+  async listSchools(principalId: string) {
+    return (await this.q('SELECT * FROM pg_school WHERE principal_id = $1 ORDER BY created_at', [principalId])).rows.map(this.sc);
+  }
+  async removeSchool(id: string) {
+    await this.q('UPDATE pg_class SET school_id = NULL WHERE school_id = $1', [id]);
+    await this.q('DELETE FROM pg_school WHERE school_id = $1', [id]);
   }
 }
 
@@ -254,6 +344,21 @@ export async function runClassMigrations(): Promise<boolean> {
       PRIMARY KEY (student_id, mission_id)
     );
     CREATE INDEX IF NOT EXISTS pg_class_progress_class ON pg_class_progress (class_id);
+    ALTER TABLE pg_class_student ADD COLUMN IF NOT EXISTS parent_code TEXT;
+    ALTER TABLE pg_class_student ADD COLUMN IF NOT EXISTS consent JSONB;
+    ALTER TABLE pg_class_student ADD COLUMN IF NOT EXISTS activity JSONB NOT NULL DEFAULT '{}';
+    CREATE UNIQUE INDEX IF NOT EXISTS pg_class_student_parent_code ON pg_class_student (parent_code);
+    ALTER TABLE pg_class ADD COLUMN IF NOT EXISTS school_id TEXT;
+    CREATE INDEX IF NOT EXISTS pg_class_school ON pg_class (school_id);
+    CREATE TABLE IF NOT EXISTS pg_school (
+      school_id    TEXT PRIMARY KEY,
+      name         TEXT NOT NULL,
+      city         TEXT NOT NULL DEFAULT '',
+      principal_id TEXT NOT NULL,
+      invite_code  TEXT NOT NULL UNIQUE,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS pg_school_principal ON pg_school (principal_id);
   `);
   return true;
 }
@@ -404,8 +509,10 @@ export async function classView(s: ClassStore, teacherId: string, classId: strin
   const students = await s.listStudents(classId);
   const progress = await s.classProgress(classId);
   const t = Date.now();
+  const school = c.school_id ? await s.getSchool(c.school_id) : null;
   return {
     class: c,
+    school: school ? { school_id: school.school_id, name: school.name } : null,
     students: students.map((st) => ({
       student_id: st.student_id,
       name: st.name,
@@ -415,6 +522,7 @@ export async function classView(s: ClassStore, teacherId: string, classId: strin
       at_mission: st.last_seen && t - Date.parse(st.last_seen) < 60_000 ? st.at_mission : null,
       last_seen: st.last_seen,
       placement: st.placement ? { band: st.placement.band, scores: st.placement.scores, at: st.placement.at } : null,
+      consent: st.consent ? { given: st.consent.given, at: st.consent.at } : null,
     })),
     progress: progress.map(({ work: _w, ...p }) => p),
     missions: MISSIONS.map((m) => ({ id: m.id, title: m.title, band: m.band, sandbox: m.sandbox })),
@@ -424,6 +532,28 @@ export async function classView(s: ClassStore, teacherId: string, classId: strin
 // ---------------------------------------------------------------------------
 // Children
 // ---------------------------------------------------------------------------
+
+const ACTIVITY_DAYS = 35;
+/** IST calendar day, e.g. 2026-11-27. */
+export const istDay = (ms: number) => new Date(ms + 330 * 60_000).toISOString().slice(0, 10);
+
+/**
+ * Screen time: a child's page polls every few seconds while visible, so a
+ * gap of under a minute since the last poll is time spent on the playground.
+ */
+export function addActivity(st: StudentRow, nowMs = Date.now()) {
+  const last = st.last_seen ? Date.parse(st.last_seen) : 0;
+  const gap = nowMs - last;
+  if (last && gap > 0 && gap < 60_000) {
+    const a = { ...(st.activity || {}) };
+    const day = istDay(nowMs);
+    a[day] = Math.min(24 * 3600, (a[day] || 0) + Math.round(gap / 1000));
+    const oldest = istDay(nowMs - ACTIVITY_DAYS * 86_400_000);
+    for (const k of Object.keys(a)) if (k < oldest) delete a[k];
+    st.activity = a;
+  }
+}
+
 
 const STUDENT_SECRET = () => `class-student|${JWT_SECRET || 'dev'}`;
 const STUDENT_TTL = '30d';
@@ -482,13 +612,15 @@ export async function loginStudent(s: ClassStore, rawCode: unknown, studentId: u
 export async function studentHome(s: ClassStore, st: StudentRow, atMission?: unknown) {
   const c = await s.getClass(st.class_id);
   if (!c) throw new ClassError(404, 'Your class was closed.');
+  addActivity(st);
   st.last_seen = now();
   st.at_mission = typeof atMission === 'string' && getMission(atMission) ? atMission : null;
   await s.saveStudent(st);
   const stars = Object.fromEntries((await s.studentProgress(st.student_id)).map((p) => [p.mission_id, p.stars]));
   return {
     student: { student_id: st.student_id, name: st.name },
-    class: { name: c.name, grade: c.grade, real_brain: c.real_brain, live: c.live, assignments: c.assignments },
+    // The Real AI brain needs both the class switch and this child's parent's consent.
+    class: { name: c.name, grade: c.grade, real_brain: c.real_brain && !!st.consent?.given, live: c.live, assignments: c.assignments },
     stars,
   };
 }
