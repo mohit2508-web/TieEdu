@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, useNow } from '@/components/aiq/AiqUi';
-import { AIQ_SAMPLE_QUESTIONS, AIQ_TEASER_YOUTUBE_ID } from '@/components/aiq/aiqContent';
+import React, { useState } from 'react';
+import { aiqBtnGhost, aiqCard, useNow } from '@/components/aiq/AiqUi';
+import { AIQ_TEASER_YOUTUBE_ID } from '@/components/aiq/aiqContent';
 import { AIQ_SPEAKER_SLOTS } from '@/components/aiq/speakers';
 import { countdownPhrase, googleCalendarUrl, icsText, istDay } from '@/lib/aiqCalendar';
 
@@ -72,67 +71,7 @@ export const TeaserButton: React.FC = () => {
 // §1.2 Try one now
 // ---------------------------------------------------------------------------
 
-export const TryOneNow: React.FC<{ ctaHref: string; ctaLabel: string }> = ({ ctaHref, ctaLabel }) => {
-  const qs = AIQ_SAMPLE_QUESTIONS;
-  const [i, setI] = useState(0);
-  const [picks, setPicks] = useState<(number | null)[]>(() => qs.map(() => null));
-  const done = i >= qs.length;
-  const right = picks.filter((p, k) => p === qs[k]?.answer).length;
-
-  if (!qs.length) return null;
-  if (done) {
-    return (
-      <div className={`${aiqCard} p-6 text-center sm:p-8`}>
-        <p className={aiqEyebrow}>Your sample score</p>
-        <p className="mt-3 font-display text-6xl font-extrabold">{right}<span className="text-2xl text-[#5B6B7F]"> / {qs.length}</span></p>
-        <p className="mt-3 text-lg text-[#40566D]">{right === qs.length ? 'All right! You are ready for the real thing.' : 'Good start. The daily question and the practice test will get you ready.'}</p>
-        <p className="mt-1 text-[#40566D]">Find your real AIQ on Friday 1 January.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href={ctaHref} className={aiqBtn}>{ctaLabel}</Link>
-          <button type="button" onClick={() => { setPicks(qs.map(() => null)); setI(0); }} className={aiqBtnGhost}>Try again</button>
-        </div>
-      </div>
-    );
-  }
-
-  const q = qs[i];
-  const picked = picks[i];
-  const answered = picked !== null;
-  return (
-    <div className={`${aiqCard} p-6 sm:p-8`}>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-[#5B6B7F]">{q.track}</p>
-        <p className="text-sm tabular-nums text-[#5B6B7F]">Question {i + 1} of {qs.length}</p>
-      </div>
-      <h3 className="mt-3 font-display text-xl font-extrabold sm:text-2xl">{q.text}</h3>
-      <div className="mt-5 grid gap-2" role="group" aria-label="Choose an answer">
-        {q.options.map((o, k) => {
-          const tone = !answered
-            ? 'border-[#D7DEE8] hover:border-[#305EFF]'
-            : k === q.answer ? 'border-[#059669] bg-[#059669]/10' : k === picked ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#EDF1F6] opacity-70';
-          return (
-            <button
-              key={k}
-              type="button"
-              disabled={answered}
-              aria-pressed={picked === k}
-              onClick={() => setPicks((p) => p.map((v, n) => (n === i ? k : v)))}
-              className={`min-h-[48px] rounded-xl border-2 px-4 py-3 text-left transition ${tone}`}
-            >
-              <span className="mr-2 font-bold text-[#5B6B7F]">{String.fromCharCode(65 + k)}.</span>{o}
-            </button>
-          );
-        })}
-      </div>
-      {answered && (
-        <div className="mt-4" role="status">
-          <p className="text-[#40566D]"><b className={picked === q.answer ? 'text-[#047857]' : 'text-[#C2410C]'}>{picked === q.answer ? 'Correct!' : 'Not quite.'}</b> {q.explanation}</p>
-          <button type="button" onClick={() => setI(i + 1)} className={`${aiqBtn} mt-4`}>{i + 1 < qs.length ? 'Next question' : 'See my score'}</button>
-        </div>
-      )}
-    </div>
-  );
-};
+export { TryOneNow } from '@/components/aiq/AiqTryQuiz';
 
 // ---------------------------------------------------------------------------
 // §1.5 speaker reveal, one slot at a time
