@@ -24,7 +24,11 @@ interface StateRes {
   proctoring: { snapshotSeconds: number; requireSideCam: boolean } | null;
   examId: string | null;
   answers: { itemId: string; response: unknown; marked: boolean; seq: number }[];
+  /** E8d: timed sections (null = one clock for the whole paper). */
+  section: { index: number; endsAt: string; last: boolean } | null;
 }
+type Section = { index: number; endsAt: number; last: boolean };
+const toSection = (s: StateRes['section']): Section | null => (s ? { index: s.index, endsAt: new Date(s.endsAt).getTime(), last: s.last } : null);
 
 const SYNC_TEXT: Record<SyncState, string> = {
   saved: 'All answers saved',
@@ -52,6 +56,11 @@ function Runner() {
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [finishing, setFinishing] = useState('');
+  // E8d: timed sections.
+  const [section, setSection] = useState<Section | null>(null);
+  const [confirmNext, setConfirmNext] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const refreshing = useRef(false);
   const sync = useRef<AnswerSync | null>(null);
   const reporter = useRef<EventReporter | null>(null);
   const loaded = useRef(false);
@@ -138,6 +147,8 @@ function Runner() {
         setStrikes({ n: st.strikes, limit: st.strikeLimit });
         setOffset(serverOffset(st.serverNow));
         setEndsAt(new Date(ends!).getTime());
+        // After the start the server knows the section clock; ask again if the start just happened.
+        setSection(toSection(st.status === 'in_progress' ? st.section : (await api<StateRes>(`/candidate/attempts/${aid}/state`)).section));
         setPaper(p);
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return router.replace(`/login?next=${encodeURIComponent(`/exams/run/${aid}`)}`);
@@ -168,15 +179,53 @@ function Runner() {
     if (!st.paused) void sync.current?.flush();
   }, [live.state, goReceipt]);
 
+  // E8d: the server moves to the next section at the deadline; follow it.
+  const refreshSection = useCallback(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      await sync.current?.flush();
+      const st = await api<StateRes>(`/candidate/attempts/${aid}/state`);
+      if (st.endsAt) setEndsAt(new Date(st.endsAt).getTime());
+      setSection((cur) => {
+        const next = toSection(st.section);
+        if (next && cur && next.index !== cur.index) setIdx(0);
+        return next;
+      });
+    } catch {
+      /* try again on the next tick */
+    } finally {
+      refreshing.current = false;
+    }
+  }, [aid]);
+
   // ---- timer (stands still while the proctor has paused the exam) ----
   useEffect(() => {
     if (!endsAt) return;
     const t = setInterval(() => {
       setTick((x) => x + 1);
       if (!pausedRef.current && Date.now() + offset >= endsAt) void finish('time');
+      else if (!pausedRef.current && section && !section.last && Date.now() + offset >= section.endsAt) void refreshSection();
     }, 500);
     return () => clearInterval(t);
-  }, [endsAt, offset, finish]);
+  }, [endsAt, offset, finish, section, refreshSection]);
+
+  const moveOn = async () => {
+    setMoving(true);
+    setError('');
+    try {
+      await sync.current?.flush();
+      const r = await api<{ section: { index: number; endsAt: string; last: boolean }; endsAt: string }>(`/candidate/attempts/${aid}/next-section`, { body: {} });
+      setSection(toSection(r.section));
+      setEndsAt(new Date(r.endsAt).getTime());
+      setIdx(0);
+      setConfirmNext(false);
+    } catch (e) {
+      setError(errText(e));
+    } finally {
+      setMoving(false);
+    }
+  };
 
   const report = useCallback((type: string, detail?: Record<string, unknown>) => {
     if (proctor.suppressed(type)) return;
@@ -204,14 +253,17 @@ function Runner() {
     }
   };
 
-  const items = useMemo(() => paper?.sections.flatMap((s) => s.items.map((it) => ({ ...it, section: s.title }))) ?? [], [paper]);
+  const allItems = useMemo(() => paper?.sections.flatMap((s, si) => s.items.map((it) => ({ ...it, section: s.title, sectionIndex: si }))) ?? [], [paper]);
+  // E8d: with timed sections only the current section is shown and can be answered.
+  const items = useMemo(() => (section ? allItems.filter((it) => it.sectionIndex === section.index) : allItems), [allItems, section]);
 
   if (error && !paper) return <div className="mx-auto max-w-xl p-8"><Notice kind="error">{error}</Notice></div>;
   if (!paper || !sync.current) return <p className="p-8 text-sm text-ink-soft">Opening your paper…</p>;
 
   const s = sync.current;
   const remaining = endsAt - (Date.now() + offset);
-  const item = items[idx];
+  const item = items[Math.min(idx, items.length - 1)];
+  const sectionLeft = section ? section.endsAt - (Date.now() + offset) : 0;
   const ans = s.get(item.item_id);
   const answered = (it: DeliveredItem) => {
     const r = s.get(it.item_id)?.response as any;
@@ -220,7 +272,7 @@ function Runner() {
     if (typeof r === 'object') return !!String(r.code ?? r.query ?? r.mediaId ?? r.typed ?? '').trim();
     return String(r).trim() !== '';
   };
-  const counts = { answered: items.filter(answered).length, marked: items.filter((it) => s.get(it.item_id)?.marked).length, total: items.length };
+  const counts = { answered: allItems.filter(answered).length, marked: allItems.filter((it) => s.get(it.item_id)?.marked).length, total: allItems.length };
   const put = (response: unknown, marked = ans?.marked ?? false) => {
     s.put(item.item_id, response, marked);
     setTick((x) => x + 1);
@@ -240,9 +292,22 @@ function Runner() {
           <p className={`text-xs ${syncState === 'offline' ? 'font-semibold text-danger' : 'text-ink-soft'}`} role="status">
             {SYNC_TEXT[syncState]}
           </p>
+          {section && (
+            <div className={`rounded-lg px-3 py-1 text-center ${sectionLeft < 2 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-signal-soft text-ink'}`} aria-label="Time left in this section" data-testid="section-clock">
+              <p className="text-[10px] font-semibold uppercase tracking-wide">
+                Section {section.index + 1} of {paper.sections.length}
+              </p>
+              <p className="font-mono text-lg font-bold">{paused ? 'Paused' : fmtClock(sectionLeft)}</p>
+            </div>
+          )}
           <div className={`rounded-lg px-3 py-1 font-mono text-xl font-bold ${remaining < 5 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`} aria-label="Time left">
             {paused ? 'Paused' : fmtClock(remaining)}
           </div>
+          {section && !section.last && (
+            <button className="btn-ghost" onClick={() => setConfirmNext(true)} disabled={!!finishing || moving}>
+              Finish this section
+            </button>
+          )}
           <button className="btn-primary" onClick={() => setConfirm(true)} disabled={!!finishing}>
             Submit
           </button>
@@ -256,9 +321,14 @@ function Runner() {
 
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-4 md:grid-cols-[220px_1fr]">
         <nav aria-label="Questions" className="card order-2 h-fit p-3 md:order-1">
-          {paper.sections.map((sec) => (
+          {paper.sections.map((sec, si) => (
             <div key={sec.key} className="mb-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">{sec.title}</p>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                {sec.title}
+                {section && si < section.index && ' · finished'}
+                {section && si > section.index && ' · not started'}
+              </p>
+              {section && si !== section.index ? null : (
               <div className="grid grid-cols-5 gap-1.5">
                 {sec.items.map((it) => {
                   const i = items.findIndex((x) => x.item_id === it.item_id);
@@ -272,6 +342,7 @@ function Runner() {
                   );
                 })}
               </div>
+              )}
             </div>
           ))}
           <p className="mt-2 text-xs text-ink-soft">
@@ -336,6 +407,24 @@ function Runner() {
       )}
       {examId && <Watermark text={`${examId} · ${new Date(Date.now() + offset).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />}
       {!finishing && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} />}
+      {confirmNext && section && !finishing && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby="next-title">
+          <div className="card max-w-md space-y-3">
+            <h2 id="next-title" className="text-lg font-bold">Finish this section?</h2>
+            <p className="text-sm text-ink-soft">
+              You cannot come back to {paper.sections[section.index].title}. Its answers are saved and locked. The next section starts now with its own time.
+            </p>
+            <div className="flex gap-2">
+              <button className="btn-primary" onClick={moveOn} disabled={moving}>
+                {moving ? 'Moving on…' : 'Yes, start the next section'}
+              </button>
+              <button className="btn-ghost" onClick={() => setConfirmNext(false)}>
+                Stay here
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {paused && !finishing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-4" role="alertdialog" aria-modal="true" aria-labelledby="pause-title">
           <div className="w-full max-w-md space-y-3">

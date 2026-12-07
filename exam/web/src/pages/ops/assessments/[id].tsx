@@ -7,7 +7,7 @@ import { api, errText, fmtDate } from '@/lib/api';
 
 interface Slot { bank_id: string; topic: string; difficulty: string; count: number }
 interface Section { key: string; title: string; minutes: number; marks: { correct: number; wrong: number }; passage: boolean; slots: Slot[] }
-interface Spec { variety: 'randomised' | 'fixed'; shuffle_options: boolean; partial_multi: boolean; sections: Section[] }
+interface Spec { variety: 'randomised' | 'fixed'; shuffle_options: boolean; partial_multi: boolean; timed_sections?: boolean; sections: Section[] }
 interface BankOpt { bank_id: string; name: string; is_library: boolean; topics: { key: string; label: string }[] }
 interface Detail {
   assessment: { assessment_id: string; title: string; description: string; status: string; spec: Spec; latest_version: number | null; publish_requested_by: string | null; updated_by: string | null; publish_note: string | null; org_id: string };
@@ -110,6 +110,9 @@ function Builder() {
             </label>
             <label className="flex items-center gap-2 text-sm md:mt-6">
               <input type="checkbox" checked={spec.partial_multi} onChange={(e) => edit((s) => ({ ...s, partial_multi: e.target.checked }))} /> Part marks on multiple choice
+            </label>
+            <label className="flex items-center gap-2 text-sm md:mt-6" title="Each section has its own time on the server; only the current section can be answered; candidates may move on early but cannot go back.">
+              <input type="checkbox" checked={!!spec.timed_sections} onChange={(e) => edit((s) => ({ ...s, timed_sections: e.target.checked }))} /> Timed sections (each section has its own time; no going back)
             </label>
           </div>
 

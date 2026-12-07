@@ -51,7 +51,7 @@ test('E4c integrity, review, appeal and retention end to end', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
   const removed: string[] = [];
   const store: MediaStore = { kind: 'local', presignPut: () => { throw new Error('unused'); }, presignGet: (k) => `http://media.test/${k}`, remove: async (k) => { removed.push(k); } };
   const engine = createRunnerEngine(db, KEY, { configured: false, execute: async () => ({ status: 'ok', stdout: '', stderr: '', ms: 0 }) }, 1, null, store);

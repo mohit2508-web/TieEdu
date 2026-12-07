@@ -137,6 +137,8 @@ export interface SittingTimes {
   closes_at: Date;
   lobby_minutes: number;
   duration_minutes: number;
+  /** E8d: scheduled sittings only; no new starts this many minutes after the start (null = until the end). */
+  late_entry_minutes?: number | null;
 }
 
 export function lobbyOpensAt(s: SittingTimes): Date {
@@ -155,6 +157,9 @@ export function canStart(s: SittingTimes, now: Date): string | null {
   if (now < s.opens_at) return 'The exam has not started yet.';
   if (now >= s.closes_at) return 'This exam has closed.';
   if (s.mode === 'scheduled' && now.getTime() >= s.opens_at.getTime() + s.duration_minutes * 60_000) return 'The time for this exam is over.';
+  if (s.mode === 'scheduled' && s.late_entry_minutes != null && now.getTime() > s.opens_at.getTime() + s.late_entry_minutes * 60_000) {
+    return `Late entry closed ${s.late_entry_minutes} minutes after the start. Talk to the invigilator or the exam team.`;
+  }
   return null;
 }
 
@@ -209,10 +214,11 @@ export function scoreAttempt(
   answers: Map<string, unknown>,
   graded: Map<string, number>,
   opts: { partialMulti: boolean }
-): { score: number; max: number; sections: SectionScore[] } {
+): { score: number; max: number; sections: SectionScore[]; items: ItemScore[] } {
   let score = 0;
   let max = 0;
   const sections: SectionScore[] = [];
+  const items: ItemScore[] = [];
   for (const s of ref.sections) {
     const sec: SectionScore = { key: s.key, title: s.title, score: 0, max: 0, attempted: 0, correct: 0, total: s.items.length };
     for (const it of s.items) {
@@ -229,15 +235,37 @@ export function scoreAttempt(
       else fraction = answered && content ? scoreObjective(content, resp, { partialMulti: opts.partialMulti }) : 0;
       const f = fraction ?? 0;
       if (f >= 1) sec.correct++;
-      if (f > 0) sec.score += s.marks.correct * f;
-      else if (answered && !noNegative) sec.score += s.marks.wrong;
+      const got = f > 0 ? s.marks.correct * f : answered && !noNegative ? s.marks.wrong : 0;
+      sec.score += got;
+      items.push({ item_id: it.item_id, version: it.version, section: s.key, score: got, max: s.marks.correct, correct: f >= 1, attempted: answered });
     }
     sec.score = Math.round(sec.score * 100) / 100;
     score += sec.score;
     max += sec.max;
     sections.push(sec);
   }
-  return { score: Math.round(score * 100) / 100, max, sections };
+  return { score: Math.round(score * 100) / 100, max, sections, items };
+}
+
+/** E8d: one item's result (for topic scores). */
+export interface ItemScore { item_id: string; version: number; section: string; score: number; max: number; correct: boolean; attempted: boolean }
+export interface TopicScore { section: string; key: string; score: number; max: number; correct: number; total: number; attempted: number }
+
+/** E8d: scores per (section, topic): the "domains" a cut-off can use (e.g. coding, python_ai, web). */
+export function topicScores(items: ItemScore[], topicOf: Map<string, string>): TopicScore[] {
+  const out = new Map<string, TopicScore>();
+  for (const it of items) {
+    const key = topicOf.get(`${it.item_id}@${it.version}`) ?? 'unknown';
+    const id = `${it.section}\u0000${key}`;
+    const t = out.get(id) ?? { section: it.section, key, score: 0, max: 0, correct: 0, total: 0, attempted: 0 };
+    t.score += it.score;
+    t.max += it.max;
+    t.total++;
+    if (it.correct) t.correct++;
+    if (it.attempted) t.attempted++;
+    out.set(id, t);
+  }
+  return [...out.values()].map((t) => ({ ...t, score: Math.round(t.score * 100) / 100 }));
 }
 
 export function isBlank(r: unknown): boolean {

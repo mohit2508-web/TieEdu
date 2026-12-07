@@ -1058,6 +1058,22 @@ ALTER TABLE ex_sitting ADD COLUMN template_id TEXT REFERENCES ex_sitting(sitting
 CREATE INDEX ex_sitting_template_idx ON ex_sitting (template_id) WHERE template_id IS NOT NULL;
 `,
   },
+  {
+    version: 18,
+    name: 'e8d_sections_topics_rescore',
+    sql: `
+-- E8d-1 (needed by the Fellowship entry test, useful for every exam):
+-- timed sections: each section has its own server deadline; only the current one is writable.
+ALTER TABLE ex_attempt ADD COLUMN section_plan JSONB;
+ALTER TABLE ex_attempt ADD COLUMN section_index INT NOT NULL DEFAULT 0;
+ALTER TABLE ex_attempt ADD COLUMN section_started_at TIMESTAMPTZ;
+-- topic (domain) scores, and the independent second scorer's total.
+ALTER TABLE ex_attempt ADD COLUMN topic_scores JSONB;
+ALTER TABLE ex_attempt ADD COLUMN rescore NUMERIC;
+-- no new starts this many minutes after a scheduled start (NULL = until the end).
+ALTER TABLE ex_sitting ADD COLUMN late_entry_minutes INT;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

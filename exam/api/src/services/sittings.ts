@@ -67,6 +67,9 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const closesAt = new Date(String(input.closesAt ?? ''));
   const lobby = Math.round(Number(input.lobbyMinutes ?? 30));
   const strikeLimit = Math.round(Number(input.strikeLimit ?? 3));
+  const lateEntry = input.lateEntryMinutes === undefined || input.lateEntryMinutes === null || input.lateEntryMinutes === '' ? null : Math.round(Number(input.lateEntryMinutes));
+  if (lateEntry !== null && (mode !== 'scheduled' || onDemand)) throw bad('A late-entry cut-off is for scheduled exams.');
+  if (lateEntry !== null && (!Number.isInteger(lateEntry) || lateEntry < 0 || lateEntry > 240)) throw bad('Late entry closes 0 to 240 minutes after the start.');
   const joinCode = onDemand ? null : str(input.joinCode, 12).toUpperCase() || null;
   if (title.length < 3) throw bad('Give the exam a title candidates will recognise.');
   if (Number.isNaN(opensAt.getTime()) || Number.isNaN(closesAt.getTime())) throw bad('Set the start and close times.');
@@ -98,9 +101,9 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
     const id = newId();
     const seed = crypto.randomBytes(4).readUInt32BE(0);
     await q.query(
-      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at, snapshot_seconds, require_side_cam, centre_id, centre_seb, seat_spacing, on_demand)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17,$18,$19,$20,$21,$22)`,
-      [id, a.org_id, assessmentId, version, title, onDemand ? 'window' : mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now, snapshotSeconds, requireSideCam, centreId || null, centreSeb, seatSpacing, onDemand]
+      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at, snapshot_seconds, require_side_cam, centre_id, centre_seb, seat_spacing, on_demand, late_entry_minutes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17,$18,$19,$20,$21,$22,$23)`,
+      [id, a.org_id, assessmentId, version, title, onDemand ? 'window' : mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now, snapshotSeconds, requireSideCam, centreId || null, centreSeb, seatSpacing, onDemand, lateEntry]
     );
     await audit(q, ctx, { action: 'sitting.created', target_type: 'sitting', target_id: id, detail: { assessment_id: assessmentId, version, mode: onDemand ? 'on_demand' : mode, level, require_side_cam: requireSideCam, centre_id: centreId || null, centre_seb: centreSeb, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(), join_code: joinCode } });
     return { sittingId: id };
@@ -235,8 +238,15 @@ export async function extendTime(db: Db, ctx: StaffCtx, attemptId: string, input
     const { a, s } = await loadAttemptForStaff(q, ctx, attemptId);
     if (a.status !== 'in_progress' && a.status !== 'lobby') throw conflict('Only an exam that has not been submitted can get extra time.');
     const extra = Number(a.extra_minutes) + minutes;
-    const endsAt = a.started_at ? computeEndsAt(times(s), new Date(a.started_at), extra) : null;
-    await q.query('UPDATE ex_attempt SET extra_minutes = $1, ends_at = COALESCE($2, ends_at), updated_at = $3 WHERE attempt_id = $4', [extra, endsAt, ctx.now, attemptId]);
+    // Running: the end moves by exactly the extra minutes (it may already include paused time, or a timed section moved on early).
+    const endsAt = a.started_at && a.ends_at ? new Date(new Date(a.ends_at).getTime() + minutes * 60_000) : a.started_at ? computeEndsAt(times(s), new Date(a.started_at), extra) : null;
+    // E8d: with timed sections the extra time goes to the current section (its start moves later).
+    await q.query(
+      `UPDATE ex_attempt SET extra_minutes = $1, ends_at = COALESCE($2, ends_at), updated_at = $3,
+         section_started_at = CASE WHEN section_started_at IS NULL THEN NULL ELSE section_started_at + ($5::INT * INTERVAL '1 minute') END
+       WHERE attempt_id = $4`,
+      [extra, endsAt, ctx.now, attemptId, minutes]
+    );
     await audit(q, ctx, { action: 'attempt.time_extended', target_type: 'attempt', target_id: attemptId, detail: { minutes, total_extra: extra, reason, ends_at: endsAt?.toISOString() } });
     return { extraMinutes: extra, endsAt };
   });

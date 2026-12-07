@@ -317,13 +317,14 @@ export function createApp(deps: Deps) {
   });
   // L3: answers, events, runs and submit only from the SEB session that started the exam.
   r.use('/candidate/attempts/:id/:action', (req, res, next) => {
-    if (!['answers', 'events', 'runs', 'submit', 'answer-file'].includes(req.params.action) || req.method !== 'POST') return next();
+    if (!['answers', 'events', 'runs', 'submit', 'answer-file', 'next-section'].includes(req.params.action) || req.method !== 'POST') return next();
     seb.sebGuard(db, req.params.id, req.get('x-exam-seb') || undefined)
       .then(() => centre.centreGuard(db, req.params.id, ip(req)))
       .then(() => next(), next);
   });
   r.post('/candidate/attempts/:id/start', requireCandidate, ah(async (req) => attempts.start(db, cid(req), req.params.id, (req.body?.client as Record<string, unknown>) || {}, deps.dataKey, now(), ip(req), { proof: sebProof(req), webUrl: deps.webUrl })));
   r.get('/candidate/attempts/:id/state', requireCandidate, ah(async (req) => attempts.state(db, cid(req), req.params.id, now())));
+  r.post('/candidate/attempts/:id/next-section', requireCandidate, ah(async (req) => attempts.nextSection(db, cid(req), req.params.id, now(), ip(req))));
   r.post('/candidate/attempts/:id/answers', requireCandidate, ah(async (req) => attempts.saveAnswers(db, cid(req), req.params.id, req.body?.answers, now())));
   r.post('/candidate/attempts/:id/events', requireCandidate, ah(async (req) => attempts.reportEvents(db, cid(req), req.params.id, req.body?.events, deps.dataKey, now(), engine.onSubmitted)));
   r.post('/candidate/attempts/:id/runs', requireCandidate, ah(async (req) => attempts.requestRun(db, cid(req), req.params.id, req.body || {}, now())));

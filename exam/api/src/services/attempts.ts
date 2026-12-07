@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Db, Queryable } from '../db/db';
 import { decrypt, encrypt, encryptForBrowser, newId } from '../lib/crypto';
 import { appendAudit } from '../audit/ledger';
-import { MARKED_KINDS, drawPaper, type BlueprintSpec, type ItemContent, type PoolItem } from '../content/rules';
+import { MARKED_KINDS, drawPaper, typingScore, type BlueprintSpec, type ItemContent, type PoolItem } from '../content/rules';
 import { openContent } from './content';
 import { getPublishedVersion } from './assessments';
 import {
@@ -23,8 +23,10 @@ import {
   strikeCounts,
   type PaperRef,
   type SittingTimes,
+  topicScores,
 } from '../runner/rules';
-import { HttpError, bad, conflict, forbidden, notFound } from './context';
+import { HttpError, bad, conflict, forbidden, notFound, openTask } from './context';
+import { rescoreFlat } from '../runner/rescore';
 import { enqueueAttemptEvent, returnUrlFor } from './bridge';
 import { readiness, readinessProblems } from './proctoring';
 import { candidateIntegrity } from './integrity';
@@ -33,6 +35,7 @@ import { checkFileAnswer, markedFractions } from './marking';
 import { TRACKED_KINDS, isJump, keepSnapshot, textOf } from '../runner/trace';
 import { centreStartCheck } from './centre';
 import type { SebProof } from '../seb/config';
+import { currentSection, endAfterMovingOn, sectionWritable, type SectionClock } from '../runner/sections';
 
 /**
  * Candidate side of an exam (TIEEDU_EXAM_PORTAL_PLAN.md §4.5, §9).
@@ -87,6 +90,32 @@ export interface AttemptRow {
   max_score: string | null;
   section_scores: unknown;
   score_status: string;
+  /** E8d: minutes per section when the blueprint has timed sections (else null). */
+  section_plan: number[] | string | null;
+  section_index: number;
+  section_started_at: Date | null;
+}
+
+/** E8d: the current section's clock, or null when the paper has one clock for everything. */
+export function sectionClockOf(a: Pick<AttemptRow, 'section_plan' | 'section_index' | 'section_started_at' | 'ends_at'>, now: Date): SectionClock | null {
+  const plan = typeof a.section_plan === 'string' ? (JSON.parse(a.section_plan) as number[]) : a.section_plan;
+  if (!Array.isArray(plan) || !plan.length || !a.section_started_at || !a.ends_at) return null;
+  return currentSection(plan.map(Number), Number(a.section_index), new Date(a.section_started_at), new Date(a.ends_at), now);
+}
+
+/** E8d: is the item's section open for answers and runs now? (always, without timed sections) */
+function sectionOpen(a: AttemptRow, itemId: string, now: Date): { ok: true } | { ok: false; why: string } {
+  const clock = sectionClockOf(a, now);
+  if (!clock) return { ok: true };
+  const idx = parsePaper(a.paper).sections.findIndex((s) => s.items.some((i) => i.item_id === itemId));
+  // The stored index is the section the candidate moved to themselves; a later one was reached by the clock.
+  const byChoice = clock.index > 0 && clock.index === Number(a.section_index);
+  if (idx >= 0 && sectionWritable(idx, clock, now, GRACE_MS, byChoice)) return { ok: true };
+  return { ok: false, why: idx < clock.index ? 'That section has ended; its answers are locked.' : 'That section has not started yet.' };
+}
+function assertSectionOpen(a: AttemptRow, itemId: string, now: Date) {
+  const s = sectionOpen(a, itemId, now);
+  if (!s.ok) throw new HttpError(409, s.why, 'section_closed');
 }
 
 export const times = (s: SittingRow): SittingTimes => ({
@@ -95,6 +124,7 @@ export const times = (s: SittingRow): SittingTimes => ({
   closes_at: new Date(s.closes_at),
   lobby_minutes: Number(s.lobby_minutes),
   duration_minutes: Number(s.duration_minutes),
+  late_entry_minutes: (s as SittingRow & { late_entry_minutes?: number | null }).late_entry_minutes ?? null,
 });
 export const parsePaper = (p: PaperRef | string): PaperRef => (typeof p === 'string' ? JSON.parse(p) : p);
 
@@ -214,8 +244,10 @@ export async function openAttempt(db: Db, candidateId: string, sittingId: string
     const paperKey = crypto.randomBytes(32);
     const attemptId = newId();
     await q.query(
-      `INSERT INTO ex_attempt (attempt_id, sitting_id, candidate_id, seed, paper, paper_blob, paper_key_enc, client, created_at, updated_at, canary) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10)`,
-      [attemptId, sittingId, candidateId, seed, JSON.stringify(ref), encryptForBrowser(JSON.stringify(delivered), paperKey), encrypt(paperKey.toString('base64'), key), JSON.stringify({ ua: (userAgent || '').slice(0, 300) }), now, mark]
+      `INSERT INTO ex_attempt (attempt_id, sitting_id, candidate_id, seed, paper, paper_blob, paper_key_enc, client, created_at, updated_at, canary, section_plan) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$9,$10,$11)`,
+      [attemptId, sittingId, candidateId, seed, JSON.stringify(ref), encryptForBrowser(JSON.stringify(delivered), paperKey), encrypt(paperKey.toString('base64'), key), JSON.stringify({ ua: (userAgent || '').slice(0, 300) }), now, mark,
+        // E8d: timed sections keep each section's minutes, in paper order.
+        spec.timed_sections ? JSON.stringify(ref.sections.map((rs) => Number(spec.sections.find((x) => x.key === rs.key)?.minutes ?? 0))) : null]
     );
     await candidateAudit(q, candidateId, 'attempt.opened', attemptId, { sitting_id: sittingId, items: refs.length, seed }, now, ip);
     return { attemptId, status: 'lobby' };
@@ -270,7 +302,7 @@ export async function start(db: Db, candidateId: string, attemptId: string, clie
       if (problems.length) throw new HttpError(409, `Not ready yet: ${problems.join(' ')}`, 'not_ready');
     }
     const endsAt = computeEndsAt(t, now, Number(a.extra_minutes));
-    await q.query(`UPDATE ex_attempt SET status = 'in_progress', started_at = $1, ends_at = $2, client = client || $3::JSONB, updated_at = $1 WHERE attempt_id = $4`, [
+    await q.query(`UPDATE ex_attempt SET status = 'in_progress', started_at = $1, ends_at = $2, client = client || $3::JSONB, updated_at = $1, section_index = 0, section_started_at = $1 WHERE attempt_id = $4`, [
       now, endsAt, JSON.stringify({ start: { ip, screen: client.screen ?? null, browser: client.browser ?? null } }), attemptId,
     ]);
     await candidateAudit(q, candidateId, 'attempt.started', attemptId, { ends_at: endsAt.toISOString() }, now, ip);
@@ -293,6 +325,11 @@ export async function state(db: Db, candidateId: string, attemptId: string, now:
     strikeLimit: Number(s.strike_limit),
     level: s.level,
     submitReason: a.submit_reason,
+    // E8d: timed sections (null = one clock for the whole paper).
+    section: (() => {
+      const c = a.status === 'in_progress' ? sectionClockOf(a, now) : null;
+      return c ? { index: c.index, endsAt: c.endsAt, last: c.last } : null;
+    })(),
     proctoring: s.level === 'L2' ? { snapshotSeconds: Number(s.snapshot_seconds), requireSideCam: !!s.require_side_cam, readiness: await readiness(db, attemptId, !!s.require_side_cam, now) } : null,
     answers: answers.map((r) => ({ itemId: r.item_id, response: r.response, marked: r.marked, seq: Number(r.seq) })),
   };
@@ -324,11 +361,18 @@ export async function saveAnswers(db: Db, candidateId: string, attemptId: string
   const valid = new Set(refItems.map((i) => i.item_id));
   const fileItems = new Set(refItems.filter((i) => i.kind === 'file' || i.kind === 'audio').map((i) => i.item_id));
   const clean: { itemId: string; response: string; marked: boolean; seq: number }[] = [];
+  const locked: string[] = [];
   for (const raw of batch) {
     const r = raw as { itemId?: unknown; response?: unknown; marked?: unknown; seq?: unknown };
     const itemId = String(r.itemId ?? '');
     const seq = Number(r.seq);
     if (!valid.has(itemId)) throw bad('An answer refers to a question that is not in your paper.');
+    // E8d: an answer for a closed section is skipped (reported), never the whole batch,
+    // so an answer in flight at a section's end cannot block the others.
+    if (!sectionOpen(a, itemId, now).ok) {
+      locked.push(itemId);
+      continue;
+    }
     if (!Number.isSafeInteger(seq) || seq < 1) throw bad('Each answer needs a sequence number.');
     const response = JSON.stringify(r.response ?? null);
     if (Buffer.byteLength(response) > MAX_RESPONSE_BYTES) throw bad('An answer is too long.');
@@ -374,7 +418,7 @@ export async function saveAnswers(db: Db, candidateId: string, attemptId: string
       await db.query('INSERT INTO ex_answer_history (attempt_id, item_id, seq, at, len, added, jump, text) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING', [attemptId, c.itemId, c.seq, now, text.length, prevText === null ? text.length : added, jump, text.slice(0, 64_000)]);
     }
   }
-  return { saved, ignored: clean.length - saved, endsAt: a.ends_at, serverNow: now };
+  return { saved, ignored: clean.length - saved, locked, endsAt: a.ends_at, serverNow: now };
 }
 
 export async function reportEvents(db: Db, candidateId: string, attemptId: string, events: unknown, key: Buffer, now: Date, onSubmitted: (attemptId: string) => Promise<void>) {
@@ -419,6 +463,7 @@ export async function requestRun(db: Db, candidateId: string, attemptId: string,
   const { a } = await liveAttempt(db, candidateId, attemptId, now);
   const item = parsePaper(a.paper).sections.flatMap((s) => s.items).find((i) => i.item_id === input.itemId);
   if (!item || (item.kind !== 'coding' && item.kind !== 'sql')) throw bad('Only coding and SQL questions can be run.');
+  assertSectionOpen(a, item.item_id, now);
   const code = String(input.code ?? '');
   if (!code.trim()) throw bad('Write some code first.');
   if (Buffer.byteLength(code) > MAX_RESPONSE_BYTES) throw bad('The code is too long.');
@@ -430,6 +475,24 @@ export async function requestRun(db: Db, candidateId: string, attemptId: string,
   await db.query(`INSERT INTO ex_code_run (run_id, attempt_id, item_id, purpose, kind, lang, code, created_at) VALUES ($1,$2,$3,'run',$4,$5,$6,$7)`, [runId, attemptId, item.item_id, item.kind, lang, code, now]);
   const ahead = (await db.query<{ n: string }>(`SELECT COUNT(*)::INT AS n FROM ex_code_run WHERE status = 'queued' AND purpose = 'run' AND created_at < $1`, [now])).rows[0];
   return { runId, queuePosition: Number(ahead?.n ?? 0) + 1 };
+}
+
+/** E8d: finish the current section early; the next one starts now. Finished sections stay locked. */
+export async function nextSection(db: Db, candidateId: string, attemptId: string, now: Date, ip: string | null) {
+  return db.tx(async (q) => {
+    const { a } = await liveAttempt(q, candidateId, attemptId, now, true);
+    const clock = sectionClockOf(a, now);
+    if (!clock) throw conflict('This exam has one clock for all sections.');
+    if (clock.last) throw conflict('This is the last section. Submit when you are done.');
+    const plan = (typeof a.section_plan === 'string' ? JSON.parse(a.section_plan) : a.section_plan) as number[];
+    const next = clock.index + 1;
+    const endsAt = endAfterMovingOn(plan.map(Number), next, now, new Date(a.ends_at!));
+    await q.query('UPDATE ex_attempt SET section_index = $1, section_started_at = $2, ends_at = $3, updated_at = $2 WHERE attempt_id = $4', [next, now, endsAt, attemptId]);
+    await q.query(`INSERT INTO ex_attempt_event (event_id, attempt_id, type, detail, at) VALUES ($1,$2,'section_next',$3,$4)`, [newId(), attemptId, JSON.stringify({ from: clock.index, to: next, left_ms: clock.endsAt.getTime() - now.getTime() }), now]);
+    await candidateAudit(q, candidateId, 'attempt.section_moved_on', attemptId, { from: clock.index, to: next }, now, ip);
+    const c = sectionClockOf({ ...a, section_index: next, section_started_at: now, ends_at: endsAt }, now)!;
+    return { section: { index: c.index, endsAt: c.endsAt, last: c.last }, endsAt };
+  });
 }
 
 export async function getRun(db: Db, candidateId: string, attemptId: string, runId: string) {
@@ -486,7 +549,8 @@ export async function receipt(db: Db, candidateId: string, attemptId: string, no
  * Scores an attempt when every grading run has finished. Objective answers
  * are scored against the pinned versions; coding/SQL use the grading runs.
  */
-export async function finalizeScore(db: Db, attemptId: string, key: Buffer): Promise<void> {
+/** `secondScorer` is replaceable only so tests can prove a disagreement holds the result back. */
+export async function finalizeScore(db: Db, attemptId: string, key: Buffer, secondScorer: typeof rescoreFlat = rescoreFlat): Promise<void> {
   const a = (await db.query<AttemptRow>('SELECT * FROM ex_attempt WHERE attempt_id = $1', [attemptId])).rows[0];
   if (!a || a.status !== 'submitted') return;
   const runs = (await db.query<{ item_id: string; status: string; result: { fraction?: number } | null }>(`SELECT item_id, status, result FROM ex_code_run WHERE attempt_id = $1 AND purpose = 'grade'`, [attemptId])).rows;
@@ -501,11 +565,36 @@ export async function finalizeScore(db: Db, attemptId: string, key: Buffer): Pro
   for (const [k, v] of marked.graded) graded.set(k, v);
   const s = (await db.query<{ assessment_id: string; version: number }>('SELECT assessment_id, version FROM ex_sitting WHERE sitting_id = $1', [a.sitting_id])).rows[0];
   const v = await getPublishedVersion(db, s.assessment_id, Number(s.version));
-  const result = scoreAttempt(ref, keys, answers, graded, { partialMulti: !!v?.spec.partial_multi });
-  await db.query(`UPDATE ex_attempt SET score = $1, max_score = $2, section_scores = $3, score_status = $4, updated_at = NOW() WHERE attempt_id = $5`, [
-    result.score, result.max, JSON.stringify(result.sections), pending || marked.pending ? 'pending' : 'final', attemptId,
+  const partialMulti = !!v?.spec.partial_multi;
+  const result = scoreAttempt(ref, keys, answers, graded, { partialMulti });
+  // E8d: topic (domain) scores, from each item's topic at its pinned version.
+  const topicRows = refs.length
+    ? (await db.query<{ item_id: string; version: number; topic: string }>(`SELECT item_id, version, topic FROM ex_item_version WHERE (item_id || '@' || version::TEXT) = ANY($1)`, [refs.map((r) => `${r.item_id}@${r.version}`)])).rows
+    : [];
+  const topics = topicScores(result.items, new Map(topicRows.map((r) => [`${r.item_id}@${Number(r.version)}`, r.topic])));
+  // E8d: the independent second scorer. Fractions decided elsewhere (runs, markers, the typing scorer) are inputs to both.
+  const fixed = new Map(graded);
+  for (const it of ref.sections.flatMap((x) => x.items)) {
+    if (it.kind !== 'typing') continue;
+    const c = keys.get(`${it.item_id}@${it.version}`);
+    if (c?.typing) fixed.set(it.item_id, typingScore(c.typing, answers.get(it.item_id)).fraction);
+  }
+  const second = secondScorer(ref, keys, answers, fixed, partialMulti);
+  const mismatch = Math.abs(second - result.score) > 0.005;
+  const final = !pending && !marked.pending && !mismatch;
+  await db.query(`UPDATE ex_attempt SET score = $1, max_score = $2, section_scores = $3, score_status = $4, topic_scores = $5, rescore = $6, updated_at = NOW() WHERE attempt_id = $7`, [
+    result.score, result.max, JSON.stringify(result.sections), final ? 'final' : 'pending', JSON.stringify(topics), second, attemptId,
   ]);
-  if (!pending && !marked.pending) await enqueueAttemptEvent(db, attemptId, 'attempt.completed', new Date());
+  if (mismatch && !pending && !marked.pending) {
+    // Never sent as final; a person checks it. One open task per attempt.
+    await db.tx(async (q) => {
+      if ((await q.query(`SELECT 1 FROM ex_task WHERE kind = 'score_mismatch' AND ref_id = $1 AND status = 'open'`, [attemptId])).rows.length) return;
+      const now = new Date();
+      await openTask(q, { kind: 'score_mismatch', title: `The two scorers disagree (${result.score} vs ${second}); check this attempt before results go out`, ref_type: 'attempt', ref_id: attemptId, assignee_role: 'ops_manager', dueInMs: 24 * 3600_000 }, now);
+      await appendAudit(q, { actor_type: 'system', actor_id: 'scorer', action: 'attempt.score_mismatch', target_type: 'attempt', target_id: attemptId, detail: { live: result.score, second }, ip: null }, now);
+    });
+  }
+  if (final) await enqueueAttemptEvent(db, attemptId, 'attempt.completed', new Date());
 }
 
 /** Submits every attempt whose time (plus grace) is over. Runs every few seconds. */

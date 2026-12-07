@@ -12,6 +12,7 @@ import { isBlank } from '../runner/rules';
 import { loadContents, loadOwnAttempt, parsePaper, type AttemptRow } from './attempts';
 import { staffSeesOrg } from './access';
 import { HOUR, audit, bad, staffNames, closeTasksFor, conflict, forbidden, notFound, openTask, requirePerm, str, type StaffCtx } from './context';
+import { enqueueAttemptEvent } from './bridge';
 
 /**
  * TiEEdu Exam E4c: integrity after the exam (TIEEDU_EXAM_PORTAL_PLAN.md §7.4, §7.6).
@@ -204,6 +205,8 @@ async function storeRating(q: Queryable, a: Att, sittingId: string, r: { rating:
     await openTask(q, { kind: 'integrity_review', title: `Integrity review (${r.rating}): ${a.exam_id}`, ref_type: 'attempt', ref_id: a.attempt_id, assignee_role: 'integrity_reviewer', dueInMs: DAY }, now);
   }
   if (status === 'clear' && cur?.status === 'review') await closeTasksFor(q, 'attempt', a.attempt_id, 'integrity_review', SYSTEM, now);
+  // E8d: tell tieedu.in (bridge attempts only) once the outcome is settled by rule.
+  if (status === 'clear') await enqueueAttemptEvent(q, a.attempt_id, 'attempt.reviewed', now, { verdict: 'clear' });
 }
 
 /** Background: rate every sitting that has closed and is fully graded. */
@@ -345,6 +348,8 @@ export async function vote(db: Db, ctx: StaffCtx, attemptId: string, raw: { vote
     if (after === 'cleared' || after === 'invalid') {
       const finalReason = after === 'invalid' ? (v === 'invalid' && reason ? reason : (await votesOf(q, attemptId)).reverse().find((x) => x.vote === 'invalid')?.candidate_reason ?? null) : null;
       await q.query('UPDATE ex_integrity SET status = $1, candidate_reason = $2, decided_at = $3 WHERE attempt_id = $4', [after, finalReason, ctx.now, attemptId]);
+      // E8d: the decision people made (bridge attempts only).
+      await enqueueAttemptEvent(q, attemptId, 'attempt.reviewed', ctx.now, { verdict: after === 'invalid' ? 'invalid' : 'clear' });
       await closeTasksFor(q, 'attempt', attemptId, 'integrity_review', ctx.staffId, ctx.now);
       await closeTasksFor(q, 'attempt', attemptId, 'integrity_escalated', ctx.staffId, ctx.now);
     } else if (after === 'escalated' && stage !== 'escalated') {
@@ -410,6 +415,8 @@ export async function decideAppeal(db: Db, ctx: StaffCtx, appealId: string, raw:
     await q.query(`UPDATE ex_appeal SET status = $1, decided_by = $2, decided_at = $3, decision_note = $4, candidate_message = $5 WHERE appeal_id = $6`, [overturn ? 'overturned' : 'upheld', ctx.staffId, ctx.now, note, message, appealId]);
     if (overturn) {
       await q.query(`UPDATE ex_integrity SET status = 'cleared', candidate_reason = NULL, decided_at = $1 WHERE attempt_id = $2`, [ctx.now, p.attempt_id]);
+      // E8d: the appeal overturned "invalid" (bridge attempts only).
+      await enqueueAttemptEvent(q, p.attempt_id, 'attempt.review_changed', ctx.now, { verdict: 'clear' });
       const released = (await q.query(
         `SELECT 1 FROM ex_drive_slot ds JOIN ex_attempt a ON a.sitting_id = ds.sitting_id JOIN ex_drive_round r ON r.round_id = ds.round_id WHERE a.attempt_id = $1 AND r.results_status = 'released'`, [p.attempt_id]
       )).rows.length;

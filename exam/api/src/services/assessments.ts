@@ -145,6 +145,7 @@ function cleanSpec(raw: any): BlueprintSpec {
     variety: s.variety === 'fixed' ? 'fixed' : 'randomised',
     shuffle_options: s.shuffle_options !== false,
     partial_multi: s.partial_multi === true,
+    timed_sections: s.timed_sections === true,
     sections: (Array.isArray(s.sections) ? s.sections : []).slice(0, 12).map((x: any, i: number) => ({
       key: str(x?.key, 20) || `s${i + 1}`,
       title: str(x?.title, 120),

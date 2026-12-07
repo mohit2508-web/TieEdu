@@ -322,6 +322,12 @@ export interface BlueprintSpec {
   variety: 'randomised' | 'fixed';
   shuffle_options: boolean;
   partial_multi: boolean;
+  /**
+   * E8d: each section has its own server deadline (its minutes); only the
+   * current section can be answered; the next starts when it ends or when the
+   * candidate moves on early. Off: one clock for the whole paper.
+   */
+  timed_sections?: boolean;
   sections: BlueprintSection[];
 }
 

@@ -88,16 +88,27 @@ export async function returnUrlFor(q: Queryable, attemptId: string): Promise<str
  * Queues an event for tieedu.in if this attempt came through the bridge.
  * Idempotent per (attempt, event type); safe inside the caller's transaction.
  */
-export async function enqueueAttemptEvent(q: Queryable, attemptId: string, type: 'attempt.started' | 'attempt.completed', now: Date) {
+/**
+ * E8d: `attempt.reviewed` is sent once when the integrity outcome is settled
+ * (clear by rule, or a decision by people); `attempt.review_changed` if an
+ * appeal later overturns an "invalid". tieedu.in can hold results while
+ * reviews are open and treat "invalid" as a re-sit.
+ */
+export type BridgeEventType = 'attempt.started' | 'attempt.completed' | 'attempt.reviewed' | 'attempt.review_changed';
+
+export async function enqueueAttemptEvent(q: Queryable, attemptId: string, type: BridgeEventType, now: Date, extra: { verdict?: 'clear' | 'invalid' } = {}) {
   const l = await launchFor(q, attemptId);
   if (!l) return false;
-  const a = (await q.query<{ started_at: Date | null; submitted_at: Date | null; score: string | null; max_score: string | null; section_scores: unknown; strikes: number; submit_reason: string | null }>(
-    'SELECT started_at, submitted_at, score, max_score, section_scores, strikes, submit_reason FROM ex_attempt WHERE attempt_id = $1', [attemptId]
+  const a = (await q.query<{ started_at: Date | null; submitted_at: Date | null; score: string | null; max_score: string | null; section_scores: unknown; topic_scores: unknown; strikes: number; submit_reason: string | null }>(
+    'SELECT started_at, submitted_at, score, max_score, section_scores, topic_scores, strikes, submit_reason FROM ex_attempt WHERE attempt_id = $1', [attemptId]
   )).rows[0];
   const eventId = newId();
   const base = { event_id: eventId, event_type: type, tieedu_user_id: l.tieedu_user_id, drive_id: l.drive_ref, test_id: l.test_ref, provider_attempt_id: attemptId };
+  const parse = (v: unknown) => (typeof v === 'string' ? JSON.parse(v) : v);
   const payload =
-    type === 'attempt.started'
+    type === 'attempt.reviewed' || type === 'attempt.review_changed'
+      ? { ...base, verdict: extra.verdict, reviewed_at: now.toISOString() }
+      : type === 'attempt.started'
       ? { ...base, started_at: a.started_at ? new Date(a.started_at).toISOString() : now.toISOString() }
       : {
           ...base,
@@ -106,7 +117,9 @@ export async function enqueueAttemptEvent(q: Queryable, attemptId: string, type:
           score: a.score === null ? null : Number(a.score),
           max_score: a.max_score === null ? null : Number(a.max_score),
           percentage: a.score !== null && Number(a.max_score) > 0 ? Math.round((Number(a.score) / Number(a.max_score)) * 1000) / 10 : null,
-          sections: typeof a.section_scores === 'string' ? JSON.parse(a.section_scores) : a.section_scores,
+          sections: parse(a.section_scores),
+          // E8d: per (section, topic), for domain cut-offs.
+          topics: parse(a.topic_scores) ?? [],
           // Never "disqualified" automatically: a warning-limit submit is flagged for a person to review (plan §7.4).
           disqualified: false,
           violations: { warnings: Number(a.strikes), flagged: a.submit_reason === 'strike_limit' || a.submit_reason === 'terminated', submit_reason: a.submit_reason },

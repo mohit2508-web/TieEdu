@@ -154,8 +154,10 @@ export class AnswerSync {
     this.flushing = true;
     const batch = [...this.pending].slice(0, 50).map(([itemId, a]) => ({ itemId, response: a.response, marked: a.marked, seq: a.seq }));
     try {
-      await api(`/candidate/attempts/${this.attemptId}/answers`, { body: { answers: batch } });
+      const res = await api<{ locked?: string[] }>(`/candidate/attempts/${this.attemptId}/answers`, { body: { answers: batch } });
       for (const b of batch) if (this.pending.get(b.itemId)?.seq === b.seq) this.pending.delete(b.itemId);
+      // E8d: answers for a section that has closed are not taken; drop them (the exam goes on).
+      for (const id of res?.locked ?? []) this.pending.delete(id);
       this.persist();
       this.set(this.pending.size ? 'saving' : 'saved');
       if (this.pending.size) this.schedule(100);

@@ -109,7 +109,13 @@ async function pauseTx(q: Queryable, a: AttemptRow, reason: string, now: Date) {
 async function resumeTx(q: Queryable, a: AttemptRow, now: Date) {
   const ms = Math.max(0, now.getTime() - new Date(a.paused_at!).getTime());
   const endsAt = new Date(new Date(a.ends_at!).getTime() + ms);
-  await q.query('UPDATE ex_attempt SET paused_at = NULL, pause_reason = NULL, paused_ms = paused_ms + $1, ends_at = $2, updated_at = $3 WHERE attempt_id = $4', [ms, endsAt, now, a.attempt_id]);
+  // E8d: timed sections get the paused time back too (every section deadline moves by it).
+  await q.query(
+    `UPDATE ex_attempt SET paused_at = NULL, pause_reason = NULL, paused_ms = paused_ms + $1, ends_at = $2, updated_at = $3,
+       section_started_at = CASE WHEN section_started_at IS NULL THEN NULL ELSE section_started_at + ($1::BIGINT * INTERVAL '1 millisecond') END
+     WHERE attempt_id = $4`,
+    [ms, endsAt, now, a.attempt_id]
+  );
   return { pausedMs: ms, endsAt };
 }
 

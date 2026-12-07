@@ -111,6 +111,16 @@ export async function seedDemo(db: Db, key: Buffer, now = new Date()) {
   await assessments.decidePublish(db, B, ta.assessmentId, true, {});
   await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: ta.assessmentId, title: 'Demo typing test', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'TYPE1' });
 
+  // E8d: timed sections (code SECT1): each section has its own clock; no going back. Section 1 is short on purpose.
+  const sa = await assessments.createAssessment(db, A, { title: 'Demo timed-sections test (dev)' });
+  await assessments.updateAssessment(db, A, sa.assessmentId, { spec: { variety: 'fixed', shuffle_options: false, timed_sections: true, sections: [
+    { key: 'p1', title: 'Part 1', minutes: 1, marks: { correct: 1, wrong: 0 }, slots: [{ bank_id: bankId, topic: 'quant', difficulty: 'easy', count: 2 }] },
+    { key: 'p2', title: 'Part 2', minutes: 2, marks: { correct: 1, wrong: 0 }, slots: [{ bank_id: bankId, topic: 'quant', difficulty: 'easy', count: 2 }] },
+  ] } });
+  await assessments.requestPublish(db, A, sa.assessmentId, {});
+  await assessments.decidePublish(db, B, sa.assessmentId, true, {});
+  await sittings.createSitting(db, { ...A, now: new Date(now.getTime() - 60_000) }, { assessmentId: sa.assessmentId, title: 'Demo timed sections', mode: 'window', level: 'L0', opensAt: opens, closesAt: closes, joinCode: 'SECT1' });
+
   // E7a (dev only): a finished contest with a winner certificate, to look at the certificate pages.
   // Sign in as champ@demo-cand.test with the demo candidate password; certificate code C-DEMOCHAMP1.
   const candsSvc = await import('../src/services/candidates');

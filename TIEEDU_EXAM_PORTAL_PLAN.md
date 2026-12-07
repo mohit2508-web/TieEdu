@@ -917,3 +917,93 @@ E3 is built in parts: **E3a** workspace + pages, **E3b** drives/rounds/registrat
   - E8b 15/15 again.
 - Not checked in a browser: tieedu.in's own readiness page and admin panel (needs tieedu.in running with Postgres).
 - Before going live: build the AI.FIRST readiness paper on TiEEdu Exam with one section per module (key = module id, e.g. `aif-m3`), make it on demand, switch the course on, and take it once end to end.
+
+### E8d design (proposal, 2026-12-07): the Fellowship entry test on TiEEdu Exam
+
+**Status: design only. No code until the owner answers the decisions below.**
+
+**What exists today.** The Fellowship entry test is already a complete engine inside tieedu.in (HQ phases 2a/2b, `backend/src/fellowship/*`, PostgreSQL `fellow_*`). It has:
+- its own question bank with blind solve and a language check;
+- blueprints (GLA: 71 items, 150 min, sections A/B1/B2/C weighted 30/20/30/20);
+- per-section server timers, autosave and secure mode (3 warnings = submit and a re-sit flag);
+- coding with hidden tests;
+- a test-day control room (room checklist, seats, extra time, void and re-sit, incidents);
+- double scoring (live + an independent flat re-score);
+- domain scores and the track rule `gla-v1` (FDE / Development / Standard);
+- a two-person release, score cards and pilot statistics.
+
+It passed 57/57 live checks but was never browser-checked, and it has **no camera proctoring, no Safe Exam Browser, no test-centre check-in and no integrity review**. TiEEdu Exam has all of those.
+
+**Options:**
+
+| | A. Exam delivers, HQ decides (recommended) | B. Keep the HQ engine | C. Exam proctors only, HQ runs the paper |
+|---|---|---|---|
+| Where questions live | TiEEdu Exam (one bank, Exam's review workflow) | HQ | HQ |
+| Test day | Exam: L4 in the college labs (seats, door check-in, invigilator, lab-network lock) + optional SEB; control room; integrity review | HQ control room, browser secure mode only | not possible without running two runners at once |
+| Scoring | Exam (+ new independent second scorer) | HQ double scoring | — |
+| Track rule, release, score cards | HQ, unchanged, fed by Exam results | HQ | — |
+| Work | E8d-1 + E8d-2 below (~2 phases) | none now; proctoring gap stays | rejected |
+
+**Recommended: A.** One bank and one runner for every graded TiEEdu test (the goal of §12), and the GLA test gets centre-grade proctoring. Decide **before the GLA questions are written**: if they are already in the HQ bank, a one-time import is needed (E8d-3).
+
+**What A changes:**
+- **E8d-1, TiEEdu Exam (gaps the Fellowship test needs, useful for every exam):**
+  1. **Timed sections:** a blueprint option where each section has its own server deadline, only the current section is writable, and moving on early is allowed (as HQ does today).
+  2. **Topic (domain) scores** per attempt and in the results event (`topics: [{section, key, score, max}]`), so tieedu.in can apply domain cut-offs (coding, python_ai, web).
+  3. **Independent second scorer:** a flat re-score at finalisation. A mismatch keeps the score "pending" and opens a task; it is never sent as final.
+  4. **Integrity verdict event:** after the review closes, `attempt.reviewed` (clear / invalid) so tieedu.in can hold release while reviews are open and treat "invalid" as a re-sit.
+  5. **Late-entry cut-off** for scheduled sittings (e.g. no new starts 30 min after the start).
+- **E8d-2, tieedu.in Fellowship (switch per programme, off by default):**
+  - Each test slot gets an Exam sitting id: the exam team creates the sittings, L4 at the college centre.
+  - "Start test" issues a bridge launch (`drive_id = '__fellowship__'`, `test_id` = slot id), with the existing provenance rule.
+  - Results write `fellow_score` (sections with weights, domains, TRACK) from the Exam event. The independent-scorer check is the Exam side's (item 3). Each result is marked `source = 'exam'`.
+  - Release keeps its two-person approval. New blockers: results missing for students who started, an integrity review still open, a score pending on Exam. Absent students = no launch, as today.
+  - The track rule, score cards and the HQ Results tab stay as they are. The HQ Test-day tab shows a link to the Exam control room instead of its own seat list when the switch is on.
+- **E8d-3 (only if questions already exist in the HQ bank):**
+  - A one-time export from HQ to Exam's import format. Kinds map 1:1 (mcq_single, mcq_multi, numeric with tolerance, coding with hidden tests); domain → topic; passages → passages.
+  - Imported items still go through Exam review (a second person approves). Nothing is approved automatically.
+- **Checks:** API tests on both sides; a browser check (launch → L4 check-in → timed sections → submit → domain scores → track preview → release); and a load test at **1.5× the largest GLA slot on staging Postgres** before the real test day.
+
+**Decisions needed from the owner:**
+1. A (move to Exam) or B (keep the HQ engine for now)?
+2. Are GLA entry-test questions already in the HQ bank? Roughly how many?
+3. Test-day level in the GLA labs: L4 (centre check-in + invigilator), L4 + SEB, or L1 only?
+4. The GLA test date (it sets the order and the load-test deadline).
+5. Who writes and reviews the questions? With A they need TiEEdu Exam staff accounts (question editor / reviewer roles, 2FA).
+
+**Owner decisions (2026-12-07):**
+- Option **A**.
+- Test day at **L4 + SEB** (L4 sittings with `centre_seb`, built in E5b).
+- GLA questions are **not written yet**: they will be written directly on TiEEdu Exam, so E8d-3 (import) is dropped.
+- Still open: the GLA test date (it sets the load-test deadline), and who writes and reviews the questions (they need Exam staff accounts).
+- Build order: E8d-1 (Exam gaps), then E8d-2 (tieedu.in Fellowship switch).
+
+### E8d-1 Exam gaps for the Fellowship entry test (built 2026-12-07, branch `feat/exam-portal`)
+
+Migration 18. Everything is useful for any exam; nothing changes for exams that don't use it.
+
+- **Timed sections** (blueprint option "Timed sections"):
+  - Each section has its own server deadline, and only the current section can be answered or run. The candidate may finish a section early ("Finish this section", in-page confirm) but cannot go back.
+  - When a deadline passes, the next section starts *at* that deadline: being offline or idle gains nothing.
+  - Moving on early brings the overall end forward. Extra time and paused time extend the current section.
+  - An answer in flight at the bell is accepted within the usual grace. After a voluntary move-on the old section locks at once.
+  - Pure rules in `runner/sections.ts`; state on the attempt (`section_plan`, `section_index`, `section_started_at`).
+  - An answer for a closed section is skipped and reported (`locked`), never the whole batch. The browser drops it, so a late answer can never end the exam.
+  - Runner: a section clock ("Section 1 of 3"), only the current section in the navigator, finished and upcoming sections labelled, and an automatic move-on at the deadline.
+- **Topic (domain) scores:**
+  - Per (section, topic), from each item's topic at its pinned version.
+  - Stored on the attempt (`topic_scores`) and sent with `attempt.completed` as `topics`, for cut-offs like coding / python_ai / web.
+- **Independent second scorer** (`runner/rescore.ts`):
+  - It re-derives every scoring rule in one flat pass and shares no helper with the live scorer.
+  - On a disagreement (>0.005) the score stays "pending", nothing is sent, one `score_mismatch` task opens, and the event is audited. Agreeing again makes it final.
+  - 500 random answer sheets agree; a changed key is caught.
+  - The whole existing suite still passes with it on (coding, negative marking, typing, the planted set), so both scorers agree on all of them.
+- **Integrity outcome to tieedu.in:**
+  - `attempt.reviewed` (`verdict: clear | invalid`) is sent once the outcome is settled: green by rule, or when people decide. While an attempt is under review, nothing is sent.
+  - `attempt.review_changed` is sent if an appeal overturns "invalid". Bridge attempts only.
+- **Late-entry cut-off** for scheduled exams (`late_entry_minutes`, scheduling form): no new starts after it.
+- **Fixed on the way:** extra time used to recompute the end from the start time, which lost paused time and ignored an early move-on. It now adds to the current end.
+- Checks:
+  - API **303 tests pass**. New: sections-rules 6/6 (section clock, move-on, writable rules, late entry, 500-sheet scorer agreement, wrong key caught, topics add up to sections); sections-live 8/8; bridge-live checks `topics` and the held, then cleared, `attempt.reviewed`.
+  - Browser check **14/14** (demo code `SECT1`): section clock, only the current section, an in-page confirm, moved on and locked, no "finish" on the last section, saves and submits; on a phone, the 1-minute section moves on by itself without submitting; no sideways scroll; no JS errors.
+  - E6b 12/12 again (non-timed runner unchanged).

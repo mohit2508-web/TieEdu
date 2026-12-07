@@ -16,7 +16,7 @@ function Sittings() {
   const [published, setPublished] = useState<{ assessment_id: string; title: string; org_name: string; latest_version: number | null; totals: { minutes: number } }[]>([]);
   const [adding, setAdding] = useState(false);
   const soon = new Date(Date.now() + 60 * 60_000);
-  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, joinCode: '', snapshotSeconds: 20, requireSideCam: false, centreId: '', seatSpacing: false, centreSeb: false });
+  const [form, setForm] = useState({ assessmentId: '', title: '', mode: 'scheduled', level: 'L1', opensAt: local(soon), closesAt: local(new Date(soon.getTime() + 2 * 3600_000)), lobbyMinutes: 30, strikeLimit: 3, lateEntryMinutes: '', joinCode: '', snapshotSeconds: 20, requireSideCam: false, centreId: '', seatSpacing: false, centreSeb: false });
   const [centres, setCentres] = useState<{ centreId: string; name: string; city: string; seats: number; status: string }[]>([]);
   const [error, setError] = useState('');
 
@@ -32,7 +32,7 @@ function Sittings() {
     e.preventDefault();
     setError('');
     try {
-      const r = await api<{ sittingId: string }>('/ops/sittings', { body: { ...form, mode: form.mode === 'on_demand' ? 'window' : form.mode, onDemand: form.mode === 'on_demand', opensAt: new Date(form.opensAt).toISOString(), closesAt: new Date(form.closesAt).toISOString() } });
+      const r = await api<{ sittingId: string }>('/ops/sittings', { body: { ...form, lateEntryMinutes: form.mode === 'scheduled' && form.lateEntryMinutes !== '' ? Number(form.lateEntryMinutes) : null, mode: form.mode === 'on_demand' ? 'window' : form.mode, onDemand: form.mode === 'on_demand', opensAt: new Date(form.opensAt).toISOString(), closesAt: new Date(form.closesAt).toISOString() } });
       router.push(`/ops/sittings/${r.sittingId}`);
     } catch (err) {
       setError(errText(err));
@@ -129,6 +129,11 @@ function Sittings() {
           <Field label="Closes">
             <input className="input" type="datetime-local" required value={form.closesAt} onChange={(e) => setForm({ ...form, closesAt: e.target.value })} />
           </Field>
+          {form.mode === 'scheduled' && (
+            <Field label="Late entry closes after (minutes, optional)" hint="Nobody can start later than this after the start. Empty: until the end.">
+              <input className="input" type="number" min={0} max={240} value={form.lateEntryMinutes} onChange={(e) => setForm({ ...form, lateEntryMinutes: e.target.value })} />
+            </Field>
+          )}
           <Field label="Lobby opens (minutes before)">
             <input className="input" type="number" min={5} max={120} value={form.lobbyMinutes} onChange={(e) => setForm({ ...form, lobbyMinutes: Number(e.target.value) })} />
           </Field>

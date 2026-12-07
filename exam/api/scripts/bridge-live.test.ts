@@ -18,6 +18,7 @@ import * as content from '../src/services/content';
 import * as assessments from '../src/services/assessments';
 import * as sittings from '../src/services/sittings';
 import * as bridgeSvc from '../src/services/bridge';
+import * as integrity from '../src/services/integrity';
 import { createRunnerEngine } from '../src/runner/engine';
 import type { CodeExecutor } from '../src/runner/judge';
 import { decryptFromBrowserFormat } from '../src/lib/crypto';
@@ -77,7 +78,7 @@ test('E3d: tieedu.in SSO and results back', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
   const fake = fakeTieedu();
   const fs = fake.app.listen(0, '127.0.0.1');
   await new Promise((r) => fs.once('listening', r));
@@ -247,6 +248,20 @@ test('E3d: tieedu.in SSO and results back', async (t) => {
     assert.equal(done.test_id, 'skill-assess-py');
     assert.equal(done.percentage, 100);
     assert.ok(Array.isArray(done.sections) && (done.sections as any[])[0].correct === 2);
+    // E8d: topic (domain) scores travel with the result.
+    assert.deepEqual((done.topics as any[]).map((x) => [x.section, x.key, x.correct, x.total]), [['q', 'quant', 2, 2]]);
+    // E8d: the integrity outcome follows once it is settled (clear by rule here).
+    await integrity.recompute(db, ctx('s-a'), KEY, personal1);
+    // 100% in a fraction of the time rates amber: nothing is sent while people review it.
+    fake.events.length = 0;
+    await engine.flushBridge(new Date());
+    assert.equal(fake.events.filter((e) => e.event_type === 'attempt.reviewed').length, 0, 'held while under review');
+    await integrity.vote(db, ctx('s-c'), o.body.attemptId, { vote: 'clear', note: 'Checked the answers and timeline; a strong, fast candidate.' });
+    await engine.flushBridge(new Date());
+    const reviewed = fake.events.find((e) => e.event_type === 'attempt.reviewed');
+    assert.ok(reviewed, 'reviewed event sent once people decided');
+    assert.equal(reviewed!.verdict, 'clear');
+    assert.equal(reviewed!.drive_id, '__skill_test__');
     // A retake (tieedu.in decided to issue another launch) is a NEW personal sitting.
     const retake = await launch('user-asha', 'asha@example.com');
     assert.notEqual(retake.body.redirect, first.body.redirect);
