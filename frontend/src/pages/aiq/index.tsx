@@ -258,6 +258,26 @@ export default function AiqLanding({ invite }: Props) {
         <section className="relative overflow-hidden bg-[#305EFF] text-white">
           <AsciiField word="AIQ" color="rgba(255,255,255,0.20)" className="absolute inset-0" cell={14} contrast={0.8} />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#305EFF]/0 via-[#305EFF]/30 to-[#305EFF]" aria-hidden="true" />
+          {/* Desktop: the photo fills the right of the hero and fades into the blue on its left and bottom. */}
+          <motion.img
+            src="/aiq/hero-people.webp"
+            alt=""
+            aria-hidden="true"
+            width={1656}
+            height={950}
+            fetchPriority="high"
+            decoding="async"
+            className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-[62%] object-cover object-right lg:block"
+            style={{
+              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, #000 38%), linear-gradient(to bottom, #000 72%, transparent 100%)',
+              maskImage: 'linear-gradient(to right, transparent 0%, #000 38%), linear-gradient(to bottom, #000 72%, transparent 100%)',
+              WebkitMaskComposite: 'source-in',
+              maskComposite: 'intersect',
+            }}
+            initial={reduce ? false : { opacity: 0, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+          />
           <div className="relative mx-auto flex min-h-[calc(100svh-var(--header-total,64px)-var(--tabbar-total,0px))] max-w-7xl flex-col justify-end px-4 pb-8 pt-10 sm:px-6 sm:pb-12 lg:min-h-[86vh]">
             <motion.div initial={reduce ? false : { opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-white/80">/India’s national AI quiz · New Year’s Day 2027</p>
@@ -293,9 +313,21 @@ export default function AiqLanding({ invite }: Props) {
                 ) : null}
                 <div className="mt-4"><TeaserButton /></div>
               </div>
+              <div>
+              {/* Phones and tablets: the people from the photo, right above the timer. */}
+              <img
+                src="/aiq/hero-people-m.webp"
+                alt="Students, a parent and a teacher with phones and tablets, looking ahead"
+                width={900}
+                height={706}
+                loading="eager"
+                decoding="async"
+                className="mb-4 block h-auto w-full rounded-[20px] object-cover lg:hidden"
+              />
               <div className="rounded-[20px] bg-white p-4 text-[#021C29] shadow-[0_30px_60px_-30px_rgba(2,28,41,0.45)] sm:p-5">
                 <CountdownPhrase className="mb-3 text-lg" />
                 <Countdown target={AIQ_DATES.test_opens} size="md" label="The test opens in" />
+              </div>
               </div>
             </motion.div>
           </div>
