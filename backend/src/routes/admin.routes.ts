@@ -8,6 +8,7 @@ import { notifyEvent } from '../lib/notify';
 import { createAutoDrop } from '../lib/autoDrops';
 import { autoDropTemplate } from '../lib/drops';
 import { requirePermission } from '../middleware/auth';
+import { applyFilters, buildStudentRows, collegeFacets, otherFacets, parseFilters, studentsCsv, syncStudentsToEmailList } from '../lib/studentSegments';
 import { normaliseCouponExpiry, normaliseCouponScope } from '../lib/coupons';
 import { applyAiSettings } from '../lib/ai';
 import { adminSummary } from '../lib/parentWhatsapp';
@@ -1003,54 +1004,74 @@ adminRouter.post('/payments/:id/reject', requirePermission('orders.verify'), asy
   res.json({ status: 'success', message: 'Payment rejected — student will be notified', order });
 });
 
-// GET /api/admin/users — All users with live usage counts
+// GET /api/admin/users — accounts with usage counts, filterable by college /
+// batch / branch / paid / join date, plus per-college counts for the filter list.
 adminRouter.get('/users', requirePermission('users.read'), (req: Request, res: Response) => {
   const db = loadDb();
-  const q = (req.query.q as string || '').trim().toLowerCase();
+  const all = buildStudentRows(db);
+  const users = applyFilters(all, parseFilters(req.query as Record<string, unknown>))
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
 
-  const paidOrdersByUser = new Map<string, any[]>();
-  (db.orders || []).forEach((o: any) => {
-    if (o.status !== 'paid') return;
-    if (!paidOrdersByUser.has(o.user_id)) paidOrdersByUser.set(o.user_id, []);
-    paidOrdersByUser.get(o.user_id)!.push(o);
+  res.json({
+    status: 'success',
+    users,
+    facets: { colleges: collegeFacets(all), ...otherFacets(all) },
+    meta: {
+      total: users.length,
+      active: users.filter((u) => !u.disabled).length,
+      disabled: users.filter((u) => u.disabled).length,
+      email_opt_in: users.filter((u) => u.role !== 'admin' && u.email_opt_in).length,
+      whatsapp: users.filter((u) => u.role !== 'admin' && u.whatsapp).length,
+      all_total: all.length,
+    },
   });
+});
 
-  const unlocksByUser = new Map<string, number>();
-  (db.unlocks || []).forEach((u: any) => {
-    if (u.status !== 'active' && u.status) return;
-    unlocksByUser.set(u.user_id, (unlocksByUser.get(u.user_id) || 0) + 1);
+// GET /api/admin/users/export.csv — the filtered students (admins left out) as CSV.
+// Personal data leaves the platform here, so it has its own permission and an audit row.
+adminRouter.get('/users/export.csv', requirePermission('users.export'), async (req: Request, res: Response) => {
+  const db = loadDb();
+  const filters = parseFilters(req.query as Record<string, unknown>);
+  const rows = applyFilters(buildStudentRows(db), filters)
+    .filter((u) => u.role !== 'admin')
+    .sort((a, b) => (a.college || '~').localeCompare(b.college || '~') || a.name.localeCompare(b.name));
+
+  await appendAudit(db, {
+    action: 'users.export',
+    actor: req.user?.email || 'admin',
+    detail: `Exported ${rows.length} student(s) as CSV`,
+    target: 'users',
+    meta: { filters, count: rows.length },
   });
+  saveDb(db);
 
-  const reportsByUser = new Map<string, number>();
-  (db.reports || []).forEach((r: any) => {
-    if (!r.user_id) return;
-    reportsByUser.set(r.user_id, (reportsByUser.get(r.user_id) || 0) + 1);
+  const label = filters.colleges?.length === 1
+    ? (collegeFacets(rows)[0]?.name || 'college').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    : 'all';
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="tieedu-students-${label}-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.send(studentsCsv(rows));
+});
+
+// POST /api/admin/users/email-list — put the filtered students on the email list,
+// tagged "college:<name>", so an Email campaign can target one college by tag.
+adminRouter.post('/users/email-list', requirePermission('users.export'), requirePermission('email.write'), async (req: Request, res: Response) => {
+  const db = loadDb();
+  const filters = parseFilters({ ...(req.body?.filters || {}) });
+  const rows = applyFilters(buildStudentRows(db), filters);
+  if (!rows.length) return res.status(400).json({ error: 'No students match these filters.' });
+
+  const result = syncStudentsToEmailList(db, rows, typeof req.body?.tag === 'string' ? req.body.tag : undefined);
+  await appendAudit(db, {
+    action: 'users.email_list',
+    actor: req.user?.email || 'admin',
+    detail: `Students to email list: ${result.added} added, ${result.tagged} tagged`,
+    target: 'email_leads',
+    meta: { filters, ...result },
   });
-
-  let users = (db.users || []).map((u: any) => {
-    const paid = paidOrdersByUser.get(u.id) || [];
-    return {
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      disabled: !!u.disabled,
-      xp: u.xp || 0,
-      streak: u.streak || 0,
-      college: u.college || null,
-      badge: u.badge || null,
-      created_at: u.created_at,
-      orders_count: paid.length,
-      revenue_inr: Math.round(paid.reduce((s: number, o: any) => s + ((o.amount_paisa || 0) / 100), 0) * 100) / 100,
-      unlocks_count: unlocksByUser.get(u.id) || 0,
-      reports_count: reportsByUser.get(u.id) || 0
-    };
-  });
-
-  if (q) users = users.filter((u: any) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
-  users.sort((a: any, b: any) => (b.created_at || '').localeCompare(a.created_at || ''));
-
-  res.json({ status: 'success', users, meta: { total: users.length, active: users.filter((u: any) => !u.disabled).length, disabled: users.filter((u: any) => u.disabled).length } });
+  saveDb(db);
+  res.json({ status: 'success', ...result });
 });
 
 // PUT /api/admin/users/:id/status — Enable/disable a user account

@@ -35,7 +35,8 @@ export const PERMISSION_GROUPS = {
 
   commerce: ['orders.read', 'orders.verify', 'coupons.read', 'coupons.write', 'pricing.write'],
 
-  people: ['users.read', 'users.write', 'users.status', 'staff.read', 'staff.write'],
+  // users.export: download student personal data (CSV) and copy students onto the email list.
+  people: ['users.read', 'users.write', 'users.status', 'users.export', 'staff.read', 'staff.write'],
 
   content: [
     'companies.read',

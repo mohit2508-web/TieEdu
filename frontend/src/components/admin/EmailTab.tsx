@@ -87,7 +87,7 @@ export const EmailTab: React.FC = () => {
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ campaign: EmailCampaign; recent_messages: EmailMessage[] } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [createForm, setCreateForm] = useState({ name: '', template_id: 'welcome' as EmailTemplateId, year: '' });
+  const [createForm, setCreateForm] = useState({ name: '', template_id: 'welcome' as EmailTemplateId, year: '', tag: '' });
   const [sendFor, setSendFor] = useState<EmailCampaign | null>(null);
   const [sendAck, setSendAck] = useState(false);
   const [sendTyped, setSendTyped] = useState('');
@@ -232,10 +232,13 @@ export const EmailTab: React.FC = () => {
       const r = await createCampaignApi({
         name: createForm.name.trim(),
         template_id: createForm.template_id,
-        segment: createForm.year.trim() ? { year: createForm.year.trim() } : {},
+        segment: {
+          ...(createForm.year.trim() ? { year: createForm.year.trim() } : {}),
+          ...(createForm.tag.trim() ? { tags: createForm.tag.split(',').map((t) => t.trim()).filter(Boolean) } : {}),
+        },
       });
       setShowCreate(false);
-      setCreateForm({ name: '', template_id: 'welcome', year: '' });
+      setCreateForm({ name: '', template_id: 'welcome', year: '', tag: '' });
       setNotice({ tone: 'ok', text: `Campaign "${r.campaign.name}" created as a draft.` });
       void loadCampaigns();
     } catch (e) { fail(e); }
@@ -311,15 +314,19 @@ export const EmailTab: React.FC = () => {
 
   // ── derived ───────────────────────────────────────────────────────────────
 
+  const segmentLabel = (seg: { year?: string; tags?: string[] } | undefined, fallback: string) => {
+    const parts = [seg?.year ? `year ${seg.year}` : '', seg?.tags?.length ? `tag ${seg.tags.join(' + ')}` : ''].filter(Boolean);
+    return parts.length ? parts.join(' · ') : fallback;
+  };
+
   const templateLabel = (id: EmailTemplateId) => templates.find((t) => t.id === id)?.label || id;
 
   const sendTargetCount = useMemo(() => {
     if (!sendFor) return 0;
     // Honest estimate from the same filters the server applies; the server is
     // still the authority at send time.
-    let n = leadByStatus.active || 0;
-    if (sendFor.segment?.year) return n; // year-level count not tracked; server resolves
-    return n;
+    // Year/tag segments are not counted here, so this is an upper bound; the server resolves the rest.
+    return leadByStatus.active || 0;
   }, [sendFor, leadByStatus]);
 
   const sendingNow = campaigns.filter((c) => c.status === 'sending');
@@ -549,17 +556,18 @@ export const EmailTab: React.FC = () => {
 
             {showCreate && (
               <div className="mt-4 p-4 rounded-xl bg-app-warm border border-line space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                   <input placeholder="Campaign name (e.g. 2nd-year Oct batch)" className={inputCls} value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} />
                   <select className={inputCls} value={createForm.template_id} onChange={(e) => setCreateForm({ ...createForm, template_id: e.target.value as EmailTemplateId })}>
                     {templates.map((t) => <option key={t.id} value={t.id}>{t.label} — {t.subject}</option>)}
                   </select>
                   <input placeholder="Year segment (e.g. 2, blank = all)" className={inputCls} value={createForm.year} onChange={(e) => setCreateForm({ ...createForm, year: e.target.value })} />
+                  <input placeholder="Tag (e.g. college:gla-university)" className={inputCls} value={createForm.tag} onChange={(e) => setCreateForm({ ...createForm, tag: e.target.value })} />
                   <button onClick={createCampaign} disabled={busy || !createForm.name.trim()} className="px-3 py-2 bg-brand-ink text-white rounded-xl text-xs font-bold disabled:opacity-50">
                     Create draft
                   </button>
                 </div>
-                <p className="text-xs text-gray-500">Segment = active leads only. Unsubscribed and bounced addresses are never included.</p>
+                <p className="text-xs text-gray-500">Segment = active leads only. Unsubscribed and bounced addresses are never included. To reach one college, first use Users → Add to email list, then put its tag here (comma = all tags must match).</p>
               </div>
             )}
 
@@ -579,7 +587,7 @@ export const EmailTab: React.FC = () => {
                           <Badge className={CAMPAIGN_TONE[c.status]}>{c.status}</Badge>
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">
-                          {templateLabel(c.template_id)} · segment {c.segment?.year ? `year ${c.segment.year}` : 'all active'} · created {c.created_at.slice(0, 10)}
+                          {templateLabel(c.template_id)} · segment {segmentLabel(c.segment, 'all active')} · created {c.created_at.slice(0, 10)}
                         </div>
                         {c.status === 'sending' && total > 0 && (
                           <div className="mt-2 h-1.5 rounded-full bg-gray-100 overflow-hidden">
@@ -823,8 +831,8 @@ export const EmailTab: React.FC = () => {
             <h3 className="text-base font-extrabold text-heading">Send “{sendFor.name}”?</h3>
             <p className="text-sm text-gray-600 mt-2">
               Template <strong>{templateLabel(sendFor.template_id)}</strong>, segment{' '}
-              <strong>{sendFor.segment?.year ? `year ${sendFor.segment.year}` : 'all active leads'}</strong>.
-              Estimated audience: <strong>{sendTargetCount}</strong> active lead{sendTargetCount === 1 ? '' : 's'}.
+              <strong>{segmentLabel(sendFor.segment, 'all active leads')}</strong>.
+              Estimated audience: {sendFor.segment?.year || sendFor.segment?.tags?.length ? 'up to ' : ''}<strong>{sendTargetCount}</strong> active lead{sendTargetCount === 1 ? '' : 's'}.
               Sending is paced and cannot be recalled — but it can be paused.
             </p>
             <label className="flex items-start gap-2 mt-4 text-xs font-semibold text-gray-700">

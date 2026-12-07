@@ -766,7 +766,40 @@ export interface AdminUserRow {
   revenue_inr: number;
   unlocks_count: number;
   reports_count: number;
+  college_key: string;
+  grad_year: number | null;
+  branch: string | null;
+  whatsapp: string | null;
+  whatsapp_verified: boolean;
+  email_opt_in: boolean;
+  whatsapp_opt_in: boolean;
+  email_verified: boolean;
 }
+
+/** Student filters for the admin Users tab; `colleges` holds college keys ('__none__' = no college set). */
+export interface AdminUserFilters {
+  q?: string;
+  colleges?: string[];
+  grad_year?: string;
+  branch?: string;
+  paid?: '' | 'yes' | 'no';
+  joined_from?: string;
+  joined_to?: string;
+}
+
+export interface CollegeFacet { key: string; name: string; count: number; paid: number }
+
+const adminUserParams = (f: AdminUserFilters = {}) => {
+  const params = new URLSearchParams();
+  if (f.q) params.set('q', f.q);
+  if (f.colleges?.length) params.set('college', f.colleges.join('|'));
+  if (f.grad_year) params.set('grad_year', f.grad_year);
+  if (f.branch) params.set('branch', f.branch);
+  if (f.paid) params.set('paid', f.paid);
+  if (f.joined_from) params.set('joined_from', f.joined_from);
+  if (f.joined_to) params.set('joined_to', f.joined_to);
+  return params.toString();
+};
 
 export interface PlatformSettings {
   platform_name: string;
@@ -817,12 +850,44 @@ export const fetchAdminOrdersApi = async (q?: string, statusFilter?: string) => 
   return adminFetch(`/admin/orders${qs ? `?${qs}` : ''}`);
 };
 
-export const fetchAdminUsersApi = async (q?: string) => {
-  const params = new URLSearchParams();
-  if (q) params.set('q', q);
-  const qs = params.toString();
+export const fetchAdminUsersApi = async (filters: AdminUserFilters = {}) => {
+  const qs = adminUserParams(filters);
   return adminFetch(`/admin/users${qs ? `?${qs}` : ''}`);
 };
+
+/** Downloads the filtered students as CSV (server writes an audit row). */
+export const downloadAdminUsersCsvApi = async (filters: AdminUserFilters = {}) => {
+  const qs = adminUserParams(filters);
+  const res = await apiFetch(`${API_BASE_URL}/admin/users/export.csv${qs ? `?${qs}` : ''}`);
+  if (!res.ok) {
+    let message = `Download failed (${res.status})`;
+    try { message = (await res.json())?.error || message; } catch { /* not JSON */ }
+    throw new Error(message);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'tieedu-students.csv';
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+export interface StudentEmailListResult {
+  added: number;
+  tagged: number;
+  already: number;
+  skipped_opted_out: number;
+  skipped_blocked: number;
+  skipped_converted: number;
+  tags: string[];
+}
+
+/** Puts the filtered students on the email list, tagged per college. */
+export const addAdminUsersToEmailListApi = async (filters: AdminUserFilters, tag?: string): Promise<StudentEmailListResult> =>
+  adminFetch('/admin/users/email-list', { method: 'POST', body: JSON.stringify({ filters: { ...filters, college: filters.colleges?.join('|') }, tag }) });
 
 export const setUserDisabledApi = async (userId: string, disabled: boolean) =>
   adminFetch(`/admin/users/${userId}/status`, { method: 'PUT', body: JSON.stringify({ disabled }) });
