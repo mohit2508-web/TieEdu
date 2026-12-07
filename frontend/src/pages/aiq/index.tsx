@@ -425,16 +425,16 @@ export default function AiqLanding({ invite }: Props) {
         <section id="try" className="scroll-mt-24 px-3 py-16 sm:px-6">
           <div className="mx-auto max-w-7xl overflow-hidden rounded-[28px] bg-[#04121B]">
             <div className="grid lg:grid-cols-[1fr_1.1fr]">
-              <div className="p-7 sm:p-12">
+              <div className="p-7 pb-14 sm:p-12">
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6EE7B7]">/Try one now</p>
                 <h2 className="aiq-serif mt-4 text-[52px] leading-[0.95] text-white sm:text-[76px]"><i>Three questions.</i><br />No sign-in.</h2>
                 <p className="mt-5 max-w-md text-lg text-white/70">One from each track, so you know exactly what the real test feels like.</p>
               </div>
-              <AsciiField word="?" color="rgba(110,231,183,0.85)" className="h-64 sm:h-80 lg:h-auto" cell={11} contrast={0.9} label="An animated question mark drawn in text characters" />
+              <AsciiField word="?" color="rgba(110,231,183,0.85)" className="hidden h-80 sm:block lg:h-auto" cell={11} contrast={0.9} label="An animated question mark drawn in text characters" />
             </div>
           </div>
-          <div className="mx-auto -mt-6 max-w-3xl px-2 sm:-mt-10">
-            <TryOneNow ctaHref={cta.href} ctaLabel={cta.label} />
+          <div className="mx-auto -mt-8 max-w-3xl px-1 sm:-mt-10 sm:px-2">
+            <TryOneNow ctaHref={cta.href} ctaLabel={cta.label} registrations={info?.registrations} />
           </div>
         </section>
 
