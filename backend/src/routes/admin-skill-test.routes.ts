@@ -2,6 +2,7 @@
 import crypto from 'crypto';
 import { loadDb, saveDb } from '../data/db';
 import type { Skill, Topic, Question, Assessment, Attempt, SkillCertificate } from '../data/skillTestTypes';
+import { cleanExamPortal } from '../lib/skillExamPortal';
 
 export const adminSkillTestRouter = Router();
 
@@ -286,9 +287,25 @@ adminSkillTestRouter.put('/assessments/:id', (req: Request, res: Response) => {
   const db = loadDb();
   const assessment = (db.assessments || []).find((a: Assessment) => a.id === req.params.id);
   if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
-  Object.assign(assessment, req.body, { updated_at: new Date().toISOString() });
+  // The TiEEdu Exam switch has its own checked endpoint below.
+  const { examPortal: _ignored, ...rest } = req.body || {};
+  Object.assign(assessment, rest, { updated_at: new Date().toISOString() });
   saveDb(db);
   res.json(assessment);
+});
+
+// E8b: run this test on TiEEdu Exam (exam.tieedu.in). Off by default; turning it
+// off sends the next Start back to the in-house runner at once.
+adminSkillTestRouter.put('/assessments/:id/exam-portal', (req: Request, res: Response) => {
+  const db = loadDb();
+  const assessment = (db.assessments || []).find((a: Assessment) => a.id === req.params.id);
+  if (!assessment) return res.status(404).json({ error: 'Assessment not found' });
+  const clean = cleanExamPortal(req.body);
+  if ('error' in clean) return res.status(400).json({ error: clean.error });
+  (assessment as any).examPortal = clean.value;
+  assessment.updated_at = new Date().toISOString();
+  saveDb(db);
+  res.json({ examPortal: clean.value });
 });
 
 adminSkillTestRouter.delete('/assessments/:id', (req: Request, res: Response) => {

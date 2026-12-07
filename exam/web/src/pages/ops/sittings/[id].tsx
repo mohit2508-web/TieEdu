@@ -13,10 +13,11 @@ interface RosterRow {
   submitReason: string | null; strikes: number; flags: number; answered: number; total: number | null; score: number | null; maxScore: number | null; scoreStatus: string | null; extraMinutes: number;
 }
 interface Detail {
-  sitting: { sitting_id: string; title: string; mode: string; level: string; opens_at: string; closes_at: string; duration_minutes: number; strike_limit: number; join_code: string | null; status: string; version: number };
+  sitting: { on_demand?: boolean; sitting_id: string; title: string; mode: string; level: string; opens_at: string; closes_at: string; duration_minutes: number; strike_limit: number; join_code: string | null; status: string; version: number };
   serverNow: string;
   roster: RosterRow[];
   invites?: { email: string; invitedAt: string }[];
+  personal?: { sittingId: string; createdAt: string; name: string; examId: string; status: string; score: number | null; maxScore: number | null; submittedAt: string | null }[] | null;
 }
 
 const STATUS_CLS: Record<string, string> = { not_started: 'text-ink-soft', lobby: 'text-ink', in_progress: 'text-teal font-semibold', submitted: 'text-ok' };
@@ -86,6 +87,7 @@ function SittingView() {
         title={s.title}
         sub={`${s.level} · ${s.mode} · ${s.duration_minutes} min · ${fmtDate(s.opens_at)} to ${fmtDate(s.closes_at)}${s.join_code ? ` · code ${s.join_code}` : ''}${s.status === 'cancelled' ? ' · CANCELLED' : ''}`}
         action={
+          d.sitting.on_demand ? undefined : (
           <div className="flex flex-wrap gap-2">
             {tieedu && (
               <Link className="btn-primary" href={`/ops/sittings/${id}/live`}>
@@ -101,6 +103,7 @@ function SittingView() {
               Download results (CSV)
             </a>
           </div>
+          )
         }
       />
       <div className="mb-4 space-y-3">
@@ -109,6 +112,7 @@ function SittingView() {
       </div>
       {s.level === 'L3' && <SebStaffPanel sittingId={id} manage={manage} />}
       {s.level === 'L4' && <StaffCentre sittingId={id} manage={canDo(me, 'ex.centre.manage')} />}
+      {!s.on_demand && (
       <section className="mb-6 grid grid-cols-3 gap-3" aria-label="Live counts">
         {[['Registered', c.total], ['In the exam now', c.live], ['Submitted', c.done]].map(([l, v]) => (
           <div key={l} className="card">
@@ -117,8 +121,50 @@ function SittingView() {
           </div>
         ))}
       </section>
+      )}
 
-      {manage && s.status === 'scheduled' && (
+      {s.on_demand && (
+        <section className="card mb-6 space-y-3" aria-labelledby="od-h">
+          <h2 id="od-h" className="font-semibold">On demand from tieedu.in</h2>
+          <p className="text-sm text-ink-soft">
+            Students start this test from tieedu.in. Each start gets its own exam (fresh paper), shown below. To connect a tieedu.in test, paste this id in Admin → Skill tests → the test → Run on TiEEdu Exam:
+          </p>
+          <p className="font-mono text-sm" data-testid="on-demand-id">{s.sitting_id}</p>
+          {d.personal && d.personal.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Started from tieedu.in</th>
+                    <th>Status</th>
+                    <th>Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.personal.map((p) => (
+                    <tr key={p.sittingId}>
+                      <td>
+                        <Link href={`/ops/sittings/${p.sittingId}`} className="font-semibold text-teal underline">
+                          {p.name}
+                        </Link>
+                        <p className="font-mono text-xs text-ink-soft">{p.examId}</p>
+                      </td>
+                      <td className="text-xs">{fmtDate(p.createdAt)}</td>
+                      <td className="text-sm">{p.status.replace('_', ' ')}</td>
+                      <td className="text-sm">{p.score !== null ? `${p.score} / ${p.maxScore}` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-ink-soft">Nobody has started it yet.</p>
+          )}
+        </section>
+      )}
+
+      {manage && s.status === 'scheduled' && !s.on_demand && (
         <div className="card mb-6 space-y-3">
           <Field label="Add candidates" hint="Paste Exam IDs (TXM-…) or emails, separated by commas, spaces or new lines.">
             <textarea className="input min-h-20 font-mono text-xs" value={ids} onChange={(e) => setIds(e.target.value)} />
@@ -161,6 +207,7 @@ function SittingView() {
         </details>
       )}
 
+      {!s.on_demand && (
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead>
@@ -224,6 +271,7 @@ function SittingView() {
           </tbody>
         </table>
       </div>
+      )}
       <p className="mt-3 text-xs text-ink-soft">Refreshes every 10 seconds.{tieedu ? ' Live flags, messages and camera pictures are in the control room.' : ''}</p>
     </>
   );

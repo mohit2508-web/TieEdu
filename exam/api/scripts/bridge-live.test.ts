@@ -77,7 +77,7 @@ test('E3d: tieedu.in SSO and results back', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   const fake = fakeTieedu();
   const fs = fake.app.listen(0, '127.0.0.1');
   await new Promise((r) => fs.once('listening', r));
@@ -211,6 +211,57 @@ test('E3d: tieedu.in SSO and results back', async (t) => {
     await call(base, 'POST', `/candidate/attempts/${o.body.attemptId}/start`, { client: {} }, login.cookie);
     await call(base, 'POST', `/candidate/attempts/${o.body.attemptId}/submit`, {}, login.cookie);
     assert.equal((await db.query<{ n: string }>('SELECT COUNT(*)::INT AS n FROM ex_bridge_outbox')).rows[0].n, before);
+  });
+
+  await t.test('E8b on demand: a skill test or mock gets a personal sitting per launch; retakes get new ones', async () => {
+    const od = await sittings.createSitting(db, ctx('s-a'), { assessmentId, title: 'Python skill test', onDemand: true, level: 'L1', opensAt: new Date(Date.now() - 60_000).toISOString(), closesAt: new Date(Date.now() + 365 * 86400_000).toISOString() });
+    await assert.rejects(sittings.createSitting(db, ctx('s-a'), { assessmentId, title: 'SEB on demand', onDemand: true, level: 'L3', opensAt: new Date(Date.now() - 60_000).toISOString(), closesAt: new Date(Date.now() + 86400_000).toISOString() }), /L0, L1 or L2/);
+    await assert.rejects(sittings.addCandidates(db, ctx('s-a'), od.sittingId, { identifiers: 'ravi@example.com' }), /no roster/);
+    const skillClaim = (sub: string, email: string) => claim(sub, email, { drive_id: '__skill_test__', test_id: 'skill-assess-py', provider_exam_id: od.sittingId, return_url: 'https://tieedu.in/skill-test/python' });
+    const launch = async (sub: string, email: string) => {
+      const tk = token();
+      fake.tokens.set(tk, skillClaim(sub, email));
+      return call(base, 'POST', '/sso/tieedu', { token: tk });
+    };
+    const first = await launch('user-asha', 'asha@example.com');
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const personal1 = first.body.redirect.split('/').pop();
+    assert.notEqual(personal1, od.sittingId, 'a personal sitting, not the template');
+    const again = await launch('user-asha', 'asha@example.com');
+    assert.equal(again.body.redirect, first.body.redirect, 'pressing Start again resumes the same one');
+    const other = await launch('user-kabir', 'kabir@example.com');
+    assert.notEqual(other.body.redirect, first.body.redirect, 'each student has their own');
+    // Sit it.
+    const o = await call(base, 'POST', `/candidate/sittings/${personal1}/open`, {}, first.cookie);
+    const pre = await call(base, 'GET', `/candidate/attempts/${o.body.attemptId}/paper`, undefined, first.cookie);
+    const st = await call(base, 'POST', `/candidate/attempts/${o.body.attemptId}/start`, { client: { fullscreen: true } }, first.cookie);
+    assert.equal(st.status, 200, JSON.stringify(st.body));
+    const items = JSON.parse(decryptFromBrowserFormat(pre.body.blob, Buffer.from(st.body.key, 'base64'))).sections.flatMap((s: any) => s.items);
+    await call(base, 'POST', `/candidate/attempts/${o.body.attemptId}/answers`, { answers: items.map((it: any) => ({ itemId: it.item_id, response: ['B'], seq: 1 })) }, first.cookie);
+    assert.equal((await call(base, 'POST', `/candidate/attempts/${o.body.attemptId}/submit`, {}, first.cookie)).status, 200);
+    fake.events.length = 0;
+    fake.state.failEvents = 0; // an earlier check left tieedu.in 'down'
+    await engine.flushBridge(new Date()); // signatures carry the time: tieedu.in refuses stale ones
+    const done = fake.events.find((e) => e.event_type === 'attempt.completed')!;
+    assert.equal(done.drive_id, '__skill_test__', 'tieedu.in gets its own references back');
+    assert.equal(done.test_id, 'skill-assess-py');
+    assert.equal(done.percentage, 100);
+    assert.ok(Array.isArray(done.sections) && (done.sections as any[])[0].correct === 2);
+    // A retake (tieedu.in decided to issue another launch) is a NEW personal sitting.
+    const retake = await launch('user-asha', 'asha@example.com');
+    assert.notEqual(retake.body.redirect, first.body.redirect);
+    // A personal sitting is never a launch target itself.
+    const tk = token();
+    fake.tokens.set(tk, claim('user-asha', 'asha@example.com', { provider_exam_id: personal1 }));
+    assert.equal((await call(base, 'POST', '/sso/tieedu', { token: tk })).status, 409);
+    // The exam team sees one row for the test, with every student's attempt under it.
+    const list = await sittings.listSittings(db, ctx('s-a'));
+    assert.equal(list.filter((x: any) => x.title === 'Python skill test').length, 1);
+    const row: any = list.find((x: any) => x.title === 'Python skill test');
+    assert.equal(row.submitted, 1);
+    const detail: any = await sittings.getSitting(db, ctx('s-a'), od.sittingId);
+    assert.equal(detail.personal.length, 3);
+    assert.equal(detail.personal.filter((p: any) => p.status === 'submitted').length, 1);
   });
 
   await t.test('audit chain intact', async () => {

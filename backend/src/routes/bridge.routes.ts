@@ -1,6 +1,8 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { getPool } from '../db/client';
-import { loadDb } from '../data/db';
+import { loadDb, saveDb } from '../data/db';
+import { recordPortalResult, SKILL_TEST_DRIVE } from '../lib/skillExamPortal';
+import { events as msgEvents, sendToUser } from '../lib/messaging';
 import {
   bridgeUnavailable,
   getProviderByCode,
@@ -119,6 +121,35 @@ router.post('/introspect', bridgeAuth('introspect', (s) => s.introspect), async 
       return res.status(401).json({ error: 'invalid_token', message: 'Launch token is invalid, expired or already used.' });
     }
     const launch = upd.rows[0];
+
+    // E8b: a skill test or company mock running on TiEEdu Exam (lib/skillExamPortal).
+    if (launch.drive_id === SKILL_TEST_DRIVE) {
+      const store = loadDb();
+      const assessment = (store.assessments || []).find((a: any) => a.id === launch.test_id);
+      const skill = assessment && (store.skills || []).find((s: any) => s.id === assessment.skillId);
+      if (!assessment || !skill) {
+        return res.status(409).json({ error: 'drive_config_changed', message: 'The test this token pointed at no longer exists.' });
+      }
+      const user = (store.users || []).find((u: any) => u.id === launch.user_id) || ({} as any);
+      const done = (store.attempts || []).filter((a: any) => a.userId === launch.user_id && a.assessmentId === assessment.id && a.status === 'submitted').length;
+      return res.json({
+        ok: true,
+        sub: launch.user_id,
+        drive_id: SKILL_TEST_DRIVE,
+        test_id: assessment.id,
+        provider_exam_id: launch.provider_exam_id,
+        roll_no: user.roll_no || null,
+        license_id: user.license_id || null,
+        name: user.name || null,
+        email: user.email || null,
+        drive: { drive_id: SKILL_TEST_DRIVE, title: skill.name, company_name: 'TiEEdu', ends_at: null },
+        attempt: { number: done + 1, max_attempts: Number(assessment.maxRetakes || 1) },
+        window: { closes_at: null, hard_close: false },
+        resume: false,
+        return_url: launch.return_url || '',
+        server_time: new Date().toISOString(),
+      });
+    }
 
     const [driveR, testR, dtestR, regR, drtR, profileR] = await Promise.all([
       getPool().query(`SELECT * FROM mock_drive WHERE drive_id=$1`, [launch.drive_id]),
@@ -323,6 +354,9 @@ async function applyEvent(provider: DriveProviderRow, body: any): Promise<EventR
   );
   if (!prov.rows.length) return { status: 'unmatched', error: 'no launch provenance for this attempt' };
 
+  // E8b: a skill test / company mock taken on TiEEdu Exam.
+  if (driveId === SKILL_TEST_DRIVE) return applySkillEvent(type, userId, testId, pAttempt, body);
+
   const regR = await getPool().query(`SELECT * FROM drive_registration WHERE drive_id=$1 AND user_id=$2`, [driveId, userId]);
   const reg = regR.rows[0] || null;
 
@@ -410,6 +444,33 @@ async function applyEvent(provider: DriveProviderRow, body: any): Promise<EventR
   }
 
   return { status: 'ignored', error: `unhandled event_type ${type}` };
+}
+
+async function applySkillEvent(type: string, userId: string, assessmentId: string, pAttempt: string | null, body: any): Promise<EventResult> {
+  // Only the final result matters here: "started" is not shown as an in-progress
+  // attempt on tieedu.in (that would open the old runner on the next Start).
+  if (type !== 'attempt.completed') return { status: 'ignored' };
+  if (!pAttempt) return { status: 'unmatched', error: 'completed event without provider_attempt_id' };
+  const store = loadDb();
+  const out = recordPortalResult(store, {
+    userId, assessmentId, providerAttemptId: pAttempt,
+    startedAt: body.started_at || null, submittedAt: body.submitted_at || null,
+    score: numOrNull(body.score), maxScore: numOrNull(body.max_score), percentage: numOrNull(body.percentage),
+    sections: Array.isArray(body.sections) ? body.sections : null,
+    violations: body.violations && typeof body.violations === 'object' ? body.violations : null,
+  });
+  if ('error' in out) return { status: 'failed', error: out.error };
+  if (!out.created) return { status: 'processed' };
+  saveDb(store);
+  void sendToUser(userId, msgEvents.skillTestResult({
+    attemptId: out.attempt.id,
+    skillName: out.skillName,
+    score: out.attempt.score,
+    passed: out.attempt.passFail === 'pass',
+    certificateId: out.certificate?.certificateId || null,
+    weakTopics: out.weakTopics.map((t) => t.topicName),
+  }));
+  return { status: 'processed' };
 }
 
 async function upsertAttempt(provider: DriveProviderRow, a: any): Promise<{ attempt_id: string }> {

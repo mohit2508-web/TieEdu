@@ -32,7 +32,11 @@ export interface SkillTestTopic {
   isActive: boolean;
 }
 
+/** E8b: this test runs on TiEEdu Exam (exam.tieedu.in) when enabled. */
+export interface ExamPortalSetting { enabled: boolean; providerExamId: string; providerCode?: string }
+
 export interface SkillTestAssessment {
+  examPortal?: ExamPortalSetting | null;
   id: string;
   skillId: string;
   title: string;
@@ -166,7 +170,8 @@ export const verifyCertificateApi = async (certificateId: string) =>
 
 // ─── Authenticated (goes through apiFetch for 401-refresh) ─────────────────
 
-export const startAssessmentApi = async (slug: string): Promise<{ attempt: SkillTestAttempt }> =>
+/** Either an attempt for the in-house runner, or (E8b) a one-time link to TiEEdu Exam. */
+export const startAssessmentApi = async (slug: string): Promise<{ attempt: SkillTestAttempt; launch_url?: undefined } | { launch_url: string; attempt?: undefined }> =>
   json(await apiFetch(`${base}/assessments/${encodeURIComponent(slug)}/start`, { method: 'POST' }));
 
 export const getAttemptApi = async (attemptId: string): Promise<{ attempt: SkillTestAttempt }> =>
@@ -199,6 +204,9 @@ export const getResultApi = async (attemptId: string): Promise<{
 
 export const fetchMyAttemptsApi = async (): Promise<SkillTestAttempt[]> =>
   json(await apiFetch(`${base}/my-attempts`));
+
+export const fetchMyAttemptsForSkillApi = async (skillSlug: string): Promise<SkillTestAttempt[]> =>
+  json(await apiFetch(`${base}/my-attempts/${encodeURIComponent(skillSlug)}`));
 
 export const fetchMyCertificatesApi = async (): Promise<SkillTestCertificate[]> =>
   json(await apiFetch(`${base}/certificates/my`));
@@ -326,6 +334,9 @@ export const adminCreateAssessmentApi = (data: Partial<SkillTestAssessment> & { 
   adminJson<SkillTestAssessment>('/assessments', { method: 'POST', body: JSON.stringify(data) });
 export const adminUpdateAssessmentApi = (id: string, data: Partial<SkillTestAssessment>) =>
   adminJson<SkillTestAssessment>(`/assessments/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(data) });
+export const adminSetExamPortalApi = (id: string, data: { enabled: boolean; providerExamId: string }) =>
+  adminJson<{ examPortal: ExamPortalSetting | null }>(`/assessments/${encodeURIComponent(id)}/exam-portal`, { method: 'PUT', body: JSON.stringify(data) });
+
 export const adminDeleteAssessmentApi = (id: string) =>
   adminJson<{ ok: boolean }>(`/assessments/${encodeURIComponent(id)}`, { method: 'DELETE' });
 

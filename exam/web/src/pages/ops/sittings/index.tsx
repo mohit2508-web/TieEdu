@@ -5,7 +5,7 @@ import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
-interface Row { sitting_id: string; title: string; org_name: string; mode: string; level: string; opens_at: string; closes_at: string; status: string; join_code: string | null; candidates: number; started: number; submitted: number }
+interface Row { on_demand?: boolean; sitting_id: string; title: string; org_name: string; mode: string; level: string; opens_at: string; closes_at: string; status: string; join_code: string | null; candidates: number; started: number; submitted: number }
 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
@@ -32,7 +32,7 @@ function Sittings() {
     e.preventDefault();
     setError('');
     try {
-      const r = await api<{ sittingId: string }>('/ops/sittings', { body: { ...form, opensAt: new Date(form.opensAt).toISOString(), closesAt: new Date(form.closesAt).toISOString() } });
+      const r = await api<{ sittingId: string }>('/ops/sittings', { body: { ...form, mode: form.mode === 'on_demand' ? 'window' : form.mode, onDemand: form.mode === 'on_demand', opensAt: new Date(form.opensAt).toISOString(), closesAt: new Date(form.closesAt).toISOString() } });
       router.push(`/ops/sittings/${r.sittingId}`);
     } catch (err) {
       setError(errText(err));
@@ -63,10 +63,20 @@ function Sittings() {
           <Field label="Title candidates see">
             <input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </Field>
-          <Field label="Timing" hint={chosen ? `The test takes ${chosen.totals.minutes} minutes.` : undefined}>
+          <Field
+            label="Timing"
+            hint={
+              form.mode === 'on_demand'
+                ? 'Students start it from tieedu.in whenever they like between open and close; each start gets its own exam. Paste this exam’s id into the tieedu.in test (Admin → Skill tests). L0 to L2 only.'
+                : chosen
+                  ? `The test takes ${chosen.totals.minutes} minutes.`
+                  : undefined
+            }
+          >
             <select className="input" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
               <option value="scheduled">Scheduled: everyone starts together</option>
               <option value="window">Window: start any time between open and close</option>
+              {!me.org && <option value="on_demand">On demand: started from tieedu.in (skill tests, company mocks)</option>}
             </select>
           </Field>
           <Field label="Security level" hint={me.org && form.level === 'L2' ? 'Camera proctoring and the integrity review are done by the TiEEdu team. Talk to them before you choose L2.' : undefined}>
@@ -151,7 +161,7 @@ function Sittings() {
                       {r.title}
                     </Link>
                     <p className="text-xs text-ink-soft">
-                      {r.org_name} · {r.level} · {r.mode}
+                      {r.org_name} · {r.level} · {r.on_demand ? 'on demand (tieedu.in)' : r.mode}
                       {r.join_code && ` · code ${r.join_code}`}
                     </p>
                   </td>

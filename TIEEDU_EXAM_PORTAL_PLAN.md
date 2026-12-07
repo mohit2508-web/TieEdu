@@ -862,3 +862,36 @@ E3 is built in parts: **E3a** workspace + pages, **E3b** drives/rounds/registrat
 - Checks:
   - API **288 tests pass** (new orgconsole-live: TiEEdu-only screens refuse org sign-ins; the college sees no library or Acme banks, items, assessments or exams, and Acme can't see the college's; a forced orgId; no library bank; author/reviewer separation; publish needs a second person; agreement gate; no L4; class list with invites claimed at sign-up; a student takes the exam; extra time for own exams only; CSV results; audit entries as org_member, chain intact; suspension locks out at once; staff behaviour unchanged).
   - Browser check **36/36** (org sign-in → home links → console with own menu → bank created in the UI → HOD reviews → owner cannot publish own request, HOD publishes → no L4 → exam page without TiEEdu buttons → 2 invites → student signs up and joins → TiEEdu pages blocked → phone width → sign-out to /org/login → no JS errors).
+
+### E8b tieedu.in skill tests and company mocks on TiEEdu Exam (built 2026-12-07, branch `feat/exam-portal`)
+
+- Scope: **skill tests and company mocks**, which share one engine on tieedu.in (a company mock is a skill with `company_slug`). Course readiness/test-out (CNS, AI.FIRST) and the Fellowship entry test use other engines → E8c.
+- **Switch per test, off by default.** tieedu.in Admin → Skill tests → edit an assessment → "Run on TiEEdu Exam" + the on-demand exam id. It is saved through its own checked endpoint (`PUT /api/admin/skill-test/assessments/:id/exam-portal`); the general update ignores `examPortal`. Turning it off sends the next Start back to the built-in runner at once. With the switch off nothing changes.
+- **tieedu.in (backend):**
+  - Start keeps every existing check (retake limit, company pack / free attempts, in-progress attempt). When the switch is on, it then issues a single-use bridge launch (the same `drive_launch` tokens as mock drives, with `drive_id = '__skill_test__'` and `test_id` = the assessment id) instead of a paper.
+  - The existing provenance rule (a result is believed only for a launch TiEEdu issued) covers skill tests too.
+  - `/api/bridge/introspect` answers skill-test launches; `/api/bridge/events` turns `attempt.completed` into a normal submitted Attempt (`lib/skillExamPortal.ts`). It is idempotent on the provider attempt id. "started" is ignored on purpose: an in-progress attempt would open the old runner on the next Start.
+  - The outcome code (study day, TiE Coins for company mocks, certificate, weak-topic plan) moved unchanged from the submit route into `lib/skillOutcome.ts`; both paths use it, so the same score gives the same certificate.
+  - Exam sections stand in for topics. Scores are clamped to 0–100: negative marking can give a negative % on Exam.
+  - A warning-limit submit is stored as `examPortal.flagged` for a person; never failed automatically.
+- **tieedu.in (frontend):** Start follows the launch link. The return page (`/skill-test/<slug>/assessment?exam=done`) waits for the result and links to the usual result page. After 3 minutes it says where the result will appear. Admin form has the switch; the list shows a "TiEEdu Exam" tag.
+- **TiEEdu Exam:**
+  - Migration 17: `ex_sitting.on_demand`, `template_id`.
+  - Exam team schedules a sitting with Timing = "On demand" (TiEEdu's own assessments; L0–L2 only, because SEB and centres need a fixed exam). It is a template. Each launch gets the student's own short sitting (window opens now, duration + 2 h, never past the template's close; a fresh paper seed). An unfinished one is reused, so pressing Start twice resumes.
+  - One attempt per sitting still holds; retakes are new personal sittings; the retake limit stays tieedu.in's.
+  - Templates have no roster. A personal sitting is never a launch target itself. The list shows one row per test with counts across students; the test page shows its id for tieedu.in and every student's personal exam.
+- Checks:
+  - Exam API **289 tests pass**, including a new bridge subtest: personal sitting per launch, resume, separate students, retake = new sitting, tieedu.in's references echoed, refusals.
+  - Bridge contract test 5/5.
+  - tieedu.in: new `test:skillportal` **8/8**: the switch, admin validation, result → attempt + certificate + weak topics + coins, delivered twice = recorded once, retake, same outcome as the built-in runner, flagged kept, refusals.
+  - tieedu.in related suites pass: assessment, drivebridge, festival, tcs, wipro, mphasis, pack, perks.
+  - tieedu.in backend tsc and frontend tsc + `next lint`: 0 errors.
+  - Browser check **15/15**. The fake tieedu.in runs tieedu.in's real result code. Flow: the exam team creates an on-demand test in the console → a launch lands on a personal exam → take and submit → signed result → tieedu.in attempt with the same (clamped) % and a certificate decision → retake = new personal exam → one row in the list, the student under the test → no JS errors.
+  - E8a 36/36 again.
+- Not checked: the tieedu.in pages themselves (admin switch, return page) were not browser-tested; that needs tieedu.in running with its Postgres. The full tieedu.in `npm test` could not run in this worktree: some tests copy the real `backend/data/db.json`, and C: (temp files) was full.
+- Before going live:
+  1. Deploy both sides.
+  2. Make sure the `tieedu_exam` provider row and the secrets exist (E3d setup).
+  3. Create one on-demand test on Exam with the same questions.
+  4. Switch ONE skill test on and take it end to end.
+  5. Then switch on more, one at a time.

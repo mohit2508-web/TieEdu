@@ -1045,6 +1045,19 @@ CREATE TABLE ex_sitting_invite (
 CREATE INDEX ex_sitting_invite_email ON ex_sitting_invite (email) WHERE claimed_at IS NULL;
 `,
   },
+  {
+    version: 17,
+    name: 'e8b_on_demand',
+    sql: `
+-- E8b: tieedu.in skill tests and company mocks run here "on demand". An
+-- on-demand sitting is a template: every launch from tieedu.in gets its own
+-- short personal sitting made from it, so one attempt per sitting still holds
+-- and retakes (limited by tieedu.in) are new sittings.
+ALTER TABLE ex_sitting ADD COLUMN on_demand BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE ex_sitting ADD COLUMN template_id TEXT REFERENCES ex_sitting(sitting_id);
+CREATE INDEX ex_sitting_template_idx ON ex_sitting (template_id) WHERE template_id IS NOT NULL;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

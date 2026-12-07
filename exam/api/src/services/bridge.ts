@@ -6,6 +6,7 @@ import { BridgeError, introspect, safeReturnUrl, sendEvent, type FetchLike } fro
 import { createSession } from './sessions';
 import { TIEEDU_ORG } from './content';
 import { HttpError, bad, conflict, requirePerm, type StaffCtx } from './context';
+import { personalSitting } from './onDemand';
 
 /**
  * TiEEdu Exam as the bridge provider for tieedu.in (E3d):
@@ -34,10 +35,11 @@ export async function ssoLogin(db: Db, cfg: BridgeConfig | null, token: unknown,
     throw new HttpError(503, 'tieedu.in could not confirm this launch right now. Try again in a minute.', 'bridge_down');
   }
   return db.tx(async (q) => {
-    const sittingId = String(claims.provider_exam_id || '');
-    const s = (await q.query<{ sitting_id: string; org_id: string; status: string }>('SELECT sitting_id, org_id, status FROM ex_sitting WHERE sitting_id = $1', [sittingId])).rows[0];
+    const examRef = String(claims.provider_exam_id || '');
+    const s = (await q.query<{ sitting_id: string; org_id: string; status: string; on_demand: boolean; template_id: string | null }>('SELECT sitting_id, org_id, status, on_demand, template_id FROM ex_sitting WHERE sitting_id = $1', [examRef])).rows[0];
     // Only TiEEdu's own exams are reachable this way; company drives use their own registration.
-    if (!s || s.org_id !== TIEEDU_ORG || s.status !== 'scheduled') {
+    // A personal on-demand sitting is never a launch target itself (only its template is).
+    if (!s || s.org_id !== TIEEDU_ORG || s.status !== 'scheduled' || s.template_id) {
       throw new HttpError(409, 'This exam is not set up on TiEEdu Exam. Tell the TiEEdu team (the test id on tieedu.in does not match an exam here).', 'unknown_exam');
     }
     let cand = (await q.query<{ candidate_id: string; status: string }>('SELECT candidate_id, status FROM ex_candidate WHERE tieedu_user_id = $1', [claims.sub])).rows[0];
@@ -57,6 +59,8 @@ export async function ssoLogin(db: Db, cfg: BridgeConfig | null, token: unknown,
       cand = { candidate_id: id, status: 'active' };
     }
     if (cand.status !== 'active') throw new HttpError(403, 'This TiEEdu Exam account is disabled. Contact the TiEEdu team.');
+    // E8b: an on-demand test (skill test, company mock) gets the student's own sitting.
+    const sittingId = s.on_demand ? await personalSitting(q, s.sitting_id, cand.candidate_id, now, ip) : s.sitting_id;
     await q.query(`INSERT INTO ex_sitting_candidate (sitting_id, candidate_id, added_by, created_at) VALUES ($1,$2,'tieedu_bridge',$3) ON CONFLICT DO NOTHING`, [sittingId, cand.candidate_id, now]);
     await q.query(
       `INSERT INTO ex_bridge_launch (launch_id, token_hash, tieedu_user_id, drive_ref, test_ref, sitting_id, candidate_id, return_url, claims, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,

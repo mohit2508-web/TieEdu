@@ -6,6 +6,8 @@ import { computeEndsAt, type PaperRef } from '../runner/rules';
 import { getPublishedVersion } from './assessments';
 import { staffSeesOrg } from './access';
 import { AGREEMENT_VERSION } from '../content/agreement';
+import { ON_DEMAND_LEVELS } from './onDemand';
+import { TIEEDU_ORG } from './content';
 import { isEmail, normaliseEmail } from '../auth/rules';
 import { parsePaper, submitTx, times, type AttemptRow, type SittingRow } from './attempts';
 import { audit, bad, conflict, forbidden, notFound, requirePerm, str, type StaffCtx } from './context';
@@ -32,10 +34,10 @@ export async function listSittings(db: Db, ctx: StaffCtx) {
   const rows = (
     await db.query<SittingRow & { org_name: string; candidates: string; started: string; submitted: string }>(
       `SELECT s.*, o.name AS org_name,
-         (SELECT COUNT(*)::INT FROM ex_sitting_candidate c WHERE c.sitting_id = s.sitting_id) AS candidates,
-         (SELECT COUNT(*)::INT FROM ex_attempt a WHERE a.sitting_id = s.sitting_id AND a.status <> 'lobby') AS started,
-         (SELECT COUNT(*)::INT FROM ex_attempt a WHERE a.sitting_id = s.sitting_id AND a.status = 'submitted') AS submitted
-       FROM ex_sitting s JOIN ex_org o ON o.org_id = s.org_id ORDER BY s.opens_at DESC LIMIT 300`
+         (SELECT COUNT(*)::INT FROM ex_sitting_candidate c JOIN ex_sitting x ON x.sitting_id = c.sitting_id WHERE x.sitting_id = s.sitting_id OR x.template_id = s.sitting_id) AS candidates,
+         (SELECT COUNT(*)::INT FROM ex_attempt a JOIN ex_sitting x ON x.sitting_id = a.sitting_id WHERE (x.sitting_id = s.sitting_id OR x.template_id = s.sitting_id) AND a.status <> 'lobby') AS started,
+         (SELECT COUNT(*)::INT FROM ex_attempt a JOIN ex_sitting x ON x.sitting_id = a.sitting_id WHERE (x.sitting_id = s.sitting_id OR x.template_id = s.sitting_id) AND a.status = 'submitted') AS submitted
+       FROM ex_sitting s JOIN ex_org o ON o.org_id = s.org_id WHERE s.template_id IS NULL ORDER BY s.opens_at DESC LIMIT 300`
     )
   ).rows;
   const out = [];
@@ -52,6 +54,10 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const centreId = level === 'L4' ? str(input.centreId) : '';
   const centreSeb = level === 'L4' && input.centreSeb === true;
   const seatSpacing = level === 'L4' && input.seatSpacing === true;
+  // E8b: on demand = a template for tieedu.in skill tests and mocks; each launch gets a personal sitting.
+  const onDemand = input.onDemand === true;
+  if (onDemand && ctx.orgScope) throw bad('On-demand tests are for TiEEdu tests started from tieedu.in.');
+  if (onDemand && !(ON_DEMAND_LEVELS as readonly string[]).includes(level)) throw bad('On-demand tests run at L0, L1 or L2 (Safe Exam Browser and test centres need a fixed exam time).');
   if (level === 'L4' && ctx.orgScope) throw bad('Exams at a TiEEdu test centre are booked through the TiEEdu team. Choose L0 to L3.');
   if (level === 'L4' && !centreId) throw bad('Choose the test centre for this exam.');
   const snapshotSeconds = Math.round(Number(input.snapshotSeconds ?? 20));
@@ -61,7 +67,7 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const closesAt = new Date(String(input.closesAt ?? ''));
   const lobby = Math.round(Number(input.lobbyMinutes ?? 30));
   const strikeLimit = Math.round(Number(input.strikeLimit ?? 3));
-  const joinCode = str(input.joinCode, 12).toUpperCase() || null;
+  const joinCode = onDemand ? null : str(input.joinCode, 12).toUpperCase() || null;
   if (title.length < 3) throw bad('Give the exam a title candidates will recognise.');
   if (Number.isNaN(opensAt.getTime()) || Number.isNaN(closesAt.getTime())) throw bad('Set the start and close times.');
   if (closesAt <= opensAt) throw bad('The close time must be after the start.');
@@ -73,6 +79,7 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
     const a = (await q.query<{ org_id: string; latest_version: number | null; title: string }>('SELECT org_id, latest_version, title FROM ex_assessment WHERE assessment_id = $1', [assessmentId])).rows[0];
     if (!a) throw notFound('Assessment not found.');
     if (!(await canSeeOrg(q, ctx, a.org_id))) throw forbidden('Ask for access to this organisation first.');
+    if (onDemand && a.org_id !== TIEEDU_ORG) throw bad("On-demand tests use TiEEdu's own assessments.");
     if (ctx.orgScope) {
       // Same gate as drives: a verified organisation whose owner accepted the current agreement.
       const org = (await q.query<{ status: string }>('SELECT status FROM ex_org WHERE org_id = $1', [ctx.orgScope])).rows[0];
@@ -91,11 +98,11 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
     const id = newId();
     const seed = crypto.randomBytes(4).readUInt32BE(0);
     await q.query(
-      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at, snapshot_seconds, require_side_cam, centre_id, centre_seb, seat_spacing)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17,$18,$19,$20,$21)`,
-      [id, a.org_id, assessmentId, version, title, mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now, snapshotSeconds, requireSideCam, centreId || null, centreSeb, seatSpacing]
+      `INSERT INTO ex_sitting (sitting_id, org_id, assessment_id, version, title, mode, opens_at, closes_at, lobby_minutes, duration_minutes, level, strike_limit, join_code, seed, created_by, created_at, updated_at, snapshot_seconds, require_side_cam, centre_id, centre_seb, seat_spacing, on_demand)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16,$17,$18,$19,$20,$21,$22)`,
+      [id, a.org_id, assessmentId, version, title, onDemand ? 'window' : mode, opensAt, closesAt, lobby, minutes, level, strikeLimit, joinCode, seed, ctx.staffId, ctx.now, snapshotSeconds, requireSideCam, centreId || null, centreSeb, seatSpacing, onDemand]
     );
-    await audit(q, ctx, { action: 'sitting.created', target_type: 'sitting', target_id: id, detail: { assessment_id: assessmentId, version, mode, level, require_side_cam: requireSideCam, centre_id: centreId || null, centre_seb: centreSeb, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(), join_code: joinCode } });
+    await audit(q, ctx, { action: 'sitting.created', target_type: 'sitting', target_id: id, detail: { assessment_id: assessmentId, version, mode: onDemand ? 'on_demand' : mode, level, require_side_cam: requireSideCam, centre_id: centreId || null, centre_seb: centreSeb, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(), join_code: joinCode } });
     return { sittingId: id };
   });
 }
@@ -115,6 +122,7 @@ export async function addCandidates(db: Db, ctx: StaffCtx, sittingId: string, in
   return db.tx(async (q) => {
     const s = await loadSitting(q, ctx, sittingId, true);
     if (s.status !== 'scheduled') throw conflict('This sitting is cancelled.');
+    if ((s as SittingRow & { on_demand?: boolean }).on_demand) throw conflict('Students start an on-demand test from tieedu.in; there is no roster to add to.');
     const rows = (
       await q.query<{ candidate_id: string; exam_id: string; email: string }>(`SELECT candidate_id, exam_id, email FROM ex_candidate WHERE status = 'active' AND (exam_id = ANY($1) OR email = ANY($2))`, [
         ids.map((x) => x.toUpperCase()),
@@ -172,11 +180,20 @@ export async function getSitting(db: Db, ctx: StaffCtx, sittingId: string) {
     )
   ).rows;
   const t = times(s);
+  const personal = (s as SittingRow & { on_demand?: boolean }).on_demand
+    ? (await db.query<{ sitting_id: string; created_at: Date; name: string; exam_id: string; status: string | null; score: string | null; max_score: string | null; submitted_at: Date | null }>(
+        `SELECT x.sitting_id, x.created_at, c.name, c.exam_id, a.status, a.score, a.max_score, a.submitted_at
+         FROM ex_sitting x JOIN ex_sitting_candidate sc ON sc.sitting_id = x.sitting_id JOIN ex_candidate c ON c.candidate_id = sc.candidate_id
+         LEFT JOIN ex_attempt a ON a.sitting_id = x.sitting_id AND a.candidate_id = sc.candidate_id
+         WHERE x.template_id = $1 ORDER BY x.created_at DESC LIMIT 100`, [sittingId]
+      )).rows.map((r) => ({ sittingId: r.sitting_id, createdAt: r.created_at, name: r.name, examId: r.exam_id, status: r.status ?? 'not_started', score: r.score === null ? null : Number(r.score), maxScore: r.max_score === null ? null : Number(r.max_score), submittedAt: r.submitted_at }))
+    : null;
   const invites = (await db.query<{ email: string; created_at: Date }>('SELECT email, created_at FROM ex_sitting_invite WHERE sitting_id = $1 AND claimed_at IS NULL ORDER BY email', [sittingId])).rows;
   return {
     sitting: { ...s, seed: undefined, opens_at: t.opens_at, closes_at: t.closes_at },
     serverNow: ctx.now,
     invites: invites.map((i) => ({ email: i.email, invitedAt: i.created_at })),
+    personal,
     roster: roster.map((r) => ({
       candidateId: r.candidate_id,
       examId: r.exam_id,

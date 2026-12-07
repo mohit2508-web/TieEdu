@@ -9,7 +9,10 @@ import { requireAuth } from '../middleware/auth';
 import { orderRight, shownOrder, typedRight } from '../lib/answerKinds';
 import { buildSkillCertPdf } from '../lib/skillCertPdf';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
-import { grant, recordStudyDay, ruleOf } from '../lib/coins';
+import { scoreLevel, settleOutcome, skillLevelLabel } from '../lib/skillOutcome';
+import { examPortalOf, SKILL_TEST_DRIVE } from '../lib/skillExamPortal';
+import { bridgeUnavailable, generateLaunchToken, getProviderByCode, LAUNCH_TOKEN_TTL_SECONDS, withQuery } from '../lib/bridge/core';
+import { getPool } from '../db/client';
 
 export const skillTestRouter = Router();
 
@@ -70,7 +73,7 @@ skillTestRouter.get('/topics/:skillSlug', (req: Request, res: Response) => {
 });
 
 // ─── POST /assessments/:slug/start ──────────────────────────────────────────────
-skillTestRouter.post('/assessments/:slug/start', requireAuth, (req: Request, res: Response) => {
+skillTestRouter.post('/assessments/:slug/start', requireAuth, async (req: Request, res: Response) => {
   const db = loadDb();
   const userId = req.userId!;
   const skill = (db.skills || []).find((s: Skill) => s.slug === req.params.slug && s.status === 'active');
@@ -121,6 +124,30 @@ skillTestRouter.post('/assessments/:slug/start', requireAuth, (req: Request, res
         code: 'pack_required',
         company_slug: companySlug,
       });
+    }
+  }
+
+  // E8b: this test runs on TiEEdu Exam (switch per assessment, off by default).
+  // Same checks as above; instead of a paper here, a single-use bridge launch.
+  const portal = examPortalOf(assessment);
+  if (portal) {
+    try {
+      const provider = await getProviderByCode(portal.providerCode);
+      if (!provider || provider.status !== 'active') {
+        return res.status(503).json({ error: 'TiEEdu Exam is not reachable right now. Try again in a few minutes.', code: 'provider_unavailable' });
+      }
+      const { token, token_hash, token_jti } = generateLaunchToken();
+      const expiresAt = new Date(Date.now() + LAUNCH_TOKEN_TTL_SECONDS * 1000);
+      const origin = String(req.headers.origin || process.env.SITE_URL || 'https://tieedu.in');
+      const returnUrl = `${origin}/skill-test/${encodeURIComponent(skill.slug)}/assessment?exam=done`;
+      await getPool().query(
+        `INSERT INTO drive_launch (token_hash, token_jti, drive_id, test_id, user_id, provider_id, provider_exam_id, return_url, expires_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [token_hash, token_jti, SKILL_TEST_DRIVE, assessment.id, userId, provider.provider_id, portal.providerExamId, returnUrl, expiresAt]
+      );
+      return res.json({ launch_url: withQuery(provider.launch_url, 'lt', token), expires_at: expiresAt.toISOString(), provider: provider.code });
+    } catch (err: any) {
+      return bridgeUnavailable(res, err);
     }
   }
 
@@ -325,94 +352,8 @@ skillTestRouter.post('/attempts/:attemptId/submit', requireAuth, (req: Request, 
   attempt.topicPerformance = topicPerf;
   attempt.difficultyPerformance = diffPerf;
   attempt.updated_at = new Date().toISOString();
-  // A submitted test is a study day (lib/streak) and, for a company mock, earns TiE Coins.
-  recordStudyDay(db, req.userId!);
-  {
-    const sk = (db.skills || []).find((s: Skill) => s.id === attempt.skillId) as (Skill & { company_slug?: string }) | undefined;
-    if (sk?.company_slug) {
-      grant(db, req.userId!, 'mock_submit', `mock:${req.userId}:${sk.id}`, ruleOf(db, 'mock_submit').coins, `Submitted ${sk.name}`, sk.id);
-      if (score >= 70) grant(db, req.userId!, 'mock_70', `mock70:${req.userId}:${sk.id}`, ruleOf(db, 'mock_70').coins, `70%+ in ${sk.name}`, sk.id);
-    }
-  }
-
-  // Certificate eligibility
-  const certThresholds = assessment?.certificateThresholds || { pass: 60, proficient: 75, advanced: 85, expert: 90 };
-  let certEligible = false;
-  let certLevel: SkillCertificate['level'] | null = null;
-  if (score >= certThresholds.expert) { certEligible = true; certLevel = 'expert'; }
-  else if (score >= certThresholds.advanced) { certEligible = true; certLevel = 'advanced'; }
-  else if (score >= certThresholds.proficient) { certEligible = true; certLevel = 'proficient'; }
-  else if (score >= certThresholds.pass) { certEligible = true; certLevel = 'pass'; }
-
-  attempt.isEligibleForCertificate = certEligible;
-
-  // Generate certificate
-  let certificate: SkillCertificate | null = null;
-  if (certEligible && certLevel) {
-    const skill = (db.skills || []).find((s: Skill) => s.id === attempt.skillId);
-    const user = (db.users || []).find((u: any) => u.id === attempt.userId);
-    const certId = generateCertificateId(skill?.slug || 'CERT');
-    const certNum = (db.skillCertificates || []).length + 100001;
-
-    certificate = {
-      id: newId('cert'),
-      userId: attempt.userId,
-      attemptId: attempt.id,
-      assessmentId: attempt.assessmentId,
-      skillId: attempt.skillId,
-      certificateId: certId,
-      certificateNumber: certNum,
-      studentName: user?.name || 'Student',
-      studentEmail: user?.email || '',
-      skillName: skill?.name || 'Skill',
-      skillSlug: skill?.slug || 'skill',
-      score,
-      level: certLevel,
-      skillLevelText: skillLevelLabel(skillLevel),
-      issueDate: new Date().toISOString(),
-      status: 'valid',
-      verificationUrl: `${process.env.SITE_URL || 'https://tieedu.in'}/skill-test/certificates/${certId}`,
-      templateVersion: 'v1.0',
-      issuedFrom: 'tieedu',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-    db.skillCertificates = db.skillCertificates || [];
-    db.skillCertificates.push(certificate);
-    attempt.certificateId = certificate.id;
-  }
-
-  // Generate recommendations (weak topics < 70%)
-  const weakTopics = topicPerf.filter((t) => t.percentage < 70);
-  const recommendation: Recommendation | null = weakTopics.length > 0 ? {
-    id: newId('rec'),
-    userId: attempt.userId,
-    attemptId: attempt.id,
-    skillId: attempt.skillId,
-    weakTopics: weakTopics.map((t) => ({
-      topicId: t.topicId,
-      topicName: t.topicName,
-      percentage: t.percentage,
-      priority: t.percentage < 50 ? 'high' : 'medium',
-    })),
-    recommendedCourses: weakTopics.map((t) => ({
-      courseTitle: `${t.topicName} Improvement`,
-      reason: `Your performance in ${t.topicName} was ${t.percentage}% — below recommended level.`,
-      matchScore: 100 - t.percentage,
-    })),
-    nextSteps: [
-      `Review ${weakTopics.map((t) => t.topicName).join(', ')} concepts`,
-      'Attempt a practice assessment',
-      'Retake this skill test after improvement',
-    ],
-    isViewed: false,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  } : null;
-  if (recommendation) {
-    db.recommendations = db.recommendations || [];
-    db.recommendations.push(recommendation);
-  }
+  // Study day, coins, certificate and weak-topic plan: shared with TiEEdu Exam results (lib/skillOutcome).
+  const { certificate, recommendation, weakTopics } = settleOutcome(db, attempt, assessment);
 
   saveDb(db);
   {
@@ -679,28 +620,8 @@ function evaluateAnswer(q: Question, ans: any): boolean {
   return false;
 }
 
-function scoreLevel(score: number): Attempt['skillLevel'] {
-  if (score >= 90) return 'expert';
-  if (score >= 75) return 'advanced';
-  if (score >= 60) return 'intermediate';
-  if (score >= 40) return 'developing';
-  return 'beginner';
-}
 
-function skillLevelLabel(level: string): string {
-  const map: Record<string, string> = {
-    beginner: 'Beginner', developing: 'Developing', intermediate: 'Intermediate',
-    advanced: 'Advanced', expert: 'Expert',
-  };
-  return map[level] || level;
-}
 
-function generateCertificateId(skillSlug: string): string {
-  const year = new Date().getFullYear();
-  const code = skillSlug.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-  const rand = crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
-  return `TIE-${code}-${year}-${rand}`;
-}
 
 function selectByBlueprint(
   pool: Question[],

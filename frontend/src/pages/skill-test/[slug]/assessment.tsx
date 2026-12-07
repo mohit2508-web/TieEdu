@@ -23,6 +23,7 @@ import { nameFromSlug, withPageTitle } from '@/components/common/withPageTitle';
 import { BrandLoader } from '@/components/brand/BrandLoader';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { ErrorScreen } from '@/components/common/ErrorScreen';
+import { ExamPortalReturn } from '@/components/skill-test/ExamPortalReturn';
 type AnswerState = Record<string, string[]>; // questionId -> selected option indexes (as strings)
 type MarkedState = Record<string, boolean>;
 
@@ -88,7 +89,14 @@ function AssessmentPage() {
     setError(null);
     try {
       const res = await startAssessmentApi(String(slug));
+      // E8b: this test runs on TiEEdu Exam; go there with the one-time link.
+      if (res.launch_url) {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        window.location.assign(res.launch_url);
+        return;
+      }
       const a = res.attempt;
+      if (!a) throw new Error('Could not start assessment');
       setAttempt(a);
       setQuestions(a.questions);
       setTimeLeft(typeof a.timeRemainingSec === 'number' ? a.timeRemainingSec : a.timeLimitMinutes * 60);
@@ -662,6 +670,9 @@ function AssessmentPage() {
 
 /** A crash in the test screen must not blank it mid-test (PRACTICE_POLISH_PLAN.md §3.2). */
 function AssessmentWithBoundary() {
+  const router = useRouter();
+  // E8b: back from TiEEdu Exam after submitting.
+  if (router.query.exam === 'done' && typeof router.query.slug === 'string') return <ExamPortalReturn slug={router.query.slug} />;
   return (
     <ErrorBoundary
       area="test"

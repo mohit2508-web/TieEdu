@@ -8,7 +8,7 @@ import {
   adminFetchTopicsApi, adminCreateTopicApi, adminDeleteTopicApi,
   adminFetchQuestionsApi, adminCreateQuestionApi, adminUpdateQuestionApi,
   adminReviewQuestionApi, adminRetireQuestionApi, adminDeleteQuestionApi,
-  adminFetchAssessmentsApi, adminCreateAssessmentApi, adminUpdateAssessmentApi, adminDeleteAssessmentApi,
+  adminFetchAssessmentsApi, adminCreateAssessmentApi, adminUpdateAssessmentApi, adminDeleteAssessmentApi, adminSetExamPortalApi,
   adminFetchCertificatesApi, adminRevokeCertificateApi, adminRestoreCertificateApi,
   adminFetchSkillAnalyticsApi,
   SkillTestSkill, SkillTestTopic, SkillTestAssessment, SkillTestCertificate,
@@ -657,7 +657,13 @@ const AssessmentsSection: React.FC<{ skills: SkillTestSkill[]; topics: SkillTest
     if (!form?.title || !form.skillId) return fail(new Error('Skill and title are required'));
     setBusy(true);
     try {
-      if (editingId) { await adminUpdateAssessmentApi(editingId, form); flash('Assessment updated'); }
+      if (editingId) {
+        const { examPortal, ...rest } = form;
+        await adminUpdateAssessmentApi(editingId, rest);
+        // TiEEdu Exam switch: its own checked endpoint (backend refuses a bad exam id).
+        await adminSetExamPortalApi(editingId, { enabled: examPortal?.enabled === true, providerExamId: (examPortal?.providerExamId || '').trim() });
+        flash('Assessment updated');
+      }
       else { await adminCreateAssessmentApi(form as any); flash('Assessment created'); }
       setForm(null); setEditingId(null); await load();
     } catch (e) { fail(e); }
@@ -701,6 +707,25 @@ const AssessmentsSection: React.FC<{ skills: SkillTestSkill[]; topics: SkillTest
             <Toggle checked={form.allowRetake !== false} onChange={(v) => setForm({ ...form, allowRetake: v })} label="Allow retakes" />
             <Toggle checked={form.isActive !== false} onChange={(v) => setForm({ ...form, isActive: v })} label="Active" hint="Inactive assessments cannot be started" />
           </div>
+          {editingId && (
+            <div className="rounded-lg border border-line bg-white p-3 space-y-2">
+              <Toggle
+                checked={form.examPortal?.enabled === true}
+                onChange={(v) => setForm({ ...form, examPortal: { enabled: v, providerExamId: form.examPortal?.providerExamId || '' } })}
+                label="Run on TiEEdu Exam"
+                hint="Start opens the test on exam.tieedu.in (secure exam, fresh paper each attempt); the result, certificate and coins come back here. Turn off to go back to the built-in runner at once."
+              />
+              {form.examPortal?.enabled && (
+                <Field label="On-demand exam id on TiEEdu Exam">
+                  <TextInput
+                    value={form.examPortal?.providerExamId || ''}
+                    placeholder="From TiEEdu Exam: Exams → the on-demand test → its id"
+                    onChange={(e) => setForm({ ...form, examPortal: { enabled: true, providerExamId: e.target.value } })}
+                  />
+                </Field>
+              )}
+            </div>
+          )}
           <div className="flex gap-2 pt-1">
             <Btn variant="primary" onClick={save} busy={busy}>{editingId ? 'Save' : 'Create'}</Btn>
             <Btn onClick={() => setForm(null)}>Cancel</Btn>
@@ -719,7 +744,7 @@ const AssessmentsSection: React.FC<{ skills: SkillTestSkill[]; topics: SkillTest
             return (
               <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-heading">{a.title} {a.isDefault && <Pill tone="green">default</Pill>}</p>
+                  <p className="text-sm font-bold text-heading">{a.title} {a.isDefault && <Pill tone="green">default</Pill>} {a.examPortal?.enabled && <Pill tone="amber">TiEEdu Exam</Pill>}</p>
                   <p className="text-xs text-text-light">
                     {a.totalQuestions} Q · {a.durationMinutes} min · pass {a.passingScore}% ·{' '}
                     blueprint {bpSum} Q · {topics.filter((t) => (a.topicBlueprint || []).some((b) => b.topicId === t.id)).length} topics
