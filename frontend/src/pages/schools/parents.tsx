@@ -1,5 +1,6 @@
 import React from 'react';
-import { Download, Film, Mail, QrCode, ShieldCheck, ThumbsUp } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Download, Film, KeyRound, Mail, QrCode, ShieldCheck, ThumbsUp } from 'lucide-react';
 import { CtaBand, MorePages, PageHero, Pill, SchoolsShell, Ticks, eyebrow, h2, lead, wrap } from '@/components/schools/SchoolsShell';
 import { cn } from '@/lib/cn';
 
@@ -9,6 +10,7 @@ const SEE = [
   { icon: ShieldCheck, title: 'A yes before anything is shared', text: 'Before a child’s agent can appear in the class gallery or anywhere public, a parent gets an email and says yes. Until then, nothing is shown.' },
   { icon: Mail, title: 'A Sunday progress email', text: 'Days played, new stars, quests, safety tricks found and new badges — plus a good question to ask at dinner. Parents choose to get it and can turn it off any time.' },
   { icon: Film, title: 'Replay cards', text: 'A 10-second video of the child’s agent saving the day — made on the device, shared only if the family wants.' },
+  { icon: KeyRound, title: 'A private parent code', text: 'The class teacher prints a parent card for each child. With its code, a parent sees their own child’s progress and screen time, and decides whether the real AI brain may be used in class.' },
   { icon: QrCode, title: 'Certificates anyone can check', text: 'Signed certificates with a QR code that opens a check page on tieedu.in.' },
 ];
 
@@ -63,6 +65,9 @@ export default function ParentsPage() {
               </li>
             ))}
           </ul>
+          <Link href="/playground/parent" className="inline-flex items-center gap-1.5 self-start text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
+            Have a parent code? Open the parent page <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
         </div>
       </section>
 
