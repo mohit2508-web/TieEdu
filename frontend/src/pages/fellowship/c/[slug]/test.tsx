@@ -5,7 +5,7 @@ import { useRouter } from 'next/router';
 import { AlertTriangle, CheckCircle2, Clock, Play, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useSecureMode } from '@/hooks/useSecureMode';
-import { AttemptView, TestItem, TestState, testAttempt, testNextSection, testRun, testSave, testStart, testState, testStrike, testSubmit } from '@/lib/fellowshipApi';
+import { AttemptView, TestItem, TestState, testAttempt, testLaunchExam, testNextSection, testRun, testSave, testStart, testState, testStrike, testSubmit } from '@/lib/fellowshipApi';
 
 /**
  * The Fellowship entry test (FELLOWSHIP_PORTAL_PLAN.md §4.6; GLA plan Pillar 1).
@@ -180,7 +180,8 @@ export default function FellowshipTestPage() {
     try {
       const st = await testState(slug);
       setState(st);
-      if (st.state === 'in_progress' || st.state === 'finished') {
+      // E8d-2: on TiEEdu Exam the paper and clock live there; this page only launches.
+      if ((st.state === 'in_progress' || st.state === 'finished') && !st.exam_portal) {
         const v = await testAttempt(slug);
         setView(v);
       }
@@ -319,6 +320,74 @@ export default function FellowshipTestPage() {
   );
 
   if (!user || !state) return shell(<p className="p-8 text-sm text-[--text-muted]">{error || 'Loading…'}</p>);
+
+  // E8d-2: the entry test runs on TiEEdu Exam (L4 in the college lab, Safe Exam Browser).
+  if (state.exam_portal) {
+    const launch = async () => {
+      setError(null);
+      try {
+        const r = await testLaunchExam(slug);
+        window.location.assign(r.launch_url);
+      } catch (e: any) {
+        setError(e.message);
+      }
+    };
+    return shell(
+      <div className="mx-auto max-w-[640px] px-4 py-12">
+        <div className="rounded-2xl border border-line bg-[var(--bg-surface)] p-6 space-y-4">
+          <h1 className="font-display text-2xl font-bold text-heading">Entry test</h1>
+          {state.state === 'finished' ? (
+            state.resit_required ? (
+              <p className="text-base text-body flex gap-2">
+                <ShieldAlert className="w-5 h-5 text-danger shrink-0" /> Your test is flagged for a re-sit, not scored as zero. Speak to your College Advisor.
+              </p>
+            ) : (
+              <p className="text-base text-body flex gap-2">
+                <CheckCircle2 className="w-5 h-5 text-success shrink-0" /> Submitted. Results come out after every paper is scored twice and checked.
+              </p>
+            )
+          ) : state.state === 'ready' || state.state === 'in_progress' ? (
+            <>
+              <ul className="list-disc pl-5 text-sm text-body space-y-1">
+                <li>The test opens on TiEEdu Exam, in Safe Exam Browser on the lab computer. The invigilator checks you in at the door.</li>
+                <li>Four timed sections, one after another. When a section ends you cannot go back to it.</li>
+                <li>There is no negative marking: answer every question.</li>
+              </ul>
+              <button onClick={launch} className="btn btn-primary px-6 h-11 text-base focus-ring">
+                {state.state === 'in_progress' ? 'Continue on TiEEdu Exam' : 'Start on TiEEdu Exam'}
+              </button>
+            </>
+          ) : state.state === 'waiting' ? (
+            <p className="text-base text-body flex gap-2">
+              <Clock className="w-5 h-5 shrink-0" /> Your slot is being set up on TiEEdu Exam. Stay in the lab; the invigilator will tell you when to start.
+            </p>
+          ) : state.state === 'no_slot' ? (
+            <p className="text-base text-body">
+              You have no test slot booked.{' '}
+              <Link href={`/fellowship/c/${slug}`} className="text-link underline">
+                Book one first
+              </Link>
+              .
+            </p>
+          ) : (
+            <p className="text-base text-body">
+              Register for the programme first.{' '}
+              <Link href={`/fellowship/c/${slug}`} className="text-link underline">
+                Go to the programme page
+              </Link>
+              .
+            </p>
+          )}
+          {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+          {state.state !== 'ready' && state.state !== 'in_progress' && (
+            <button onClick={() => void loadState()} className="btn btn-ghost px-4 text-sm focus-ring">
+              Check again
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   if (!view || view.status !== 'in_progress') {
     const finished = view && view.status !== 'in_progress';

@@ -3,6 +3,7 @@ import { getPool } from '../db/client';
 import { loadDb, saveDb } from '../data/db';
 import { recordPortalResult, SKILL_TEST_DRIVE } from '../lib/skillExamPortal';
 import { COURSE_READINESS_DRIVE, recordPortalReadiness } from '../lib/readinessExamPortal';
+import { FELLOWSHIP_DRIVE, applyFellowshipEvent, fellowshipClaims } from '../fellowship/examPortal';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
 import {
   bridgeUnavailable,
@@ -122,6 +123,13 @@ router.post('/introspect', bridgeAuth('introspect', (s) => s.introspect), async 
       return res.status(401).json({ error: 'invalid_token', message: 'Launch token is invalid, expired or already used.' });
     }
     const launch = upd.rows[0];
+
+    // E8d-2: the Fellowship entry test running on TiEEdu Exam (fellowship/examPortal).
+    if (launch.drive_id === FELLOWSHIP_DRIVE) {
+      const claims = await fellowshipClaims(launch);
+      if (!claims) return res.status(409).json({ error: 'drive_config_changed', message: 'The slot or registration this token pointed at no longer exists.' });
+      return res.json(claims);
+    }
 
     // E8c: a course readiness test running on TiEEdu Exam (lib/readinessExamPortal).
     if (launch.drive_id === COURSE_READINESS_DRIVE) {
@@ -386,6 +394,8 @@ async function applyEvent(provider: DriveProviderRow, body: any): Promise<EventR
   if (driveId === SKILL_TEST_DRIVE) return applySkillEvent(type, userId, testId, pAttempt, body);
   // E8c: a course readiness test taken on TiEEdu Exam.
   if (driveId === COURSE_READINESS_DRIVE) return applyReadinessEvent(type, userId, testId, pAttempt, body);
+  // E8d-2: the Fellowship entry test taken on TiEEdu Exam.
+  if (driveId === FELLOWSHIP_DRIVE) return applyFellowshipEvent(type, userId, testId, pAttempt, body);
 
   const regR = await getPool().query(`SELECT * FROM drive_registration WHERE drive_id=$1 AND user_id=$2`, [driveId, userId]);
   const reg = regR.rows[0] || null;

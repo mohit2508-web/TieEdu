@@ -14,8 +14,11 @@ import { useHq } from '@/context/HqContext';
 interface Room {
   blueprint_id: string | null;
   room_checklist: string[];
-  slots: Array<{ slot_id: string; starts_at: string; room: string; status: string; started_at: string | null; booked: number; started: number; in_progress: number; finished: number; with_strikes: number }>;
-  students: Array<{ roll_no: string; name: string; attempt_id: string | null; status: string; section: string | null; strikes: number; resit_required: boolean; last_seen_at: string | null; seconds_left: number | null }>;
+  /** E8d-2: the test runs on TiEEdu Exam (null = here). */
+  exam_portal: { enabled: boolean; weights: Record<string, number> } | null;
+  exam_console: string | null;
+  slots: Array<{ exam_sitting_id: string | null; exam_control_room: string | null; slot_id: string; starts_at: string; room: string; status: string; started_at: string | null; booked: number; started: number; in_progress: number; finished: number; with_strikes: number }>;
+  students: Array<{ on_exam?: boolean; integrity?: string | null; roll_no: string; name: string; attempt_id: string | null; status: string; section: string | null; strikes: number; resit_required: boolean; last_seen_at: string | null; seconds_left: number | null }>;
   incidents: Array<{ incident_id: string; kind: string; note: string; by_email: string; at: string }>;
 }
 
@@ -61,10 +64,33 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
 
   if (!room) return error ? <ErrorNote message={error} /> : <Empty>Loading…</Empty>;
   const current = room.slots.find((x) => x.slot_id === slot);
+  const onExam = !!room.exam_portal;
 
   return (
     <div className="space-y-5">
       <ErrorNote message={error} />
+      <Panel title="Where the test runs">
+        {onExam ? (
+          <p className="text-sm text-body">
+            On <strong>TiEEdu Exam</strong>: L4 in the college lab with Safe Exam Browser, door check-in, timed sections, integrity review. Results, track placement and release stay here. Weights{' '}
+            {Object.entries(room.exam_portal!.weights).map(([k, v]) => `${k} ${v}`).join(' · ')}.
+          </p>
+        ) : (
+          <p className="text-sm text-body">Here, in the HQ test runner (browser secure mode).</p>
+        )}
+        {can('hq.results.manage') && (
+          <button
+            onClick={() => {
+              const msg = onExam ? 'Run the entry test here instead of TiEEdu Exam?' : 'Run the entry test on TiEEdu Exam? Each slot then needs its exam id from TiEEdu Exam.';
+              if (window.confirm(msg)) void act(() => hqPut(`/programmes/${programmeId}/exam-portal`, { enabled: !onExam }));
+            }}
+            className="btn btn-ghost px-4 text-sm mt-2 focus-ring"
+          >
+            {onExam ? 'Run it here instead' : 'Run it on TiEEdu Exam'}
+          </button>
+        )}
+      </Panel>
+      {!onExam && (
       <Panel title="Test paper">
         {room.blueprint_id ? (
           <p className="text-sm text-body">A published blueprint is set. Every student gets their own random paper from it.</p>
@@ -89,6 +115,7 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
           </div>
         )}
       </Panel>
+      )}
 
       <Panel title="Slots">
         {room.slots.length === 0 ? (
@@ -105,6 +132,7 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
                   <th className="py-2 pr-3 font-bold text-right">Done</th>
                   <th className="py-2 pr-3 font-bold text-right">Warnings</th>
                   <th className="py-2 font-bold">Status</th>
+                  {onExam && <th className="py-2 pl-3 font-bold">TiEEdu Exam</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -121,6 +149,28 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
                     <td className="py-2 pr-3 text-right">{x.finished}</td>
                     <td className={`py-2 pr-3 text-right ${x.with_strikes ? 'text-danger font-semibold' : ''}`}>{x.with_strikes}</td>
                     <td className="py-2">{x.started_at ? <StatusPill status="in_progress" /> : <StatusPill status={x.status} />}</td>
+                    {onExam && (
+                      <td className="py-2 pl-3 whitespace-nowrap">
+                        {x.exam_control_room ? (
+                          <a href={x.exam_control_room} target="_blank" rel="noreferrer" className="text-link font-semibold text-xs mr-3">
+                            Control room
+                          </a>
+                        ) : (
+                          <span className="text-xs text-danger mr-3">No exam yet</span>
+                        )}
+                        {can('hq.programme.manage') && (
+                          <button
+                            onClick={() => {
+                              const id = window.prompt('Exam id from TiEEdu Exam for this slot (L4 + Safe Exam Browser):', x.exam_sitting_id || '');
+                              if (id !== null) void act(() => hqPut(`/programmes/${programmeId}/test-day/slots/${x.slot_id}/exam-sitting`, { sitting_id: id.trim() }));
+                            }}
+                            className="text-xs font-bold text-link focus-ring rounded"
+                          >
+                            {x.exam_sitting_id ? 'Change' : 'Set exam'}
+                          </button>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -129,7 +179,7 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
         )}
       </Panel>
 
-      {current && !current.started_at && can('hq.programme.manage') && (
+      {current && !current.started_at && !onExam && can('hq.programme.manage') && (
         <Panel title={`Start ${current.room} at ${fmtDateTime(current.starts_at)}`}>
           <p className="text-sm text-[--text-muted] mb-2">Confirm each point in the room before students can begin. Entry closes 30 minutes after you start.</p>
           <ul className="space-y-1.5">
@@ -179,13 +229,14 @@ export const TestDayTab: React.FC<{ programmeId: string }> = ({ programmeId }) =
                       <td className="py-2 pr-3">
                         <StatusPill status={x.resit_required ? 'returned' : x.status === 'not_started' ? 'not_started' : x.status === 'in_progress' ? 'in_progress' : 'done'} />
                         {x.resit_required && <span className="text-xs text-danger ml-1">re-sit</span>}
+                        {x.on_exam && <span className="text-xs text-[--text-muted] ml-1">{x.integrity ? `integrity: ${x.integrity}` : x.status === 'in_progress' ? '' : 'integrity review open'}</span>}
                       </td>
                       <td className="py-2 pr-3">{x.section || '—'}</td>
                       <td className="py-2 pr-3 text-right">{mm(x.seconds_left)}</td>
                       <td className={`py-2 pr-3 text-right ${x.strikes ? 'text-danger font-semibold' : ''}`}>{x.strikes}</td>
                       <td className="py-2 pr-3 text-xs">{x.last_seen_at ? fmtDateTime(x.last_seen_at) : '—'}</td>
                       <td className="py-2 text-right whitespace-nowrap">
-                        {x.attempt_id && x.status === 'in_progress' && can('hq.programme.manage') && (
+                        {x.attempt_id && x.status === 'in_progress' && !x.on_exam && can('hq.programme.manage') && (
                           <button
                             onClick={() => {
                               const m = window.prompt(`Extra minutes for ${x.name} (1 to 30)`);

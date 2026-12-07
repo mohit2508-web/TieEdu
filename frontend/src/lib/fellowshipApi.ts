@@ -64,10 +64,12 @@ export const fellowCancel = (slug: string) => req<MyStatus>('POST', `/c/${encode
 // Entry test (phase 2b)
 // ---------------------------------------------------------------------------
 
-export type TestState =
+/** `exam_portal`: E8d-2, the test runs on TiEEdu Exam (start there with a one-time link). */
+export type TestState = { exam_portal?: boolean } & (
   | { state: 'not_registered' | 'no_slot' | 'in_progress' }
   | { state: 'finished'; resit_required: boolean; released: boolean }
-  | { state: 'ready' | 'waiting' | 'missed'; slot: { starts_at: string; room: string; started: boolean }; has_blueprint: boolean };
+  | { state: 'ready' | 'waiting' | 'missed'; slot: { starts_at: string; room: string; started: boolean }; has_blueprint: boolean }
+);
 
 export interface TestItem {
   n: number;
@@ -104,6 +106,7 @@ export interface ScoreCard {
 
 const s = (slug: string) => `/c/${encodeURIComponent(slug)}`;
 export const testState = (slug: string) => req<TestState>('GET', `${s(slug)}/test`);
+export const testLaunchExam = (slug: string) => req<{ launch_url: string }>('POST', `${s(slug)}/test/launch`);
 export const testStart = (slug: string) => req<{ attempt_id: string; resumed: boolean }>('POST', `${s(slug)}/test/start`);
 export const testAttempt = (slug: string) => req<AttemptView>('GET', `${s(slug)}/test/attempt`);
 export const testSave = (slug: string, itemId: string, body: { answer?: unknown; code?: { lang: string; code: string } }) =>

@@ -6,6 +6,7 @@ import { HqError } from '../fellowship/store';
 import { CONSENT_TEXT, CONSENT_VERSION, TEST_MINUTES, BOOKING_CUTOFF_HOURS } from '../fellowship/programme';
 import { book, cancelBooking, myStatus, openSlotsFor, publicProgramme, register } from '../fellowship/programmeStore';
 
+import { launchExam } from '../fellowship/examPortal';
 import { attemptView, myResult, nextSection, recordStrike, runSamples, saveAnswer, startAttempt, submitAttempt, testStatus } from '../fellowship/testStore';
 import { clientIp, myLab, requestAbsence, scanCheckin, writeLog } from '../fellowship/deliveryStore';
 import { fileAppeal, myMilestones, respondToCase, submitMilestone } from '../fellowship/gradingStore';
@@ -128,6 +129,16 @@ fellowshipRouter.post('/c/:slug/cancel', requireAuth, rateLimit(10), async (req:
 fellowshipRouter.get('/c/:slug/test', requireAuth, async (req: Request, res: Response) => {
   try {
     res.json(await testStatus(req.user!, req.params.slug));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// E8d-2: the entry test on TiEEdu Exam: a one-time link (the slot's exam there).
+fellowshipRouter.post('/c/:slug/test/launch', requireAuth, rateLimit(10), async (req: Request, res: Response) => {
+  try {
+    const origin = String(req.headers.origin || process.env.SITE_URL || 'https://tieedu.in');
+    res.json(await launchExam(req.user!, req.params.slug, origin));
   } catch (err) {
     fail(res, err);
   }

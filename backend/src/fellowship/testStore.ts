@@ -22,6 +22,10 @@ import {
   scoreAttempt,
   scoreItem,
 } from './scoring';
+import { programmePortal, trackFromSections } from './examPortal';
+
+/** Where the exam team runs TiEEdu Exam (links from the HQ control room). */
+const EXAM_CONSOLE = (process.env.EXAM_PORTAL_URL || 'https://exam.tieedu.in').replace(/\/$/, '');
 
 /**
  * Fellowship HQ phase 2b — the entry test itself (FELLOWSHIP_PORTAL_PLAN.md §4.6, §7.2).
@@ -76,6 +80,9 @@ interface AttemptRow {
   resit_required: boolean;
   started_at: Date;
   submitted_at: Date | null;
+  /** E8d-2: 'exam' = taken on TiEEdu Exam (the clock and paper live there). */
+  source: string;
+  integrity: string | null;
 }
 
 const toAttempt = (r: any): AttemptRow => ({
@@ -94,6 +101,8 @@ const toAttempt = (r: any): AttemptRow => ({
   resit_required: !!r.resit_required,
   started_at: new Date(r.started_at),
   submitted_at: r.submitted_at ? new Date(r.submitted_at) : null,
+  source: r.source || 'hq',
+  integrity: r.integrity ?? null,
 });
 
 const sectionDeadline = (a: AttemptRow) =>
@@ -106,6 +115,8 @@ const sectionDeadline = (a: AttemptRow) =>
  */
 async function sync(c: Q, a: AttemptRow, now = new Date()): Promise<AttemptRow> {
   if (a.status !== 'in_progress') return a;
+  // E8d-2: TiEEdu Exam keeps the clock for its attempts; results arrive as events.
+  if (a.source === 'exam') return a;
   let changed = false;
   while (a.status === 'in_progress' && now.getTime() > sectionDeadline(a).getTime() + GRACE_MS) {
     const end = sectionDeadline(a);
@@ -165,20 +176,30 @@ export async function testStatus(user: User, slug: string) {
   const c = getPool();
   const p = await programmeBySlug(c, slug);
   const e = await c.query(`SELECT enrol_id FROM fellow_enrolment WHERE programme_id=$1 AND user_id=$2 AND status='registered'`, [p.programme_id, user.id]);
-  if (!e.rows?.length) return { state: 'not_registered' as const };
+  if (!e.rows?.length) return { state: 'not_registered' as const, exam_portal: !!programmePortal(p) };
   const enrolId = e.rows[0].enrol_id;
+  const exam = !!programmePortal(p);
   const at = await c.query(`SELECT * FROM fellow_attempt WHERE programme_id=$1 AND enrol_id=$2 AND status <> 'voided' ORDER BY started_at DESC LIMIT 1`, [p.programme_id, enrolId]);
   if (at.rows?.length) {
     const a = await sync(c, toAttempt(at.rows[0]));
-    if (a.status === 'in_progress') return { state: 'in_progress' as const };
-    return { state: 'finished' as const, resit_required: a.resit_required, released: !!p.results_released_at };
+    if (a.status === 'in_progress') return { state: 'in_progress' as const, exam_portal: exam };
+    return { state: 'finished' as const, resit_required: a.resit_required, released: !!p.results_released_at, exam_portal: exam };
   }
   const b = await c.query(
     `SELECT s.* FROM fellow_booking k JOIN fellow_slot s ON s.slot_id=k.slot_id WHERE k.enrol_id=$1 AND k.status='booked' AND s.status <> 'cancelled'`,
     [enrolId]
   );
   const slot = b.rows?.[0];
-  if (!slot) return { state: 'no_slot' as const };
+  if (!slot) return { state: 'no_slot' as const, exam_portal: exam };
+  // E8d-2: on TiEEdu Exam the slot's start, late entry and door check-in are TiEEdu Exam's.
+  if (exam) {
+    return {
+      state: slot.exam_sitting_id ? ('ready' as const) : ('waiting' as const),
+      slot: { starts_at: iso(slot.starts_at), room: slot.room, started: !!slot.exam_sitting_id },
+      has_blueprint: true,
+      exam_portal: true,
+    };
+  }
   const now = Date.now();
   const startedAt = slot.started_at ? new Date(slot.started_at).getTime() : null;
   const open = startedAt !== null && now >= startedAt && now <= startedAt + LATE_ENTRY_MINUTES * 60_000;
@@ -186,12 +207,14 @@ export async function testStatus(user: User, slug: string) {
     state: open ? ('ready' as const) : startedAt !== null && now > startedAt + LATE_ENTRY_MINUTES * 60_000 ? ('missed' as const) : ('waiting' as const),
     slot: { starts_at: iso(slot.starts_at), room: slot.room, started: startedAt !== null },
     has_blueprint: !!p.blueprint_id,
+    exam_portal: false,
   };
 }
 
 export async function startAttempt(user: User, slug: string) {
   return tx(async (c) => {
     const p = await programmeBySlug(c, slug);
+    if (programmePortal(p)) throw new HqError(409, 'This test runs on TiEEdu Exam. Use "Start on TiEEdu Exam".');
     const enrol = await myEnrolment(c, p.programme_id, user.id);
     await c.query(`SELECT enrol_id FROM fellow_enrolment WHERE enrol_id=$1 FOR UPDATE`, [enrol.enrol_id]);
     const existing = await c.query(`SELECT attempt_id FROM fellow_attempt WHERE programme_id=$1 AND enrol_id=$2 AND status <> 'voided'`, [p.programme_id, enrol.enrol_id]);
@@ -473,7 +496,7 @@ export async function controlRoom(actor: HqAuthority, id: string, slotId: string
   const c = getPool();
   const p = await programmeFor(c, actor, id);
   const slots = await c.query(
-    `SELECT s.slot_id, s.starts_at, s.room, s.capacity, s.status, s.started_at,
+    `SELECT s.slot_id, s.starts_at, s.room, s.capacity, s.status, s.started_at, s.exam_sitting_id,
             (SELECT COUNT(*) FROM fellow_booking b WHERE b.slot_id=s.slot_id AND b.status='booked') AS booked,
             (SELECT COUNT(*) FROM fellow_attempt a WHERE a.slot_id=s.slot_id AND a.status <> 'voided') AS started,
             (SELECT COUNT(*) FROM fellow_attempt a WHERE a.slot_id=s.slot_id AND a.status='in_progress') AS in_progress,
@@ -485,7 +508,7 @@ export async function controlRoom(actor: HqAuthority, id: string, slotId: string
   let students: any[] = [];
   if (slotId) {
     const r = await c.query(
-      `SELECT e.roll_no, e.name, e.enrol_id, a.attempt_id, a.status, a.section_index, a.strikes, a.last_seen_at, a.resit_required, a.paper, a.section_started_at, a.extra_minutes
+      `SELECT e.roll_no, e.name, e.enrol_id, a.attempt_id, a.status, a.section_index, a.strikes, a.last_seen_at, a.resit_required, a.paper, a.section_started_at, a.extra_minutes, a.source, a.integrity
          FROM fellow_booking k JOIN fellow_enrolment e ON e.enrol_id=k.enrol_id
          LEFT JOIN fellow_attempt a ON a.enrol_id=e.enrol_id AND a.programme_id=k.programme_id AND a.status <> 'voided'
         WHERE k.slot_id=$1 AND k.status='booked' ORDER BY e.roll_no`,
@@ -493,7 +516,8 @@ export async function controlRoom(actor: HqAuthority, id: string, slotId: string
     );
     students = (r.rows || []).map((x: any) => {
       let secondsLeft: number | null = null;
-      if (x.attempt_id && x.status === 'in_progress') {
+      const onExam = x.source === 'exam';
+      if (x.attempt_id && x.status === 'in_progress' && !onExam) {
         const a = toAttempt({ ...x, programme_id: id, enrol_id: x.enrol_id, user_id: '', slot_id: slotId, blueprint_id: '', started_at: x.section_started_at });
         secondsLeft = Math.max(0, Math.round((sectionDeadline(a).getTime() - Date.now()) / 1000));
       }
@@ -502,7 +526,9 @@ export async function controlRoom(actor: HqAuthority, id: string, slotId: string
         name: x.name,
         attempt_id: x.attempt_id || null,
         status: x.attempt_id ? x.status : 'not_started',
-        section: x.attempt_id ? `${Number(x.section_index) + 1} of ${j<any[]>(x.paper, []).length}` : null,
+        section: x.attempt_id && !onExam ? `${Number(x.section_index) + 1} of ${j<any[]>(x.paper, []).length}` : null,
+        on_exam: onExam,
+        integrity: x.integrity ?? null,
         strikes: Number(x.strikes || 0),
         resit_required: !!x.resit_required,
         last_seen_at: iso(x.last_seen_at),
@@ -511,9 +537,14 @@ export async function controlRoom(actor: HqAuthority, id: string, slotId: string
     });
   }
   const inc = await c.query(`SELECT * FROM fellow_incident WHERE programme_id=$1 ORDER BY at DESC LIMIT 100`, [id]);
+  const portal = programmePortal(p);
   return {
     blueprint_id: p.blueprint_id,
+    exam_portal: portal,
+    exam_console: portal ? EXAM_CONSOLE : null,
     slots: (slots.rows || []).map((x: any) => ({
+      exam_sitting_id: x.exam_sitting_id ?? null,
+      exam_control_room: portal && x.exam_sitting_id ? `${EXAM_CONSOLE}/ops/sittings/${x.exam_sitting_id}/live` : null,
       slot_id: x.slot_id,
       starts_at: iso(x.starts_at),
       room: x.room,
@@ -537,6 +568,7 @@ export async function startSlot(actor: HqAuthority, id: string, slotId: string, 
   if (missing.length) throw new HqError(400, `Confirm the room checklist first: ${missing.join('; ')}.`);
   return tx(async (c) => {
     const p = await programmeFor(c, actor, id);
+    if (programmePortal(p)) throw new HqError(409, 'This test runs on TiEEdu Exam: the invigilator starts the slot and checks students in there.');
     if (!p.blueprint_id) throw new HqError(409, 'Set the test blueprint for this programme before starting a slot.');
     const s = await c.query(`SELECT * FROM fellow_slot WHERE slot_id=$1 AND programme_id=$2 FOR UPDATE`, [slotId, id]);
     if (!s.rows?.length) throw new HqError(404, 'Slot not found');
@@ -558,6 +590,7 @@ export async function grantExtraTime(actor: HqAuthority, id: string, attemptId: 
     const r = await c.query(`SELECT * FROM fellow_attempt WHERE attempt_id=$1 AND programme_id=$2 FOR UPDATE`, [attemptId, id]);
     if (!r.rows?.length) throw new HqError(404, 'Attempt not found');
     const a = await sync(c, toAttempt(r.rows[0]));
+    if (a.source === 'exam') throw new HqError(409, 'This attempt runs on TiEEdu Exam: give extra time in its control room.');
     if (a.status !== 'in_progress') throw new HqError(409, 'This attempt is no longer in progress.');
     await c.query(`UPDATE fellow_attempt SET extra_minutes = extra_minutes + $2 WHERE attempt_id=$1`, [attemptId, minutes]);
     await c.query(`INSERT INTO fellow_incident (programme_id, slot_id, attempt_id, kind, note, by_id, by_email) VALUES ($1,$2,$3,'extra_time',$4,$5,$6)`, [id, a.slot_id, attemptId, `+${minutes} min: ${reason}`, actor.userId, actor.email]);
@@ -598,7 +631,7 @@ export async function logIncident(actor: HqAuthority, id: string, input: { slot_
 
 async function releaseData(c: Q, id: string) {
   const r = await c.query(
-    `SELECT a.attempt_id, a.slot_id, a.status, a.paper, a.resit_required, a.enrol_id, s.track_score, s.sections, s.domains,
+    `SELECT a.attempt_id, a.slot_id, a.status, a.paper, a.resit_required, a.enrol_id, a.source, a.integrity, s.track_score, s.sections, s.domains,
             (SELECT COUNT(*) FROM fellow_response x WHERE x.attempt_id=a.attempt_id AND x.coding_status='pending') AS pending
        FROM fellow_attempt a LEFT JOIN fellow_score s ON s.attempt_id=a.attempt_id
       WHERE a.programme_id=$1 AND a.status <> 'voided'`,
@@ -608,7 +641,11 @@ async function releaseData(c: Q, id: string) {
   const attempts = [];
   for (const x of rows) {
     let recomputed: number | null = null;
-    if (x.track_score !== null && x.track_score !== undefined) {
+    const onExam = x.source === 'exam';
+    if (onExam) {
+      // Scored twice on TiEEdu Exam (it never sends a score its two scorers disagree on); here TRACK is checked again from the stored sections.
+      recomputed = trackFromSections(j<any>(x.sections, null));
+    } else if (x.track_score !== null && x.track_score !== undefined) {
       const paper = j<PaperSection[]>(x.paper, []);
       const items = await frozenItems(c, paper);
       const frozen = new Map<string, FrozenItem>([...items.entries()].map(([k, v]) => [k, { item_id: k, kind: v.kind, answer: v.answer, domain: v.domain, section: v.section }]));
@@ -624,6 +661,9 @@ async function releaseData(c: Q, id: string) {
       stored_track: x.track_score === null || x.track_score === undefined ? null : Number(x.track_score),
       recomputed,
       coding_pending: Number(x.pending) > 0,
+      // E8d-2: TiEEdu Exam's integrity verdict must be in before release.
+      integrity_pending: onExam && x.status !== 'in_progress' && !x.integrity,
+      integrity: (x.integrity ?? null) as string | null,
       sections: j<any>(x.sections, null),
       domains: j<any>(x.domains, null),
     });
@@ -713,7 +753,7 @@ registerApprovalEffect('results_release', {
         await c.query(
           `INSERT INTO fellow_placement (enrol_id, programme_id, track, reasons, rule_version, basis) VALUES ($1,$2,'standard',$3,$4,'resit_pending')
            ON CONFLICT (enrol_id) DO UPDATE SET track='standard', reasons=EXCLUDED.reasons, rule_version=EXCLUDED.rule_version, basis='resit_pending', placed_at=NOW()`,
-          [a.enrol_id, id, JSON.stringify(['Test ended after 3 secure-mode warnings: a re-sit is due. Standard until then.']), TRACK_RULE_VERSION]
+          [a.enrol_id, id, JSON.stringify([a.integrity === 'invalid' ? 'The integrity review found this attempt invalid: a re-sit is due. Standard until then.' : 'Test ended after 3 secure-mode warnings: a re-sit is due. Standard until then.']), TRACK_RULE_VERSION]
         );
         continue;
       }

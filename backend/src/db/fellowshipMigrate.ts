@@ -1393,6 +1393,22 @@ export async function ensureFellowOpsTables(): Promise<void> {
   `);
   await q(`CREATE TABLE IF NOT EXISTS fellow_ticket_pattern (issue_key TEXT NOT NULL, week_start DATE NOT NULL, alerted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (issue_key, week_start));`);
 }
+/**
+ * E8d-2: the entry test can run on TiEEdu Exam (fellowship/examPortal.ts).
+ * Off unless a programme turns it on.
+ */
+export async function ensureFellowExamPortal(): Promise<void> {
+  const q = (t: string) => getPool().query(t);
+  await q(`ALTER TABLE fellow_programme ADD COLUMN IF NOT EXISTS exam_portal JSONB;`);
+  await q(`ALTER TABLE fellow_slot ADD COLUMN IF NOT EXISTS exam_sitting_id TEXT;`);
+  await q(`ALTER TABLE fellow_attempt ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'hq';`);
+  await q(`ALTER TABLE fellow_attempt ADD COLUMN IF NOT EXISTS exam_attempt_id TEXT;`);
+  await q(`ALTER TABLE fellow_attempt ADD COLUMN IF NOT EXISTS exam_flagged BOOLEAN NOT NULL DEFAULT FALSE;`);
+  /** NULL = not reviewed yet; 'clear' | 'invalid' from TiEEdu Exam's integrity review. */
+  await q(`ALTER TABLE fellow_attempt ADD COLUMN IF NOT EXISTS integrity TEXT;`);
+  await q(`CREATE UNIQUE INDEX IF NOT EXISTS fellow_attempt_exam_idx ON fellow_attempt(exam_attempt_id) WHERE exam_attempt_id IS NOT NULL;`);
+}
+
 export async function runFellowshipMigrations(): Promise<boolean> {
   if (!(await isDbReachable(6000))) {
     console.log('💡 [HQ] PostgreSQL unreachable or not configured — Fellowship HQ will answer 503. (Requires DATABASE_URL.)');
@@ -1419,6 +1435,7 @@ export async function runFellowshipMigrations(): Promise<boolean> {
     await ensureFellowCertDemandTables();
     await ensureFellowSalesTables();
     await ensureFellowOpsTables();
+    await ensureFellowExamPortal();
     console.log('✅ [HQ] Schema ready (access, audit, approval, task, alert, programme, lab audit, import, enrolment, request, slot, booking, item bank, blueprint, attempt, response, score, placement, incident, pod, check-in, log, absence, remap, milestone, submission, grade, viva, appeal, integrity, agent lab, certificates, employers, demo days, outcomes, sales CRM, proposals, MoU, sequences, campaigns, invoices, payments, credits, costs, hiring, training, tickets).');
     return true;
   } catch (err: any) {

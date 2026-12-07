@@ -1007,3 +1007,48 @@ Migration 18. Everything is useful for any exam; nothing changes for exams that 
   - API **303 tests pass**. New: sections-rules 6/6 (section clock, move-on, writable rules, late entry, 500-sheet scorer agreement, wrong key caught, topics add up to sections); sections-live 8/8; bridge-live checks `topics` and the held, then cleared, `attempt.reviewed`.
   - Browser check **14/14** (demo code `SECT1`): section clock, only the current section, an in-page confirm, moved on and locked, no "finish" on the last section, saves and submits; on a phone, the 1-minute section moves on by itself without submitting; no sideways scroll; no JS errors.
   - E6b 12/12 again (non-timed runner unchanged).
+
+### E8d-2 The Fellowship entry test on TiEEdu Exam (built 2026-12-07, branch `feat/exam-portal`)
+
+- **Switch per programme, off by default.** HQ → programme → Test day → "Run it on TiEEdu Exam" (assessment lead, `hq.results.manage`). Then each slot gets its TiEEdu Exam id ("Set exam", `hq.programme.manage`).
+  - Neither can change once a student has started.
+  - Section weights default to GLA 30/20/30/20 and must add up to 100.
+  - Migration (`ensureFellowExamPortal`, idempotent): `fellow_programme.exam_portal`, `fellow_slot.exam_sitting_id`, `fellow_attempt.source / exam_attempt_id / exam_flagged / integrity`.
+- **The paper on TiEEdu Exam:**
+  - one scheduled L4 + SEB sitting per slot, with timed sections;
+  - section keys `A`, `B1`, `B2`, `C`;
+  - in B1/B2 the topic keys are the Fellowship domains (`networking`, `web`, `python_ai`, `coding` …);
+  - 1 mark per question, no negative marking;
+  - late entry 30 min.
+- **Student:** the test page shows "Start on TiEEdu Exam" (or "Continue"). That issues a bridge launch (`drive_id='__fellowship__'`, `test_id` = slot). Introspect answers with the roll number and name.
+  - HQ's own runner, slot start and room checklist are refused in this mode, with a pointer to TiEEdu Exam.
+  - Extra time is given in TiEEdu Exam's control room; HQ's Test-day tab links to it per slot.
+- **Results** (`fellowship/examPortal.ts`, idempotent per Exam attempt):
+  - `attempt.started` creates a `fellow_attempt` (source `exam`). HQ's clock never touches it: `sync()` skips exam attempts.
+  - `attempt.completed` writes `fellow_score`: section % = score/max, domains from the B1/B2 topics, TRACK from the weights. Sections outside A/B1/B2/C are ignored and logged as an incident.
+  - A warning-limit submit means a re-sit.
+  - `attempt.reviewed` "invalid" also means a re-sit, with its own reason on the placement. An appeal on Exam that clears it removes the re-sit; after release it is logged for the programme head.
+  - A second live attempt for the same student is refused (void first for a re-sit). Results arriving after release are refused.
+- **Release** (unchanged, two-person):
+  - New blocker: integrity review not decided on Exam.
+  - The second check for Exam attempts is TRACK again from the stored sections. Exam itself never sends a score its two scorers disagree on.
+  - The track rule `gla-v1`, the absent and re-sit placements, and the score card are unchanged.
+- **Checks:**
+  - tieedu.in new `fellowship-exam-portal.test.ts` **8/8**. This is the first Fellowship test on real SQL: PGlite with the real migrations, through a swapped pool. It covers the switch and weights, slot exams, launch and claims, results (started, completed, repeat), the integrity blocker, flagged and invalid re-sits, an appeal clearing a re-sit, refusing a second attempt, a two-person release, placements (FDE, re-sit with the right reason, absent), the score card, and a late result refused.
+  - `test:hq` (all 11 Fellowship suites) and drivebridge, skillportal, readinessportal, assessment, readiness all pass. Backend and frontend tsc and `next lint`: 0 errors. Exam bridge contract test 5/5.
+  - **Browser check 18/18, end to end.** The fake tieedu.in runs the real Fellowship code on PGlite:
+    - the exam team writes and publishes a four-section paper (second person publishes), and schedules the slot exam;
+    - HQ turns the programme on and links the slot;
+    - the student launches and goes through four timed sections in the browser;
+    - signed results arrive: TRACK 90, B1 50%, web 0 / python_ai 100 / coding 100;
+    - release is blocked until TiEEdu Exam's integrity review is decided, then released by two people;
+    - the score card shows FDE with the rule's reasons; no JS errors.
+  - The check ran at L0, because L4 needs a door check-in at a real lab; L4 + SEB were browser-checked in E5.
+- **Not checked:** tieedu.in's own Fellowship pages (HQ Test-day tab, the student page) in a browser, which needs tieedu.in running with its Postgres. Nor the full tieedu.in `npm test` (needs the real `db.json`; C: is full).
+- **Before the GLA test day:**
+  - write and review the questions on TiEEdu Exam;
+  - one L4 + SEB sitting per slot (the lab's public IP and SEB on the lab PCs);
+  - a mock with 2–3 PCs;
+  - a load test at 1.5× the largest slot on staging Postgres;
+  - deploy both sides, turn the programme on, set each slot's exam id.
+- **E8 is complete** once this is committed (E8a–E8d).

@@ -21,6 +21,7 @@ import {
   updateProgramme,
 } from '../fellowship/programmeStore';
 
+import { setProgrammeExamPortal, setSlotSitting } from '../fellowship/examPortal';
 import { ROOM_CHECKLIST, controlRoom, grantExtraTime, logIncident, requestRelease, resultsSummary, runCodingQueue, setProgrammeBlueprint, startSlot, voidAttempt } from '../fellowship/testStore';
 import { assignPodStaff, correctCheckin, createPods, decideAbsence, decideRemap, deliveryOverview, movePodMember, proposeRemap, qrScreen, setLabSettings } from '../fellowship/deliveryStore';
 import { agreementFor, closeMilestone, createSchedule, decideAppeal, decideCase, gradingQueue, listCasesAndAppeals, listMilestones, recordViva, releaseMilestone, signGrade, updateMilestone } from '../fellowship/gradingStore';
@@ -210,6 +211,23 @@ hqProgrammeRouter.patch('/:id/slots/:slotId', requireHq('hq.programme.manage'), 
 hqProgrammeRouter.put('/:id/blueprint', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
   try {
     res.json(await setProgrammeBlueprint(req.hq!, req.params.id, s(req.body?.blueprint_id, 64)));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+// E8d-2: run the entry test on TiEEdu Exam (off by default; the assessment lead decides).
+hqProgrammeRouter.put('/:id/exam-portal', requireHq('hq.results.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await setProgrammeExamPortal(req.hq!, req.params.id, { enabled: req.body?.enabled, weights: req.body?.weights }));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+hqProgrammeRouter.put('/:id/test-day/slots/:slotId/exam-sitting', requireHq('hq.programme.manage'), async (req: Request, res: Response) => {
+  try {
+    res.json(await setSlotSitting(req.hq!, req.params.id, req.params.slotId, s(req.body?.sitting_id, 64)));
   } catch (err) {
     fail(res, err);
   }

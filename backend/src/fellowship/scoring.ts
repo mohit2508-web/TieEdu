@@ -164,6 +164,8 @@ export interface AttemptForRelease {
   stored_track: number | null;
   recomputed: number | null;
   coding_pending: boolean;
+  /** E8d-2: taken on TiEEdu Exam and its integrity review is not decided yet. */
+  integrity_pending?: boolean;
 }
 
 export const SLOT_GAP_POINTS = 8;
@@ -181,6 +183,8 @@ export function releaseChecks(attempts: AttemptForRelease[]): { blockers: string
   if (unscored.length) blockers.push(`${unscored.length} attempts are not scored yet.`);
   const mismatch = done.filter((a) => a.stored_track !== null && a.recomputed !== null && Math.abs(a.stored_track - a.recomputed) > 0.005);
   if (mismatch.length) blockers.push(`${mismatch.length} attempts score differently on the second scorer. Investigate before release.`);
+  const reviewing = done.filter((a) => a.integrity_pending);
+  if (reviewing.length) blockers.push(`${reviewing.length} attempts are still in TiEEdu Exam's integrity review.`);
   const scored = done.filter((a) => a.stored_track !== null);
   if (scored.length) {
     const mean = scored.reduce((x, a) => x + a.stored_track!, 0) / scored.length;
