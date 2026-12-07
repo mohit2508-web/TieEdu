@@ -170,6 +170,8 @@ export default function AiqPartner() {
           <p className={`${aiqEyebrow} mt-6`}>For teachers and TPOs</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">AIQ partner kit</h1>
           <p className="mt-2 max-w-2xl text-[#40566D]">Your institution link, live counts, a ready WhatsApp message and posters with your QR code.</p>
+          <a href="/aiq/AIQ-India-2027-for-Schools.pdf" download className={`${aiqBtnGhost} mt-4`}>↓ School brochure (PDF)</a>
+          <p className="mt-2 max-w-2xl text-sm text-[#5B6B7F]">Eight pages for your principal and staff: why AIQ, what the school and students get, the syllabus and the dates.</p>
 
           {data?.is_admin && (
             <form className="mt-6 flex max-w-md gap-2" onSubmit={(e) => { e.preventDefault(); load(code); }}>

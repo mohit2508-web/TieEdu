@@ -483,6 +483,9 @@ export default function AiqLanding({ invite }: Props) {
                 <Link href="/aiq/partner" className={aiqBtn}>Open the partner kit</Link>
                 <a href="mailto:contact@tieedu.in?subject=AIQ%20India%202027%20institution%20link" className={aiqBtnGhost}>Ask for a link</a>
               </div>
+              <a href="/aiq/AIQ-India-2027-for-Schools.pdf" download className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#305EFF] underline-offset-4 hover:underline">
+                ↓ Download the school brochure (PDF, 8 pages)
+              </a>
             </div>
           </div>
         </section>

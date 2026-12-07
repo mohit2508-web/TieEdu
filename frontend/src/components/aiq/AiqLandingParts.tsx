@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow, useNow } from '@/components/aiq/AiqUi';
 import { AIQ_SAMPLE_QUESTIONS, AIQ_TEASER_YOUTUBE_ID } from '@/components/aiq/aiqContent';
 import { AIQ_SPEAKER_SLOTS } from '@/components/aiq/speakers';
-import { aiqStateBoard } from '@/lib/aiqApi';
 import { countdownPhrase, googleCalendarUrl, icsText, istDay } from '@/lib/aiqCalendar';
 
 /**
@@ -175,82 +174,5 @@ export const SpeakerSlots: React.FC = () => {
   );
 };
 
-// ---------------------------------------------------------------------------
-// §1.3 India map: one tile per state, shaded by registrations
-// ---------------------------------------------------------------------------
-
-/** [state, short label, column, row] on a 9 × 7 tile grid, roughly where each state sits. */
-const TILES: [string, string, number, number][] = [
-  ['Jammu and Kashmir', 'JK', 1, 0], ['Ladakh', 'LA', 2, 0],
-  ['Punjab', 'PB', 1, 1], ['Himachal Pradesh', 'HP', 2, 1], ['Uttarakhand', 'UK', 3, 1],
-  ['Chandigarh', 'CH', 0, 2], ['Haryana', 'HR', 1, 2], ['Delhi', 'DL', 2, 2], ['Uttar Pradesh', 'UP', 3, 2], ['Bihar', 'BR', 4, 2], ['Sikkim', 'SK', 5, 2], ['Arunachal Pradesh', 'AR', 8, 2],
-  ['Gujarat', 'GJ', 0, 3], ['Rajasthan', 'RJ', 1, 3], ['Madhya Pradesh', 'MP', 2, 3], ['Chhattisgarh', 'CG', 3, 3], ['Jharkhand', 'JH', 4, 3], ['West Bengal', 'WB', 5, 3], ['Meghalaya', 'ML', 6, 3], ['Assam', 'AS', 7, 3], ['Nagaland', 'NL', 8, 3],
-  ['Dadra and Nagar Haveli and Daman and Diu', 'DD', 1, 4], ['Maharashtra', 'MH', 2, 4], ['Telangana', 'TG', 3, 4], ['Odisha', 'OD', 4, 4], ['Tripura', 'TR', 6, 4], ['Mizoram', 'MZ', 7, 4], ['Manipur', 'MN', 8, 4],
-  ['Goa', 'GA', 1, 5], ['Karnataka', 'KA', 2, 5], ['Andhra Pradesh', 'AP', 3, 5],
-  ['Lakshadweep', 'LD', 0, 6], ['Kerala', 'KL', 2, 6], ['Tamil Nadu', 'TN', 3, 6], ['Puducherry', 'PY', 4, 6], ['Andaman and Nicobar Islands', 'AN', 6, 6],
-];
-
-export const IndiaMap: React.FC = () => {
-  const [rows, setRows] = useState<{ state: string; registrations: number }[] | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  useEffect(() => { aiqStateBoard().then((b) => setRows(b.rows)).catch(() => setRows([])); }, []);
-  const counts = useMemo(() => new Map((rows || []).map((r) => [r.state, r.registrations])), [rows]);
-  const max = Math.max(1, ...Array.from(counts.values()));
-  const states = (rows || []).filter((r) => r.state !== 'Outside India' && r.registrations > 0);
-  const total = (rows || []).reduce((n, r) => n + r.registrations, 0);
-  const S = 56;
-  const G = 6;
-  const shown = hover ? `${hover}: ${(counts.get(hover) || 0).toLocaleString('en-IN')} registered` : 'Tap a state';
-
-  return (
-    <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-      <div className={`${aiqCard} p-4 sm:p-6`}>
-        <svg
-          viewBox={`0 0 ${9 * (S + G)} ${7 * (S + G)}`}
-          className="w-full"
-          role="img"
-          aria-label={`Registrations by state. ${states.length} states and union territories have joined so far.`}
-        >
-          {TILES.map(([name, short, c, r]) => {
-            const n = counts.get(name) || 0;
-            // Square-root scale so one big state does not wash out the rest.
-            const t = n ? 0.18 + 0.82 * Math.sqrt(n / max) : 0;
-            return (
-              <g
-                key={name}
-                transform={`translate(${c * (S + G)} ${r * (S + G)})`}
-                onMouseEnter={() => setHover(name)}
-                onMouseLeave={() => setHover(null)}
-                onClick={() => setHover(name)}
-                style={{ cursor: 'pointer' }}
-              >
-                <title>{`${name}: ${n.toLocaleString('en-IN')} registered`}</title>
-                <rect width={S} height={S} rx={10} fill={n ? `rgba(48,94,255,${t.toFixed(3)})` : '#F1F5F9'} stroke={hover === name ? '#021C29' : '#E2E8F0'} strokeWidth={hover === name ? 3 : 1} />
-                <text x={S / 2} y={S / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="700" fill={t > 0.55 ? '#FFFFFF' : '#021C29'}>{short}</text>
-              </g>
-            );
-          })}
-        </svg>
-        <p className="mt-3 text-center text-sm text-[#40566D]" aria-live="polite">{shown}</p>
-      </div>
-      <div>
-        <p className="font-display text-5xl font-extrabold tabular-nums">{total.toLocaleString('en-IN')}</p>
-        <p className="text-[#5B6B7F]">students registered from {states.length} {states.length === 1 ? 'state' : 'states and UTs'}</p>
-        {states.length ? (
-          <ol className="mt-5 space-y-2">
-            {states.slice(0, 5).map((s, i) => (
-              <li key={s.state} className="flex items-center gap-3">
-                <span className={`w-6 font-display text-lg font-extrabold ${i < 3 ? 'text-[#A16207]' : 'text-[#5B6B7F]'}`}>{i + 1}</span>
-                <span className="flex-1">{s.state}</span>
-                <span className="tabular-nums text-[#40566D]">{s.registrations.toLocaleString('en-IN')}</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-5 text-[#40566D]">{rows === null ? 'Loading…' : 'Be the first from your state.'}</p>
-        )}
-        <p className="mt-5 text-sm text-[#5B6B7F]">Is your state on top? Share your link and pull it up the board.</p>
-      </div>
-    </div>
-  );
-};
+// §1.3 India map: real state shapes, in AiqIndiaMap.tsx
+export { IndiaMap } from '@/components/aiq/AiqIndiaMap';
