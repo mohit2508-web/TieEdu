@@ -20,18 +20,18 @@ export const AiqScale: React.FC<{ score?: number; max?: number }> = ({ score, ma
           ))}
         </div>
         {mine && (
-          <div className="absolute -top-2 h-7 w-1.5 -translate-x-1/2 rounded-full bg-[#F5F3EE] ring-2 ring-[#0B0D14]" style={{ left: `${at}%` }} aria-hidden="true" />
+          <div className="absolute -top-2 h-7 w-1.5 -translate-x-1/2 rounded-full bg-[#021C29] ring-2 ring-white" style={{ left: `${at}%` }} aria-hidden="true" />
         )}
       </div>
       <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5" aria-label="The AIQ Scale">
         {AIQ_BANDS.map((b) => {
           const lit = !mine || mine.id === b.id;
           return (
-            <li key={b.id} className={`rounded-xl border px-3 py-3 ${mine?.id === b.id ? 'border-2' : 'border-white/10'} ${lit ? '' : 'opacity-50'}`} style={mine?.id === b.id ? { borderColor: b.color } : undefined}>
-              <p className="text-xs font-semibold tabular-nums text-[#A3A8B8]">{b.min}–{b.max}</p>
+            <li key={b.id} className={`rounded-xl border px-3 py-3 ${mine?.id === b.id ? 'border-2' : 'border-[#EDF1F6]'} ${lit ? '' : 'opacity-50'}`} style={mine?.id === b.id ? { borderColor: b.color } : undefined}>
+              <p className="text-xs font-semibold tabular-nums text-[#5B6B7F]">{b.min}–{b.max}</p>
               <p className="mt-1 font-display text-lg font-extrabold" style={{ color: b.color }}>{b.name}</p>
-              <p className="mt-1 text-sm text-[#C9CCD6]">{b.line}</p>
-              {mine?.id === b.id && <p className="mt-2 text-xs font-bold uppercase tracking-wider text-[#F5F3EE]">You are here</p>}
+              <p className="mt-1 text-sm text-[#40566D]">{b.line}</p>
+              {mine?.id === b.id && <p className="mt-2 text-xs font-bold uppercase tracking-wider text-[#021C29]">You are here</p>}
             </li>
           );
         })}

@@ -81,9 +81,9 @@ function resolveViewer(req: Request, res: Response, next: NextFunction) {
     return next();
   }
   const inv = findInvestorByEmail(u?.email);
-  if (!inv) return res.status(403).json({ error: 'This account does not have investor access.', code: 'not_investor' });
+  if (!inv) return res.status(403).json({ error: 'This account does not have administrator access.', code: 'not_investor' });
   if (!u.email_verified && !u.google_sub) {
-    return res.status(403).json({ error: 'Verify your email address to open the investor dashboard.', code: 'verify_email' });
+    return res.status(403).json({ error: 'Verify your email address to open the Administrator Console.', code: 'verify_email' });
   }
   req.investorViewer = { kind: 'investor', investor: inv };
   logView(inv.id, req.path);

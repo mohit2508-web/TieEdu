@@ -12,11 +12,11 @@ export interface AiqBand {
 }
 
 export const AIQ_BANDS: AiqBand[] = [
-  { id: 'explorer', name: 'AI Explorer', min: 0, max: 79, line: 'You have started the journey', color: '#6FA8FF' },
-  { id: 'builder', name: 'AI Builder', min: 80, max: 119, line: 'You know how AI works', color: '#3CC8B4' },
-  { id: 'thinker', name: 'AI Thinker', min: 120, max: 159, line: 'You use AI with judgement', color: '#B69CFF' },
-  { id: 'pioneer', name: 'AI Pioneer', min: 160, max: 191, line: 'You are ahead of most of India', color: '#F84109' },
-  { id: 'visionary', name: 'AI Visionary', min: 192, max: 200, line: 'Near perfect', color: '#F2C14E' },
+  { id: 'explorer', name: 'AI Explorer', min: 0, max: 79, line: 'You have started the journey', color: '#2F6FEB' },
+  { id: 'builder', name: 'AI Builder', min: 80, max: 119, line: 'You know how AI works', color: '#0E9F6E' },
+  { id: 'thinker', name: 'AI Thinker', min: 120, max: 159, line: 'You use AI with judgement', color: '#7C3AED' },
+  { id: 'pioneer', name: 'AI Pioneer', min: 160, max: 191, line: 'You are ahead of most of India', color: '#E8590C' },
+  { id: 'visionary', name: 'AI Visionary', min: 192, max: 200, line: 'Near perfect', color: '#B7791F' },
 ];
 
 export function bandOf(score: number): AiqBand {

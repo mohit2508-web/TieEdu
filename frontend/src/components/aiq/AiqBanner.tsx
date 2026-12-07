@@ -18,7 +18,7 @@ export const AiqBanner: React.FC<{ className?: string }> = ({ className = '' }) 
   return (
     <p
       role="status"
-      className={`rounded-xl px-4 py-3 text-sm font-semibold ${b.level === 'warn' ? 'bg-[#F84109]/15 text-[#FFB59A]' : 'bg-[#3CC8B4]/10 text-[#9EE8DD]'} ${className}`}
+      className={`rounded-xl px-4 py-3 text-sm font-semibold ${b.level === 'warn' ? 'bg-[#FFF4E5] text-[#B45309]' : 'bg-[#059669]/10 text-[#047857]'} ${className}`}
     >
       {b.text}
     </p>

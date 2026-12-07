@@ -54,7 +54,7 @@ export const mediaUrl = (u: string | null | undefined) => (!u ? null : u.startsW
  * Product photos are shrunk in the browser before upload: at most 1600 px on the long
  * side, as WebP (transparency kept). A 6 MB Gemini PNG becomes about 150 KB.
  */
-async function shrinkPhoto(file: File): Promise<File> {
+export async function shrinkPhoto(file: File): Promise<File> {
   if (typeof document === 'undefined' || !/^image\/(png|jpeg|webp)$/.test(file.type)) return file;
   try {
     const bmp = await createImageBitmap(file);

@@ -1,12 +1,12 @@
 /**
- * AIQ India 2026: editable page content (AIQ_NEXT_LEVEL_PLAN.md §1.2, §1.5).
+ * AIQ India 2027: editable page content (AIQ_NEXT_LEVEL_PLAN.md §1.2, §1.5).
  * Everything here is safe to change without touching the pages.
  */
 
 /** YouTube video id of the 30-second teaser. Empty hides the "Watch the teaser" button. */
 export const AIQ_TEASER_YOUTUBE_ID = '';
 
-/** YouTube video id of the 20 December live stream, shown in the test-day lobby. Empty hides the player. */
+/** YouTube video id of the 1 January live stream, shown in the test-day lobby. Empty hides the player. */
 export const AIQ_LIVE_YOUTUBE_ID = '';
 
 export interface SampleQuestion {

@@ -24,6 +24,7 @@ import { StudioLabsTab } from '@/components/admin/StudioLabsTab';
 import { GalleryReviewTab } from '@/components/admin/GalleryReviewTab';
 import { AgentStoreAdminTab } from '@/components/admin/AgentStoreAdminTab';
 import { SchoolLeadsTab } from '@/components/admin/SchoolLeadsTab';
+import { EventsAdminTab } from '@/components/admin/EventsAdminTab';
 import { FestivalTab } from '@/components/admin/FestivalTab';
 import { AiqTab } from '@/components/admin/AiqTab';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
@@ -40,7 +41,7 @@ import { MessageLogTab } from '@/components/admin/MessageLogTab';
 import {
   BookOpen, Building2, BarChart3, ClipboardList, FileText, Layers, LayoutDashboard,
   LogOut, Mail, RefreshCw, Settings2, ShoppingBag, Ticket, Users, ExternalLink, Wallet,
-GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot, LibraryBig } from 'lucide-react';
+GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot, LibraryBig, CalendarDays } from 'lucide-react';
 import { AdminCoursesTab } from '@/components/admin/course/AdminCoursesTab';
 import { AdminLibraryTab } from '@/components/admin/library/AdminLibraryTab';
 import { AdminCertificatesTab } from '@/components/admin/course/AdminCertificatesTab';
@@ -49,7 +50,7 @@ import { NotificationBell } from '@/components/layout/NotificationBell';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads';
+type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads' | 'events';
 type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messaging' | 'settings';
 
 /**
@@ -62,7 +63,7 @@ const SECTIONS: { id: SectionId; label: string; icon: any; hint: string }[] = [
   { id: 'home', label: 'Home', icon: LayoutDashboard, hint: 'Today’s numbers and what needs you' },
   { id: 'students', label: 'Students', icon: Users, hint: 'Accounts, certificates, XP, claims' },
   { id: 'sales', label: 'Sales', icon: Wallet, hint: 'Orders, payments, coupons' },
-  { id: 'content', label: 'Content', icon: BookOpen, hint: 'Companies, courses, tests, feed' },
+  { id: 'content', label: 'Content', icon: BookOpen, hint: 'Companies, courses, tests, feed, events' },
   { id: 'practice', label: 'Practice', icon: ClipboardList, hint: 'Coding practice, mock drives, reports, offers, recruiters' },
   { id: 'messaging', label: 'Messaging', icon: Mail, hint: 'Support, email, notifications' },
   { id: 'settings', label: 'Settings', icon: Settings2, hint: 'Site settings and experiments' },
@@ -89,6 +90,7 @@ const NAV: { id: TabId; label: string; icon: any; section: SectionId }[] = [
   { id: 'library', label: 'Course library', icon: LibraryBig, section: 'content' },
   { id: 'skilltest', label: 'Skill tests', icon: BrainCircuit, section: 'content' },
   { id: 'drops', label: 'Drops', icon: Newspaper, section: 'content' },
+  { id: 'events', label: 'Events', icon: CalendarDays, section: 'content' },
   { id: 'coding', label: 'Coding practice', icon: Code2, section: 'practice' },
   { id: 'coins', label: 'TiE Coins', icon: Coins, section: 'practice' },
   { id: 'studiolabs', label: 'Studio labs', icon: Bot, section: 'practice' },
@@ -455,6 +457,7 @@ export const AdminCmsView: React.FC = () => {
             {activeTab === 'gallery' && <GalleryReviewTab />}
             {activeTab === 'agentstore' && <AgentStoreAdminTab />}
             {activeTab === 'schoolleads' && <SchoolLeadsTab />}
+            {activeTab === 'events' && <EventsAdminTab />}
             {activeTab === 'store' && <StoreAdminTab />}
             {activeTab === 'festival' && <FestivalTab />}
             {activeTab === 'aiq' && <AiqTab />}

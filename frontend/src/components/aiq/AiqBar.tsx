@@ -5,24 +5,24 @@ import { X } from 'lucide-react';
 import { useFestival } from '@/lib/festival';
 import { AIQ_DATES, timeLeft } from '@/lib/aiqApi';
 
-const ENDS = '2026-12-20T19:45:00+05:30';
+const ENDS = '2027-01-01T19:45:00+05:30';
 const istDay = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const KEY = () => `tieedu_aiq_bar_hidden_${istDay()}`;
 const HIDDEN_ON = ['/aiq/test', '/admin', '/school', '/track', '/tpo', '/parent'];
 
 function line(now: number): { text: string; short: string; cta: string; href: string } {
   const t = (iso: string) => new Date(iso).getTime();
-  if (now < t(AIQ_DATES.registration_opens)) return { text: 'AIQ India 2026 · National AI Quiz · Registrations open 26 Nov', short: 'AIQ India · opens 26 Nov', cta: 'Learn more', href: '/aiq' };
+  if (now < t(AIQ_DATES.registration_opens)) return { text: 'AIQ India 2027 · National AI Quiz · Registrations open 26 Nov', short: 'AIQ India · opens 26 Nov', cta: 'Learn more', href: '/aiq' };
   if (now < t(AIQ_DATES.test_opens)) {
     const d = timeLeft(AIQ_DATES.test_opens, now);
     const left = d.days > 0 ? `${d.days} day${d.days === 1 ? '' : 's'} to go` : 'Tomorrow, 11 am';
-    return { text: `AIQ India 2026 · National AI Quiz · Sun 20 Dec · ${left} · Free`, short: `AIQ India · ${left}`, cta: 'Register free', href: '/aiq/register' };
+    return { text: `AIQ India 2027 · National AI Quiz · Fri 1 Jan · ${left} · Free`, short: `AIQ India · ${left}`, cta: 'Register free', href: '/aiq/register' };
   }
-  if (now <= t(AIQ_DATES.last_start)) return { text: 'AIQ India 2026 is LIVE · Start your test by 1:35 pm', short: 'AIQ test is LIVE', cta: 'Start now', href: '/aiq/dashboard' };
-  return { text: 'AIQ India 2026 · Results at 3:30 pm · Grand Finale live from 4:30 pm', short: 'AIQ Grand Finale today', cta: 'Watch', href: '/aiq' };
+  if (now <= t(AIQ_DATES.last_start)) return { text: 'AIQ India 2027 is LIVE · Start your test by 1:35 pm', short: 'AIQ test is LIVE', cta: 'Start now', href: '/aiq/dashboard' };
+  return { text: 'AIQ India 2027 · Results at 3:30 pm · Grand Finale live from 4:30 pm', short: 'AIQ Grand Finale today', cta: 'Watch', href: '/aiq' };
 }
 
-/** Thin AIQ strip above the nav until the evening of 20 Dec. Uses the same header slot as the festival bar. */
+/** Thin AIQ strip above the nav until the evening of 1 Jan. Uses the same header slot as the festival bar. */
 export const AiqBar: React.FC = () => {
   const router = useRouter();
   const festival = useFestival();
@@ -49,10 +49,10 @@ export const AiqBar: React.FC = () => {
   if (!show || now === null) return null;
   const l = line(now);
   return (
-    <div className="festival-bar" style={{ background: '#0B0D14', animation: 'none', borderBottom: '1px solid rgba(248,65,9,0.45)' }} role="region" aria-label="AIQ India 2026">
+    <div className="festival-bar" style={{ background: '#305EFF', color: '#FFFFFF', animation: 'none' }} role="region" aria-label="AIQ India 2027">
       <span className="hidden sm:inline">{l.text}</span>
       <span className="sm:hidden">{l.short}</span>
-      <Link href={l.href} style={{ color: '#FF6A3D' }}>{l.cta} →</Link>
+      <Link href={l.href} style={{ color: '#FFFFFF', textDecoration: 'underline', textUnderlineOffset: 3 }}>{l.cta} →</Link>
       <button type="button" className="festival-bar__close" aria-label="Hide the AIQ bar for today" onClick={() => {
         try { sessionStorage.setItem(KEY(), '1'); } catch { /* private mode */ }
         setHidden(true);

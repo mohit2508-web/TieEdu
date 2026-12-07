@@ -70,6 +70,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     ['/fellowship/tracks/fde', 0.7, 'monthly'],
     ['/recruiters', 0.5, 'monthly'],
     ['/everything', 0.7, 'monthly'],
+    ['/events', 0.9, 'daily'],
+    ['/events/sde-to-fde', 0.8, 'daily'],
     ['/aiq', 0.9, 'daily'],
     ['/aiq/syllabus', 0.7, 'weekly'],
     ['/aiq/hall-of-fame', 0.6, 'weekly'],

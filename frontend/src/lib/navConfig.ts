@@ -722,7 +722,7 @@ export const MOBILE_TAB_ACTIONS: NavActionItem['id'][] = ['search', 'cart'];
  */
 // `/mock-drive` left this list in Phase 5: it now sits inside the site shell under
 // Practise, with its five screens as an in-page strip (DriveShell).
-export const SHELL_EXCLUDED_ROUTES: string[] = ['/login', '/signup', '/admin', '/tpo', '/hq', '/investor', '/school', '/track', '/practice/problem'];
+export const SHELL_EXCLUDED_ROUTES: string[] = ['/login', '/signup', '/admin', '/tpo', '/hq', '/console', '/investor', '/school', '/track', '/practice/problem'];
 
 /** True when this pathname opts out of the site shell entirely. */
 export const isShellExcluded = (pathname: string): boolean =>
@@ -768,7 +768,8 @@ const normalizePath = (value: string): string => {
  * `/company/[slug]` is a vault, `/verify/[serial]` is a certificate. Both are
  * reached by drilling into something else, so both cover the tab bar.
  */
-export const NAV_DETAIL_PREFIXES: string[] = ['/company', '/verify'];
+// /aiq/test: no tab bar during the AIQ test, so one tap cannot take a student out of it.
+export const NAV_DETAIL_PREFIXES: string[] = ['/company', '/verify', '/aiq/test'];
 
 /**
  * True when `path` is nested *strictly below* `prefix` — at least one more

@@ -56,6 +56,7 @@ const COLUMNS: Col[] = [
     title: 'Company',
     links: [
       { href: '/everything', label: 'Everything TiEEdu' },
+      { href: '/events', label: 'Events & LinkedIn Lives' },
       { href: '/about', label: 'About us' },
       { href: '/contact', label: 'Contact & support' },
       { href: '/refund-policy', label: 'Refunds' },

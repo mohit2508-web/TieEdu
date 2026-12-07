@@ -41,7 +41,7 @@ const Sheet: React.FC<{ r: Snapshot; forName: string }> = ({ r, forName }) => {
       <header className="relative flex items-start justify-between gap-4 border-b border-line pb-5">
         <div>
           <p className="font-display text-lg font-extrabold text-brand-ink">TiEEdu</p>
-          <h1 className="font-display text-3xl font-extrabold text-heading tracking-tight">Investor report · {r.range.label}</h1>
+          <h1 className="font-display text-3xl font-extrabold text-heading tracking-tight">Administrator report · {r.range.label}</h1>
           <p className="text-sm text-[--text-muted] mt-1">Prepared for {forName} on {dateText(r.generated_at)}. Counted from TiEEdu&apos;s own records; test payments excluded; no student is named.</p>
         </div>
       </header>
@@ -168,7 +168,7 @@ const Body: React.FC = () => {
       <div className="print:hidden">
         <PageHead
           title="Monthly report"
-          eyebrow="For investors"
+          eyebrow="Administrator"
           lead="One page per month, ready to print or save as PDF."
           right={
             <div className="flex items-center gap-2">

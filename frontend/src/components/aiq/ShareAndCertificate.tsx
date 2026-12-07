@@ -70,7 +70,7 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
   const share = async () => {
     setNote('');
     const f = await file('story');
-    const text = `I'm an ${(bandById(result.band) || bandOf(result.score)).name}! My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2026! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
+    const text = `I'm an ${(bandById(result.band) || bandOf(result.score)).name}! My AIQ is ${result.score}/${result.max_score}${result.rank_national ? `, national rank #${result.rank_national}` : ''} in AIQ India 2027! What's your AIQ? https://tieedu.in/aiq #WhatsYourAIQ`;
     try {
       if (f && navigator.canShare?.({ files: [f] })) {
         await navigator.share({ files: [f], text, title: 'My AIQ' });
@@ -97,12 +97,12 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
           {previews ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previews.story} alt={`Rank card: AIQ ${result.score}`} className="w-[38%] rounded-xl border border-white/15" />
+              <img src={previews.story} alt={`Rank card: AIQ ${result.score}`} className="w-[38%] rounded-xl border border-[#E2E8F0]" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previews.square} alt="" aria-hidden="true" className="w-[52%] rounded-xl border border-white/15" />
+              <img src={previews.square} alt="" aria-hidden="true" className="w-[52%] rounded-xl border border-[#E2E8F0]" />
             </>
           ) : (
-            <div className="h-64 w-full animate-pulse rounded-xl bg-white/5" />
+            <div className="h-64 w-full animate-pulse rounded-xl bg-[#F4F7FB]" />
           )}
         </div>
         <canvas ref={story} className="hidden" aria-hidden="true" />
@@ -112,7 +112,7 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
           <button type="button" onClick={() => download('story')} className={aiqBtnGhost} disabled={!previews}>Story (9:16)</button>
           <button type="button" onClick={() => download('square')} className={aiqBtnGhost} disabled={!previews}>Post (1:1)</button>
         </div>
-        {note && <p role="status" className="mt-3 text-sm text-[#9EE8DD]">{note}</p>}
+        {note && <p role="status" className="mt-3 text-sm text-[#047857]">{note}</p>}
       </div>
 
       <div className={`${aiqCard} p-6`}>
@@ -120,17 +120,17 @@ export const ShareAndCertificate: React.FC<{ result: ResultView }> = ({ result }
         {cert ? (
           <>
             <h2 className="mt-2 font-display text-xl font-extrabold">{cert.title}</h2>
-            <p className="mt-2 text-sm text-[#C9CCD6]">Signed by TiEEdu with APD Academy as Knowledge Partner. Anyone can check it with the QR code or the link below.</p>
+            <p className="mt-2 text-sm text-[#40566D]">Signed by TiEEdu with APD Academy as Knowledge Partner. Anyone can check it with the QR code or the link below.</p>
             <button type="button" onClick={getPdf} disabled={busy} className={`${aiqBtn} mt-5 w-full`}>{busy ? 'Preparing…' : 'Download certificate (PDF)'}</button>
-            <p className="mt-4 text-xs text-[#A3A8B8]">Certificate ID <span className="font-mono text-[#F5F3EE]">{cert.serial}</span></p>
-            <a href={cert.verify_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-[#FF6A3D] underline">Verify this certificate</a>
-            <a href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(`AIQ India 2026 - ${cert.title}`)}&organizationName=TiEEdu&issueYear=2026&issueMonth=12&certId=${encodeURIComponent(cert.serial)}&certUrl=${encodeURIComponent(cert.verify_url)}`}
+            <p className="mt-4 text-xs text-[#5B6B7F]">Certificate ID <span className="font-mono text-[#021C29]">{cert.serial}</span></p>
+            <a href={cert.verify_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm font-semibold text-[#2950DA] underline">Verify this certificate</a>
+            <a href={`https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(`AIQ India 2027 - ${cert.title}`)}&organizationName=TiEEdu&issueYear=2027&issueMonth=1&certId=${encodeURIComponent(cert.serial)}&certUrl=${encodeURIComponent(cert.verify_url)}`}
               target="_blank" rel="noopener noreferrer" className={`${aiqBtnGhost} mt-4 w-full`}>Add to LinkedIn profile</a>
           </>
         ) : (
-          <p className="mt-3 text-[#C9CCD6]">{certErr || 'Preparing your certificate…'}</p>
+          <p className="mt-3 text-[#40566D]">{certErr || 'Preparing your certificate…'}</p>
         )}
-        {cert && certErr && <p role="alert" className="mt-3 text-sm text-[#FFB59A]">{certErr}</p>}
+        {cert && certErr && <p role="alert" className="mt-3 text-sm text-[#C2410C]">{certErr}</p>}
       </div>
     </div>
   );
