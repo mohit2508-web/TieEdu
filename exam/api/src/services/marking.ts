@@ -5,8 +5,7 @@ import type { MediaStore } from '../media/storage';
 import { acceptsWrites, isBlank } from '../runner/rules';
 import { answerCode, markState, validPoints, wordCount, type Mark } from '../runner/marking';
 import { contentForAttempt, loadOwnAttempt, parsePaper, type AttemptRow } from './attempts';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { HttpError, audit, bad, conflict, forbidden, notFound, requirePerm, str, type StaffCtx } from './context';
 
 /**
@@ -113,7 +112,7 @@ async function visible(q: Queryable, ctx: StaffCtx, list: Need[]) {
   const ok = new Map<string, boolean>();
   const out: Need[] = [];
   for (const n of list) {
-    if (!ok.has(n.orgId)) ok.set(n.orgId, n.orgId === TIEEDU_ORG || (await hasOrgAccess(q, ctx.staffId, n.orgId, 'org_manage', ctx.now)));
+    if (!ok.has(n.orgId)) ok.set(n.orgId, await staffSeesOrg(q, ctx, n.orgId));
     if (ok.get(n.orgId)) out.push(n);
   }
   return out;

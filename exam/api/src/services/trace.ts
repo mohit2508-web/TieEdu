@@ -1,8 +1,7 @@
 import type { Db } from '../db/db';
 import { openContent } from './content';
 import { parsePaper } from './attempts';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { LEAK_MATCH_AT, containment, findCanaries, optionOrderIn, stripInvisible } from '../runner/trace';
 import { audit, bad, forbidden, notFound, requirePerm, type StaffCtx } from './context';
 import { MARKED_KINDS } from '../content/rules';
@@ -17,7 +16,7 @@ export async function writingHistory(db: Db, ctx: StaffCtx, attemptId: string) {
   requirePerm(ctx, 'ex.sitting.view');
   const a = (await db.query<{ paper: string; org_id: string }>('SELECT a.paper, s.org_id FROM ex_attempt a JOIN ex_sitting s ON s.sitting_id = a.sitting_id WHERE a.attempt_id = $1', [attemptId])).rows[0];
   if (!a) throw notFound('Attempt not found.');
-  if (a.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, a.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(db, ctx, a.org_id))) throw forbidden('Ask for access to this organisation first.');
   const rows = (await db.query<{ item_id: string; at: Date; len: number; added: number; jump: boolean; text: string }>('SELECT item_id, at, len, added, jump, text FROM ex_answer_history WHERE attempt_id = $1 ORDER BY item_id, seq', [attemptId])).rows;
   const items: { itemId: string; kind: string; questionNo: number; snapshots: { at: Date; len: number; added: number; jump: boolean; text: string }[] }[] = [];
   let no = 0;
@@ -37,7 +36,7 @@ export async function traceLeak(db: Db, ctx: StaffCtx, key: Buffer, raw: { text?
   requirePerm(ctx, 'ex.leak.trace');
   const text = typeof raw.text === 'string' ? raw.text.slice(0, 50_000) : '';
   if (stripInvisible(text).trim().length < 20) throw bad('Paste the leaked text (at least a whole question).');
-  const visible = async (orgId: string) => orgId === TIEEDU_ORG || hasOrgAccess(db, ctx.staffId, orgId, 'org_manage', ctx.now);
+  const visible = (orgId: string) => staffSeesOrg(db, ctx, orgId);
   const row = (r: { attempt_id: string; name: string; exam_id: string; title: string; submitted_at: Date | null }, how: Hit['how']): Hit => ({ attemptId: r.attempt_id, name: r.name, examId: r.exam_id, exam: r.title, submittedAt: r.submitted_at, how });
 
   // 1) The invisible mark: exact.

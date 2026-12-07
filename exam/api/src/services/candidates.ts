@@ -45,6 +45,16 @@ export async function signup(db: Db, input: { name?: unknown; email?: unknown; p
       candidateId, examId, email, phone, name, hash, now,
     ]);
     await appendAudit(q, { actor_type: 'candidate', actor_id: candidateId, action: 'candidate.signed_up', target_type: 'candidate', target_id: candidateId, ip, detail: { exam_id: examId } }, now);
+    // E8a: seats kept for this email on exams that are still open.
+    const seats = (await q.query<{ sitting_id: string; added_by: string }>(
+      `UPDATE ex_sitting_invite i SET claimed_by = $1, claimed_at = $2 FROM ex_sitting s
+       WHERE s.sitting_id = i.sitting_id AND i.email = $3 AND i.claimed_at IS NULL AND s.status = 'scheduled' AND s.closes_at > $2
+       RETURNING i.sitting_id, i.added_by`, [candidateId, now, email]
+    )).rows;
+    for (const seat of seats) {
+      await q.query('INSERT INTO ex_sitting_candidate (sitting_id, candidate_id, added_by, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [seat.sitting_id, candidateId, seat.added_by, now]);
+      await appendAudit(q, { actor_type: 'candidate', actor_id: candidateId, action: 'sitting.invite_claimed', target_type: 'sitting', target_id: seat.sitting_id, ip, detail: {} }, now);
+    }
     const token = await createSession(q, { realm: 'candidate', subject_id: candidateId, stage: 'full', ip, user_agent: userAgent }, now);
     return { token, examId };
   });

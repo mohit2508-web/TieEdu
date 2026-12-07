@@ -8,8 +8,7 @@ import {
   canDecideTermination, colour, effectiveEndsAt, liveStatus, severityOf,
 } from '../runner/live';
 import { loadOwnAttempt, parsePaper, submitTx, type AttemptRow, type SittingRow } from './attempts';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { SIDE_CAM_STALE_MS } from './proctoring';
 import { HOUR, HttpError, audit, staffNames, bad, closeTasksFor, conflict, forbidden, notFound, openTask, requirePerm, str, type StaffCtx } from './context';
 
@@ -88,7 +87,7 @@ export async function askForHelp(db: Db, candidateId: string, attemptId: string,
 async function sittingFor(q: Queryable, ctx: StaffCtx, sittingId: string): Promise<SittingRow> {
   const s = (await q.query<SittingRow>('SELECT * FROM ex_sitting WHERE sitting_id = $1', [sittingId])).rows[0];
   if (!s) throw notFound('Sitting not found.');
-  if (s.org_id !== TIEEDU_ORG && !(await hasOrgAccess(q, ctx.staffId, s.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(q, ctx, s.org_id))) throw forbidden('Ask for access to this organisation first.');
   return s;
 }
 

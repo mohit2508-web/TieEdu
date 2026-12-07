@@ -233,3 +233,33 @@ export async function seedContestLoad(db: Db, key: Buffer, startInMinutes: numbe
   await contests.publishContest(db, ctx('dev-contest'), contestId);
   return startsAt;
 }
+
+/**
+ * DEV ONLY (E8a): Demo College runs its own internal exams. A verified college
+ * with the agreement accepted, an owner and a reviewer (FIXED passwords and
+ * authenticator keys), and no questions yet: the browser check builds them.
+ */
+export const DEMO_COLLEGE = {
+  owner: { email: 'tpo@democollege.test', password: 'Demo-College-Pass-1', totpSecret: 'GEZDGNBVGY3TQOJQGEZDGNBV' },
+  reviewer: { email: 'hod@democollege.test', password: 'Demo-College-Pass-2', totpSecret: 'MFRGGZDFMZTWQ2LKMFRGGZDF' },
+};
+export async function seedCollegeDemo(db: Db, key: Buffer) {
+  const now = new Date();
+  const { encrypt } = await import('../src/lib/crypto');
+  const { hashPassword } = await import('../src/lib/password');
+  const orgs = await import('../src/services/orgs');
+  const { AGREEMENT_HASH, AGREEMENT_VERSION } = await import('../src/content/agreement');
+  await db.query(`INSERT INTO ex_staff (staff_id, email, name, status) VALUES ('dev-a','dev-a@dev','Dev A','active') ON CONFLICT DO NOTHING`);
+  const ctx: StaffCtx = { staffId: 'dev-a', email: 'dev-a@dev', roles: ['super_admin'], perms: permissionsFor(['super_admin']), ip: null, now };
+  const org = await orgs.createOrg(db, ctx, { name: 'Demo College', type: 'college', domain: 'democollege.test', kyc: { owner_name: 'Training Head', owner_email: DEMO_COLLEGE.owner.email, aishe_code: 'C-00001' } });
+  await db.query(`UPDATE ex_org SET status = 'verified', verified_by = 'dev-a', verified_at = $1 WHERE org_id = $2`, [now, org.org_id]);
+  const add = async (id: string, who: { email: string; password: string; totpSecret: string }, name: string, role: string) =>
+    db.query(
+      `INSERT INTO ex_org_member (member_id, org_id, email, name, role, status, password_hash, totp_secret_enc, totp_enabled, added_by, created_at) VALUES ($1,$2,$3,$4,$5,'active',$6,$7,TRUE,'dev',$8)`,
+      [id, org.org_id, who.email, name, role, await hashPassword(who.password), encrypt(who.totpSecret, key), now]
+    );
+  await add('dev-college-owner', DEMO_COLLEGE.owner, 'Training Head', 'org_owner');
+  await add('dev-college-hod', DEMO_COLLEGE.reviewer, 'HOD Computer Science', 'reviewer');
+  await db.query('INSERT INTO ex_org_agreement (org_id, version, text_hash, accepted_by, accepted_at) VALUES ($1,$2,$3,$4,$5)', [org.org_id, AGREEMENT_VERSION, AGREEMENT_HASH, 'dev-college-owner', now]);
+  return { orgId: org.org_id };
+}

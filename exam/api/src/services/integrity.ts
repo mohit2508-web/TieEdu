@@ -10,8 +10,7 @@ import {
 } from '../runner/integrity';
 import { isBlank } from '../runner/rules';
 import { loadContents, loadOwnAttempt, parsePaper, type AttemptRow } from './attempts';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { HOUR, audit, bad, staffNames, closeTasksFor, conflict, forbidden, notFound, openTask, requirePerm, str, type StaffCtx } from './context';
 
 /**
@@ -230,7 +229,7 @@ export async function recompute(db: Db, ctx: StaffCtx, key: Buffer, sittingId: s
 }
 
 async function orgCheck(q: Queryable, ctx: StaffCtx, orgId: string) {
-  if (orgId !== TIEEDU_ORG && !(await hasOrgAccess(q, ctx.staffId, orgId, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(q, ctx, orgId))) throw forbidden('Ask for access to this organisation first.');
 }
 
 // ---------------------------------------------------------------------------
@@ -260,7 +259,7 @@ export async function reviewQueue(db: Db, ctx: StaffCtx, f: { show?: unknown }) 
   const out = [];
   const isLead = can(ctx.perms, 'ex.integrity.lead');
   for (const r of rows) {
-    if (r.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, r.org_id, 'org_manage', ctx.now))) continue;
+    if (!(await staffSeesOrg(db, ctx, r.org_id))) continue;
     const votes = allVotes.get(r.attempt_id) ?? [];
     const stage = outcome(r.rating, votes);
     out.push({

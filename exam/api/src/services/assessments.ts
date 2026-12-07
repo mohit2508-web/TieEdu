@@ -121,7 +121,7 @@ export async function listAssessments(db: Db, ctx: StaffCtx) {
 
 export async function createAssessment(db: Db, ctx: StaffCtx, input: { orgId?: unknown; title?: unknown; description?: unknown }) {
   requirePerm(ctx, 'ex.assessment.write');
-  const orgId = str(input.orgId) || TIEEDU_ORG;
+  const orgId = ctx.orgScope ?? (str(input.orgId) || TIEEDU_ORG);
   const title = str(input.title, 160);
   if (title.length < 3) throw bad('Give the assessment a title.');
   return db.tx(async (q) => {
@@ -168,7 +168,7 @@ export async function getAssessment(db: Db, ctx: StaffCtx, id: string) {
   const versions = (
     await db.query(
       `SELECT v.version, v.spec_hash, v.created_at, v.checks, r.name AS requested_by_name, p.name AS approved_by_name, jsonb_array_length(v.pool) AS pool_size
-       FROM ex_assessment_version v LEFT JOIN ex_staff r ON r.staff_id = v.requested_by LEFT JOIN ex_staff p ON p.staff_id = v.approved_by
+       FROM ex_assessment_version v LEFT JOIN ex_person r ON r.person_id = v.requested_by LEFT JOIN ex_person p ON p.person_id = v.approved_by
        WHERE v.assessment_id = $1 ORDER BY v.version DESC`,
       [id]
     )

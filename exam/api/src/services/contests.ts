@@ -4,7 +4,7 @@ import { newId } from '../lib/crypto';
 import { blueprintTotals } from '../content/rules';
 import { CONTEST_FORMATS, certificates, cleanBoardName, freezeAt, leaderboard, slugOk, type EntryResult, type Row } from '../contest/rules';
 import { getPublishedVersion } from './assessments';
-import { hasOrgAccess } from './access';
+import { staffSeesOrg } from './access';
 import { TIEEDU_ORG } from './content';
 import { createSitting } from './sittings';
 import { computeSittingIntegrity } from './integrity';
@@ -80,7 +80,7 @@ function readContest(raw: Record<string, unknown>) {
 }
 
 async function orgOk(q: Queryable, ctx: StaffCtx, orgId: string) {
-  if (orgId !== TIEEDU_ORG && !(await hasOrgAccess(q, ctx.staffId, orgId, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(q, ctx, orgId))) throw forbidden('Ask for access to this organisation first.');
 }
 
 export async function createContest(db: Db, ctx: StaffCtx, raw: Record<string, unknown>) {

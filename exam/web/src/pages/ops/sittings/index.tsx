@@ -25,8 +25,8 @@ function Sittings() {
   }, []);
   useEffect(() => {
     if (adding) api<{ assessments: typeof published }>('/ops/assessments').then((r) => setPublished(r.assessments.filter((a) => a.latest_version)), () => {});
-    if (adding) api<{ centres: typeof centres }>('/ops/centres').then((r) => setCentres(r.centres.filter((c) => c.status === 'active')), () => {});
-  }, [adding]);
+    if (adding && !me.org) api<{ centres: typeof centres }>('/ops/centres').then((r) => setCentres(r.centres.filter((c) => c.status === 'active')), () => {});
+  }, [adding, me.org]);
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -69,13 +69,13 @@ function Sittings() {
               <option value="window">Window: start any time between open and close</option>
             </select>
           </Field>
-          <Field label="Security level">
+          <Field label="Security level" hint={me.org && form.level === 'L2' ? 'Camera proctoring and the integrity review are done by the TiEEdu team. Talk to them before you choose L2.' : undefined}>
             <select className="input" value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })}>
               <option value="L1">L1 secure mode: full screen, strikes, no copy/paste</option>
               <option value="L0">L0 practice: records events, no strikes</option>
               <option value="L2">L2 proctored: L1 + camera, microphone, entire-screen share, ID check</option>
               <option value="L3">L3 Safe Exam Browser: opens only inside SEB with this exam&apos;s settings (Windows, macOS)</option>
-              <option value="L4">L4 test centre: in a college lab with seats, door check-in and an invigilator</option>
+              {!me.org && <option value="L4">L4 test centre: in a college lab with seats, door check-in and an invigilator</option>}
             </select>
           </Field>
           {form.level === 'L4' && (

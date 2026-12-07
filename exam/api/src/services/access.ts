@@ -142,3 +142,17 @@ export async function hasOrgAccess(q: Queryable, staffId: string, orgId: string,
   );
   return r.rows.length > 0;
 }
+
+const TIEEDU = 'org-tieedu';
+
+/**
+ * The one check for "may this console user act on this organisation's records".
+ * - An organisation member (ctx.orgScope): only their own organisation.
+ * - TiEEdu staff: TiEEdu's own records, and other organisations with an
+ *   active grant in the access register.
+ */
+export async function staffSeesOrg(q: Queryable, ctx: StaffCtx, orgId: string, scope: AccessScope = 'org_manage'): Promise<boolean> {
+  if (ctx.orgScope) return orgId === ctx.orgScope;
+  if (orgId === TIEEDU) return true;
+  return hasOrgAccess(q, ctx.staffId, orgId, scope, ctx.now);
+}

@@ -3,8 +3,7 @@ import { appendAudit } from '../audit/ledger';
 import { newId, randomToken, sha256 } from '../lib/crypto';
 import type { MediaStore } from '../media/storage';
 import { PROCTOR_CONSENT_HASH, PROCTOR_CONSENT_TEXT, PROCTOR_CONSENT_VERSION } from '../content/proctorConsent';
-import { TIEEDU_ORG } from './content';
-import { hasOrgAccess } from './access';
+import { staffSeesOrg } from './access';
 import { HttpError, bad, conflict, forbidden, notFound, requirePerm, type StaffCtx } from './context';
 
 /**
@@ -181,7 +180,7 @@ export async function attemptMedia(db: Db, ctx: StaffCtx, store: MediaStore | nu
   requirePerm(ctx, 'ex.sitting.view');
   const a = await loadAttempt(db, attemptId);
   if (!a) throw notFound('Attempt not found.');
-  if (a.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, a.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(db, ctx, a.org_id))) throw forbidden('Ask for access to this organisation first.');
   const params: unknown[] = [attemptId];
   let where = `attempt_id = $1 AND status = 'uploaded' AND kind NOT IN ('answer_file','answer_audio')`;
   if (typeof f.kind === 'string' && (MEDIA_KINDS as readonly string[]).includes(f.kind)) {

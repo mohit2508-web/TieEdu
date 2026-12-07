@@ -2,8 +2,7 @@ import crypto from 'node:crypto';
 import type { Db, Queryable } from '../db/db';
 import { randomToken, sha256 } from '../lib/crypto';
 import { buildSettings, cleanKey, configKey, plistXml, sebLaunchUrl, verifySeb, SEB_DOWNLOAD_URL, type SebProof } from '../seb/config';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { HttpError, audit, bad, forbidden, notFound, requirePerm, type StaffCtx } from './context';
 
 /**
@@ -69,7 +68,7 @@ export async function sebGuard(q: Queryable, attemptId: string, token: string | 
 export async function staffInfo(db: Db, ctx: StaffCtx, webUrl: string, sittingId: string) {
   requirePerm(ctx, 'ex.sitting.view');
   const s = await loadSitting(db, sittingId);
-  if (s.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, s.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (!(await staffSeesOrg(db, ctx, s.org_id))) throw forbidden('Ask for access to this organisation first.');
   if (s.level !== 'L3') throw bad('This exam does not use Safe Exam Browser (level L3).');
   return { configKey: configKey(buildSettings(webUrl, sittingId)), extraKeys: extra(s), configUrl: configUrlFor(webUrl, sittingId), launchUrl: sebLaunchUrl(configUrlFor(webUrl, sittingId)), downloadUrl: SEB_DOWNLOAD_URL };
 }
@@ -82,7 +81,7 @@ export async function setExtraKeys(db: Db, ctx: StaffCtx, sittingId: string, raw
   if (keys.length > 20) throw bad('At most 20 keys.');
   return db.tx(async (q) => {
     const s = await loadSitting(q, sittingId);
-    if (s.org_id !== TIEEDU_ORG && !(await hasOrgAccess(q, ctx.staffId, s.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+    if (!(await staffSeesOrg(q, ctx, s.org_id))) throw forbidden('Ask for access to this organisation first.');
     await q.query('UPDATE ex_sitting SET seb_extra_keys = $1 WHERE sitting_id = $2', [JSON.stringify(keys), sittingId]);
     await audit(q, ctx, { action: 'sitting.seb_keys_set', target_type: 'sitting', target_id: sittingId, detail: { count: keys.length } });
     return { extraKeys: keys };

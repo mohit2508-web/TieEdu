@@ -22,6 +22,13 @@ export interface StaffCtx {
   perms: Set<string>;
   ip: string | null;
   now: Date;
+  /**
+   * E8a: set when an ORGANISATION member uses the shared console (question bank,
+   * assessments, exams). They see only this organisation: never TiEEdu's own
+   * content, never another organisation's.
+   */
+  orgScope?: string;
+  actorType?: 'staff' | 'org_member';
 }
 
 export function requirePerm(ctx: StaffCtx, p: ExPermission): void {
@@ -29,7 +36,7 @@ export function requirePerm(ctx: StaffCtx, p: ExPermission): void {
 }
 
 export const audit = (q: Queryable, ctx: StaffCtx, e: Omit<AuditInput, 'actor_type' | 'actor_id' | 'ip'>) =>
-  appendAudit(q, { ...e, actor_type: 'staff', actor_id: ctx.staffId, ip: ctx.ip }, ctx.now);
+  appendAudit(q, { ...e, actor_type: ctx.actorType ?? 'staff', actor_id: ctx.staffId, ip: ctx.ip }, ctx.now);
 
 export const HOUR = 3600_000;
 
@@ -60,7 +67,7 @@ export async function closeTasksFor(q: Queryable, ref_type: string, ref_id: stri
 /** Staff ids → names for screens ("system" and unknown ids are shown as they are). */
 export async function staffNames(q: Queryable, ids: (string | null | undefined)[]): Promise<(id: string | null | undefined) => string | null> {
   const want = [...new Set(ids.filter((x): x is string => !!x))];
-  const rows = want.length ? (await q.query<{ staff_id: string; name: string }>('SELECT staff_id, name FROM ex_staff WHERE staff_id = ANY($1)', [want])).rows : [];
+  const rows = want.length ? (await q.query<{ staff_id: string; name: string }>('SELECT person_id AS staff_id, name FROM ex_person WHERE person_id = ANY($1)', [want])).rows : [];
   const m = new Map(rows.map((r) => [r.staff_id, r.name]));
   return (id) => (id ? m.get(id) ?? id : null);
 }

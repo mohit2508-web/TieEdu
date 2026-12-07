@@ -19,6 +19,10 @@ export interface LoginRealm {
   title: string;
   subtitle: string;
   note: string;
+  /** Other console paths this sign-in may return to (E8a: organisations use parts of /ops). */
+  alsoNext?: string;
+  /** A link to the other sign-in, keeping ?next=. */
+  other?: { href: string; label: string };
 }
 
 export default function TwoFactorLogin({ realm }: { realm: LoginRealm }) {
@@ -34,7 +38,8 @@ export default function TwoFactorLogin({ realm }: { realm: LoginRealm }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const next = typeof router.query.next === 'string' && router.query.next.startsWith(realm.home) ? router.query.next : realm.home;
+  const want = typeof router.query.next === 'string' ? router.query.next : '';
+  const next = want.startsWith(`${realm.home}/`) || want === realm.home || (realm.alsoNext && want.startsWith(realm.alsoNext)) ? want : realm.home;
 
   useEffect(() => {
     if (step !== 'enroll' || enroll) return;
@@ -105,6 +110,13 @@ export default function TwoFactorLogin({ realm }: { realm: LoginRealm }) {
                   {busy ? 'Checking…' : 'Continue'}
                 </button>
                 <p className="text-xs text-ink-soft">{realm.note}</p>
+                {realm.other && (
+                  <p className="text-xs">
+                    <a className="font-semibold text-teal underline" href={`${realm.other.href}${want ? `?next=${encodeURIComponent(want)}` : ''}`}>
+                      {realm.other.label}
+                    </a>
+                  </p>
+                )}
               </form>
             )}
 

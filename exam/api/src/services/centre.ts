@@ -2,8 +2,7 @@ import type { Db, Queryable } from '../db/db';
 import { newId } from '../lib/crypto';
 import { can } from '../auth/permissions';
 import { QR_PREFIX, allocate, checkinCode, cleanNetworks, ipAllowed, isSeat, readCode, usableSeats } from '../centre/rules';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
 import { HttpError, audit, bad, conflict, forbidden, notFound, requirePerm, staffNames, str, type StaffCtx } from './context';
 
 /**
@@ -95,7 +94,7 @@ async function sittingCentre(q: Queryable, ctx: StaffCtx | null, sittingId: stri
   const s = (await q.query<SittingC>('SELECT sitting_id, org_id, level, title, seed, seat_spacing, centre_seb, centre_id, opens_at, closes_at, status FROM ex_sitting WHERE sitting_id = $1', [sittingId])).rows[0];
   if (!s) throw notFound('Exam not found.');
   if (s.level !== 'L4' || !s.centre_id) throw bad('This exam does not take place in a test centre.');
-  if (ctx && s.org_id !== TIEEDU_ORG && !(await hasOrgAccess(q, ctx.staffId, s.org_id, 'org_manage', ctx.now))) throw forbidden('Ask for access to this organisation first.');
+  if (ctx && !(await staffSeesOrg(q, ctx, s.org_id))) throw forbidden('Ask for access to this organisation first.');
   const c = (await q.query<Centre>('SELECT * FROM ex_centre WHERE centre_id = $1', [s.centre_id])).rows[0];
   return { s, c };
 }
@@ -318,7 +317,7 @@ export async function centreSittings(db: Db, ctx: StaffCtx) {
   )).rows;
   const out = [];
   for (const r of rows) {
-    if (r.org_id !== TIEEDU_ORG && !(await hasOrgAccess(db, ctx.staffId, r.org_id, 'org_manage', ctx.now))) continue;
+    if (!(await staffSeesOrg(db, ctx, r.org_id))) continue;
     out.push({ sittingId: r.sitting_id, title: r.title, opensAt: r.opens_at, closesAt: r.closes_at, centre: r.centre, city: r.city, seats: Number(r.seats), checkedIn: Number(r.checked) });
   }
   return { sittings: out };

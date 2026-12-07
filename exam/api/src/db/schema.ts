@@ -1020,6 +1020,31 @@ CREATE TABLE ex_certificate (
 );
 `,
   },
+  {
+    version: 16,
+    name: 'e8a_org_self_service',
+    sql: `
+-- E8a: an organisation's own people (colleges, companies) use the console for
+-- their own question bank, assessments and internal exams. Names of the people
+-- who wrote or reviewed something come from staff OR organisation members.
+CREATE VIEW ex_person AS
+  SELECT staff_id AS person_id, name, 'staff' AS kind FROM ex_staff
+  UNION ALL
+  SELECT member_id AS person_id, name, 'org_member' AS kind FROM ex_org_member;
+
+-- Roster emails with no account yet: the seat is given when that email signs up.
+CREATE TABLE ex_sitting_invite (
+  sitting_id    TEXT NOT NULL REFERENCES ex_sitting(sitting_id),
+  email         TEXT NOT NULL,
+  added_by      TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL,
+  claimed_by    TEXT REFERENCES ex_candidate(candidate_id),
+  claimed_at    TIMESTAMPTZ,
+  PRIMARY KEY (sitting_id, email)
+);
+CREATE INDEX ex_sitting_invite_email ON ex_sitting_invite (email) WHERE claimed_at IS NULL;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

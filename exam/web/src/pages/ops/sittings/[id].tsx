@@ -16,6 +16,7 @@ interface Detail {
   sitting: { sitting_id: string; title: string; mode: string; level: string; opens_at: string; closes_at: string; duration_minutes: number; strike_limit: number; join_code: string | null; status: string; version: number };
   serverNow: string;
   roster: RosterRow[];
+  invites?: { email: string; invitedAt: string }[];
 }
 
 const STATUS_CLS: Record<string, string> = { not_started: 'text-ink-soft', lobby: 'text-ink', in_progress: 'text-teal font-semibold', submitted: 'text-ok' };
@@ -26,11 +27,13 @@ function SittingView() {
   const id = typeof router.query.id === 'string' ? router.query.id : '';
   const [d, setD] = useState<Detail | null>(null);
   const [ids, setIds] = useState('');
+  const [inviteUnknown, setInviteUnknown] = useState(true);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [offset, setOffset] = useState(0);
   const [, tick] = useState(0);
   const manage = canDo(me, 'ex.sitting.manage');
+  const tieedu = !me.org; // proctoring, integrity, re-grading and force-submit stay with the TiEEdu team
 
   const load = useCallback(() => {
     if (!id) return;
@@ -56,8 +59,11 @@ function SittingView() {
     setError('');
     setMsg('');
     try {
-      const r = await api<{ added?: number; notFound?: string[]; requeued?: number }>(path, { method, body });
-      setMsg(r.notFound?.length ? `${ok} Not found: ${r.notFound.join(', ')}` : r.requeued !== undefined ? `${ok} ${r.requeued} run(s) queued again.` : ok);
+      const r = await api<{ added?: number; notFound?: string[]; invited?: string[]; requeued?: number }>(path, { method, body });
+      const parts = [r.added !== undefined ? `${r.added} added.` : ok];
+      if (r.invited?.length) parts.push(`${r.invited.length} invited: they get their seat when they sign up with that email.`);
+      if (r.notFound?.length) parts.push(`Not found: ${r.notFound.join(', ')}`);
+      setMsg(r.requeued !== undefined ? `${ok} ${r.requeued} run(s) queued again.` : parts.join(' '));
       load();
     } catch (e) {
       setError(errText(e));
@@ -81,10 +87,12 @@ function SittingView() {
         sub={`${s.level} · ${s.mode} · ${s.duration_minutes} min · ${fmtDate(s.opens_at)} to ${fmtDate(s.closes_at)}${s.join_code ? ` · code ${s.join_code}` : ''}${s.status === 'cancelled' ? ' · CANCELLED' : ''}`}
         action={
           <div className="flex flex-wrap gap-2">
-            <Link className="btn-primary" href={`/ops/sittings/${id}/live`}>
-              Open control room
-            </Link>
-            {manage && (
+            {tieedu && (
+              <Link className="btn-primary" href={`/ops/sittings/${id}/live`}>
+                Open control room
+              </Link>
+            )}
+            {tieedu && manage && (
               <button className="btn-ghost" onClick={() => act(`/ops/sittings/${id}/integrity`, {}, 'Integrity check done. Amber and red attempts are in Integrity review.')}>
                 Run integrity check
               </button>
@@ -112,16 +120,22 @@ function SittingView() {
 
       {manage && s.status === 'scheduled' && (
         <div className="card mb-6 space-y-3">
-          <Field label="Add candidates" hint="Paste Exam IDs (TXM-…) or emails, separated by commas, spaces or new lines. Candidates must already have a TiEEdu Exam account.">
+          <Field label="Add candidates" hint="Paste Exam IDs (TXM-…) or emails, separated by commas, spaces or new lines.">
             <textarea className="input min-h-20 font-mono text-xs" value={ids} onChange={(e) => setIds(e.target.value)} />
           </Field>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={inviteUnknown} onChange={(e) => setInviteUnknown(e.target.checked)} />
+            <span>Keep emails without an account as invites. The seat is given when someone signs up with that email (tell your students to sign up with their college email).</span>
+          </label>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" disabled={!ids.trim()} onClick={() => act(`/ops/sittings/${id}/candidates`, { identifiers: ids }, 'Candidates added.').then(() => setIds(''))}>
+            <button className="btn-primary" disabled={!ids.trim()} onClick={() => act(`/ops/sittings/${id}/candidates`, { identifiers: ids, inviteUnknown }, 'Candidates added.').then(() => setIds(''))}>
               Add
             </button>
-            <button className="btn-ghost" onClick={() => act(`/ops/sittings/${id}/regrade`, {}, 'Re-grading started.')}>
-              Re-run failed grading
-            </button>
+            {tieedu && (
+              <button className="btn-ghost" onClick={() => act(`/ops/sittings/${id}/regrade`, {}, 'Re-grading started.')}>
+                Re-run failed grading
+              </button>
+            )}
             <button
               className="btn-danger"
               onClick={() => {
@@ -133,6 +147,18 @@ function SittingView() {
             </button>
           </div>
         </div>
+      )}
+
+      {!!d.invites?.length && (
+        <details className="card mb-6">
+          <summary className="cursor-pointer text-sm font-semibold">Waiting to sign up ({d.invites.length})</summary>
+          <p className="mt-2 text-xs text-ink-soft">These emails have no TiEEdu Exam account yet. They join this exam when they sign up with the same email.</p>
+          <ul className="mt-2 columns-1 font-mono text-xs md:columns-2" data-testid="invites">
+            {d.invites.map((i) => (
+              <li key={i.email}>{i.email}</li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <div className="card overflow-x-auto p-0">
@@ -179,7 +205,7 @@ function SittingView() {
                       >
                         Extra time
                       </button>
-                      {r.status === 'in_progress' && (
+                      {tieedu && r.status === 'in_progress' && (
                         <button
                           className="btn-danger"
                           onClick={() => {
@@ -198,7 +224,7 @@ function SittingView() {
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-ink-soft">Refreshes every 10 seconds. The full proctor control room (live flags, messages, webcam) arrives with phase E4.</p>
+      <p className="mt-3 text-xs text-ink-soft">Refreshes every 10 seconds.{tieedu ? ' Live flags, messages and camera pictures are in the control room.' : ''}</p>
     </>
   );
 }

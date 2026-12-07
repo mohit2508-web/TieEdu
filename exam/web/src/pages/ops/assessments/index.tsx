@@ -28,14 +28,14 @@ function List() {
     api<{ assessments: Row[] }>('/ops/assessments').then((r) => setRows(r.assessments), (e) => setError(errText(e)));
   }, []);
   useEffect(() => {
-    if (adding) api<{ orgs: { org_id: string; name: string }[] }>('/ops/orgs?status=verified').then((r) => setOrgs(r.orgs), () => {});
-  }, [adding]);
+    if (adding && !me.org) api<{ orgs: { org_id: string; name: string }[] }>('/ops/orgs?status=verified').then((r) => setOrgs(r.orgs), () => {});
+  }, [adding, me.org]);
 
   const create = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     try {
-      const r = await api<{ assessmentId: string }>('/ops/assessments', { body: form });
+      const r = await api<{ assessmentId: string }>('/ops/assessments', { body: me.org ? { title: form.title, description: form.description } : form });
       router.push(`/ops/assessments/${r.assessmentId}`);
     } catch (err) {
       setError(errText(err));
@@ -52,15 +52,21 @@ function List() {
       {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
       {adding && (
         <form onSubmit={create} className="card mb-6 grid gap-4 md:grid-cols-3 md:items-end">
-          <Field label="For">
-            <select className="input" value={form.orgId} onChange={(e) => setForm({ ...form, orgId: e.target.value })}>
-              {orgs.map((o) => (
-                <option key={o.org_id} value={o.org_id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          {me.org ? (
+            <Field label="For">
+              <input className="input" disabled value={me.org.name} />
+            </Field>
+          ) : (
+            <Field label="For">
+              <select className="input" value={form.orgId} onChange={(e) => setForm({ ...form, orgId: e.target.value })}>
+                {orgs.map((o) => (
+                  <option key={o.org_id} value={o.org_id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Title">
             <input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Aptitude mock 1" />
           </Field>

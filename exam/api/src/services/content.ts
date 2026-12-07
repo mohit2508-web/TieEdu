@@ -18,7 +18,7 @@ import {
   type ItemMeta,
 } from '../content/rules';
 import { runSql } from '../content/sqlSandbox';
-import { hasOrgAccess } from './access';
+import { staffSeesOrg } from './access';
 import { audit, bad, conflict, forbidden, notFound, requirePerm, str, type StaffCtx } from './context';
 
 /**
@@ -92,8 +92,8 @@ export const openContent = (enc: string, key: Buffer): ItemContent => JSON.parse
 
 /** Whether this staff member may see questions of an organisation. */
 export async function canUseOrgContent(q: Queryable, ctx: StaffCtx, orgId: string): Promise<boolean> {
-  if (orgId === TIEEDU_ORG) return true;
-  return hasOrgAccess(q, ctx.staffId, orgId, 'question_bank', ctx.now);
+  // Organisation members: their own questions only (TiEEdu library questions are never shown to them raw, §7.3).
+  return staffSeesOrg(q, ctx, orgId, 'question_bank');
 }
 
 async function requireOrgContent(q: Queryable, ctx: StaffCtx, orgId: string) {
@@ -147,7 +147,8 @@ export async function listBanks(db: Db, ctx: StaffCtx) {
 
 export async function createBank(db: Db, ctx: StaffCtx, input: { orgId?: unknown; name?: unknown; description?: unknown; codePrefix?: unknown; topics?: unknown; isLibrary?: unknown }) {
   requirePerm(ctx, 'ex.bank.manage');
-  const orgId = str(input.orgId) || TIEEDU_ORG;
+  // An organisation's own people always work in their own organisation (E8a).
+  const orgId = ctx.orgScope ?? (str(input.orgId) || TIEEDU_ORG);
   const name = str(input.name, 120);
   const prefix = str(input.codePrefix, 6).toUpperCase();
   const topics = cleanTopics(input.topics);
@@ -372,7 +373,7 @@ export async function listItems(db: Db, ctx: StaffCtx, bankId: string, f: { stat
     await db.query<ItemRow & { content_enc: string; author_name: string | null }>(
       `SELECT i.*, v.content_enc, s.name AS author_name FROM ex_item i
        JOIN ex_item_version v ON v.item_id = i.item_id AND v.version = i.current_version
-       LEFT JOIN ex_staff s ON s.staff_id = i.author_id
+       LEFT JOIN ex_person s ON s.person_id = i.author_id
        WHERE ${where.join(' AND ')} ORDER BY i.code`,
       params
     )
@@ -396,14 +397,14 @@ export async function getItem(db: Db, ctx: StaffCtx, itemId: string, key: Buffer
   const versions = (
     await db.query(
       `SELECT v.version, v.content_hash, v.created_at, v.submitted_at, s.name AS created_by_name, v.created_by FROM ex_item_version v
-       LEFT JOIN ex_staff s ON s.staff_id = v.created_by WHERE v.item_id = $1 ORDER BY v.version DESC`,
+       LEFT JOIN ex_person s ON s.person_id = v.created_by WHERE v.item_id = $1 ORDER BY v.version DESC`,
       [itemId]
     )
   ).rows;
   const reviews = (
     await db.query(
       `SELECT r.version, r.decision, r.comment, r.blind_match, r.created_at, s.name AS reviewer_name FROM ex_item_review r
-       LEFT JOIN ex_staff s ON s.staff_id = r.reviewer_id WHERE r.item_id = $1 ORDER BY r.created_at DESC`,
+       LEFT JOIN ex_person s ON s.person_id = r.reviewer_id WHERE r.item_id = $1 ORDER BY r.created_at DESC`,
       [itemId]
     )
   ).rows;
@@ -516,7 +517,7 @@ export async function reviewQueue(db: Db, ctx: StaffCtx) {
       `SELECT i.*, b.name AS bank_name, b.org_id, v.created_by AS version_author, s.name AS author_name FROM ex_item i
        JOIN ex_bank b ON b.bank_id = i.bank_id
        JOIN ex_item_version v ON v.item_id = i.item_id AND v.version = i.current_version
-       LEFT JOIN ex_staff s ON s.staff_id = v.created_by
+       LEFT JOIN ex_person s ON s.person_id = v.created_by
        WHERE i.status = 'in_review' ORDER BY i.updated_at`
     )
   ).rows;

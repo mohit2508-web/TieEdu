@@ -66,6 +66,11 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
     if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-company'`)).rows.length) await seedDriveDemo(db, dataKey);
     console.log(`[dev] Demo Company owner: ${DEMO_ORG_OWNER.email} / ${DEMO_ORG_OWNER.password}, authenticator key ${DEMO_ORG_OWNER.totpSecret}`);
   }
+  if (process.argv.includes('--college-demo')) {
+    const { DEMO_COLLEGE, seedCollegeDemo } = await import('./demo-seed');
+    if (!(await db.query(`SELECT 1 FROM ex_org WHERE slug = 'demo-college'`)).rows.length) await seedCollegeDemo(db, dataKey);
+    console.log(`[dev] Demo College: owner ${DEMO_COLLEGE.owner.email} / ${DEMO_COLLEGE.owner.password} key ${DEMO_COLLEGE.owner.totpSecret}; reviewer ${DEMO_COLLEGE.reviewer.email} / ${DEMO_COLLEGE.reviewer.password} key ${DEMO_COLLEGE.reviewer.totpSecret}`);
+  }
   if (process.argv.includes('--results-demo')) {
     if (!(await db.query(`SELECT 1 FROM ex_org_member WHERE email = $1`, [DEMO_OWNER2.email])).rows.length) await seedResultsDemo(db, dataKey);
     console.log(`[dev] results demo: second owner ${DEMO_OWNER2.email} / ${DEMO_OWNER2.password}, key ${DEMO_OWNER2.totpSecret}; candidates cand0..cand11@demo-cand.test / ${DEMO_CAND_PASSWORD}`);

@@ -34,6 +34,7 @@ import { verifyLocal, type MediaStore } from '../media/storage';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { OrgCtx } from '../services/orgAuth';
+import { orgConsoleRoute, orgStaffCtx } from '../services/orgStaff';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
 import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
@@ -111,6 +112,18 @@ export function createApp(deps: Deps) {
   const requireStaff = async (req: Request, _res: Response, next: NextFunction) => {
     try {
       const s = await readSession(db, req.cookies?.[STAFF_COOKIE], 'staff', now());
+      if ((!s || s.stage !== 'full') && orgConsoleRoute(req.method, req.path)) {
+        // E8a: an organisation's own people, on their own question bank, assessments and exams only.
+        const os = await readSession(db, req.cookies?.[ORG_COOKIE], 'org', now());
+        if (os && os.stage === 'full') {
+          const octx = await orgAuth.orgContext(db, os, ip(req), now());
+          if (!octx) throw new HttpError(401, 'Your account is no longer active.', 'signin');
+          req.orgSession = os;
+          req.org = octx;
+          req.staff = orgStaffCtx(octx);
+          return next();
+        }
+      }
       if (!s || s.stage !== 'full') throw new HttpError(401, 'Sign in again.', 'signin');
       const ctx = await staff.staffContext(db, s, ip(req), now());
       if (!ctx) throw new HttpError(401, 'Your account is no longer active.', 'signin');
@@ -168,6 +181,24 @@ export function createApp(deps: Deps) {
   r.get('/staff/invite/:token', ah(async (req) => staff.describeInvite(db, req.params.token, now())));
   r.post('/staff/invite/:token', ah(async (req) => staff.acceptInvite(db, req.params.token, req.body?.password, ip(req), now())));
   r.get('/staff/me', requireStaff, ah(async (req) => {
+    const s = await staff.getStaff(db, req.staff!.staffId);
+    return {
+      staff: staff.publicStaff(s!, req.staff!.roles.map((role) => ({ role, status: 'active' }))),
+      permissions: [...req.staff!.perms],
+      assignableRoles: assignableRoles(req.staff!.roles),
+    };
+  }));
+  r.get('/console/me', requireStaff, ah(async (req) => {
+    // E8a: the console's "who am I": TiEEdu staff, or an organisation member.
+    if (req.staff!.orgScope) {
+      const o = req.org!;
+      return {
+        staff: { staffId: o.memberId, email: o.email, name: o.name, status: 'active', twoFactor: true, roles: [] },
+        permissions: [...req.staff!.perms],
+        assignableRoles: [],
+        org: { orgId: o.orgId, name: o.orgName, type: o.orgType, status: o.orgStatus, role: o.role },
+      };
+    }
     const s = await staff.getStaff(db, req.staff!.staffId);
     return {
       staff: staff.publicStaff(s!, req.staff!.roles.map((role) => ({ role, status: 'active' }))),

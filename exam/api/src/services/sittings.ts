@@ -4,8 +4,9 @@ import { newId } from '../lib/crypto';
 import { blueprintTotals } from '../content/rules';
 import { computeEndsAt, type PaperRef } from '../runner/rules';
 import { getPublishedVersion } from './assessments';
-import { hasOrgAccess } from './access';
-import { TIEEDU_ORG } from './content';
+import { staffSeesOrg } from './access';
+import { AGREEMENT_VERSION } from '../content/agreement';
+import { isEmail, normaliseEmail } from '../auth/rules';
 import { parsePaper, submitTx, times, type AttemptRow, type SittingRow } from './attempts';
 import { audit, bad, conflict, forbidden, notFound, requirePerm, str, type StaffCtx } from './context';
 
@@ -16,7 +17,7 @@ import { audit, bad, conflict, forbidden, notFound, requirePerm, str, type Staff
  */
 
 async function canSeeOrg(q: Queryable, ctx: StaffCtx, orgId: string) {
-  return orgId === TIEEDU_ORG || hasOrgAccess(q, ctx.staffId, orgId, 'org_manage', ctx.now);
+  return staffSeesOrg(q, ctx, orgId);
 }
 
 async function loadSitting(q: Queryable, ctx: StaffCtx, id: string, lock = false): Promise<SittingRow> {
@@ -51,6 +52,7 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   const centreId = level === 'L4' ? str(input.centreId) : '';
   const centreSeb = level === 'L4' && input.centreSeb === true;
   const seatSpacing = level === 'L4' && input.seatSpacing === true;
+  if (level === 'L4' && ctx.orgScope) throw bad('Exams at a TiEEdu test centre are booked through the TiEEdu team. Choose L0 to L3.');
   if (level === 'L4' && !centreId) throw bad('Choose the test centre for this exam.');
   const snapshotSeconds = Math.round(Number(input.snapshotSeconds ?? 20));
   const requireSideCam = level === 'L2' && input.requireSideCam === true;
@@ -71,6 +73,12 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
     const a = (await q.query<{ org_id: string; latest_version: number | null; title: string }>('SELECT org_id, latest_version, title FROM ex_assessment WHERE assessment_id = $1', [assessmentId])).rows[0];
     if (!a) throw notFound('Assessment not found.');
     if (!(await canSeeOrg(q, ctx, a.org_id))) throw forbidden('Ask for access to this organisation first.');
+    if (ctx.orgScope) {
+      // Same gate as drives: a verified organisation whose owner accepted the current agreement.
+      const org = (await q.query<{ status: string }>('SELECT status FROM ex_org WHERE org_id = $1', [ctx.orgScope])).rows[0];
+      if (org?.status !== 'verified') throw conflict('Your organisation must be verified by TiEEdu before it can run exams.');
+      if (!(await q.query('SELECT 1 FROM ex_org_agreement WHERE org_id = $1 AND version = $2', [ctx.orgScope, AGREEMENT_VERSION])).rows.length) throw conflict('An owner must accept the platform agreement before exams can run.');
+    }
     const version = input.version === undefined || input.version === null || input.version === '' ? a.latest_version : Math.round(Number(input.version));
     if (!version) throw bad('This assessment has not been published yet.');
     const v = await getPublishedVersion(q, assessmentId, version);
@@ -92,8 +100,12 @@ export async function createSitting(db: Db, ctx: StaffCtx, input: Record<string,
   });
 }
 
-/** Adds candidates by Exam ID or email. Unknown ones are reported, not created. */
-export async function addCandidates(db: Db, ctx: StaffCtx, sittingId: string, input: { identifiers?: unknown }) {
+/**
+ * Adds candidates by Exam ID or email. Unknown ones are reported, not created.
+ * With `inviteUnknown`, unknown EMAILS are kept as invites: the seat is given
+ * when someone signs up with that email (E8a: a college pastes its class list).
+ */
+export async function addCandidates(db: Db, ctx: StaffCtx, sittingId: string, input: { identifiers?: unknown; inviteUnknown?: unknown }) {
   requirePerm(ctx, 'ex.sitting.manage');
   const ids = (Array.isArray(input.identifiers) ? input.identifiers : String(input.identifiers ?? '').split(/[\s,;]+/))
     .map((x) => String(x).trim())
@@ -116,8 +128,18 @@ export async function addCandidates(db: Db, ctx: StaffCtx, sittingId: string, in
       const res = await q.query(`INSERT INTO ex_sitting_candidate (sitting_id, candidate_id, added_by, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING candidate_id`, [sittingId, r.candidate_id, ctx.staffId, ctx.now]);
       added += res.rows.length;
     }
-    await audit(q, ctx, { action: 'sitting.candidates_added', target_type: 'sitting', target_id: sittingId, detail: { added, not_found: notFoundIds.length } });
-    return { added, notFound: notFoundIds };
+    let invited: string[] = [];
+    let unknown = notFoundIds;
+    if (input.inviteUnknown === true) {
+      const emails = [...new Set(notFoundIds.map((x) => normaliseEmail(x)).filter((x) => isEmail(x)))];
+      for (const e of emails) {
+        await q.query('INSERT INTO ex_sitting_invite (sitting_id, email, added_by, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING', [sittingId, e, ctx.staffId, ctx.now]);
+      }
+      invited = emails;
+      unknown = notFoundIds.filter((x) => !emails.includes(normaliseEmail(x)));
+    }
+    await audit(q, ctx, { action: 'sitting.candidates_added', target_type: 'sitting', target_id: sittingId, detail: { added, not_found: unknown.length, invited: invited.length } });
+    return { added, notFound: unknown, invited };
   });
 }
 
@@ -150,9 +172,11 @@ export async function getSitting(db: Db, ctx: StaffCtx, sittingId: string) {
     )
   ).rows;
   const t = times(s);
+  const invites = (await db.query<{ email: string; created_at: Date }>('SELECT email, created_at FROM ex_sitting_invite WHERE sitting_id = $1 AND claimed_at IS NULL ORDER BY email', [sittingId])).rows;
   return {
     sitting: { ...s, seed: undefined, opens_at: t.opens_at, closes_at: t.closes_at },
     serverNow: ctx.now,
+    invites: invites.map((i) => ({ email: i.email, invitedAt: i.created_at })),
     roster: roster.map((r) => ({
       candidateId: r.candidate_id,
       examId: r.exam_id,

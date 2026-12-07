@@ -829,3 +829,36 @@ E3 is built in parts: **E3a** workspace + pages, **E3b** drives/rounds/registrat
   - The plan's done-when ("one public contest with 500+ real participants") needs a real event; this run is the rehearsal. Run it on staging with real Postgres before a large contest.
 - Checks: API **275 tests pass** (contest test extended: share card has no real name, top %, the report hides small counts and appears only after final results, the sitemap lists published contests and not drafts); browser check **12/12** (share from "My certificates" → public name, #1, top 1%, verified, no real name, preview title, share links → phone width → final leaderboard with the fairness report → Event markup and canonical on the contest page → sitemap and robots.txt → no JS errors); E7a 14/14 again after the seed change. JobPosting markup is typechecked but not browser-checked (needs an open public drive in the dev seed).
 - **E7 is complete** except the real 500-person event.
+
+### E8a Organisation self-service: own question bank, assessments, internal exams (built 2026-12-05, branch `feat/exam-portal`)
+
+- Split: E8a = colleges and companies use the console for their OWN content (this). E8b = moving tieedu.in tests onto the exam portal, behind a per-test switch that is off by default. It changes live tieedu.in code, so it waits for the owner's go-ahead.
+- **One rule for organisation scope.** Every org check now goes through `staffSeesOrg()` (access.ts). For an organisation member it allows that one organisation only. It never allows TiEEdu's records (including library questions in raw form) or another organisation's. For TiEEdu staff nothing changed: TiEEdu's own org is open to them, other orgs need the access register.
+- **Sign-in:** org members sign in at /org/login as before (password, authenticator app, recovery codes). `requireStaff` accepts an org sign-in only on an allow-list of routes (`services/orgStaff.ts`):
+  - banks, items, review, assessments, exams;
+  - extra time; cancel; SEB settings.
+  - Everything else stays TiEEdu-only and answers 401: proctoring, control room, integrity, re-grading, force-submit, centres, contests, staff, organisations, access register, audit.
+  - `/staff/me` stays staff-only. The console uses `/console/me`.
+- **Roles → console permissions:**
+  - owner: everything in the list above;
+  - author: write questions and assessments;
+  - reviewer: review questions, publish assessments;
+  - recruiter: run exams;
+  - proctor and viewer: read-only.
+  - The two-person rules still hold inside an organisation: a question's author cannot approve it, and whoever asks to publish an assessment cannot publish it. A one-person college therefore needs a second member.
+- **Forced scope:**
+  - Banks and assessments are always created in the member's own organisation; any orgId in the request is ignored. An organisation can't create library banks.
+  - Assessments need a verified organisation (existing rule).
+  - Exams need a verified organisation plus the current agreement accepted, the same gate as drives.
+  - No L4 (TiEEdu test centres are booked through the team).
+  - L2 proctoring and integrity review are done by the TiEEdu team.
+- **Class lists:** pasting emails with "keep as invites" (on by default in the UI) stores unknown emails (`ex_sitting_invite`). The seat is given when someone signs up with that email, for exams still open. Caveat: there is no email verification at sign-up yet, so whoever signs up first with that email gets the seat. Identity checks at L2 cover high-stakes exams; email verification at sign-up is a follow-up.
+- **Names:** migration 16 adds the view `ex_person` (staff + org members), so author, reviewer and publisher names show for org members too.
+- **Web:**
+  - OpsShell org mode: college name, a menu of own screens only, "← Organisation home". Sign-out goes to /org/login. TiEEdu-only pages show a "this screen is for the TiEEdu exam team" card.
+  - Bank and assessment forms have no organisation picker and no library option. The exam form has no L4 option. The exam page hides the control room, integrity and re-grade buttons and has the invite option and a "Waiting to sign up" list.
+  - /org home has a "Your own tests" section with links by role. The staff and org sign-in pages link to each other.
+- Dev: `dev-pglite --college-demo` seeds a verified Demo College with an owner and an HOD reviewer (fixed passwords and authenticator keys).
+- Checks:
+  - API **288 tests pass** (new orgconsole-live: TiEEdu-only screens refuse org sign-ins; the college sees no library or Acme banks, items, assessments or exams, and Acme can't see the college's; a forced orgId; no library bank; author/reviewer separation; publish needs a second person; agreement gate; no L4; class list with invites claimed at sign-up; a student takes the exam; extra time for own exams only; CSV results; audit entries as org_member, chain intact; suspension locks out at once; staff behaviour unchanged).
+  - Browser check **36/36** (org sign-in → home links → console with own menu → bank created in the UI → HOD reviews → owner cannot publish own request, HOD publishes → no L4 → exam page without TiEEdu buttons → 2 invites → student signs up and joins → TiEEdu pages blocked → phone width → sign-out to /org/login → no JS errors).
