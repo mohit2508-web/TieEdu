@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import {
   AiqShell, BadgeChip, Countdown, aiqBtn, aiqBtnGhost, aiqBtnOnBlue, aiqCard, aiqEyebrow, rememberCampaignParams,
 } from '@/components/aiq/AiqUi';
+import { AIQ_CHALLENGES } from '@/components/aiq/aiqContent';
 import { AddToCalendar, CountdownPhrase, IndiaMap, SpeakerSlots, TeaserButton, TryOneNow } from '@/components/aiq/AiqLandingParts';
 import { AsciiField, Marquee, Reveal, ScrollGrow, SlideLine, WordReveal } from '@/components/aiq/AiqMotion';
 import { AiqScale } from '@/components/aiq/AiqScale';
@@ -415,9 +416,28 @@ export default function AiqLanding({ invite }: Props) {
               </div>
             ))}
           </div>
-          <Reveal className="px-2 pt-4">
-            <p className="max-w-3xl text-lg text-[#40566D]">Questions cover AI basics, AI in daily life and in India, using and prompting AI tools, AI safety and ethics, and recent AI news.</p>
-            <Link href="/aiq/syllabus" className={`${aiqBtnGhost} mt-5`}>See the syllabus</Link>
+          <Reveal className="px-2 pt-10">
+            <p className={aiqEyebrow}>Five challenges</p>
+            <h3 className="mt-3 font-display text-[36px] leading-[1] tracking-[-0.04em] sm:text-[56px]">One test. Five AI challenges.</h3>
+            <p className="mt-3 max-w-3xl text-lg text-[#40566D]">Every track’s 25 questions come from these five, and your result shows how you did in each.</p>
+            <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {AIQ_CHALLENGES.map((c, n) => (
+                <li key={c.id}>
+                  <Link
+                    href={`/aiq/syllabus#${c.id}`}
+                    className="group flex h-full flex-col rounded-[20px] p-5 transition hover:-translate-y-1 hover:shadow-[0_20px_40px_-24px_rgba(2,28,41,0.45)]"
+                    style={{ background: c.tint }}
+                  >
+                    <span className="font-display text-sm" style={{ color: c.ink }}>({String(n + 1).padStart(2, '0')})</span>
+                    <span className="mt-3 font-display text-[26px] leading-[1.02] tracking-[-0.03em] text-[#021C29] lg:mt-6">{c.short}</span>
+                    <span className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: c.ink }}>Challenge</span>
+                    <span className="mt-3 text-sm text-[#40566D]">{c.tagline}</span>
+                    <span className="mt-auto pt-3 text-xs font-semibold text-[#5B6B7F] lg:pt-5">{c.topic} <span aria-hidden="true" className="inline-block transition group-hover:translate-x-1">→</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            <Link href="/aiq/syllabus" className={`${aiqBtnGhost} mt-6`}>Key ideas and sample questions</Link>
           </Reveal>
         </section>
 

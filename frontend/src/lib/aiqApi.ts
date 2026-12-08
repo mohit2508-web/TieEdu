@@ -193,12 +193,13 @@ export const BADGE_LABEL: Record<string, string> = {
   ambassador: 'Campus Ambassador',
 };
 
+/** Topic ids to their AIQ challenge names (see AIQ_CHALLENGES in components/aiq/aiqContent.ts). */
 export const TOPIC_LABEL: Record<string, string> = {
-  basics: 'AI basics',
-  daily_life: 'AI in daily life',
-  prompting: 'Using AI tools',
-  ethics: 'AI safety & ethics',
-  news: 'AI news',
+  basics: 'AI Genius',
+  daily_life: 'AI Around You',
+  prompting: 'Prompt Master',
+  ethics: 'AI Ethics Guardian',
+  news: 'AI News Navigator',
 };
 
 /** Remaining time split for a countdown. */

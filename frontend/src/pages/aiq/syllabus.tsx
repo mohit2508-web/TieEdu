@@ -3,6 +3,9 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Footer } from '@/components/layout/Footer';
 import { AiqShell, aiqBtn, aiqBtnGhost, aiqCard, aiqEyebrow } from '@/components/aiq/AiqUi';
+import { AIQ_CHALLENGES } from '@/components/aiq/aiqContent';
+
+const CHALLENGE = new Map(AIQ_CHALLENGES.map((c) => [c.id, c]));
 
 /**
  * AIQ India 2027: syllabus and prep hub (AIQ_NEXT_LEVEL_PLAN.md §1.4).
@@ -156,15 +159,15 @@ const PREP: [string, string][] = [
 const L = 'ABCD';
 
 export default function AiqSyllabus() {
-  const title = 'AIQ India 2027 Syllabus: Topics and Sample AI Questions for Students | TiEEdu';
-  const description = 'The AIQ India 2027 syllabus: AI basics, AI in daily life and in India, using AI tools, AI safety and ethics, and AI news. Key ideas and sample questions with answers for Class 8 to college.';
+  const title = 'AIQ India 2027 Syllabus: The Five AI Challenges and Sample Questions | TiEEdu';
+  const description = 'The AIQ India 2027 syllabus as five challenges: AI Genius (AI basics), AI Around You (AI in daily life and India), Prompt Master (using AI tools), AI Ethics Guardian (safety and ethics) and AI News Navigator (AI in the news). Key ideas and sample questions with answers for Class 8 to college.';
   return (
     <>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
         <link rel="canonical" href="https://tieedu.in/aiq/syllabus" />
-        <meta property="og:title" content="AIQ India 2027 Syllabus and sample questions" />
+        <meta property="og:title" content="AIQ India 2027: the five AI challenges" />
         <meta property="og:description" content={description} />
         <meta property="og:url" content="https://tieedu.in/aiq/syllabus" />
         <meta property="og:image" content="https://tieedu.in/aiq/og-card.png" />
@@ -177,24 +180,37 @@ export default function AiqSyllabus() {
         <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6">
           <Link href="/aiq" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← AIQ India 2027</Link>
           <p className={`${aiqEyebrow} mt-6`}>Syllabus and prep</p>
-          <h1 className="mt-2 font-display text-4xl font-extrabold sm:text-5xl">What AIQ asks, and how to get ready</h1>
+          <h1 className="mt-2 font-display text-[40px] leading-[1] tracking-[-0.04em] sm:text-[64px]">Five challenges.<br />One AIQ.</h1>
           <p className="mt-4 max-w-3xl text-lg text-[#40566D]">
-            25 questions, 25 minutes, no coding. Every track has questions from all five topics below. Junior questions use simpler words and pictures;
-            College questions go deeper into using AI at work.
+            The AIQ test is one paper of 25 questions in 25 minutes, no coding. Its questions come from five challenges, and every track faces all five.
+            Junior questions use simpler words and pictures; College questions go deeper into using AI at work. Your result shows how you did in each challenge.
           </p>
 
           <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
-            {TOPICS.map((t) => (
-              <a key={t.id} href={`#${t.id}`} className="rounded-full border border-[#D7DEE8] px-4 py-2 text-sm font-semibold hover:border-[#305EFF]">{t.name}</a>
-            ))}
+            {TOPICS.map((t) => {
+              const c = CHALLENGE.get(t.id);
+              return (
+                <a key={t.id} href={`#${t.id}`} className="rounded-full px-4 py-2 text-sm font-semibold transition hover:brightness-95" style={{ background: c?.tint || '#E8F0FB', color: c?.ink || '#2950DA' }}>
+                  {c?.short || t.name}
+                </a>
+              );
+            })}
           </nav>
 
           <div className="mt-8 space-y-6">
             {TOPICS.map((t, n) => (
-              <section key={t.id} id={t.id} className={`${aiqCard} scroll-mt-24 p-6 sm:p-8`}>
-                <p className="font-display text-sm font-extrabold text-[#305EFF]">Topic {n + 1}</p>
-                <h2 className="mt-1 font-display text-2xl font-extrabold sm:text-3xl">{t.name}</h2>
-                <p className="mt-2 text-[#40566D]">{t.covers}</p>
+              <section key={t.id} id={t.id} className={`${aiqCard} scroll-mt-24 overflow-hidden p-6 sm:p-8`}>
+                {(() => {
+                  const c = CHALLENGE.get(t.id);
+                  return (
+                    <div className="-mx-6 -mt-6 mb-6 rounded-t-[20px] px-6 pb-6 pt-6 sm:-mx-8 sm:-mt-8 sm:px-8 sm:pt-8" style={{ background: c?.tint || '#E8F0FB' }}>
+                      <p className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: c?.ink || '#2950DA' }}>Challenge {n + 1} · {c?.topic || t.name}</p>
+                      <h2 className="mt-2 font-display text-[30px] leading-[1.05] tracking-[-0.03em] sm:text-[40px]">{c?.name || t.name}</h2>
+                      {c ? <p className="mt-1 font-display text-lg" style={{ color: c.ink }}>{c.tagline}</p> : null}
+                    </div>
+                  );
+                })()}
+                <p className="text-[#40566D]">{t.covers}</p>
                 <h3 className="mt-6 font-display text-lg font-extrabold">Key ideas</h3>
                 <ul className="mt-3 space-y-2">
                   {t.ideas.map((i) => (
