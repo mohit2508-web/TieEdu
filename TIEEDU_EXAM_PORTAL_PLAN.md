@@ -1181,3 +1181,33 @@ The external pen test, legal review, pilot and staging servers need the owner.
   - the legal entity name, Grievance Officer name and email, and that mailbox;
   - legal review of `/privacy` (and of the 3-year score retention, and whether an organisation may keep its own downloaded results);
   - **children:** contests or school exams with under-18s need verifiable parental consent under the Act. Not built yet; decide before any under-18 event.
+
+### E9e Launch readiness and the pilot (built 2026-12-08, branch `feat/exam-portal`)
+
+- **`npm run launch:check`** (`services/launchCheck.ts`) runs on the server with the production `.env` and prints GO / NO-GO, with a fix for every problem.
+  - **Blocking:**
+    - not production;
+    - site address not https, insecure cookies;
+    - no proxy trust; no super-admin IP limit;
+    - migrations pending; audit chain broken;
+    - fewer than 2 super admins with an authenticator app;
+    - TiEEdu's organisation missing; no health token.
+  - **To check:**
+    - staff without 2FA; no alert webhook;
+    - failed tieedu.in results;
+    - no object storage (L2 and file answers);
+    - no code runner; no tieedu.in bridge;
+    - fewer than 20 approved questions or no published assessment;
+    - no verified pilot company or college.
+- **`exam/LAUNCH_CHECKLIST.md`:** every open item from E0–E9 in one place:
+  - decisions; legal; server and accounts;
+  - tests that need real things (staging load test, SEB on real machines, L4 lab mock, real-webcam tuning, tieedu.in pages, pen test);
+  - **the pilot** (one company and one college, with before, on-the-day and after pass marks, including "CSP produced no reports, then enforce");
+  - general launch.
+  - README points to it.
+- **Checks:**
+  - `launch-check.test.ts` **3/3**: a ready server is GO; each blocker and warning; a fresh database is clearly NO-GO.
+  - tsc clean.
+  - Before this phase the full API suite passed 320/320. The full suite could **not** be re-run after it: the PC ran out of memory (C: is full, so Windows cannot grow the page file; PGlite's WebAssembly failed to allocate), and then `npx` itself could not start.
+  - The changed and new tests pass on their own: launch-check 3/3, rules 25/25, privacy 5/5, drive 13/13. **Re-run `npm test` once C: has free space.**
+- **E9d** (the 3,000-candidate load test) needs staging Postgres. The script is ready (`scripts/loadtest.ts`, with `EXAM_RATE_LIMITS=off`); it is on the checklist.
