@@ -90,3 +90,16 @@ Keep the notes with the audit log.
 | Proctor lead | | | exam days |
 | Ops manager | | | working hours |
 | Super admins (2) | | | audit chain alert, security |
+
+## 8. Super admin VPN (when home or office IPs change)
+
+Super admins can sign in only from `EXAM_SUPER_ADMIN_IPS`. Home IPs change, so the server runs a small WireGuard VPN and the super admins' VPN addresses (10.66.66.x) go in that list. Run `exam/ops/vpn.sh` as root on the server:
+
+- `install`: once. Opens UDP 51820 (also allow it in Contabo's panel firewall, if that is on).
+- `add <device>`: one per laptop or phone. It prints a QR code (phone) and a config (laptop) for the WireGuard app, and adds the device's address to the list. The config is a key: never send it in chat or email.
+- Test it: VPN on, https://ifconfig.me shows the server's IP, then sign in as super admin.
+- `lock`: once every super admin has signed in through the VPN, the list becomes VPN devices only.
+- `remove <device>`: a lost or old device.
+- `list`: devices and when each last connected.
+
+Turn the VPN on only for super admin work. While it is on, all of the device's traffic goes through the exam server.
