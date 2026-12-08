@@ -68,11 +68,12 @@ fi
 ls -1t "$LOCAL_DIR"/tieedu_exam_*.dump.enc 2>/dev/null | tail -n +$((KEEP_LOCAL + 1)) | while read -r f; do rm -f -- "$f" "$f.sha256"; done
 # Retention: remote daily (older than KEEP_DAILY_DAYS) and weekly (keep the newest KEEP_WEEKLY)
 CUTOFF="$(date -u -d "-${KEEP_DAILY_DAYS} days" +%Y%m%d)"
-$S3 ls "s3://$EXAM_BACKUP_BUCKET/daily/" | awk '{print $4}' | grep -E '^tieedu_exam_[0-9]{8}T' | while read -r k; do
+# (ls fails on an empty prefix, e.g. weekly/ before the first Sunday: not an error.)
+{ $S3 ls "s3://$EXAM_BACKUP_BUCKET/daily/" || true; } | awk '{print $4}' | { grep -E '^tieedu_exam_[0-9]{8}T' || true; } | while read -r k; do
   d="${k:12:8}"
   if [ "$d" \< "$CUTOFF" ]; then $S3 rm "s3://$EXAM_BACKUP_BUCKET/daily/$k" --only-show-errors; fi
 done
-$S3 ls "s3://$EXAM_BACKUP_BUCKET/weekly/" | awk '{print $4}' | grep -E '^tieedu_exam_[0-9]{8}T.*\.dump\.enc$' | sort -r | tail -n +$((KEEP_WEEKLY + 1)) | while read -r k; do
+{ $S3 ls "s3://$EXAM_BACKUP_BUCKET/weekly/" || true; } | awk '{print $4}' | { grep -E '^tieedu_exam_[0-9]{8}T.*\.dump\.enc$' || true; } | sort -r | tail -n +$((KEEP_WEEKLY + 1)) | while read -r k; do
   $S3 rm "s3://$EXAM_BACKUP_BUCKET/weekly/$k" --only-show-errors
   $S3 rm "s3://$EXAM_BACKUP_BUCKET/weekly/$k.sha256" --only-show-errors || true
 done
