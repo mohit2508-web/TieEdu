@@ -156,8 +156,9 @@ else
 fi
 
 step "7. TLS (https)"
-SERVER_IP="$(curl -fsS -m 5 https://ifconfig.me || true)"
-DNS_IP="$(getent hosts "$DOMAIN" | awk '{print $1}' | head -1 || true)"
+# IPv4 on both sides: the A record (this server may prefer IPv6 when asked "what is my IP").
+SERVER_IP="$(curl -4 -fsS -m 5 https://ifconfig.me || true)"
+DNS_IP="$(getent ahostsv4 "$DOMAIN" | awk '{print $1}' | head -1 || true)"
 if [ -n "$DNS_IP" ] && [ "$DNS_IP" = "$SERVER_IP" ]; then
   if [ -d "/etc/letsencrypt/live/$DOMAIN" ]; then
     note "certificate already there"
@@ -170,7 +171,7 @@ if [ -n "$DNS_IP" ] && [ "$DNS_IP" = "$SERVER_IP" ]; then
   fi
 else
   note "DNS for $DOMAIN does not point here yet (DNS: ${DNS_IP:-none}, this server: ${SERVER_IP:-unknown})."
-  note "Add an A record: $DOMAIN -> ${SERVER_IP:-<server IP>}, wait a few minutes, then run this script again."
+  note "Add an A record: $DOMAIN -> ${SERVER_IP:-<server IPv4>} (IPv4), wait a few minutes, then run this script again."
 fi
 
 step "8. Cron: monitor every minute, audit check nightly"
