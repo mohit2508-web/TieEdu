@@ -116,6 +116,15 @@ Tests: `cd exam/api && npm test` (rule tests + live HTTP checks on PGlite for E0
 
 ## Deploy, Stage A: on the current VPS (plan §9.5)
 
+**Quickest way:** on the server, as root, after `git pull` on main:
+
+```bash
+cd /var/www/tiedu
+SUPER_ADMIN_IPS="<your public IP>" CERT_EMAIL="<email>" bash exam/ops/setup-server.sh
+```
+
+It does steps 1–4 below, PM2, Nginx, TLS (once DNS points at the server) and the cron jobs. It is safe to run again; it stops at the first problem and says why. The manual steps follow.
+
 1. **Database and user** (as the postgres superuser):
    ```sql
    CREATE ROLE exam_app LOGIN PASSWORD '<strong random>';
@@ -153,6 +162,6 @@ Tests: `cd exam/api && npm test` (rule tests + live HTTP checks on PGlite for E0
    cd exam/api && npm run bootstrap:super-admin -- --email you@tieedu.in --name "Your Name"
    ```
    Open the printed link from an allowed IP, set the password, scan the QR code and save the recovery codes. Then add the **second** super admin from the console.
-7. **Before real exams (E9e)**: `cd exam/api && npm run launch:check` must say GO, and `exam/LAUNCH_CHECKLIST.md` must be ticked (decisions, legal, server, real-world tests, the pilot).
 6. **Operations (E9b)**: cron jobs (monitor every minute, encrypted nightly backup, audit check, monthly restore drill), the deploy freeze (`npm run deploy:guard` before every deploy or restart on the box), incidents and the re-test policy: see `exam/OPERATIONS.md`. Set `EXAM_HEALTH_TOKEN` (24+ characters) for the monitor.
 7. **Deploy freeze**: from E2 onwards, never restart these processes during a live exam slot.
+8. **Before real exams (E9e)**: `cd exam/api && npm run launch:check` must say GO, and `exam/LAUNCH_CHECKLIST.md` must be ticked (decisions, legal, server, real-world tests, the pilot).
