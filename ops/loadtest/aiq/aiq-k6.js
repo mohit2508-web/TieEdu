@@ -1,4 +1,4 @@
-// AIQ India 2026 test-day load test (AIQ_NEXT_LEVEL_PLAN.md §3.1). STAGING ONLY.
+// AIQ India 2027 test-day load test (AIQ_NEXT_LEVEL_PLAN.md §3.1). STAGING ONLY.
 //
 //   k6 run -e BASE=https://staging.example/api -e TOKENS=./tokens.json -e VUS=3000 ops/loadtest/aiq/aiq-k6.js
 //

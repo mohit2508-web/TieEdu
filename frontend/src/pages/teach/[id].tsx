@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { AlertTriangle, ArrowLeft, BookOpen, Lock, Maximize2, X, Pause, Play, Printer, Radio, RefreshCw, Square, Star, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, BookOpen, Lock, ShieldCheck, Maximize2, X, Pause, Play, Printer, Radio, RefreshCw, Square, Star, Trash2 } from 'lucide-react';
 import { GRADES, PICTURES, getMission, isStuck, prettyCode } from '@/lib/agentkit';
-import { addStudents, deleteClass, getClassView, patchClass, patchStudent, removeStudent, type ClassStudent, type ClassView } from '@/lib/classroom/api';
+import { addStudents, deleteClass, getClassView, joinSchool, leaveSchool, patchClass, patchStudent, removeStudent, type ClassStudent, type ClassView } from '@/lib/classroom/api';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { Sheet } from '@/components/common/Sheet';
 import { cn } from '@/lib/cn';
@@ -69,6 +69,7 @@ function ClassDashboard({ id }: { id: string }) {
   const [draft, setDraft] = useState<Record<string, string | null> | null>(null);
   const [settings, setSettings] = useState<{ name: string; grade: number } | null>(null);
   const [board, setBoard] = useState(false);
+  const [schoolCode, setSchoolCode] = useState('');
   useEffect(() => {
     if (!board) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setBoard(false);
@@ -346,7 +347,11 @@ function ClassDashboard({ id }: { id: string }) {
               <button type="button" disabled={!view.students.length} onClick={() => setPrinting(true)} className="inline-flex items-center gap-1 rounded-xl border border-line px-4 py-2 font-semibold text-heading disabled:opacity-50">
                 <Printer className="h-4 w-4" aria-hidden /> Print login cards
               </button>
+              <Link href={`/teach/print/parents?c=${id}`} aria-disabled={!view.students.length} className={cn('inline-flex items-center gap-1 rounded-xl border border-line px-4 py-2 font-semibold text-heading', !view.students.length && 'pointer-events-none opacity-50')}>
+                <Printer className="h-4 w-4" aria-hidden /> Print parent cards
+              </Link>
             </div>
+            <p className="text-xs text-muted">Parent cards carry a secret code (and QR) for each child&apos;s parent: they see only their own child&apos;s progress and can give consent for the Real AI brain. {view.students.filter((x) => x.consent?.given).length} of {view.students.length} parents have agreed.</p>
           </form>
           <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-card">
             {view.students.map((s) => (
@@ -363,6 +368,11 @@ function ClassDashboard({ id }: { id: string }) {
                     <Lock className="h-3 w-3" aria-hidden /> Locked
                   </span>
                 )}
+                {s.consent?.given && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-bold text-heading" title="A parent agreed to the Real AI brain">
+                    <ShieldCheck className="h-3 w-3 text-success" aria-hidden /> Parent agreed
+                  </span>
+                )}
                 <span className="ml-auto flex flex-wrap gap-1">
                   {s.locked && (
                     <button type="button" disabled={busy} onClick={() => void act(() => patchStudent(id, s.student_id, { unlock: true }))} className="rounded-lg border border-line px-2.5 py-1 text-sm font-semibold text-heading">
@@ -371,6 +381,9 @@ function ClassDashboard({ id }: { id: string }) {
                   )}
                   <button type="button" disabled={busy} onClick={() => void act(() => patchStudent(id, s.student_id, { new_pictures: true }))} className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-sm font-semibold text-heading">
                     <RefreshCw className="h-3.5 w-3.5" aria-hidden /> New pictures
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void act(() => patchStudent(id, s.student_id, { new_parent_code: true }))} className="rounded-lg border border-line px-2.5 py-1 text-sm font-semibold text-heading" title="Use if a parent card was lost; the old code stops working">
+                    New parent code
                   </button>
                   <button type="button" disabled={busy} onClick={() => setConfirm({ kind: 'student', s })} className="rounded-lg p-1.5 text-muted hover:text-danger" aria-label={`Remove ${s.name}`}>
                     <Trash2 className="h-4 w-4" aria-hidden />
@@ -467,7 +480,36 @@ function ClassDashboard({ id }: { id: string }) {
               <input type="checkbox" checked={c.real_brain} disabled={busy} onChange={(e) => void act(() => patchClass(id, { real_brain: e.target.checked }))} />
               Allow the Real AI brain for this class
             </label>
-            <p className="text-sm text-muted">Off by default. The Real brain sends a child&apos;s messages to an AI model. Turn it on only with parents&apos; consent. Kids&apos; missions use it from the Maker band onward; until then this switch has no effect.</p>
+            <p className="text-sm text-muted">Off by default. The Real brain sends a child&apos;s messages to an AI model. A child gets it only when this switch is on AND their parent has agreed on the parent page ({view.students.filter((x) => x.consent?.given).length} of {view.students.length} so far). Kids&apos; missions use it from the Maker band onward; until then it has no effect.</p>
+          </div>
+          <div className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
+            <p className="font-bold text-heading">School</p>
+            {view.school ? (
+              <>
+                <p className="text-sm text-body">
+                  This class is part of <b>{view.school.name}</b>. Your principal sees totals for the class (never a child&apos;s name; classes under {5} children show no numbers).
+                </p>
+                <button type="button" disabled={busy} onClick={() => void act(() => leaveSchool(id))} className="self-start rounded-xl border border-line px-4 py-2 text-sm font-semibold text-heading">
+                  Leave the school
+                </button>
+              </>
+            ) : (
+              <form
+                className="flex flex-wrap items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void act(async () => (await joinSchool(id, schoolCode), setSchoolCode('')));
+                }}
+              >
+                <label className="flex flex-col gap-1 text-sm font-bold text-heading">
+                  School invite code (from your principal)
+                  <input id="ts-school" value={schoolCode} onChange={(e) => setSchoolCode(e.target.value.toUpperCase())} autoComplete="off" spellCheck={false} className="rounded-xl border border-line bg-paper px-3 py-2 font-mono font-normal tracking-widest" />
+                </label>
+                <button type="submit" disabled={schoolCode.replace(/[^A-Z0-9]/g, '').length < 8 || busy} className="rounded-xl bg-heading px-4 py-2 font-bold text-card disabled:opacity-50">
+                  Join school
+                </button>
+              </form>
+            )}
           </div>
           <div className="flex flex-col gap-2 rounded-2xl border border-danger/40 bg-card p-4">
             <p className="font-bold text-heading">Delete this class</p>

@@ -141,8 +141,8 @@ async function member(d: TownDeps, uid: string) {
   return { squad: sq, members };
 }
 
-/** Plays every job on today's day. Pays the daily XP to holders whose agent did its job perfectly. */
-async function liveDay(d: TownDeps, t: Town, day: string): Promise<TownDay> {
+/** Plays every job on today's day. Pays the daily XP to holders whose agent did its job perfectly. `at` is the same clock as the town's updated_at, so a changed job is always replayed. */
+async function liveDay(d: TownDeps, t: Town, day: string, at: number): Promise<TownDay> {
   const seed = townDaySeed(day);
   const jobs: TownDay['jobs'] = {};
   for (const j of TOWN_JOBS) {
@@ -152,7 +152,7 @@ async function liveDay(d: TownDeps, t: Town, day: string): Promise<TownDay> {
     jobs[j.id] = { score: r.score, safe: r.safe, goals: r.goals };
     if (r.score === 1000 && (await d.lab.store.addXp(`town:${day}:${seat.user_id}`, seat.user_id, XP_RULES.townDay, 'town'))) await afterAward(d.lab, seat.user_id);
   }
-  const row: TownDay = { squad_id: t.squad_id, day, score: townScore(Object.fromEntries(Object.entries(jobs).map(([k, v]) => [k, v!.score]))), jobs, computed_at: new Date().toISOString() };
+  const row: TownDay = { squad_id: t.squad_id, day, score: townScore(Object.fromEntries(Object.entries(jobs).map(([k, v]) => [k, v!.score]))), jobs, computed_at: new Date(at).toISOString() };
   await d.town.saveDay(row);
   if (row.score > t.best) {
     t.best = row.score;
@@ -172,7 +172,7 @@ export async function myTown(d: TownDeps, uid: string, at = Date.now()) {
   if (changed) (t.updated_at = new Date(at).toISOString()), await d.town.save(t);
   const day = dayKey(at);
   let today = await d.town.day(squad.id, day);
-  if (!today || today.computed_at < t.updated_at) today = await liveDay(d, t, day);
+  if (!today || today.computed_at <= t.updated_at) today = await liveDay(d, t, day, at);
   const names = new Map<string, string>();
   for (const m of members) names.set(m.user_id, (await d.lab.store.getProfile(m.user_id))?.display_name || 'A learner');
   const lv = townLevel(t.best);

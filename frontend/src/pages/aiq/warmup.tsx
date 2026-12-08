@@ -60,9 +60,9 @@ const Play: React.FC<{ v: WarmupView; onDone: (v: WarmupView) => void }> = ({ v,
     <div className={`${aiqCard} p-6 sm:p-8`}>
       <div className="flex items-center justify-between gap-3">
         <p className={aiqEyebrow}>{v.label}{v.dry_run ? ' · staff dry run' : ''}</p>
-        <span role="timer" aria-label="Time left" className={`rounded-full px-3 py-1 font-display text-lg font-extrabold tabular-nums ${left !== null && left < 60_000 ? 'bg-[#F84109] text-[#0B0D14]' : 'bg-white/10'}`}>{left === null ? '--:--' : mmss(left)}</span>
+        <span role="timer" aria-label="Time left" className={`rounded-full px-3 py-1 font-display text-lg font-extrabold tabular-nums ${left !== null && left < 60_000 ? 'bg-[#305EFF] text-white' : 'bg-[#EEF2F8]'}`}>{left === null ? '--:--' : mmss(left)}</span>
       </div>
-      <p className="mt-2 text-sm text-[#A3A8B8]">Question {i + 1} of {v.questions.length} · {done} answered · <span aria-live="polite">{saving === 'saving' ? 'Saving…' : saving === 'saved' ? 'Saved ✓' : saving === 'error' ? 'Not saved, tap again' : ''}</span></p>
+      <p className="mt-2 text-sm text-[#5B6B7F]">Question {i + 1} of {v.questions.length} · {done} answered · <span aria-live="polite">{saving === 'saving' ? 'Saving…' : saving === 'saved' ? 'Saved ✓' : saving === 'error' ? 'Not saved, tap again' : ''}</span></p>
       <h2 className="mt-4 font-display text-xl font-extrabold sm:text-2xl">{q.text}</h2>
       {q.image_url && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -71,8 +71,8 @@ const Play: React.FC<{ v: WarmupView; onDone: (v: WarmupView) => void }> = ({ v,
       <div className="mt-5 grid gap-2" role="group" aria-label="Choose an answer">
         {q.options.map((o, k) => (
           <button key={k} type="button" aria-pressed={answers[i] === k} onClick={() => pick(k)}
-            className={`min-h-[48px] rounded-xl border-2 px-4 py-3 text-left transition ${answers[i] === k ? 'border-[#F84109] bg-[#F84109]/10' : 'border-white/20 hover:border-[#F84109]'}`}>
-            <span className="mr-2 font-bold text-[#A3A8B8]">{String.fromCharCode(65 + k)}.</span>{o}
+            className={`min-h-[48px] rounded-xl border-2 px-4 py-3 text-left transition ${answers[i] === k ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#D7DEE8] hover:border-[#305EFF]'}`}>
+            <span className="mr-2 font-bold text-[#5B6B7F]">{String.fromCharCode(65 + k)}.</span>{o}
           </button>
         ))}
       </div>
@@ -86,7 +86,7 @@ const Play: React.FC<{ v: WarmupView; onDone: (v: WarmupView) => void }> = ({ v,
         {v.questions.map((_, k) => (
           <li key={k}>
             <button type="button" onClick={() => setI(k)} aria-label={`Question ${k + 1}${answers[k] !== null ? ', answered' : ''}`}
-              className={`h-9 w-9 rounded-full text-sm font-bold ${k === i ? 'ring-2 ring-[#F2C14E]' : ''} ${answers[k] !== null ? 'bg-[#F84109] text-[#0B0D14]' : 'bg-white/10'}`}>{k + 1}</button>
+              className={`h-9 w-9 rounded-full text-sm font-bold ${k === i ? 'ring-2 ring-[#F59E0B]' : ''} ${answers[k] !== null ? 'bg-[#305EFF] text-white' : 'bg-[#EEF2F8]'}`}>{k + 1}</button>
           </li>
         ))}
       </ol>
@@ -99,28 +99,28 @@ const Result: React.FC<{ v: WarmupView }> = ({ v }) => (
     <p className={aiqEyebrow}>{v.label} · your score</p>
     {v.result && (
       <>
-        <p className="mt-2 font-display text-6xl font-extrabold">{v.result.correct}<span className="text-2xl text-[#A3A8B8]"> / {v.total}</span></p>
+        <p className="mt-2 font-display text-6xl font-extrabold">{v.result.correct}<span className="text-2xl text-[#5B6B7F]"> / {v.total}</span></p>
         {v.result.rank && <p className="mt-2 text-lg">#{v.result.rank.rank} of {v.result.rank.of} in your track so far</p>}
-        {v.dry_run && <p className="mt-2 text-sm text-[#A3A8B8]">Staff dry run: not on the board.</p>}
+        {v.dry_run && <p className="mt-2 text-sm text-[#5B6B7F]">Staff dry run: not on the board.</p>}
       </>
     )}
     {v.review ? (
       <ol className="mt-6 space-y-4">
         {v.review.map((r, k) => (
-          <li key={r.id} className="rounded-xl border border-white/15 bg-[#0B0D14] p-4">
+          <li key={r.id} className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
             <p className="font-semibold">{k + 1}. {r.text}</p>
             <p className="mt-2 text-sm">
-              <span className={r.choice === r.correct_index ? 'text-[#3CC8B4]' : 'text-[#FFB59A]'}>
+              <span className={r.choice === r.correct_index ? 'text-[#047857]' : 'text-[#C2410C]'}>
                 {r.choice === null ? 'Skipped.' : r.choice === r.correct_index ? 'You got it right.' : `You chose ${String.fromCharCode(65 + r.choice)}.`}
               </span>{' '}
-              <b className="text-[#3CC8B4]">Answer: {String.fromCharCode(65 + r.correct_index)}. {r.options[r.correct_index]}</b>
+              <b className="text-[#047857]">Answer: {String.fromCharCode(65 + r.correct_index)}. {r.options[r.correct_index]}</b>
             </p>
-            {r.explanation && <p className="mt-1 text-sm text-[#C9CCD6]">{r.explanation}</p>}
+            {r.explanation && <p className="mt-1 text-sm text-[#40566D]">{r.explanation}</p>}
           </li>
         ))}
       </ol>
     ) : (
-      <p className="mt-4 text-[#C9CCD6]">Answers and explanations open when the round closes at 9 pm.</p>
+      <p className="mt-4 text-[#40566D]">Answers and explanations open when the round closes at 9 pm.</p>
     )}
   </div>
 );
@@ -136,22 +136,22 @@ const Boards: React.FC<{ o: WarmupOverview }> = ({ o }) => {
     <section className={`${aiqCard} p-6`} aria-labelledby="wboards">
       <h2 id="wboards" className="font-display text-2xl font-extrabold">Warm-up boards</h2>
       <div className="mt-4 flex flex-wrap gap-2">
-        {open.map((r) => <button key={r.id} type="button" onClick={() => setRound(r.id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${round === r.id ? 'bg-[#F84109] text-[#0B0D14]' : 'border border-white/20'}`}>{r.label}</button>)}
-        <span className="mx-1 w-px bg-white/15" aria-hidden="true" />
-        {TRACKS.map(([id, l]) => <button key={id} type="button" onClick={() => setTrack(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${track === id ? 'bg-white text-[#0B0D14]' : 'border border-white/20'}`}>{l}</button>)}
+        {open.map((r) => <button key={r.id} type="button" onClick={() => setRound(r.id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${round === r.id ? 'bg-[#305EFF] text-white' : 'border border-[#D7DEE8]'}`}>{r.label}</button>)}
+        <span className="mx-1 w-px bg-[#E2E8F0]" aria-hidden="true" />
+        {TRACKS.map(([id, l]) => <button key={id} type="button" onClick={() => setTrack(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${track === id ? 'bg-[#021C29] text-white' : 'border border-[#D7DEE8]'}`}>{l}</button>)}
       </div>
       {b && b.rows.length ? (
-        <ol className="mt-4 divide-y divide-white/10">
+        <ol className="mt-4 divide-y divide-[#EDF1F6]">
           {b.rows.map((r) => (
             <li key={r.rank} className="flex items-center gap-4 py-2">
-              <span className={`w-8 font-display text-lg font-extrabold ${r.rank <= 3 ? 'text-[#F2C14E]' : 'text-[#A3A8B8]'}`}>{r.rank}</span>
-              <span className="flex-1"><b>{r.name}</b><span className="text-sm text-[#A3A8B8]"> · {r.institution}</span></span>
+              <span className={`w-8 font-display text-lg font-extrabold ${r.rank <= 3 ? 'text-[#A16207]' : 'text-[#5B6B7F]'}`}>{r.rank}</span>
+              <span className="flex-1"><b>{r.name}</b><span className="text-sm text-[#5B6B7F]"> · {r.institution}</span></span>
               <span className="tabular-nums">{r.correct}/10 · {mmss(r.time_ms)}</span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="mt-4 text-[#C9CCD6]">No scores yet.</p>
+        <p className="mt-4 text-[#40566D]">No scores yet.</p>
       )}
     </section>
   );
@@ -198,16 +198,16 @@ export default function AiqWarmup() {
   return (
     <>
       <Head>
-        <title>Warm-up Sundays — AIQ India 2026 | TiEEdu</title>
+        <title>Warm-up Sundays — AIQ India 2027 | TiEEdu</title>
         <meta name="robots" content="noindex" />
       </Head>
       <AiqShell>
         <div className="mx-auto max-w-4xl px-4 pb-20 pt-10 sm:px-6">
-          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#A3A8B8] hover:text-[#F5F3EE]">← My AIQ dashboard</Link>
+          <Link href="/aiq/dashboard" className="text-sm font-semibold text-[#5B6B7F] hover:text-[#021C29]">← My AIQ dashboard</Link>
           <p className={`${aiqEyebrow} mt-6`}>Warm-up Sundays</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">10 questions. 10 minutes. Sunday 7–9 pm.</h1>
-          <p className="mt-2 max-w-2xl text-[#C9CCD6]">Practise under a clock before the real test, and see where you stand on the warm-up board. One go per round.</p>
-          {error && <p role="alert" className="mt-4 text-[#FFB59A]">{error}</p>}
+          <p className="mt-2 max-w-2xl text-[#40566D]">Practise under a clock before the real test, and see where you stand on the warm-up board. One go per round.</p>
+          {error && <p role="alert" className="mt-4 text-[#C2410C]">{error}</p>}
 
           <div className="mt-8 space-y-6">
             {v && v.status === 'open' && <Play v={v} onDone={(d) => { setV(d); void aiqWarmups().then(setO).catch(() => {}); }} />}
@@ -217,26 +217,26 @@ export default function AiqWarmup() {
             {o && (
               <ul className="grid gap-4 md:grid-cols-3">
                 {o.rounds.map((r) => (
-                  <li key={r.id} className={`${aiqCard} p-5 ${r.status === 'live' ? 'ring-2 ring-[#F84109]' : ''}`}>
-                    <p className="text-sm font-semibold text-[#A3A8B8]">{r.status === 'live' ? 'Live now' : r.status === 'closed' ? 'Closed' : 'Coming up'}</p>
+                  <li key={r.id} className={`${aiqCard} p-5 ${r.status === 'live' ? 'ring-2 ring-[#305EFF]' : ''}`}>
+                    <p className="text-sm font-semibold text-[#5B6B7F]">{r.status === 'live' ? 'Live now' : r.status === 'closed' ? 'Closed' : 'Coming up'}</p>
                     <h2 className="mt-1 font-display text-xl font-extrabold">{r.label}</h2>
-                    <p className="text-sm text-[#C9CCD6]">{when(r.opens)}</p>
+                    <p className="text-sm text-[#40566D]">{when(r.opens)}</p>
                     {r.mine?.status === 'submitted' ? (
                       <>
-                        <p className="mt-3"><b className="font-display text-2xl">{r.mine.correct}/{r.mine.total}</b>{r.mine.rank ? <span className="text-[#A3A8B8]"> · #{r.mine.rank.rank} of {r.mine.rank.of}</span> : null}</p>
+                        <p className="mt-3"><b className="font-display text-2xl">{r.mine.correct}/{r.mine.total}</b>{r.mine.rank ? <span className="text-[#5B6B7F]"> · #{r.mine.rank.rank} of {r.mine.rank.of}</span> : null}</p>
                         <button type="button" className={`${aiqBtnGhost} mt-3`} onClick={() => review(r.id)}>{r.status === 'closed' ? 'See answers' : 'My score'}</button>
                       </>
                     ) : r.status === 'live' && !v ? (
                       <button type="button" className={`${aiqBtn} mt-3`} disabled={busy} onClick={start}>{busy ? 'Starting…' : 'Play now'}</button>
                     ) : r.status === 'closed' ? (
-                      <p className="mt-3 text-sm text-[#A3A8B8]">You did not play this one.</p>
+                      <p className="mt-3 text-sm text-[#5B6B7F]">You did not play this one.</p>
                     ) : null}
                   </li>
                 ))}
               </ul>
             )}
             {o && !live && o.can_dry_run && !v && (
-              <p className="text-sm text-[#A3A8B8]">Staff: <button type="button" className="font-semibold text-[#FF6A3D] underline" onClick={start}>start a dry run of the next round</button> (not on the board, wipe it from the admin tab).</p>
+              <p className="text-sm text-[#5B6B7F]">Staff: <button type="button" className="font-semibold text-[#2950DA] underline" onClick={start}>start a dry run of the next round</button> (not on the board, wipe it from the admin tab).</p>
             )}
             {o && <Boards o={o} />}
           </div>

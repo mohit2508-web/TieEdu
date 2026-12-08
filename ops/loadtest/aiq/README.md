@@ -1,4 +1,4 @@
-# AIQ India 2026 load test
+# AIQ India 2027 load test
 
 This is plan item 3.1 in AIQ_NEXT_LEVEL_PLAN.md. Run it **on staging only**, never on tieedu.in. The goal is to
 check that 3,000 students taking the test at once (8,000 as a stretch goal) get fast answer saves.
@@ -7,7 +7,7 @@ check that 3,000 students taking the test at once (8,000 as a stretch goal) get 
 
 Each k6 virtual user is one student. Over about 10 minutes the students arrive and ping the
 lobby. Then each one starts the test, answers all 25 questions with 10–50 seconds of
-"thinking" each, and submits. That is the 20 December pattern: a rush at 11:00, then a steady
+"thinking" each, and submits. That is the 1 January pattern: a rush at 11:00, then a steady
 stream of answer saves.
 
 ## Steps

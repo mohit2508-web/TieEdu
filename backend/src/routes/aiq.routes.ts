@@ -16,7 +16,7 @@ import type { EmailKind } from '../aiq/engine';
 import QRCode from 'qrcode';
 
 /**
- * AIQ India 2026 (AIQ_INDIA_2026_PLAN.md).
+ * AIQ India 2027 (AIQ_INDIA_2026_PLAN.md).
  *
  * Public:  GET  /api/aiq                         event info, phase, registration count
  *          GET  /api/aiq/institution/:code       name behind a tracking link
@@ -169,7 +169,7 @@ aiqRouter.get('/partner/:code/poster.pdf', requireAuth, h(async (req, res) => {
   const pdf = await buildPartnerPosterPdf({ code: inst.code, name: inst.name, link: instLink(inst.code) });
   noStore(res);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2026-poster-${inst.code}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2027-poster-${inst.code}.pdf"`);
   res.send(pdf);
 }));
 
@@ -360,7 +360,7 @@ aiqRouter.get('/certificate.pdf', requireAuth, h(async (req, res) => {
   const c = await svc.issueCertificate(settings(), req.userId!);
   const pdf = await buildAiqCertificatePdf(c);
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2026-${c.serial}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="AIQ-India-2027-${c.serial}.pdf"`);
   res.setHeader('Cache-Control', 'private, no-store');
   res.send(pdf);
 }));

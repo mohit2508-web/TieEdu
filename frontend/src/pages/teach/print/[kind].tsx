@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -6,11 +6,15 @@ import { ArrowLeft, Printer } from 'lucide-react';
 import { CARD_STYLE, MISSIONS, ROLE_BADGES, agentCards, conceptOf, getUnit, lessonFor, notesFor, type Lesson, type Unit } from '@/lib/agentkit';
 import { RequireAuth } from '@/components/auth/RequireAuth';
 import { AnswerKey } from '@/components/teach/AnswerKey';
+import { SchoolReportView } from '@/components/teach/SchoolReportView';
+import { parentCards, schoolReport, type SchoolReport } from '@/lib/classroom/api';
 
 /**
  * /teach/print/[kind]: printables for A4 (phase 4 part 2).
  *   ?m=<mission>  lesson · workbook · exit
  *   ?u=<unit>     answers · cards · board · badges · guide
+ *   ?c=<class>    parents (parent cards: code + QR)
+ *   ?s=<school>   school (the principal's report, aggregates only)
  * Everything a child reads is in English and Hindi.
  */
 
@@ -26,6 +30,7 @@ const CSS = `
 .pr .room .items{font-size:22px;display:flex;flex-wrap:wrap;gap:10px}.pr .badge{border:2px solid #333;border-radius:50%;width:62mm;height:62mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8mm;break-inside:avoid;margin:auto}
 .pr table{border-collapse:collapse;width:100%}.pr td,.pr th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
 .pr .page{break-after:page}
+.pr .qr svg{width:100%!important;height:100%!important;display:block}
 @page{size:A4;margin:10mm}
 @media print{.no-print{display:none!important}body{background:#fff!important}.pr{padding:0;max-width:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
@@ -323,9 +328,66 @@ function Answers({ u }: { u: Unit }) {
   );
 }
 
-const TITLES: Record<string, string> = { lesson: 'Lesson plan', workbook: 'Workbook page', exit: 'Exit tickets', answers: 'Answer keys', cards: 'Agent Cards', board: 'World board', badges: 'Role badges', guide: 'Teacher guide' };
+function useLoad<T>(fn: (() => Promise<T>) | null) {
+  const [v, setV] = useState<T | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    if (!fn) return;
+    fn().then(setV, (e) => setErr(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return { v, err };
+}
 
-function Printable({ kind, m, u }: { kind: string; m: string; u: string }) {
+function ParentCardsSheet({ classId }: { classId: string }) {
+  const { v, err } = useLoad(() => parentCards(classId));
+  if (err) return <p>{err}</p>;
+  if (!v) return <p className="muted">Loading…</p>;
+  return (
+    <>
+      <p className="muted no-print">Cut along the dashed lines and send one card home with each child. Keep the code private: anyone with it can see that child&apos;s progress and change consent. If a card is lost, use &quot;New parent code&quot; on the Students page.</p>
+      <div className="row two">
+        {v.cards.map((c) => (
+          <div key={c.code} className="dash" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {/* The SVG comes from our own server's QR encoder. */}
+            <div className="qr" style={{ width: 104, height: 104, flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: c.qr_svg }} />
+            <div>
+              <div style={{ fontSize: 11 }}>
+                TiEEdu Agent Playground · {v.class_name} · For the parent of
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 800 }}>{c.name}</div>
+              <div style={{ fontSize: 11 }}>Scan, or go to tieedu.in/playground/parent and type:</div>
+              <div style={{ fontFamily: 'monospace', fontSize: 18, fontWeight: 800, letterSpacing: 2 }}>{c.code}</div>
+              <div style={{ fontSize: 10 }} className="hi">
+                स्कैन करें या tieedu.in/playground/parent पर कोड डालें। प्रगति देखें और असली AI दिमाग के लिए सहमति दें।
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function SchoolSheet({ schoolId }: { schoolId: string }) {
+  const { v, err } = useLoad<SchoolReport>(() => schoolReport(schoolId));
+  if (err) return <p>{err}</p>;
+  if (!v) return <p className="muted">Loading…</p>;
+  return (
+    <>
+      <p className="muted">Agent Playground · school report</p>
+      <h1>
+        {v.school.name}
+        {v.school.city ? `, ${v.school.city}` : ''}
+      </h1>
+      <SchoolReportView r={v} print />
+    </>
+  );
+}
+
+const TITLES: Record<string, string> = { lesson: 'Lesson plan', workbook: 'Workbook page', exit: 'Exit tickets', answers: 'Answer keys', cards: 'Agent Cards', board: 'World board', badges: 'Role badges', guide: 'Teacher guide', parents: 'Parent cards', school: 'School report' };
+
+function Printable({ kind, m, u, c, sc }: { kind: string; m: string; u: string; c: string; sc: string }) {
   const lesson = m ? lessonFor(m) : null;
   const unit = getUnit(u) || lesson?.unit || null;
   let body: React.ReactNode = null;
@@ -337,6 +399,8 @@ function Printable({ kind, m, u }: { kind: string; m: string; u: string }) {
   else if (unit && kind === 'board') body = <Board u={unit} />;
   else if (unit && kind === 'badges') body = <Badges />;
   else if (unit && kind === 'guide') body = <Guide u={unit} />;
+  else if (c && kind === 'parents') body = <ParentCardsSheet classId={c} />;
+  else if (sc && kind === 'school') body = <SchoolSheet schoolId={sc} />;
   return (
     <div style={{ background: '#e9e6df', minHeight: '100dvh' }}>
       <Head>
@@ -345,7 +409,7 @@ function Printable({ kind, m, u }: { kind: string; m: string; u: string }) {
       </Head>
       <style>{CSS}</style>
       <div className="no-print sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-card px-4 py-2">
-        <Link href={lesson ? `/teach/lessons/${lesson.mission.id}` : '/teach/lessons'} className="inline-flex items-center gap-1 text-sm font-semibold text-link">
+        <Link href={lesson ? `/teach/lessons/${lesson.mission.id}` : c ? `/teach/${c}` : sc ? `/principal/${sc}` : '/teach/lessons'} className="inline-flex items-center gap-1 text-sm font-semibold text-link">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back
         </Link>
         <span className="text-sm font-bold text-heading">{TITLES[kind] || 'Printable'}</span>
@@ -367,7 +431,7 @@ export default function PrintPage() {
   const s = (v: unknown) => (typeof v === 'string' ? v : '');
   return (
     <RequireAuth>
-      <Printable kind={s(q.kind)} m={s(q.m)} u={s(q.u)} />
+      <Printable kind={s(q.kind)} m={s(q.m)} u={s(q.u)} c={s(q.c)} sc={s(q.s)} />
     </RequireAuth>
   );
 }

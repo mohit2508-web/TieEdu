@@ -187,7 +187,7 @@ export function SchoolsShell({ title, description, path, children, jsonLd }: { t
       <main id="main">{children}</main>
 
       <footer className="border-t border-[#E7DDCB] bg-[#F3ECDF]">
-        <div className={cn(wrap, 'grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4')}>
+        <div className={cn(wrap, 'grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-5')}>
           <div className="flex flex-col gap-3 lg:col-span-2">
             <Link href="/schools" className="flex items-baseline gap-2">
               <span className="text-[22px] font-extrabold tracking-tight text-[#F84109]">TiEEdu</span>
@@ -208,6 +208,21 @@ export function SchoolsShell({ title, description, path, children, jsonLd }: { t
                 {p.label}
               </Link>
             ))}
+          </div>
+          <div className="flex flex-col gap-2 text-[15px]">
+            <span className="font-semibold">Sign in</span>
+            <Link href="/principal" className="text-[#4F5A54] hover:text-[#16201B]">
+              Principal: your school
+            </Link>
+            <Link href="/teach" className="text-[#4F5A54] hover:text-[#16201B]">
+              Teacher: your classes
+            </Link>
+            <Link href="/playground/parent" className="text-[#4F5A54] hover:text-[#16201B]">
+              Parent: with a parent code
+            </Link>
+            <Link href="/playground/join" className="text-[#4F5A54] hover:text-[#16201B]">
+              Student: join a class
+            </Link>
           </div>
           <div className="flex flex-col gap-2 text-[15px]">
             <span className="font-semibold">TiEEdu</span>

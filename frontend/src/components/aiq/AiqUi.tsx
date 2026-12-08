@@ -1,45 +1,70 @@
 import React, { useEffect, useState } from 'react';
 import { timeLeft } from '@/lib/aiqApi';
+import { aiqFontVars } from '@/styles/aiqFonts';
 
 /**
- * AIQ India 2026 — shared look (matches the AIQ design kit): deep ink ground,
- * the TiEEdu brand orange, warm gold for awards. The AIQ pages keep this look
- * in both the light and dark site themes, like an event microsite.
+ * AIQ India 2027 — shared look: a white, airy event microsite with navy ink
+ * and electric blue (#305EFF), pastel section tints, thin display type
+ * (TASA Orbiter) and small uppercase CTA chips. The TiEEdu logo keeps its own
+ * colours. The AIQ pages keep this look in both the light and dark site themes.
  */
 
 export const AIQ_COLORS = {
-  ink: '#0B0D14',
-  panel: '#121520',
-  text: '#F5F3EE',
-  muted: '#A3A8B8',
-  orange: '#F84109',
-  orangeHover: '#FF6A3D',
-  gold: '#F2C14E',
-  line: 'rgba(245,243,238,0.16)',
+  ink: '#021C29',
+  body: '#40566D',
+  muted: '#5B6B7F',
+  blue: '#305EFF',
+  blueDeep: '#2950DA',
+  blueNight: '#0B1F7A',
+  paper: '#FFFFFF',
+  mist: '#F4F7FB',
+  mint: '#F2FAEE',
+  teal: '#E4F1F2',
+  sky: '#E8F0FB',
+  line: '#E2E8F0',
+  gold: '#A16207',
 } as const;
 
-export const dotGrid: React.CSSProperties = {
-  backgroundColor: AIQ_COLORS.ink,
-  backgroundImage: 'radial-gradient(rgba(255,255,255,0.07) 1.3px, transparent 1.3px)',
-  backgroundSize: '28px 28px',
-};
+/** Kept for older imports: the AIQ ground is now plain white. */
+export const dotGrid: React.CSSProperties = { backgroundColor: '#FFFFFF' };
 
-/** Full-width dark section used by every AIQ page. */
+/*
+ * Scoped rules for every AIQ page: the AIQ fonts replace the site's display
+ * and body faces, and display headings are set thin and tightly tracked (the
+ * pages keep their `font-display font-extrabold` classes; this softens them).
+ */
+const AIQ_SCOPE_CSS = `
+.aiq-scope { --font-display: var(--aiq-display), system-ui, sans-serif; font-family: var(--aiq-body), system-ui, sans-serif; }
+.aiq-scope .font-display { font-family: var(--aiq-display), system-ui, sans-serif; letter-spacing: -0.03em; }
+.aiq-scope :is(h1, h2, h3, h4).font-display { font-weight: 400; }
+.aiq-scope .font-display.font-extrabold, .aiq-scope .font-display.font-bold { font-weight: 500; }
+.aiq-scope .aiq-serif { font-family: var(--aiq-serif), Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+.aiq-scope ::selection { background: #305EFF; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .aiq-scope *, .aiq-scope *::before, .aiq-scope *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+`;
+
+/** Every AIQ page sits in this: white ground, navy ink, the AIQ fonts. */
 export const AiqShell: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  // tk-inherit-p: the global h1–h6 and p rules colour text for light pages; here it inherits the light ink.
-  <main className={`tk-inherit-p min-h-screen text-[#F5F3EE] ${className}`} style={dotGrid}>
+  // tk-inherit-p: the global h1–h6 and p rules colour text for site pages; here they inherit the AIQ ink.
+  <main className={`aiq-scope tk-inherit-p min-h-screen bg-white text-[#021C29] ${aiqFontVars} ${className}`}>
+    <style dangerouslySetInnerHTML={{ __html: AIQ_SCOPE_CSS }} />
     {children}
   </main>
 );
 
+/** Primary action: a solid blue chip with small capitals (Razorpay-style CTA), 48px tall for thumbs. */
 export const aiqBtn =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#F84109] px-7 py-3 font-display text-base font-extrabold text-[#0B0D14] transition hover:bg-[#FF6A3D] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C14E] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[6px] bg-[#305EFF] px-6 py-3 text-sm font-semibold uppercase tracking-[0.06em] text-white transition hover:bg-[#2950DA] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#305EFF] disabled:cursor-not-allowed disabled:opacity-60';
 export const aiqBtnGhost =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-white/30 px-6 py-3 font-semibold text-[#F5F3EE] transition hover:border-white/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F2C14E]';
-export const aiqCard = 'rounded-2xl border border-white/15 bg-[#121520]';
-export const aiqEyebrow = 'text-xs font-bold uppercase tracking-[0.22em] text-[#F84109]';
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[6px] border border-[#021C29]/20 bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.06em] text-[#021C29] transition hover:border-[#021C29]/50 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#305EFF]';
+/** White chip on blue panels. */
+export const aiqBtnOnBlue =
+  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[6px] bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.06em] text-[#021C29] transition hover:bg-[#E8F0FB] active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+export const aiqCard = 'rounded-[20px] border border-[#E2E8F0] bg-white';
+/** Slash label, e.g. "/HOW IT WORKS". */
+export const aiqEyebrow = "text-xs font-semibold uppercase tracking-[0.08em] text-[#305EFF] before:content-['/']";
 export const aiqInput =
-  'mt-1 w-full rounded-xl border border-white/20 bg-[#0B0D14] px-4 py-3 text-base text-[#F5F3EE] placeholder:text-[#7D8396] focus:border-[#F84109] focus:outline-none focus:ring-2 focus:ring-[#F84109]/40';
+  'mt-1 w-full rounded-[10px] border border-[#D7DEE8] bg-white px-4 py-3 text-base text-[#021C29] placeholder:text-[#94A3B8] focus:border-[#305EFF] focus:outline-none focus:ring-2 focus:ring-[#305EFF]/25';
 
 /** Ticks once a second; null on the server and the first client frame (no hydration mismatch). */
 export function useNow(intervalMs = 1000): number | null {
@@ -66,12 +91,12 @@ export const Countdown: React.FC<{ target: string; size?: 'lg' | 'md'; label?: s
   const big = size === 'lg';
   return (
     <div role="timer" aria-label={label || 'Countdown'}>
-      {label && <p className="mb-3 text-xs font-bold uppercase tracking-[0.22em] text-[#A3A8B8]">{label}</p>}
+      {label && <p className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#5B6B7F]">{label}</p>}
       <div className="grid grid-cols-4 gap-2 sm:gap-3">
         {units.map((u) => (
-          <div key={u.l} className={`${aiqCard} text-center ${big ? 'px-2 py-4 sm:py-5' : 'px-1 py-3'}`}>
-            <div className={`font-display font-extrabold tabular-nums leading-none ${big ? 'text-4xl sm:text-5xl' : 'text-2xl sm:text-3xl'}`}>{u.v}</div>
-            <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#A3A8B8]">{u.l}</div>
+          <div key={u.l} className={`rounded-[14px] bg-[#F4F7FB] text-center text-[#021C29] ${big ? 'px-2 py-4 sm:py-5' : 'px-1 py-3'}`}>
+            <div className={`font-display tabular-nums leading-none tracking-[-0.04em] ${big ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl'}`}>{u.v}</div>
+            <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5B6B7F]">{u.l}</div>
           </div>
         ))}
       </div>
@@ -82,27 +107,27 @@ export const Countdown: React.FC<{ target: string; size?: 'lg' | 'md'; label?: s
 /** The neural motif from the posters. Decorative. */
 export const NeuralArt: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg aria-hidden="true" viewBox="0 0 620 620" className={className}>
-    <g stroke="#F84109" strokeOpacity="0.32" strokeWidth="1.5" fill="none">
+    <g stroke="#305EFF" strokeOpacity="0.28" strokeWidth="1.5" fill="none">
       <path d="M310 310 L120 180 M310 310 L230 70 M310 310 L430 90 M310 310 L560 230 M310 310 L540 420 M310 310 L400 560 M310 310 L200 520 M310 310 L70 380 M120 180 L230 70 L430 90 L560 230 L540 420 L400 560 L200 520 L70 380 Z" />
     </g>
-    <circle cx="310" cy="310" r="210" stroke="#F84109" strokeOpacity="0.16" strokeWidth="1.5" fill="none" />
-    <circle cx="310" cy="310" r="290" stroke="#F5F3EE" strokeOpacity="0.06" strokeWidth="1.5" fill="none" />
-    <g fill="#0B0D14" stroke="#F84109" strokeWidth="3">
+    <circle cx="310" cy="310" r="210" stroke="#305EFF" strokeOpacity="0.14" strokeWidth="1.5" fill="none" />
+    <circle cx="310" cy="310" r="290" stroke="#021C29" strokeOpacity="0.06" strokeWidth="1.5" fill="none" />
+    <g fill="#FFFFFF" stroke="#305EFF" strokeWidth="3">
       {[[120, 180], [230, 70], [430, 90], [560, 230], [540, 420], [400, 560], [200, 520], [70, 380]].map(([x, y]) => (
         <circle key={`${x}-${y}`} cx={x} cy={y} r="9" />
       ))}
     </g>
-    <circle cx="310" cy="310" r="16" fill="#F84109" />
+    <circle cx="310" cy="310" r="16" fill="#305EFF" />
   </svg>
 );
 
 const BADGE_TONE: Record<string, string> = {
-  champion: '#F2C14E', finalist: '#D9DCE3', elite: '#B69CFF', star: '#6FA8FF', certified: '#3CC8B4',
-  early_bird: '#FFB547', practice_streak: '#F84109', squad_leader: '#FF7AB6', warmup_topper: '#9EE8DD', ambassador: '#F2C14E',
+  champion: '#A16207', finalist: '#475569', elite: '#6D28D9', star: '#2F6FEB', certified: '#047857',
+  early_bird: '#B45309', practice_streak: '#C2410C', squad_leader: '#BE185D', warmup_topper: '#0F766E', ambassador: '#A16207',
 };
 
 export const BadgeChip: React.FC<{ id: string; label: string }> = ({ id, label }) => {
-  const c = BADGE_TONE[id] || '#A3A8B8';
+  const c = BADGE_TONE[id] || '#5B6B7F';
   return (
     <span className="inline-flex items-center gap-2 rounded-full border-2 px-3 py-1.5 text-sm font-bold" style={{ borderColor: c, color: c }}>
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill={c}><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z" /></svg>

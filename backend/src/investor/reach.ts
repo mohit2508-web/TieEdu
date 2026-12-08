@@ -36,7 +36,7 @@ const FLUSH_MS = 5 * 60_000;
 const PER_IP_PER_MINUTE = 90;
 
 /** Never counted: staff consoles, sign-in, private areas, assets. */
-const NEVER_COUNT = ['/admin', '/investor', '/hq', '/tpo', '/track', '/login', '/signup', '/forgot-password', '/reset-password', '/verify-email', '/api', '/_next', '/account', '/parent', '/parent-email', '/school'];
+const NEVER_COUNT = ['/admin', '/console', '/investor', '/hq', '/tpo', '/track', '/login', '/signup', '/forgot-password', '/reset-password', '/verify-email', '/api', '/_next', '/account', '/parent', '/parent-email', '/school'];
 
 const GROUPS: [RegExp, string][] = [
   [/^\/$/, 'Home'],

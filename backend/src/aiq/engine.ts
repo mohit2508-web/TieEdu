@@ -1,5 +1,5 @@
 /**
- * AIQ India 2026 — the rules, with no database (AIQ_INDIA_2026_PLAN.md).
+ * AIQ India 2027 — the rules, with no database (AIQ_INDIA_2026_PLAN.md).
  *
  * Everything here is pure so the test suite can pin the dates, the scoring and
  * the ranking without a server. The store (store.ts) and the routes only move
@@ -8,14 +8,14 @@
 
 export const AIQ = {
   id: 'aiq-2026',
-  name: 'AIQ India 2026',
+  name: 'AIQ India 2027',
   registration_opens: '2026-11-26T00:00:00+05:30',
-  registration_closes: '2026-12-20T13:00:00+05:30',
+  registration_closes: '2027-01-01T13:00:00+05:30',
   daily_from: '2026-11-26',
-  daily_to: '2026-12-19',
-  test_opens: '2026-12-20T11:00:00+05:30',
-  last_start: '2026-12-20T13:35:00+05:30',
-  test_closes: '2026-12-20T14:00:00+05:30',
+  daily_to: '2026-12-31',
+  test_opens: '2027-01-01T11:00:00+05:30',
+  last_start: '2027-01-01T13:35:00+05:30',
+  test_closes: '2027-01-01T14:00:00+05:30',
   questions: 25,
   minutes: 25,
   points_each: 8,
@@ -590,9 +590,9 @@ export function dailyCalendar(answers: { day: string; correct: boolean }[], toda
 /** Warm-up Sundays (§2.2): a 10-question, 10-minute mini test, 7–9 pm IST. */
 export const WARMUP = { questions: 10, minutes: 10, points_each: 10 } as const;
 export const WARMUP_ROUNDS = [
-  { id: 'w1', label: 'Warm-up 1', opens: '2026-11-29T19:00:00+05:30', closes: '2026-11-29T21:00:00+05:30' },
-  { id: 'w2', label: 'Warm-up 2', opens: '2026-12-06T19:00:00+05:30', closes: '2026-12-06T21:00:00+05:30' },
-  { id: 'w3', label: 'Warm-up 3', opens: '2026-12-13T19:00:00+05:30', closes: '2026-12-13T21:00:00+05:30' },
+  { id: 'w1', label: 'Warm-up 1', opens: '2026-12-13T19:00:00+05:30', closes: '2026-12-13T21:00:00+05:30' },
+  { id: 'w2', label: 'Warm-up 2', opens: '2026-12-20T19:00:00+05:30', closes: '2026-12-20T21:00:00+05:30' },
+  { id: 'w3', label: 'Warm-up 3', opens: '2026-12-27T19:00:00+05:30', closes: '2026-12-27T21:00:00+05:30' },
 ] as const;
 export type WarmupRound = (typeof WARMUP_ROUNDS)[number];
 export const WARMUP_TOPPER_RANK = 10;
@@ -625,21 +625,22 @@ export type EmailKind = 'welcome' | 'parent' | 'd7' | 'd1' | 't15' | 'nonstarter
 export const EMAIL_WINDOWS: Record<Exclude<EmailKind, 'results' | 'results_parent'>, { from: string; to: string }> = {
   welcome: { from: AIQ.registration_opens, to: AIQ.registration_closes },
   parent: { from: AIQ.registration_opens, to: AIQ.registration_closes },
-  d7: { from: '2026-12-13T10:00:00+05:30', to: '2026-12-14T10:00:00+05:30' },
-  d1: { from: '2026-12-19T18:00:00+05:30', to: '2026-12-20T09:00:00+05:30' },
-  t15: { from: '2026-12-20T10:45:00+05:30', to: '2026-12-20T11:30:00+05:30' },
-  nonstarter: { from: '2026-12-20T12:30:00+05:30', to: '2026-12-20T13:15:00+05:30' },
+  // "Five days to go", on the morning of the last warm-up.
+  d7: { from: '2026-12-27T10:00:00+05:30', to: '2026-12-28T10:00:00+05:30' },
+  d1: { from: '2026-12-31T18:00:00+05:30', to: '2027-01-01T09:00:00+05:30' },
+  t15: { from: '2027-01-01T10:45:00+05:30', to: '2027-01-01T11:30:00+05:30' },
+  nonstarter: { from: '2027-01-01T12:30:00+05:30', to: '2027-01-01T13:15:00+05:30' },
 };
 export const WELCOME_FRESH_MS = 48 * 60 * 60 * 1000;
 
-/** Kinds whose window is open now. `results` is open once results are published, until 27 Dec. */
+/** Kinds whose window is open now. `results` is open once results are published, until 8 Jan. */
 export function dueEmailKinds(s: AiqSettings, now = Date.now()): EmailKind[] {
   if (s.emails !== 'on') return [];
   const out: EmailKind[] = [];
   for (const [k, w] of Object.entries(EMAIL_WINDOWS) as [EmailKind, { from: string; to: string }][]) {
     if (now >= ms(w.from) && now < ms(w.to)) out.push(k);
   }
-  if (s.results_published && now < ms('2026-12-27T23:59:00+05:30')) out.push('results', 'results_parent');
+  if (s.results_published && now < ms('2027-01-08T23:59:00+05:30')) out.push('results', 'results_parent');
   return out;
 }
 

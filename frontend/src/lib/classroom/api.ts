@@ -113,9 +113,11 @@ export interface ClassStudent {
   at_mission: string | null;
   last_seen: string | null;
   placement: { band: string; scores: Record<string, number>; at: string } | null;
+  consent: { given: boolean; at: string } | null;
 }
 export interface ClassView {
   class: ClassRow;
+  school: { school_id: string; name: string } | null;
   students: ClassStudent[];
   progress: Array<MissionProgress & { student_id: string }>;
   missions: Array<{ id: string; title: string; band: string; sandbox: string }>;
@@ -130,9 +132,59 @@ export const patchClass = (id: string, patch: Partial<Pick<ClassRow, 'name' | 'g
   teach(`/classes/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }).then((b) => b.class);
 export const deleteClass = (id: string) => teach(`/classes/${id}`, { method: 'DELETE' });
 export const addStudents = (id: string, names: string[]) => teach(`/classes/${id}/students`, { method: 'POST', body: JSON.stringify({ names }) }).then((b) => b.students);
-export const patchStudent = (id: string, sid: string, patch: { name?: string; new_pictures?: boolean; unlock?: boolean }) => teach(`/classes/${id}/students/${sid}`, { method: 'PATCH', body: JSON.stringify(patch) }).then((b) => b.student);
+export const patchStudent = (id: string, sid: string, patch: { name?: string; new_pictures?: boolean; unlock?: boolean; new_parent_code?: boolean }) => teach(`/classes/${id}/students/${sid}`, { method: 'PATCH', body: JSON.stringify(patch) }).then((b) => b.student);
 export const removeStudent = (id: string, sid: string) => teach(`/classes/${id}/students/${sid}`, { method: 'DELETE' });
 
 /** The placement test: the server scores the answers and keeps the band for the teacher. */
 export const reportPlacement = (answers: Record<string, number>) =>
   kid('/me/placement', { method: 'POST', body: JSON.stringify({ answers }) }).then((r) => kidJson<{ placement: { band: string; scores: Record<string, number>; start: string } }>(r));
+
+// ---- parents (no account; the parent code) ----
+
+export interface ParentView {
+  child: { name: string };
+  class: { name: string; grade: number; real_brain: boolean };
+  school: { name: string } | null;
+  missions: Array<{ mission_id: string; title: string; stars: number; assigned: boolean }>;
+  totals: { stars: number; missions_done: number };
+  placement: { band: string } | null;
+  week: Array<{ date: string; minutes: number }>;
+  last_seen: string | null;
+  consent: { given: boolean; parent_name: string; relation: string; at: string } | null;
+}
+
+const open = (path: string, body: unknown) => fetch(`${BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => json<any>(r));
+export const parentView = (code: string): Promise<ParentView> => open('/parent/view', { code });
+export const parentConsent = (code: string, given: boolean, parent_name: string, relation: string) => open('/parent/consent', { code, given, parent_name, relation }).then((b) => b.consent as NonNullable<ParentView['consent']>);
+
+// ---- teachers: parent cards and schools ----
+
+export const parentCards = (id: string): Promise<{ class_name: string; cards: Array<{ name: string; code: string; qr_svg: string }> }> => teach(`/classes/${id}/parent-cards`);
+export const joinSchool = (id: string, code: string): Promise<{ school: { school_id: string; name: string } }> => teach(`/classes/${id}/school`, { method: 'POST', body: JSON.stringify({ code }) });
+export const leaveSchool = (id: string) => teach(`/classes/${id}/school`, { method: 'DELETE' });
+
+// ---- principals (aggregates only) ----
+
+export interface SchoolRow {
+  school_id: string;
+  name: string;
+  city: string;
+  invite_code: string;
+  created_at: string;
+  classes?: number;
+}
+type Num = number | null;
+export interface SchoolReport {
+  school: { school_id: string; name: string; city: string; invite_code: string };
+  generated_at: string;
+  min_group: number;
+  totals: { classes: number; children: number; hidden: boolean; active_7d: Num; avg_stars: Num; done_pct: Num; stuck: Num; minutes_7d_avg: Num; consent_given: Num };
+  classes: Array<{ class_id: string; name: string; grade: number; children: number; hidden: boolean; active_7d: Num; avg_stars: Num; done_pct: Num; stuck: Num; minutes_7d_avg: Num; placement: Record<'explorer' | 'builder' | 'maker' | 'none', number> | null; consent_given: Num }>;
+  missions: Array<{ mission_id: string; title: string; band: string; hidden: boolean; attempted: Num; done_pct: Num; avg_stars: Num }>;
+}
+export const listSchools = (): Promise<SchoolRow[]> => teach('/schools').then((b) => b.schools);
+export const createSchool = (name: string, city: string): Promise<SchoolRow> => teach('/schools', { method: 'POST', body: JSON.stringify({ name, city }) }).then((b) => b.school);
+export const schoolReport = (id: string): Promise<SchoolReport> => teach(`/schools/${id}/report`);
+export const renewInvite = (id: string): Promise<SchoolRow> => teach(`/schools/${id}/invite`, { method: 'POST', body: '{}' }).then((b) => b.school);
+export const removeClassFromSchool = (id: string, classId: string) => teach(`/schools/${id}/classes/${classId}`, { method: 'DELETE' });
+export const deleteSchool = (id: string) => teach(`/schools/${id}`, { method: 'DELETE' });

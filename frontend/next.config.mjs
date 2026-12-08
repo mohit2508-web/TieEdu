@@ -137,6 +137,9 @@ const nextConfig = {
         permanent: true,
       },
       // The first coding pages moved into the Practice hub (PRACTICE_MODE_PLAN.md §3).
+      // The investor dashboard is shown as the Administrator Console (INVESTOR_DASHBOARD_PLAN.md).
+      { source: '/investor', destination: '/console', permanent: false },
+      { source: '/investor/:path*', destination: '/console/:path*', permanent: false },
       { source: '/code', destination: '/practice/dsa', permanent: true },
       { source: '/code/:id', destination: '/practice/problem/:id', permanent: true },
     ];

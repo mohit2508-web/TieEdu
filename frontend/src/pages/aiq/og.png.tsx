@@ -24,19 +24,20 @@ export default function AiqOgImage() {
 
 const FALLBACK = '/aiq/og-card.png';
 
-let assets: { logo: string; fonts: { name: string; data: Buffer; weight: 600 | 800; style: 'normal' }[] } | null = null;
+let assets: { logo: string; fonts: { name: string; data: Buffer; weight: 400 | 500 | 600; style: 'normal' }[] } | null = null;
 function loadAssets() {
   if (assets) return assets;
   const root = process.cwd();
-  const font = (file: string) => fs.readFileSync(path.join(root, 'node_modules/@fontsource/poppins/files', file));
+  const file = (pkg: string, f: string) => fs.readFileSync(path.join(root, 'node_modules/@fontsource', pkg, 'files', f));
   const logo = fs.readFileSync(path.join(root, 'public/logo.svg')).toString('base64');
   assets = {
     logo: `data:image/svg+xml;base64,${logo}`,
     fonts: [
-      { name: 'Poppins', data: font('poppins-latin-800-normal.woff'), weight: 800, style: 'normal' },
-      { name: 'Poppins', data: font('poppins-latin-600-normal.woff'), weight: 600, style: 'normal' },
-      // The ₹ sign is only in the Devanagari subset; a separate family name makes satori fall back to it.
-      { name: 'PoppinsRupee', data: font('poppins-devanagari-600-normal.woff'), weight: 600, style: 'normal' },
+      { name: 'Tasa', data: file('tasa-orbiter', 'tasa-orbiter-latin-400-normal.woff'), weight: 400, style: 'normal' },
+      { name: 'InterTight', data: file('inter-tight', 'inter-tight-latin-500-normal.woff'), weight: 500, style: 'normal' },
+      { name: 'InterTight', data: file('inter-tight', 'inter-tight-latin-600-normal.woff'), weight: 600, style: 'normal' },
+      // The ₹ sign lives in the latin-ext subset; a separate family name makes satori fall back to it.
+      { name: 'InterTightExt', data: file('inter-tight', 'inter-tight-latin-ext-600-normal.woff'), weight: 600, style: 'normal' },
     ],
   };
   return assets;
@@ -72,7 +73,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res, query }) => 
         const band = bandById(pr.band);
         const image = new ImageResponse(
           <AiqResultOgCard logoSrc={logo} name={pr.name} institution={pr.institution} score={pr.score} maxScore={pr.max_score}
-            bandName={band?.name || ''} bandColor={band?.color || '#F84109'} rankNational={pr.rank_national} topPercent={pr.top_percent} />,
+            bandName={band?.name || ''} bandColor={band?.color || '#305EFF'} rankNational={pr.rank_national} topPercent={pr.top_percent} />,
           { ...AIQ_OG_SIZE, fonts }
         );
         res.setHeader('Content-Type', 'image/png');

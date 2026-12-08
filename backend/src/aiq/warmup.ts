@@ -105,7 +105,7 @@ export async function start(s: AiqSettings, userId: string, now = Date.now()) {
   const pick = roundToStart(s, reg.email, now);
   if (!pick) {
     const next = WARMUP_ROUNDS.find((r) => warmupStatus(r, now) === 'upcoming');
-    throw new AiqError(403, next ? `The next warm-up opens on ${new Date(next.opens).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}.` : 'The warm-ups are over. See you on 20 December!', 'closed');
+    throw new AiqError(403, next ? `The next warm-up opens on ${new Date(next.opens).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })}.` : 'The warm-ups are over. See you on 1 January!', 'closed');
   }
   const existing = await current(userId, pick.round.id, now);
   if (existing) {

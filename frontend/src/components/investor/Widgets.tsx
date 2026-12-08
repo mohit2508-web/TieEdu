@@ -179,7 +179,7 @@ export const viaLabel = (via: string | null) =>
   via === 'you' ? (
     <span className="inline-flex items-center rounded-full bg-success-soft text-success px-2 py-0.5 text-[11px] font-bold">Via you</span>
   ) : via === 'another' ? (
-    <span className="inline-flex items-center rounded-full bg-surface-hover text-[--text-muted] px-2 py-0.5 text-[11px] font-bold">Another investor</span>
+    <span className="inline-flex items-center rounded-full bg-surface-hover text-[--text-muted] px-2 py-0.5 text-[11px] font-bold">Another partner</span>
   ) : via ? (
     <span className="inline-flex items-center rounded-full bg-signal-soft text-brand-ink px-2 py-0.5 text-[11px] font-bold">{via}</span>
   ) : (

@@ -1,15 +1,15 @@
 import { API_BASE_URL, apiFetch } from './api';
 
-/** AIQ India 2026 — client for backend/src/routes/aiq.routes.ts (AIQ_INDIA_2026_PLAN.md). */
+/** AIQ India 2027 — client for backend/src/routes/aiq.routes.ts (AIQ_INDIA_2026_PLAN.md). */
 
 export type Track = 'junior' | 'senior' | 'college';
 export type Phase = 'before' | 'registration' | 'test_live' | 'scoring' | 'results';
 
 export const AIQ_DATES = {
   registration_opens: '2026-11-26T00:00:00+05:30',
-  test_opens: '2026-12-20T11:00:00+05:30',
-  last_start: '2026-12-20T13:35:00+05:30',
-  test_closes: '2026-12-20T14:00:00+05:30',
+  test_opens: '2027-01-01T11:00:00+05:30',
+  last_start: '2027-01-01T13:35:00+05:30',
+  test_closes: '2027-01-01T14:00:00+05:30',
 } as const;
 
 export interface AiqInfo {
@@ -193,12 +193,13 @@ export const BADGE_LABEL: Record<string, string> = {
   ambassador: 'Campus Ambassador',
 };
 
+/** Topic ids to their AIQ challenge names (see AIQ_CHALLENGES in components/aiq/aiqContent.ts). */
 export const TOPIC_LABEL: Record<string, string> = {
-  basics: 'AI basics',
-  daily_life: 'AI in daily life',
-  prompting: 'Using AI tools',
-  ethics: 'AI safety & ethics',
-  news: 'AI news',
+  basics: 'AI Genius',
+  daily_life: 'AI Around You',
+  prompting: 'Prompt Master',
+  ethics: 'AI Ethics Guardian',
+  news: 'AI News Navigator',
 };
 
 /** Remaining time split for a countdown. */
@@ -224,7 +225,7 @@ export async function aiqDownloadCertificate(serial: string): Promise<void> {
   const url = URL.createObjectURL(await res.blob());
   const a = document.createElement('a');
   a.href = url;
-  a.download = `AIQ-India-2026-${serial}.pdf`;
+  a.download = `AIQ-India-2027-${serial}.pdf`;
   document.body.appendChild(a);
   a.click();
   a.remove();

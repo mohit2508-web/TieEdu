@@ -2,7 +2,7 @@ import { serverApiBase } from '@/lib/companyPagesApi';
 import { clipInvite } from '@/lib/aiqOgCard';
 
 /**
- * AIQ India 2026: who an invite link comes from (AIQ_NEXT_LEVEL_PLAN.md §0.2).
+ * AIQ India 2027: who an invite link comes from (AIQ_NEXT_LEVEL_PLAN.md §0.2).
  * Server side only: used by the /aiq page's link-preview tags and by
  * /aiq/og.png. A referral names the inviter only when the backend allows it
  * (an adult who shows their name, see `inviterFirstName`); minors never.

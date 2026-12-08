@@ -8,7 +8,7 @@ import { AiqBanner } from '@/components/aiq/AiqBanner';
 import { AiqApiError, AttemptView, aiqAnswer, aiqAttempt, aiqMe, aiqStart, aiqSubmit, aiqTab } from '@/lib/aiqApi';
 
 /**
- * The AIQ India 2026 test (AIQ_INDIA_2026_PLAN.md, AIQ_NEXT_LEVEL_PLAN.md §3).
+ * The AIQ India 2027 test (AIQ_INDIA_2026_PLAN.md, AIQ_NEXT_LEVEL_PLAN.md §3).
  *
  * Answers are offline-safe (§3.1): every tap goes into a queue kept on the
  * device (localStorage) and is sent in order; a failed send waits and tries
@@ -271,7 +271,7 @@ export default function AiqTest() {
 
   const head = (
     <Head>
-      <title>AIQ India 2026 — Test | TiEEdu</title>
+      <title>AIQ India 2027 — Test | TiEEdu</title>
       <meta name="robots" content="noindex" />
     </Head>
   );
@@ -282,9 +282,9 @@ export default function AiqTest() {
     return (
       <>{head}<AiqShell>
         <div className="mx-auto max-w-xl px-4 py-20 text-center">
-          <p className="text-lg text-[#FFB59A]">{message}</p>
+          <p className="text-lg text-[#C2410C]">{message}</p>
           <Link href="/aiq/dashboard" className={`${aiqBtnGhost} mt-6`}>Back to my dashboard</Link>
-          <Link href="/aiq/help" className="mt-4 block text-sm font-semibold text-[#A3A8B8] underline">Get help</Link>
+          <Link href="/aiq/help" className="mt-4 block text-sm font-semibold text-[#5B6B7F] underline">Get help</Link>
         </div>
       </AiqShell></>
     );
@@ -295,9 +295,9 @@ export default function AiqTest() {
       <>{head}<AiqShell>
         <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
           <AiqBanner className="mb-6" />
-          <p className={aiqEyebrow}>AIQ India 2026</p>
+          <p className={aiqEyebrow}>AIQ India 2027</p>
           <h1 className="mt-2 font-display text-4xl font-extrabold">Before you start</h1>
-          <ul className={`${aiqCard} mt-6 space-y-3 p-6 text-[#E3E5EB]`}>
+          <ul className={`${aiqCard} mt-6 space-y-3 p-6 text-[#1E3448]`}>
             <li><b>25 questions, 25 minutes.</b> The clock starts the moment you press Start and does not stop.</li>
             <li><b>60 seconds per question.</b> When the time is up, it moves on by itself. You cannot go back.</li>
             <li><b>Your answers are kept on this phone as you tap them</b> and sent to us straight away. If your internet drops, keep going: they are sent as soon as you are back online. If the page closes, reopen it and you continue where you were.</li>
@@ -306,12 +306,12 @@ export default function AiqTest() {
             <li>Keyboard: press <b>A–D</b> (or 1–4) to answer and <b>Enter</b> for the next question.</li>
             <li>One attempt only. Find a quiet place and charge your phone.</li>
           </ul>
-          {startNote && <p role="alert" className="mt-4 rounded-xl bg-[#F2C14E]/15 px-4 py-3 font-semibold text-[#F2C14E]">{startNote}</p>}
+          {startNote && <p role="alert" className="mt-4 rounded-xl bg-[#F59E0B]/15 px-4 py-3 font-semibold text-[#A16207]">{startNote}</p>}
           {canStart ? (
             <button type="button" onClick={start} className={`${aiqBtn} mt-6 w-full`}>{startNote ? 'Try again' : 'Start the test now'}</button>
           ) : (
             <div className="mt-6 text-center">
-              <p className="text-[#C9CCD6]">The test opens on Sunday 20 December at 11:00 am IST.</p>
+              <p className="text-[#40566D]">The test opens on Friday 1 January at 11:00 am IST.</p>
               <Link href="/aiq/dashboard" className={`${aiqBtnGhost} mt-4`}>Back to my dashboard</Link>
             </div>
           )}
@@ -326,7 +326,7 @@ export default function AiqTest() {
         <div className="mx-auto max-w-xl px-4 py-20 text-center" role="status">
           <p className={aiqEyebrow}>Submitting</p>
           <h1 className="mt-3 font-display text-3xl font-extrabold">Sending your answers…</h1>
-          <p className="mt-4 text-[#C9CCD6]">{net === 'offline' || net === 'retry' ? 'Waiting for your internet to come back. Keep this page open.' : 'This takes a few seconds.'}</p>
+          <p className="mt-4 text-[#40566D]">{net === 'offline' || net === 'retry' ? 'Waiting for your internet to come back. Keep this page open.' : 'This takes a few seconds.'}</p>
         </div>
       </AiqShell></>
     );
@@ -338,7 +338,7 @@ export default function AiqTest() {
         <div className="mx-auto max-w-xl px-4 py-20 text-center">
           <p className={aiqEyebrow}>Submitted</p>
           <h1 className="mt-3 font-display text-5xl font-extrabold">That&apos;s a wrap!</h1>
-          <p className="mt-4 text-lg text-[#C9CCD6]">You answered {answeredCount} of 25. {att?.dry_run ? 'This was a dry run.' : 'Your AIQ, rank and certificate are announced live at 3:30 pm, and the Grand Finale starts at 4:30 pm.'}</p>
+          <p className="mt-4 text-lg text-[#40566D]">You answered {answeredCount} of 25. {att?.dry_run ? 'This was a dry run.' : 'Your AIQ, rank and certificate are announced live at 3:30 pm, and the Grand Finale starts at 4:30 pm.'}</p>
           <Link href="/aiq/dashboard" className={`${aiqBtn} mt-8`}>Go to my dashboard</Link>
         </div>
       </AiqShell></>
@@ -349,10 +349,10 @@ export default function AiqTest() {
   const chosen = answers[idx];
   const lowTotal = totalLeft <= 120;
   const status =
-    net === 'offline' ? { text: `You are offline. ${queued || 'Your'} answer${queued === 1 ? ' is' : 's are'} kept on this phone and will be sent when you are back online.`, cls: 'bg-[#F2C14E]/15 text-[#F2C14E]' }
-      : net === 'retry' ? { text: 'Connection slow. Your answers are kept on this phone and we keep trying.', cls: 'bg-[#F2C14E]/15 text-[#F2C14E]' }
-        : net === 'saving' ? { text: 'Saving…', cls: 'text-[#A3A8B8]' }
-          : answers.some((a) => a !== null) ? { text: 'All answers saved ✓', cls: 'text-[#9EE8DD]' } : { text: '', cls: '' };
+    net === 'offline' ? { text: `You are offline. ${queued || 'Your'} answer${queued === 1 ? ' is' : 's are'} kept on this phone and will be sent when you are back online.`, cls: 'bg-[#F59E0B]/15 text-[#A16207]' }
+      : net === 'retry' ? { text: 'Connection slow. Your answers are kept on this phone and we keep trying.', cls: 'bg-[#F59E0B]/15 text-[#A16207]' }
+        : net === 'saving' ? { text: 'Saving…', cls: 'text-[#5B6B7F]' }
+          : answers.some((a) => a !== null) ? { text: 'All answers saved ✓', cls: 'text-[#047857]' } : { text: '', cls: '' };
   const block = (e: React.SyntheticEvent) => e.preventDefault();
 
   return (
@@ -360,21 +360,21 @@ export default function AiqTest() {
       <div className="mx-auto flex max-w-3xl flex-col px-4 pb-10 pt-6 sm:px-6">
         <AiqBanner className="mb-3" />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold text-[#A3A8B8]">Question <b className="text-[#F5F3EE]">{idx + 1}</b> of {att.questions.length}</span>
+          <span className="text-sm font-semibold text-[#5B6B7F]">Question <b className="text-[#021C29]">{idx + 1}</b> of {att.questions.length}</span>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={toggleLarge} aria-pressed={large} className="rounded-full border border-white/20 px-3 py-1 text-sm font-bold" title="Larger text">
+            <button type="button" onClick={toggleLarge} aria-pressed={large} className="rounded-full border border-[#D7DEE8] px-3 py-1 text-sm font-bold" title="Larger text">
               A<span className="text-lg">A</span><span className="sr-only">{large ? 'Normal text' : 'Larger text'}</span>
             </button>
-            <span role="timer" aria-label="Time left for the whole test" className={`rounded-full px-3 py-1 font-display text-lg font-extrabold tabular-nums ${lowTotal ? 'bg-[#F84109] text-[#0B0D14]' : 'bg-white/10'}`}>{fmt(totalLeft)}</span>
+            <span role="timer" aria-label="Time left for the whole test" className={`rounded-full px-3 py-1 font-display text-lg font-extrabold tabular-nums ${lowTotal ? 'bg-[#305EFF] text-white' : 'bg-[#EEF2F8]'}`}>{fmt(totalLeft)}</span>
           </div>
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-          <div className="h-full bg-[#F84109] transition-[width] duration-500" style={{ width: `${(qLeft / perQuestion) * 100}%` }} />
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#EEF2F8]" aria-hidden="true">
+          <div className="h-full bg-[#305EFF] transition-[width] duration-500" style={{ width: `${(qLeft / perQuestion) * 100}%` }} />
         </div>
-        <p className="mt-1 text-right text-xs tabular-nums text-[#A3A8B8]">{qLeft}s for this question</p>
+        <p className="mt-1 text-right text-xs tabular-nums text-[#5B6B7F]">{qLeft}s for this question</p>
 
         {tabWarn >= 3 && (
-          <p role="alert" className="mt-3 rounded-xl bg-[#F84109]/15 px-4 py-2 text-sm font-semibold text-[#FFB59A]">You left the test {tabWarn} times. Please stay on this page; more switches may be reviewed.</p>
+          <p role="alert" className="mt-3 rounded-xl bg-[#305EFF]/10 px-4 py-2 text-sm font-semibold text-[#C2410C]">You left the test {tabWarn} times. Please stay on this page; more switches may be reviewed.</p>
         )}
 
         <div className={`${aiqCard} mt-4 select-none p-5 sm:p-7`} onCopy={block} onCut={block} onContextMenu={block}>
@@ -392,9 +392,9 @@ export default function AiqTest() {
                 aria-checked={chosen === i}
                 aria-keyshortcuts={LETTERS[i]}
                 onClick={() => choose(i)}
-                className={`min-h-[56px] rounded-xl border-2 px-4 py-3 text-left transition ${large ? 'text-lg' : 'text-base'} ${chosen === i ? 'border-[#F84109] bg-[#F84109]/15' : 'border-white/20 hover:border-white/50'}`}
+                className={`min-h-[56px] rounded-xl border-2 px-4 py-3 text-left transition ${large ? 'text-lg' : 'text-base'} ${chosen === i ? 'border-[#305EFF] bg-[#305EFF]/10' : 'border-[#D7DEE8] hover:border-[#94A3B8]'}`}
               >
-                <span className="mr-3 font-bold text-[#A3A8B8]">{LETTERS[i]}.</span>{o}
+                <span className="mr-3 font-bold text-[#5B6B7F]">{LETTERS[i]}.</span>{o}
               </button>
             ))}
           </div>
@@ -404,7 +404,7 @@ export default function AiqTest() {
           <span className={`rounded-lg px-2 py-1 text-sm ${status.cls}`} aria-live="polite">{status.text}</span>
           <button type="button" onClick={goNext} className={aiqBtn}>{last ? 'Submit test' : chosen === null ? 'Skip' : 'Next'}</button>
         </div>
-        <a href="/aiq/help" target="_blank" rel="noopener noreferrer" className="mt-6 self-center text-xs font-semibold text-[#A3A8B8] underline">
+        <a href="/aiq/help" target="_blank" rel="noopener noreferrer" className="mt-6 self-center text-xs font-semibold text-[#5B6B7F] underline">
           Problem? Get help (opens a new tab, which counts as leaving the test)
         </a>
       </div>

@@ -77,7 +77,7 @@ const Body: React.FC = () => {
               title="Schools & colleges pipeline"
               sub={`${num(s.deals.won)} won · ${num(s.deals.open)} in progress · win rate ${s.deals.win_rate_pct ?? '—'}%`}
               action={
-                <Link href="/investor/deals" className="inline-flex items-center gap-1 text-xs font-bold text-link focus-ring rounded">
+                <Link href="/console/deals" className="inline-flex items-center gap-1 text-xs font-bold text-link focus-ring rounded">
                   All deals <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               }
@@ -91,7 +91,7 @@ const Body: React.FC = () => {
             <Card
               title="Latest from TiEEdu"
               action={
-                <Link href="/investor/updates" className="inline-flex items-center gap-1 text-xs font-bold text-link focus-ring rounded">
+                <Link href="/console/updates" className="inline-flex items-center gap-1 text-xs font-bold text-link focus-ring rounded">
                   All updates <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               }

@@ -109,7 +109,14 @@ test('class flow over HTTP', async () => {
     let home = (await call(`/me?at=${MISSIONS[1].id}`, 'GET', undefined, kid)).body;
     assert.equal(home.class.live.mission_id, MISSIONS[1].id);
     assert.equal(home.class.assignments[0].due, '2026-12-01');
-    assert.equal(home.class.real_brain, true);
+    // The real brain needs the teacher's switch AND the parent's consent (DPDP Act 2023).
+    assert.equal(home.class.real_brain, false, 'teacher switch alone is not enough');
+    const cards = (await call(`/classes/${c.class_id}/parent-cards`)).body.cards;
+    const aaravCode = cards.find((x: any) => x.name === 'Aarav').code;
+    const consent = await call('/parent/consent', 'POST', { code: aaravCode, given: true, parent_name: 'Sunita Sharma', relation: 'mother' }, {});
+    assert.equal(consent.body.consent.given, true);
+    home = (await call(`/me?at=${MISSIONS[1].id}`, 'GET', undefined, kid)).body;
+    assert.equal(home.class.real_brain, true, 'switch + consent');
     assert.equal(home.stars[m.id], 3);
     view = (await call(`/classes/${c.class_id}`)).body;
     const a1 = view.students.find((s: any) => s.name === 'Aarav');
