@@ -1211,3 +1211,16 @@ The external pen test, legal review, pilot and staging servers need the owner.
   - Before this phase the full API suite passed 320/320. The full suite could **not** be re-run after it: the PC ran out of memory (C: is full, so Windows cannot grow the page file; PGlite's WebAssembly failed to allocate), and then `npx` itself could not start.
   - The changed and new tests pass on their own: launch-check 3/3, rules 25/25, privacy 5/5, drive 13/13. **Re-run `npm test` once C: has free space.**
 - **E9d** (the 3,000-candidate load test) needs staging Postgres. The script is ready (`scripts/loadtest.ts`, with `EXAM_RATE_LIMITS=off`); it is on the checklist.
+
+### Branch state (2026-12-08)
+
+- `feat/exam-portal` pushed to origin at `e0318a8`.
+- Then `origin/main` (15 commits) was merged **into** the branch locally as `32993e6`.
+  - The only conflict was `backend/package.json` test lists, resolved by keeping both sides.
+  - Merging the branch into `main` is now a fast-forward.
+- The merge is **not pushed yet**: with C: full the PC ran out of memory, so the frontend typecheck and the test suites could not run. Backend, exam API and exam web typecheck clean.
+- **Next, once C: has space:**
+  1. frontend and backend typecheck and tests;
+  2. exam `npm test`;
+  3. push the branch;
+  4. the owner decides when to merge into `main` (it ships the tieedu.in switches, all off by default).
