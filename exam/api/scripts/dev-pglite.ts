@@ -83,7 +83,8 @@ import { DEMO_CAND_PASSWORD, DEMO_ORG_OWNER, DEMO_OWNER2, seedDemo, seedDriveDem
   const media = localStore(mediaDir, webUrl, dataKey);
   const engine = createRunnerEngine(db, dataKey, pistonExecutor(process.env.EXAM_PISTON_URL), 2, bridge, media);
   engine.start();
-  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge, media, localMedia: { dir: mediaDir, secret: dataKey } });
+  // EXAM_RATE_LIMITS=off for load tests (hundreds of sign-ups from one machine).
+  const app = createApp({ db, dataKey, superAdminIps: [], cookieSecure: false, trustProxy: 1, webUrl, engine, bridge, media, localMedia: { dir: mediaDir, secret: dataKey }, ...(process.env.EXAM_RATE_LIMITS === 'off' ? { rateLimiter: null } : {}) });
   const port = Number(process.env.EXAM_PORT) || 5100;
   app.listen(port, '127.0.0.1', () => console.log(`[dev] exam API on http://127.0.0.1:${port} (PGlite at ${dir})`));
 })().catch((e) => {

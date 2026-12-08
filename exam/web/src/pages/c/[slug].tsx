@@ -3,6 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Wordmark } from '@/components/ui';
 import { serverGet } from '@/lib/server';
+import { ld } from '@/lib/site';
 
 interface Org {
   slug: string; name: string; type: string; domain: string | null; verified_at: string; tagline: string; about: string; website: string; industry: string; headquarters: string;
@@ -37,7 +38,7 @@ export default function OrgPublicPage({ org, drives }: { org: Org; drives: OpenD
       <Head>
         <title>{`${org.name}: ${org.tagline || 'on TiEEdu Exam'}`}</title>
         <meta name="description" content={`${org.name}. ${org.tagline}`.slice(0, 160)} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={ld(jsonLd)} />
       </Head>
       <header className="border-b border-rule bg-card">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">

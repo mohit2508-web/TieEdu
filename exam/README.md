@@ -144,6 +144,7 @@ Tests: `cd exam/api && npm test` (rule tests + live HTTP checks on PGlite for E0
 4. **Nginx** server block for `exam.tieedu.in` (TLS via certbot):
    ```nginx
    location /v1/ { proxy_pass http://127.0.0.1:5100; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $remote_addr; proxy_set_header X-Forwarded-Proto https; }
+   location /_next/image { return 404; }   # E9a: no image optimizer (unused; its endpoint has had serious advisories)
    location /    { proxy_pass http://127.0.0.1:3100; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $remote_addr; }
    ```
    `X-Forwarded-For $remote_addr` (not `$proxy_add_x_forwarded_for`) stops a client from faking its IP past the super-admin allow-list.

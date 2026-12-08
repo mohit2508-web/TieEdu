@@ -35,6 +35,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { OrgCtx } from '../services/orgAuth';
 import { orgConsoleRoute, orgStaffCtx } from '../services/orgStaff';
+import { RateLimiter, rateLimitMiddleware } from '../lib/rateLimit';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
 import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
@@ -51,7 +52,7 @@ export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
 export const ORG_COOKIE = 'ex_org';
 
-type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge']; media?: MediaStore | null; localMedia?: { dir: string; secret: Buffer } } & { db: Db; now?: () => Date; engine?: RunnerEngine };
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge']; media?: MediaStore | null; localMedia?: { dir: string; secret: Buffer } } & { db: Db; now?: () => Date; engine?: RunnerEngine; /** E9a: request limits; on unless null (load tests). */ rateLimiter?: RateLimiter | null };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -80,6 +81,15 @@ export function createApp(deps: Deps) {
   app.use('/v1/media/local', express.raw({ type: ['image/jpeg', 'image/webp', 'image/png', 'application/pdf', 'audio/webm', 'audio/ogg', 'audio/mp4'], limit: '11mb' }));
   app.use(express.json({ limit: '300kb' }));
   app.use(cookieParser());
+  // E9a: request limits (lib/rateLimit.ts): per session for the exam itself, per IP only for sign-in and public pages.
+  if (deps.rateLimiter !== null) app.use(rateLimitMiddleware(deps.rateLimiter ?? new RateLimiter()));
+  // E9a: Content-Security-Policy reports (report-only for now): logged, nothing stored.
+  app.post('/v1/csp-report', express.json({ type: ['application/csp-report', 'application/reports+json', 'application/json'], limit: '16kb' }), (req, res) => {
+    const r = (req.body && (req.body['csp-report'] || (Array.isArray(req.body) ? req.body[0]?.body : req.body))) || {};
+    const s = (v: unknown) => String(v ?? '').slice(0, 200).replace(/\s+/g, ' ');
+    console.log(`[csp] ${s(r['violated-directive'] ?? r.effectiveDirective)} blocked=${s(r['blocked-uri'] ?? r.blockedURL)} page=${s(r['document-uri'] ?? r.documentURL)}`);
+    res.status(204).end();
+  });
   app.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();

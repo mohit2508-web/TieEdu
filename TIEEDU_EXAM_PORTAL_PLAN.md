@@ -1052,3 +1052,43 @@ Migration 18. Everything is useful for any exam; nothing changes for exams that 
   - a load test at 1.5× the largest slot on staging Postgres;
   - deploy both sides, turn the programme on, set each slot's exam id.
 - **E8 is complete** once this is committed (E8a–E8d).
+
+### E9 plan (2026-12-07)
+
+E9 is mostly launch work. Parts:
+
+| Part | What |
+|---|---|
+| E9a | Security pass (this) |
+| E9b | Operations: backups and a restore drill, health checks, a deploy freeze during live exams, resource alerts, incident and re-test policy |
+| E9c | DPDP: candidate data export and deletion, a retention schedule checked against the code, privacy notice and grievance page (legal review) |
+| E9d | 3,000-candidate load test (needs staging Postgres) |
+| E9e | Pilot runbook and launch checklist |
+
+The external pen test, legal review, pilot and staging servers need the owner.
+
+### E9a Security pass (built 2026-12-07, branch `feat/exam-portal`)
+
+- **Rate limits** (`lib/rateLimit.ts`; there were none apart from sign-in lockouts):
+  - The exam itself, and every signed-in API, is limited **per session** (900/min), never per IP, because a college lab puts 60+ students behind one IP.
+  - Per IP only: sign-in, sign-up, invites, 2FA and SSO (300 per 10 min, enough for a whole lab); code lookups, i.e. certificate, scorecard, admit card and share (60/min, against guessing); other public pages (600/min); the phone side camera (per token).
+  - 429 with Retry-After. Counted per process. `EXAM_RATE_LIMITS=off` for load tests.
+- **Stored XSS fixed.** `lib/site.ts` `ld()` (JSON-LD on contest and drive pages) wrote the escape inside a JS string, where it turns back into "<". So a drive title (set by a company) containing `</script><script>…` would have run on the public drive page. It now escapes `< > &` and U+2028/2029 as JSON unicode escapes. The organisation page uses the same helper. Checked: a hostile title round-trips unchanged and cannot close the script.
+- **Next.js advisories:**
+  - Exam web upgraded 14.2.11 → **14.2.35**. npm still flags all Next ≤ 16.3; the full fix is Next 16.5 (React 19), **planned before general launch**.
+  - Exposure cut now: the image optimizer is off (`images.unoptimized`, and Nginx returns 404 for `/_next/image`); the `/v1` rewrite is dev-only (Nginx proxies `/v1` in production).
+  - The app uses no App Router, Server Actions, middleware or `next/image`, and is hosted on Linux.
+  - API dependencies: **0 vulnerabilities**.
+  - tieedu.in's own frontend is on the same Next 14.2.35: same advisory family, owner to decide.
+- **Headers (production):**
+  - HSTS (1 year).
+  - **Content-Security-Policy in report-only** mode, reporting to `/v1/csp-report` (logged as `[csp] …`, rate-limited, nothing stored).
+  - Production-mode browser checks of timed sections (14/14) and L2 proctoring (25/25: camera, screen share, on-device AI in WebAssembly) produced **zero** reports; a deliberate inline script was reported, so the pipe works.
+  - Enforce after a clean pilot.
+- **/security** page (what is done, what is not claimed, how to report, safe harbour, rules) and **/.well-known/security.txt** (RFC 9116). The contact comes from `NEXT_PUBLIC_SECURITY_CONTACT`; it defaults to security@tieedu.in, which must exist.
+- **SQL injection review:** every query uses parameters; the only interpolations are fixed SQL fragments and fixed column names. No findings.
+- **`exam/SECURITY_PENTEST_SCOPE.md`** for the external firm: staging only, accounts per role and realm, focus areas, known design choices, reporting and retest.
+- **Not done (honest):** request signing for attempt APIs (plan §10). The key would live in the same browser as the candidate, so it only slows a script down. Session-bound limits, the SEB token at L3 and server-side checks carry the weight instead. Revisit if the pen test shows API replay is a problem.
+- **Checks:**
+  - API **309 tests pass** (new ratelimit test 6/6: rules, sliding window and sweep; live: guessing stopped at 61 with Retry-After; **70 students behind one IP sign up and make 1,400 requests with no 429**; a runaway session is limited without touching others).
+  - Exam web: production build OK, lint clean. In production mode, headers checked, the image optimizer returns 404, and `/security` and security.txt are served.
