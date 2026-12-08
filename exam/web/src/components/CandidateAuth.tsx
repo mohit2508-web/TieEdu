@@ -62,6 +62,15 @@ export default function CandidateAuth({ mode }: { mode: 'signup' | 'login' }) {
             <button className="btn-primary w-full" disabled={busy}>
               {busy ? 'Please wait…' : signup ? 'Create account' : 'Sign in'}
             </button>
+            {signup && (
+              <p className="text-center text-xs text-ink-soft">
+                Read how we use your data in our{' '}
+                <Link href="/privacy" className="underline">
+                  privacy notice
+                </Link>
+                .
+              </p>
+            )}
             <p className="text-center text-sm text-ink-soft">
               {signup ? (
                 <>

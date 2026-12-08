@@ -37,6 +37,7 @@ import type { OrgCtx } from '../services/orgAuth';
 import { orgConsoleRoute, orgStaffCtx } from '../services/orgStaff';
 import { RateLimiter, rateLimitMiddleware } from '../lib/rateLimit';
 import { deepHealth } from '../services/opsHealth';
+import * as privacy from '../services/privacy';
 import crypto from 'node:crypto';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
@@ -329,6 +330,22 @@ export function createApp(deps: Deps) {
 
   // ---- E2 exams (candidate) --------------------------------------------------------
   const cid = (req: Request) => req.candidateSession!.subject_id;
+  // E9c (DPDP): the candidate's own data, and deleting the account.
+  r.get('/candidate/my-data', requireCandidate, async (req, res, next) => {
+    try {
+      const data = await privacy.exportMyData(db, cid(req), now());
+      res.setHeader('content-disposition', `attachment; filename="tieedu-exam-my-data-${now().toISOString().slice(0, 10)}.json"`);
+      res.json(data);
+    } catch (e) {
+      next(e);
+    }
+  });
+  r.get('/candidate/account/delete', requireCandidate, ah(async (req) => ({ blockers: await privacy.eraseBlockers(db, cid(req)) })));
+  r.post('/candidate/account/delete', requireCandidate, ah(async (req, res) => {
+    const out = await privacy.eraseCandidate(db, cid(req), req.body || {}, now());
+    res.clearCookie(CANDIDATE_COOKIE, { path: '/' });
+    return out;
+  }));
   r.get('/candidate/sittings', requireCandidate, ah(async (req) => ({ sittings: await attempts.mySittings(db, cid(req), now()), serverNow: now() })));
   r.post('/candidate/sittings/join', requireCandidate, ah(async (req) => attempts.joinByCode(db, cid(req), req.body?.code, now(), ip(req))));
   r.post('/candidate/sittings/:id/open', requireCandidate, ah(async (req) => attempts.openAttempt(db, cid(req), req.params.id, deps.dataKey, now(), ip(req), ua(req))));

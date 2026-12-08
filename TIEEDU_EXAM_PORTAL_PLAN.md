@@ -1136,3 +1136,48 @@ The external pen test, legal review, pilot and staging servers need the owner.
   - The rate-limit test was made timing-proof (parallel batches) after one slow run crossed a window.
   - Exam web: tsc and lint clean.
 - **Not run here:** `backup.sh` and `restore-drill.sh` (no Postgres tools on this PC). Both pass `bash -n`, and their URL and date helpers were checked. **First real run on the server is required**, and the first restore drill must be watched.
+
+### E9c Privacy, DPDP Act 2023 (built 2026-12-08, branch `feat/exam-portal`)
+
+- **Download my data** (My profile → "Download my data"; `GET /v1/candidate/my-data`, `services/privacy.ts` `exportMyData`). One JSON file with:
+  - the account and profile;
+  - every exam: own answers, events, pictures (when taken and deleted), proctoring consent, integrity decision, messages;
+  - appeals, drives, contests, certificates, test-centre seats;
+  - sign-in sessions and attempts, and the candidate's own actions in the audit log.
+  - **Never** question text, answer keys or the password hash. Audited.
+- **Delete my account** (My profile; `POST /v1/candidate/account/delete`, with the password unless the account signs in through tieedu.in, and DELETE typed):
+  - **Refused, with the reason**, while an exam is running or an integrity review or appeal is open. That evidence must stay until it is decided.
+  - Otherwise, at once:
+    - name, email and phone replaced, tieedu.in link removed, status `deleted`;
+    - profile deleted, all sessions revoked, sign-in records and invites deleted;
+    - taken off future rosters; drive registrations withdrawn with their profile copy cleared;
+    - contest names replaced; certificates marked withdrawn (verify says withdrawn, share cards stop working);
+    - pictures and files queued for deletion (removed by the background job within a minute);
+    - writing replay deleted; device details and IPs on consent cleared.
+  - **Exam scores stay, without a person**, for the retention period.
+  - Audited as `candidate.erased` (no personal data in the entry). The same email can start a new account.
+- **Retention schedule** (`RETENTION` in `services/privacy.ts`; run daily by the engine, in batches; idempotent):
+  - pictures 90 days (as before);
+  - after **3 years** answers, events, the paper and device details are removed (the score stays);
+  - accounts with no sign-in and no exam for 3 years are anonymised like a deletion;
+  - sessions 30 days after they end; sign-in attempts 90 days; results sent to tieedu.in 90 days.
+  - The hash-chained audit log keeps ids and IPs of past actions (security logging); the notice says so.
+- **Migration 19:** candidate status `deleted` and `deleted_at`, `ex_certificate.withdrawn_at`, `ex_media.erase_requested`, `ex_attempt.stripped_at`.
+- **/privacy** notice (plain words):
+  - what is collected and why; who sees it;
+  - how long it is kept (the same numbers as the code);
+  - rights: see, correct, delete, withdraw proctoring consent, nominate;
+  - the Grievance Officer, and the Data Protection Board of India.
+  - Names come from `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_GRIEVANCE_NAME` and `NEXT_PUBLIC_GRIEVANCE_EMAIL`.
+  - It says "being reviewed by our lawyers" until `NEXT_PUBLIC_PRIVACY_REVIEWED=1`. Sign-up links to it.
+- **Checks:**
+  - API **320 tests pass**. New: privacy-live 5/5:
+    - refused mid-exam;
+    - the export has everything and leaks no question, key or hash;
+    - delete: DELETE required, wrong password refused; the person is gone, signed out, can't sign in, off future rosters, pictures removed, the score kept, the audit chain intact, the email reusable;
+    - retention after 3 years: answers gone, score kept, inactive accounts anonymised, old sign-in records gone, idempotent.
+  - Browser check **13/13**: sign-up privacy link; delete refused mid-exam; download as JSON with own answer and no keys; the delete form explains what stays and stays disabled until DELETE; deleted; cannot sign in; privacy notice content; phone width; no JS errors.
+- **Needs the owner and a lawyer:**
+  - the legal entity name, Grievance Officer name and email, and that mailbox;
+  - legal review of `/privacy` (and of the 3-year score retention, and whether an organisation may keep its own downloaded results);
+  - **children:** contests or school exams with under-18s need verifiable parental consent under the Act. Not built yet; decide before any under-18 event.

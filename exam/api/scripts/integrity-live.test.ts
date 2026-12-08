@@ -51,7 +51,7 @@ test('E4c integrity, review, appeal and retention end to end', async (t) => {
     exec: async (sql) => { await pg.exec(sql); },
     close: () => pg.close(),
   };
-  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  assert.deepEqual(await migrate(db), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
   const removed: string[] = [];
   const store: MediaStore = { kind: 'local', presignPut: () => { throw new Error('unused'); }, presignGet: (k) => `http://media.test/${k}`, remove: async (k) => { removed.push(k); } };
   const engine = createRunnerEngine(db, KEY, { configured: false, execute: async () => ({ status: 'ok', stdout: '', stderr: '', ms: 0 }) }, 1, null, store);
@@ -106,9 +106,11 @@ test('E4c integrity, review, appeal and retention end to end', async (t) => {
   }
 
   await t.test('ratings appear only after the sitting closes, with readable reasons', async () => {
-    assert.deepEqual(await engine.housekeeping(clock), { rated: 0, deleted: 0 }, 'still open: wait for the whole cohort');
+    const h0 = await engine.housekeeping(clock);
+    assert.deepEqual({ rated: h0.rated, deleted: h0.deleted }, { rated: 0, deleted: 0 }, 'still open: wait for the whole cohort');
     advance(25 * MIN);
-    assert.deepEqual(await engine.housekeeping(clock), { rated: 1, deleted: 0 });
+    const h1 = await engine.housekeeping(clock);
+    assert.deepEqual({ rated: h1.rated, deleted: h1.deleted }, { rated: 1, deleted: 0 });
     const r = new Map((await db.query<{ attempt_id: string; rating: string; status: string }>('SELECT attempt_id, rating, status FROM ex_integrity')).rows.map((x) => [x.attempt_id, x]));
     assert.deepEqual([r.get(people.G.attempt)!.rating, r.get(people.G.attempt)!.status], ['green', 'clear']);
     assert.deepEqual([r.get(people.A.attempt)!.rating, r.get(people.A.attempt)!.status], ['amber', 'review']);

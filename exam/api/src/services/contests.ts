@@ -328,11 +328,13 @@ export async function myCertificates(db: Db, candidateId: string) {
 
 /** Anyone can check a certificate; the name is masked. */
 export async function verifyCertificate(db: Db, code: string) {
-  const r = (await db.query<{ kind: string; rank: number; of_total: number; issued_at: Date; team_name: string | null; title: string; slug: string; name: string; board_name: string; org: string }>(
-    `SELECT x.kind, x.rank, x.of_total, x.issued_at, x.team_name, c.title, c.slug, d.name, e.board_name, o.name AS org FROM ex_certificate x JOIN ex_contest c ON c.contest_id = x.contest_id JOIN ex_candidate d ON d.candidate_id = x.candidate_id
+  const r = (await db.query<{ kind: string; rank: number; of_total: number; issued_at: Date; team_name: string | null; withdrawn_at: Date | null; title: string; slug: string; name: string; board_name: string; org: string }>(
+    `SELECT x.kind, x.rank, x.of_total, x.issued_at, x.team_name, x.withdrawn_at, c.title, c.slug, d.name, e.board_name, o.name AS org FROM ex_certificate x JOIN ex_contest c ON c.contest_id = x.contest_id JOIN ex_candidate d ON d.candidate_id = x.candidate_id
      JOIN ex_contest_entry e ON e.contest_id = x.contest_id AND e.candidate_id = x.candidate_id JOIN ex_org o ON o.org_id = c.org_id WHERE x.code = $1`, [String(code).toUpperCase().slice(0, 20)]
   )).rows[0];
   if (!r) throw notFound('No certificate has this code.');
+  // E9c: the holder deleted their account: the certificate no longer names anyone.
+  if (r.withdrawn_at) return { valid: false, withdrawn: true, contest: r.title, slug: r.slug, org: r.org, issuedAt: r.issued_at };
   const mask = (s: string) => s.split(' ').map((w) => (w.length <= 1 ? w : `${w[0]}${'•'.repeat(Math.min(6, w.length - 1))}`)).join(' ');
   return { valid: true, name: mask(r.name), boardName: r.board_name, kind: r.kind, rank: Number(r.rank), ofTotal: Number(r.of_total), team: r.team_name, contest: r.title, slug: r.slug, org: r.org, issuedAt: r.issued_at };
 }
@@ -350,7 +352,7 @@ export async function verifyCertificate(db: Db, code: string) {
 export async function shareCard(db: Db, code: string) {
   const r = (await db.query<{ kind: string; rank: number; of_total: number; score: string; issued_at: Date; team_name: string | null; title: string; slug: string; board_name: string; org: string; format: string }>(
     `SELECT x.kind, x.rank, x.of_total, x.score, x.issued_at, x.team_name, c.title, c.slug, c.format, e.board_name, o.name AS org FROM ex_certificate x JOIN ex_contest c ON c.contest_id = x.contest_id
-     JOIN ex_contest_entry e ON e.contest_id = x.contest_id AND e.candidate_id = x.candidate_id JOIN ex_org o ON o.org_id = c.org_id WHERE x.code = $1`, [String(code).toUpperCase().slice(0, 20)]
+     JOIN ex_contest_entry e ON e.contest_id = x.contest_id AND e.candidate_id = x.candidate_id JOIN ex_org o ON o.org_id = c.org_id WHERE x.code = $1 AND x.withdrawn_at IS NULL`, [String(code).toUpperCase().slice(0, 20)]
   )).rows[0];
   if (!r) throw notFound('No result has this code.');
   const top = Math.max(1, Math.ceil((100 * Number(r.rank)) / Math.max(1, Number(r.of_total))));

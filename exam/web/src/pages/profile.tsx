@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import { Field, Notice, PageHead } from '@/components/ui';
@@ -70,6 +71,112 @@ function ProfileForm() {
   );
 }
 
+/** E9c (DPDP Act 2023): a copy of everything we hold, and deleting the account. */
+function YourData() {
+  const [blockers, setBlockers] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const download = async () => {
+    setError('');
+    try {
+      const data = await api('/candidate/my-data');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tieedu-exam-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+  const startDelete = async () => {
+    setError('');
+    setOpen(true);
+    try {
+      setBlockers((await api<{ blockers: string[] }>('/candidate/account/delete')).blockers);
+    } catch (e) {
+      setError(errText(e));
+    }
+  };
+  const remove = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api('/candidate/account/delete', { body: { password, confirm } });
+      setDone(true);
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (done) {
+    return (
+      <section className="card mt-8 space-y-2" aria-labelledby="data-h">
+        <h2 id="data-h" className="text-lg font-bold">Your account is deleted</h2>
+        <p className="text-sm">Your name, email, phone, profile and pictures are removed. Scores stay without your name, as our privacy notice explains. You can create a new account any time.</p>
+        <Link href="/" className="text-sm font-semibold text-teal underline">Go to the home page</Link>
+      </section>
+    );
+  }
+  return (
+    <section className="card mt-8 space-y-3" aria-labelledby="data-h">
+      <h2 id="data-h" className="text-lg font-bold">Your data</h2>
+      <p className="text-sm text-ink-soft">
+        Download everything we hold about you, or delete your account. How long we keep each kind of data is in our <Link href="/privacy" className="underline">privacy notice</Link>.
+      </p>
+      {error && <Notice kind="error">{error}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-ghost" onClick={download}>
+          Download my data
+        </button>
+        {!open && (
+          <button type="button" className="btn-danger" onClick={startDelete}>
+            Delete my account
+          </button>
+        )}
+      </div>
+      {open && blockers && blockers.length > 0 && <Notice kind="warn">{blockers.join(' ')}</Notice>}
+      {open && blockers && blockers.length === 0 && (
+        <form onSubmit={remove} className="space-y-3 rounded-lg border border-danger p-4" aria-label="Delete my account">
+          <p className="text-sm">
+            This removes your name, email, phone, profile, pictures and sign-ins now, and takes you off exams you have not taken yet. Scores of exams you took stay <strong>without your name</strong> (organisations rely on them). Certificates will no longer show your name. This cannot be undone.
+          </p>
+          <Field label="Password" hint="Leave empty if you always sign in through tieedu.in.">
+            <input className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          <Field label="Type DELETE to confirm">
+            <input className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          </Field>
+          <div className="flex gap-2">
+            <button className="btn-danger" disabled={busy || confirm.trim().toUpperCase() !== 'DELETE'}>
+              {busy ? 'Deleting…' : 'Delete my account'}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>
+              Keep my account
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 export default function ProfilePage() {
-  return <CandidateShell title="My profile">{() => <ProfileForm />}</CandidateShell>;
+  return (
+    <CandidateShell title="My profile">
+      {() => (
+        <>
+          <ProfileForm />
+          <YourData />
+        </>
+      )}
+    </CandidateShell>
+  );
 }

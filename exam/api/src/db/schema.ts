@@ -1074,6 +1074,23 @@ ALTER TABLE ex_attempt ADD COLUMN rescore NUMERIC;
 ALTER TABLE ex_sitting ADD COLUMN late_entry_minutes INT;
 `,
   },
+  {
+    version: 19,
+    name: 'e9c_privacy',
+    sql: `
+-- E9c (DPDP Act 2023): a candidate can delete their account; personal data is
+-- removed at once, anonymous exam scores stay for the retention period.
+ALTER TABLE ex_candidate DROP CONSTRAINT ex_candidate_status_check;
+ALTER TABLE ex_candidate ADD CONSTRAINT ex_candidate_status_check CHECK (status IN ('active','disabled','deleted'));
+ALTER TABLE ex_candidate ADD COLUMN deleted_at TIMESTAMPTZ;
+-- A certificate whose holder deleted their account no longer shows a name.
+ALTER TABLE ex_certificate ADD COLUMN withdrawn_at TIMESTAMPTZ;
+-- Pictures and files to delete now (the background job removes them from storage).
+ALTER TABLE ex_media ADD COLUMN erase_requested BOOLEAN NOT NULL DEFAULT FALSE;
+-- Retention: after the period only the score is kept (answers, events and the paper are removed).
+ALTER TABLE ex_attempt ADD COLUMN stripped_at TIMESTAMPTZ;
+`,
+  },
 ];
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<number[]> {

@@ -6,6 +6,7 @@ import { integrityDue, purgeMedia } from '../services/integrity';
 import type { MediaStore } from '../media/storage';
 import { flushOutbox } from '../services/bridge';
 import type { BridgeConfig } from '../config';
+import { purgeErasedMedia, retentionSweep } from '../services/privacy';
 
 /**
  * Wires the runner's background work: the judge queue, scoring after a
@@ -17,7 +18,7 @@ export interface RunnerEngine {
   autoSubmit: (now: Date) => Promise<number>;
   flushBridge: (now: Date) => Promise<{ sent: number; failed: number }>;
   /** E4c: rate closed sittings; delete pictures past their retention date. */
-  housekeeping: (now: Date) => Promise<{ rated: number; deleted: number }>;
+  housekeeping: (now: Date) => Promise<{ rated: number; deleted: number; erased: number; swept: boolean }>;
   /** E9b: when the auto-submit loop last finished (the monitor's heartbeat). */
   lastTickAt(): Date | null;
   start(): void;
@@ -31,6 +32,7 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
   let bridgeTimer: NodeJS.Timeout | null = null;
   let houseTimer: NodeJS.Timeout | null = null;
   let lastTick: Date | null = null;
+  let lastSweep: Date | null = null;
   const engine: RunnerEngine = {
     lastTickAt: () => lastTick,
     worker,
@@ -41,7 +43,20 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
       return autoSubmitDue(db, now, score);
     },
     flushBridge: (now) => flushOutbox(db, bridge, now),
-    housekeeping: async (now) => ({ rated: await integrityDue(db, dataKey, now), deleted: await purgeMedia(db, media, now) }),
+    housekeeping: async (now) => {
+      const rated = await integrityDue(db, dataKey, now);
+      const deleted = await purgeMedia(db, media, now);
+      // E9c: pictures of deleted accounts go at once; the retention schedule runs once a day.
+      const erased = await purgeErasedMedia(db, media, now);
+      let swept = false;
+      if (!lastSweep || now.getTime() - lastSweep.getTime() >= 24 * 3600_000) {
+        lastSweep = now;
+        const r = await retentionSweep(db, media, now);
+        swept = true;
+        if (r.attemptsStripped || r.accountsAnonymised) console.log(`[exam-api] retention: ${JSON.stringify(r)}`);
+      }
+      return { rated, deleted, erased, swept };
+    },
     start() {
       worker.start(500);
       if (!timer) {
