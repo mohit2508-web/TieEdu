@@ -228,6 +228,37 @@ async function loadAttemptForStaff(q: Queryable, ctx: StaffCtx, attemptId: strin
 }
 
 /** Extra time for a verified problem (power cut, crash). Always with a reason, always audited. */
+/**
+ * E9b: a problem on our side (an outage, a slow server, a lab network cut):
+ * every candidate still writing gets the same extra minutes, with a message
+ * in their exam. Recorded once for the sitting (plan §9.4).
+ */
+export async function extendAll(db: Db, ctx: StaffCtx, sittingId: string, input: { minutes?: unknown; reason?: unknown }) {
+  requirePerm(ctx, 'ex.sitting.manage');
+  const minutes = Math.round(Number(input.minutes));
+  const reason = str(input.reason, 500);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) throw bad('Give 1 to 60 extra minutes.');
+  if (reason.length < 10) throw bad('Write what went wrong (it is recorded and shown in the incident log).');
+  return db.tx(async (q) => {
+    const s = await loadSitting(q, ctx, sittingId, true);
+    const rows = (
+      await q.query<{ attempt_id: string }>(
+        `UPDATE ex_attempt SET extra_minutes = extra_minutes + $2, ends_at = ends_at + ($2::INT * INTERVAL '1 minute'), updated_at = $3,
+           section_started_at = CASE WHEN section_started_at IS NULL THEN NULL ELSE section_started_at + ($2::INT * INTERVAL '1 minute') END
+         WHERE sitting_id = $1 AND status = 'in_progress' RETURNING attempt_id`,
+        [s.sitting_id, minutes, ctx.now]
+      )
+    ).rows;
+    for (const r of rows) {
+      await q.query(`INSERT INTO ex_proctor_message (message_id, sitting_id, attempt_id, direction, kind, body, staff_id, created_at) VALUES ($1,$2,$3,'to_candidate','message',$4,$5,$6)`, [
+        newId(), s.sitting_id, r.attempt_id, `We had a problem on our side. You have been given ${minutes} extra minute(s). Your answers are safe.`, ctx.staffId, ctx.now,
+      ]);
+    }
+    await audit(q, ctx, { action: 'sitting.extended_all', target_type: 'sitting', target_id: s.sitting_id, detail: { minutes, reason, attempts: rows.length } });
+    return { extended: rows.length, minutes };
+  });
+}
+
 export async function extendTime(db: Db, ctx: StaffCtx, attemptId: string, input: { minutes?: unknown; reason?: unknown }) {
   requirePerm(ctx, 'ex.sitting.manage');
   const minutes = Math.round(Number(input.minutes));

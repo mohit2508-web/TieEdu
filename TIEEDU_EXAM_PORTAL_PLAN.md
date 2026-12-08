@@ -1092,3 +1092,47 @@ The external pen test, legal review, pilot and staging servers need the owner.
 - **Checks:**
   - API **309 tests pass** (new ratelimit test 6/6: rules, sliding window and sweep; live: guessing stopped at 61 with Retry-After; **70 students behind one IP sign up and make 1,400 requests with no 429**; a runaway session is limited without touching others).
   - Exam web: production build OK, lint clean. In production mode, headers checked, the image optimizer returns 404, and `/security` and security.txt are served.
+
+### E9b Operations (built 2026-12-08, branch `feat/exam-portal`)
+
+- **Deploy freeze** (`npm run deploy:guard`, `services/opsHealth.ts` `freezeStatus`):
+  - Refuses, with exit code 3 and the reasons, while anyone is writing or in a lobby (seen in the last 10 minutes), or a scheduled exam is running or starts within 60 minutes.
+  - Window and on-demand exams freeze only while someone is in them (they stay open for days).
+  - Emergency override `DEPLOY_FORCE="what and why"`.
+  - Applies to restarts of anything on the shared box.
+- **Detailed health check** `GET /v1/health/deep`:
+  - Only with `x-health-token` = `EXAM_HEALTH_TOKEN` (24+ characters). No token configured means no route; a wrong token gets 404.
+  - Reports database up and latency, the engine heartbeat (the auto-submit loop's last run), grading queue and errors, results waiting or failed for tieedu.in, scores not final after 10 minutes, live exams and process memory.
+  - `/v1/health` stays small and public.
+- **Monitor** (`npm run monitor`, cron every minute) reads the health check plus host CPU, RAM and disk. Rules in `alertsFor`:
+  - CPU > 80% / RAM > 85% are **critical during a live exam**, warnings otherwise.
+  - Engine stalled ≥ 60 s, database down or slow, disk < 10%, failed tieedu.in results, grading errors and backlog, stuck scores.
+  - Alerts go to `EXAM_ALERT_WEBHOOK`: once, again every 30 minutes while they last, "cleared" when gone. Exit code 2 on anything critical.
+- **"Problem on our side: extra time for all"** (exam page; `POST /ops/sittings/:id/extend-all`): everyone still writing gets the same 1–60 minutes, also extending the current timed section, with a message in their exam. A reason is required; audited once for the sitting. Organisations can use it on their own exams.
+- **Backups** (`exam/ops/backup.sh`, nightly):
+  - `pg_dump` of `tieedu_exam` only, encrypted (AES-256, PBKDF2, passphrase file) before it leaves the server, with a sha256.
+  - Uploaded to object storage (daily/, and weekly/ on Sundays). Keeps 3 local, 14 days daily, 8 weekly. Alerts on failure.
+- **Restore drill** (`exam/ops/restore-drill.sh`, monthly):
+  - newest backup, checksum, decrypt;
+  - restore into a scratch database (refuses the live name);
+  - audit chain verify and key row counts;
+  - drop the scratch database; a one-line result, alert on failure.
+  - `exam/ops/.gitattributes` keeps the scripts LF.
+- **`exam/OPERATIONS.md`:**
+  - cron table;
+  - deploy rules;
+  - exam-day checklist (day before, 60 minutes before, during, after);
+  - incident levels P1–P3 with actions and written notes;
+  - **re-test policy draft** (owner approves the wording): lost time given back; more than 15 minutes lost, or answers uncertain, means a free re-test within 7 days with a fresh paper, replacing the disturbed attempt;
+  - failover drill;
+  - contacts to fill in.
+- **Checks:**
+  - API **315 tests pass**. New: ops-live 6/6:
+    - alert rules, plus repeat and clear;
+    - the freeze for nothing, an idle open window, a scheduled slot soon, a cancelled slot, and someone writing;
+    - the deep health check (no token configured, wrong token, right token, live counts);
+    - extra time for all (+10 minutes exactly, the message, the audit chain);
+    - **the real monitor script against a live API and a webhook**: API "down" alerted once, not repeated, then cleared.
+  - The rate-limit test was made timing-proof (parallel batches) after one slow run crossed a window.
+  - Exam web: tsc and lint clean.
+- **Not run here:** `backup.sh` and `restore-drill.sh` (no Postgres tools on this PC). Both pass `bash -n`, and their URL and date helpers were checked. **First real run on the server is required**, and the first restore drill must be watched.

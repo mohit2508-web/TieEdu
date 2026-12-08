@@ -104,8 +104,12 @@ test('live: code guessing is stopped; a lab behind one IP is not', async (t) => 
 
   await t.test('one runaway session is limited without touching the others', async () => {
     const a = await call('POST', '/candidate/auth/signup', { name: 'Runaway Script', email: 'bot@x.in', password: 'Quiet-Lantern-Path-82' });
+    // In parallel batches, so all of it lands inside one window even on a busy machine.
     let refused = 0;
-    for (let i = 0; i < RULES.session.limit + 10; i++) if ((await call('GET', '/candidate/me', undefined, a.cookie)).status === 429) refused++;
+    for (let sent = 0; sent < RULES.session.limit + 60; sent += 100) {
+      const rs = await Promise.all(Array.from({ length: 100 }, () => call('GET', '/candidate/me', undefined, a.cookie)));
+      refused += rs.filter((r) => r.status === 429).length;
+    }
     assert.ok(refused >= 10);
     const b = await call('POST', '/candidate/auth/login', { email: 'lab1@gla.ac.in', password: 'Quiet-Lantern-Path-82' });
     assert.equal((await call('GET', '/candidate/me', undefined, b.cookie)).status, 200);

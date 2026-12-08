@@ -47,7 +47,7 @@ const ORG_CONSOLE_ROUTES: [string, RegExp][] = [
   ['POST', /^\/ops\/assessments\/[^/]+\/(request-publish|withdraw|publish|reject)$/],
   ['GET', /^\/ops\/sittings$/], ['POST', /^\/ops\/sittings$/], ['GET', /^\/ops\/sittings\/[^/]+$/], ['GET', /^\/ops\/sittings\/[^/]+\/results\.csv$/],
   ['POST', /^\/ops\/sittings\/[^/]+\/candidates$/], ['DELETE', /^\/ops\/sittings\/[^/]+\/candidates\/[^/]+$/],
-  ['POST', /^\/ops\/sittings\/[^/]+\/cancel$/],
+  ['POST', /^\/ops\/sittings\/[^/]+\/cancel$/], ['POST', /^\/ops\/sittings\/[^/]+\/extend-all$/],
   ['GET', /^\/ops\/sittings\/[^/]+\/seb$/], ['PUT', /^\/ops\/sittings\/[^/]+\/seb$/],
   ['POST', /^\/ops\/attempts\/[^/]+\/extend$/],
 ];

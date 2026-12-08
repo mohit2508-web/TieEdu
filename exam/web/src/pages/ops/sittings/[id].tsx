@@ -183,6 +183,17 @@ function SittingView() {
               </button>
             )}
             <button
+              className="btn-ghost"
+              onClick={() => {
+                const minutes = window.prompt('A problem on our side (outage, slow server, lab network)? Extra minutes for EVERYONE writing now (1–60):', '10');
+                if (!minutes) return;
+                const reason = window.prompt('What went wrong? (recorded in the audit log)');
+                if (reason) act(`/ops/sittings/${id}/extend-all`, { minutes: Number(minutes), reason }, 'Extra time given to everyone writing.');
+              }}
+            >
+              Problem on our side: extra time for all
+            </button>
+            <button
               className="btn-danger"
               onClick={() => {
                 const reason = window.prompt('Why is this exam cancelled? (only possible before anyone starts)');

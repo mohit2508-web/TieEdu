@@ -25,6 +25,8 @@ export interface ExamConfig {
   bridge: BridgeConfig | null;
   /** Object storage for proctoring pictures (E4). Null = not configured (dev uses a local folder; production cannot run L2). */
   mediaS3: { endpoint: string; region: string; bucket: string; accessKey: string; secretKey: string } | null;
+  /** E9b: token for GET /v1/health/deep (the monitor and deploy checks). Null = that route does not exist. */
+  healthToken: string | null;
 }
 
 export function loadMediaS3(env: NodeJS.ProcessEnv): ExamConfig['mediaS3'] {
@@ -92,5 +94,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ExamConfig {
     webUrl: (env.EXAM_WEB_URL || 'http://localhost:3100').replace(/\/+$/, ''),
     bridge: loadBridge(env),
     mediaS3: loadMediaS3(env),
+    healthToken: loadHealthToken(env),
   };
+}
+
+export function loadHealthToken(env: NodeJS.ProcessEnv): string | null {
+  const t = (env.EXAM_HEALTH_TOKEN || '').trim();
+  if (!t) return null;
+  if (t.length < 24) throw new ConfigError('EXAM_HEALTH_TOKEN must be at least 24 characters (it opens the detailed health check).');
+  return t;
 }

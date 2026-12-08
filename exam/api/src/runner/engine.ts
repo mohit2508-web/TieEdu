@@ -18,6 +18,8 @@ export interface RunnerEngine {
   flushBridge: (now: Date) => Promise<{ sent: number; failed: number }>;
   /** E4c: rate closed sittings; delete pictures past their retention date. */
   housekeeping: (now: Date) => Promise<{ rated: number; deleted: number }>;
+  /** E9b: when the auto-submit loop last finished (the monitor's heartbeat). */
+  lastTickAt(): Date | null;
   start(): void;
   stop(): void;
 }
@@ -28,7 +30,9 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
   let timer: NodeJS.Timeout | null = null;
   let bridgeTimer: NodeJS.Timeout | null = null;
   let houseTimer: NodeJS.Timeout | null = null;
+  let lastTick: Date | null = null;
   const engine: RunnerEngine = {
+    lastTickAt: () => lastTick,
     worker,
     onSubmitted: score,
     // Termination holds nobody decided in time are released first (E4b), then time-ups are submitted.
@@ -41,7 +45,14 @@ export function createRunnerEngine(db: Db, dataKey: Buffer, executor: CodeExecut
     start() {
       worker.start(500);
       if (!timer) {
-        timer = setInterval(() => void engine.autoSubmit(new Date()).catch((e) => console.error('[exam-api] auto-submit failed:', e?.message || e)), 5_000);
+        timer = setInterval(
+          () =>
+            void engine.autoSubmit(new Date()).then(
+              () => (lastTick = new Date()),
+              (e) => console.error('[exam-api] auto-submit failed:', e?.message || e)
+            ),
+          5_000
+        );
         timer.unref();
       }
       if (!houseTimer) {

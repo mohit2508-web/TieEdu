@@ -36,6 +36,8 @@ import path from 'node:path';
 import type { OrgCtx } from '../services/orgAuth';
 import { orgConsoleRoute, orgStaffCtx } from '../services/orgStaff';
 import { RateLimiter, rateLimitMiddleware } from '../lib/rateLimit';
+import { deepHealth } from '../services/opsHealth';
+import crypto from 'node:crypto';
 import { createRunnerEngine, type RunnerEngine } from '../runner/engine';
 import { pistonExecutor } from '../runner/judge';
 import { CODE_LANGS, DIFFICULTIES, KIND_LABELS, SOURCE_TYPES } from '../content/rules';
@@ -52,7 +54,7 @@ export const STAFF_COOKIE = 'ex_staff';
 export const CANDIDATE_COOKIE = 'ex_cand';
 export const ORG_COOKIE = 'ex_org';
 
-type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { bridge?: ExamConfig['bridge']; media?: MediaStore | null; localMedia?: { dir: string; secret: Buffer } } & { db: Db; now?: () => Date; engine?: RunnerEngine; /** E9a: request limits; on unless null (load tests). */ rateLimiter?: RateLimiter | null };
+type Deps = Pick<ExamConfig, 'dataKey' | 'superAdminIps' | 'cookieSecure' | 'trustProxy' | 'webUrl'> & { healthToken?: string | null; bridge?: ExamConfig['bridge']; media?: MediaStore | null; localMedia?: { dir: string; secret: Buffer } } & { db: Db; now?: () => Date; engine?: RunnerEngine; /** E9a: request limits; on unless null (load tests). */ rateLimiter?: RateLimiter | null };
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -89,7 +91,8 @@ export function createApp(deps: Deps) {
     const s = (v: unknown) => String(v ?? '').slice(0, 200).replace(/\s+/g, ' ');
     console.log(`[csp] ${s(r['violated-directive'] ?? r.effectiveDirective)} blocked=${s(r['blocked-uri'] ?? r.blockedURL)} page=${s(r['document-uri'] ?? r.documentURL)}`);
     res.status(204).end();
-  });
+  });
+
   app.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -161,6 +164,18 @@ export function createApp(deps: Deps) {
 
   const r = express.Router();
 
+  // E9b: the monitor's and deploy script's view (token in x-health-token; absent token config = no route).
+  r.get('/health/deep', async (req, res, next) => {
+    try {
+      const t = deps.healthToken;
+      const given = req.get('x-health-token') || '';
+      if (!t || given.length !== t.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(t))) return res.status(404).json({ error: 'Not found.' });
+      const h = await deepHealth(db, engine.lastTickAt(), now());
+      res.status(h.ok ? 200 : 503).json(h);
+    } catch (e) {
+      next(e);
+    }
+  });
   r.get('/health', ah(async () => {
     await db.query('SELECT 1');
     return { ok: true, service: 'tieedu-exam-api' };
@@ -308,6 +323,7 @@ export function createApp(deps: Deps) {
       next(e);
     }
   });
+  r.post('/ops/sittings/:id/extend-all', requireStaff, ah(async (req) => sittings.extendAll(db, req.staff!, req.params.id, req.body || {})));
   r.post('/ops/attempts/:id/extend', requireStaff, ah(async (req) => sittings.extendTime(db, req.staff!, req.params.id, req.body || {})));
   r.post('/ops/attempts/:id/submit', requireStaff, ah(async (req) => sittings.forceSubmit(db, req.staff!, req.params.id, req.body || {}, engine.onSubmitted)));
 

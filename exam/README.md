@@ -153,5 +153,5 @@ Tests: `cd exam/api && npm test` (rule tests + live HTTP checks on PGlite for E0
    cd exam/api && npm run bootstrap:super-admin -- --email you@tieedu.in --name "Your Name"
    ```
    Open the printed link from an allowed IP, set the password, scan the QR code and save the recovery codes. Then add the **second** super admin from the console.
-6. **Daily cron**: `cd exam/api && npm run audit:verify || <alert both super admins>`. Add `tieedu_exam` to the existing Postgres backup script.
+6. **Operations (E9b)**: cron jobs (monitor every minute, encrypted nightly backup, audit check, monthly restore drill), the deploy freeze (`npm run deploy:guard` before every deploy or restart on the box), incidents and the re-test policy: see `exam/OPERATIONS.md`. Set `EXAM_HEALTH_TOKEN` (24+ characters) for the monitor.
 7. **Deploy freeze**: from E2 onwards, never restart these processes during a live exam slot.
