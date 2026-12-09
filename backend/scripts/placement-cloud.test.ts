@@ -316,3 +316,19 @@ test('live 2FA: setup, enable, replay refused, recovery once, lock after 5 wrong
   await twofa.resetTwofa('staff1');
   assert.equal((await twofa.twofaStatus('staff1')).enrolled, false);
 });
+
+test('live overview: rates exclude opted-out, names only for student-access roles', async () => {
+  const { placementOverview } = await import('../src/placement/overview');
+  const head = await placementOverview(auth('tpo_head'));
+  assert.equal(head.totals.students, 4);
+  assert.equal(head.totals.placed, 1);
+  assert.equal(head.totals.offers, 1);
+  assert.equal(head.totals.median_ctc, 3.6);
+  assert.equal(head.companies[0].company, 'Infosys');
+  assert.ok(Array.isArray(head.attention));
+  const mgmt = await placementOverview(auth('management'));
+  assert.equal(mgmt.attention, null, 'management gets aggregates only');
+  assert.equal(mgmt.totals.students, 4);
+  const other = await placementOverview(auth('tpo_head', { college: B }));
+  assert.equal(other.totals.students, 1, 'college B sees only its own student');
+});

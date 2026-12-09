@@ -1,0 +1,203 @@
+import { API_BASE_URL, apiFetch } from '@/lib/api';
+import { getStoredCollegeId } from '@/lib/placementApi';
+
+/**
+ * Placement Cloud API client (backend routes/placementCloud.routes.ts).
+ * Every call carries x-college-id when the UI has one; the server still pins
+ * single-college accounts to their own grant. Errors carry `status` and the
+ * server's `code` (e.g. placement_2fa_required) so screens can react.
+ */
+
+export type PcError = Error & { status?: number; code?: string };
+
+const headers = (json = false): Record<string, string> => {
+  const h: Record<string, string> = {};
+  const id = getStoredCollegeId();
+  if (id) h['x-college-id'] = id;
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+};
+
+async function call<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const res = await apiFetch(`${API_BASE_URL}/placement${path}`, {
+    method: init.method || 'GET',
+    headers: headers(init.body !== undefined),
+    body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+    credentials: 'include',
+  });
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* empty body */
+  }
+  if (!res.ok) {
+    const err = new Error(data?.error || `Request failed (${res.status})`) as PcError;
+    err.status = res.status;
+    err.code = data?.code;
+    if (err.code === 'placement_2fa_required' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('pc:2fa-required'));
+    }
+    throw err;
+  }
+  return data as T;
+}
+
+// ---------- students ----------
+
+export interface StudentRow {
+  roll_no: string;
+  name: string;
+  branch: string | null;
+  course: string | null;
+  admission_year: string | null;
+  gender: string | null;
+  cgpa: number | null;
+  backlogs: number;
+  year_of_study: string | null;
+  eligible: string | null;
+  offers: number;
+  best_ctc: number | null;
+  opted_out: string | null;
+}
+
+export interface StudentList {
+  season_id: string | null;
+  scope: 'all' | 'branches' | 'mentees' | 'none';
+  total: number;
+  limit: number;
+  offset: number;
+  students: StudentRow[];
+  facets: { branches: { branch: string; n: number }[] };
+}
+
+export type StudentListParams = Partial<{
+  q: string;
+  branch: string;
+  batch: string;
+  cgpa_min: string;
+  max_backlogs: string;
+  placed: 'yes' | 'no';
+  opted_out: 'yes' | 'no';
+  sort: 'name' | 'roll' | 'cgpa' | 'backlogs' | 'offers';
+  dir: 'asc' | 'desc';
+  limit: number;
+  offset: number;
+}>;
+
+export const listStudents = (p: StudentListParams) => {
+  const qs = new URLSearchParams();
+  Object.entries(p).forEach(([k, v]) => v !== undefined && v !== '' && qs.set(k, String(v)));
+  return call<StudentList>(`/students?${qs.toString()}`);
+};
+
+export interface Student360 {
+  student: {
+    roll_no: string;
+    name: string;
+    gender: string | null;
+    course: string | null;
+    branch: string | null;
+    program: string | null;
+    cluster: string | null;
+    admission_year: string | null;
+    state: string | null;
+    district: string | null;
+  };
+  contact: Record<'email' | 'email_personal' | 'mobile' | 'father_mobile', string | null>;
+  can_reveal: boolean;
+  summary: {
+    cgpa: number | null;
+    backlogs: number;
+    offers: number;
+    best_ctc: number | null;
+    eligible: string | null;
+    opted_out: string | null;
+    profile_views_30d: number;
+  };
+  academics: {
+    class10_pct: number | null;
+    class12_pct: number | null;
+    terms: { term_no: number; sgpa: number | null; cgpa: number | null; backlogs_live: number; backlogs_cleared: number; credits: number | null }[];
+  };
+  seasons: any[];
+  offers: { offer_id: string; season_id: string; company: string; ctc_lpa: number | null; offer_type: string; offer_date: string | null; accepted: string | null; source: string }[];
+  programmes: { programme_id: string; name: string; joined_on: string | null; left_on: string | null }[];
+  extra: { mentor_user_id: string | null; preferences: Record<string, unknown>; links: Record<string, string>; projects: any[]; opt_out_reason: string | null };
+  timeline: { at: string; kind: string; title: string }[];
+}
+
+export const getStudent = (roll: string) => call<Student360>(`/students/${encodeURIComponent(roll)}`);
+export const revealContact = (roll: string, field: string) =>
+  call<{ field: string; value: string | null }>(`/students/${encodeURIComponent(roll)}/reveal`, { method: 'POST', body: { field } });
+
+// ---------- academics import ----------
+
+export interface AcademicPreview {
+  total: number;
+  ready: number;
+  errors: { row: number; roll_no: string | null; message: string }[];
+  unknown_rolls: string[];
+  unknown_count: number;
+  terms: number[];
+  sample: { roll_no: string; term_no: number; sgpa: number | null; cgpa: number | null; backlogs_live: number }[];
+}
+
+export const previewAcademics = (text: string) => call<AcademicPreview>('/academics/preview', { method: 'POST', body: { text } });
+export const commitAcademics = (text: string, skipInvalid: boolean, note?: string) =>
+  call<{ inserted: number; updated: number; skipped: number }>('/academics/commit', {
+    method: 'POST',
+    body: { text, skip_invalid: skipInvalid, note },
+  });
+
+// ---------- security ----------
+
+export interface SecurityOverview {
+  viewers: { user_id: string; name: string; role: string; profiles: number; reveals: number; exports: number; last_at: string }[];
+  alarms: { user_id: string; name: string; role: string; changed_at: string; reason: string }[];
+  thresholds: { alarm_per_hour: number; pause_per_hour: number };
+  walls: { tenant_from_login: boolean; row_level_security: boolean; row_level_security_note: string | null; contact_encryption: boolean };
+}
+export const securityOverview = () => call<SecurityOverview>('/security/overview');
+
+// ---------- two-step sign-in ----------
+
+export interface TwofaStatus {
+  required: boolean;
+  verified: boolean;
+  enrolled: boolean;
+  recovery_left: number;
+  locked_until: string | null;
+}
+export const twofaStatus = () => call<TwofaStatus>('/2fa/status');
+export const twofaSetup = () => call<{ secret: string; otpauth: string; qr: string }>('/2fa/setup', { method: 'POST', body: {} });
+export const twofaEnable = (code: string) => call<{ recovery_codes: string[] }>('/2fa/enable', { method: 'POST', body: { code } });
+export const twofaVerify = (code: string) => call<{ ok: true; used_recovery: boolean }>('/2fa/verify', { method: 'POST', body: { code } });
+export const twofaSignout = () => call<{ ok: true }>('/2fa/signout', { method: 'POST', body: {} });
+
+// ---------- command center ----------
+
+export interface Overview {
+  season_id: string | null;
+  totals: {
+    students: number;
+    opted_out: number;
+    in_pool: number;
+    eligible: number;
+    placed: number;
+    offers: number;
+    placement_rate: number | null;
+    eligible_placement_rate: number | null;
+    median_ctc: number | null;
+    highest_ctc: number | null;
+    companies: number;
+    with_backlogs: number;
+    no_results: number;
+  };
+  branches: { branch: string; students: number; eligible: number; placed: number }[];
+  companies: { company: string; offers: number; median_ctc: number | null }[];
+  offers_by_month: { month: string; offers: number }[];
+  cgpa_bands: { label: string; students: number; placed: number }[];
+  attention: { roll_no: string; name: string; branch: string; cgpa: number | null; reason: string }[] | null;
+}
+export const getOverview = () => call<Overview>('/overview');

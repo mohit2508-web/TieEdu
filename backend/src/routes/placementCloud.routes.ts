@@ -3,6 +3,7 @@ import { rateLimit } from '../middleware/auth';
 import { requirePlacementAuth, requirePlacementScope } from '../middleware/placementAuth';
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
+import { placementOverview } from '../placement/overview';
 import { placementRlsStatus } from '../db/placementCloudMigrate';
 import { piiEncryptionOn } from '../placement/pii';
 import {
@@ -155,4 +156,16 @@ placementCloudRouter.post(
     clearStepUpCookie(res);
     return { ok: true };
   })
+);
+
+// ---------------------------------------------------------------------------
+// Command Center (aggregates; names only for roles with student access)
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.get(
+  '/overview',
+  requirePlacementAuth,
+  requirePlacementScope('placement.dashboard.read'),
+  rateLimit(60),
+  handle((req) => placementOverview(req.placement!))
 );
