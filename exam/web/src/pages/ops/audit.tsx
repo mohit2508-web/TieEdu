@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { ScrollText } from 'lucide-react';
 
 interface Entry {
   seq: string;
@@ -62,7 +63,7 @@ function Audit() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={ScrollText}
         title="Audit log"
         sub="Every change in the exam portal, in order. Each entry is sealed with the hash of the one before it, so nobody, not even a super admin, can quietly change or remove history."
         action={

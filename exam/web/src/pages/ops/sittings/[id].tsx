@@ -79,7 +79,7 @@ function SittingView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/sittings" className="text-teal underline">
+        <Link href="/ops/sittings" className="back-link">
           ← Exams
         </Link>
       </p>

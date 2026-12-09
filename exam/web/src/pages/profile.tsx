@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import CandidateShell from '@/components/CandidateShell';
-import { Field, Notice, PageHead } from '@/components/ui';
+import { BadgeCheck, Database, Download, GraduationCap, Save } from 'lucide-react';
+import { Field, Notice, PageHead, Tag } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
 interface Profile { college: string; degree: string; branch: string; batch_year: number | null; cgpa: number | null; backlogs: number | null; city: string; verified: boolean; updated_at: string }
@@ -22,6 +23,7 @@ function ProfileForm() {
     }, (e) => setError(errText(e)));
   }, []);
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const filled = Math.round((Object.values(f).filter((v) => String(v).trim() !== '').length / Object.keys(EMPTY).length) * 100);
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
@@ -35,7 +37,24 @@ function ProfileForm() {
   };
   return (
     <>
-      <PageHead title="My profile" sub="Drives use these details to check who can register. Fill them in truthfully: organisations check your documents before any offer." />
+      <PageHead icon={GraduationCap} eyebrow="Profile" title="My profile" sub="Drives use these details to check who can register. Fill them in truthfully: organisations check your documents before any offer." />
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-rule/80 bg-card px-5 py-4 shadow-card">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between text-sm">
+            <span className="font-semibold text-ink">Profile complete</span>
+            <span className="font-semibold tabular-nums text-teal">{filled}%</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-sand">
+            <div className="h-2 rounded-full bg-teal transition-all" style={{ width: `${filled}%` }} />
+          </div>
+        </div>
+        {meta && (
+          <Tag tone={meta.verified ? 'ok' : 'muted'}>
+            {meta.verified ? <BadgeCheck aria-hidden className="h-3.5 w-3.5" /> : null}
+            {meta.verified ? 'Verified by your college' : 'Not verified yet'}
+          </Tag>
+        )}
+      </div>
       <form onSubmit={save} className="card grid gap-4 md:grid-cols-2">
         {error && <div className="md:col-span-2"><Notice kind="error">{error}</Notice></div>}
         {msg && <div className="md:col-span-2"><Notice kind="ok">{msg}</Notice></div>}
@@ -63,8 +82,11 @@ function ProfileForm() {
           <input className="input" value={f.city} onChange={(e) => set('city', e.target.value)} />
         </Field>
         <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-          <button className="btn-primary">Save</button>
-          {meta && <span className="text-xs text-ink-soft">{meta.verified ? 'Verified by your college.' : 'Not verified yet.'} Last saved {fmtDate(meta.updated_at)}.</span>}
+          <button className="btn-primary">
+            <Save aria-hidden className="h-4 w-4" />
+            Save
+          </button>
+          {meta && <span className="text-xs text-ink-faint">Last saved {fmtDate(meta.updated_at)}.</span>}
         </div>
       </form>
     </>
@@ -119,7 +141,7 @@ function YourData() {
   if (done) {
     return (
       <section className="card mt-8 space-y-2" aria-labelledby="data-h">
-        <h2 id="data-h" className="text-lg font-bold">Your account is deleted</h2>
+        <h2 id="data-h" className="text-lg font-semibold">Your account is deleted</h2>
         <p className="text-sm">Your name, email, phone, profile and pictures are removed. Scores stay without your name, as our privacy notice explains. You can create a new account any time.</p>
         <Link href="/" className="text-sm font-semibold text-teal underline">Go to the home page</Link>
       </section>
@@ -127,13 +149,16 @@ function YourData() {
   }
   return (
     <section className="card mt-8 space-y-3" aria-labelledby="data-h">
-      <h2 id="data-h" className="text-lg font-bold">Your data</h2>
+      <h2 id="data-h" className="flex items-center gap-2 text-lg font-semibold">
+        <Database aria-hidden className="h-4 w-4 text-teal" /> Your data
+      </h2>
       <p className="text-sm text-ink-soft">
-        Download everything we hold about you, or delete your account. How long we keep each kind of data is in our <Link href="/privacy" className="underline">privacy notice</Link>.
+        Download everything we hold about you, or delete your account. How long we keep each kind of data is in our <Link href="/privacy" className="link">privacy notice</Link>.
       </p>
       {error && <Notice kind="error">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-ghost" onClick={download}>
+          <Download aria-hidden className="h-4 w-4" />
           Download my data
         </button>
         {!open && (
@@ -144,7 +169,7 @@ function YourData() {
       </div>
       {open && blockers && blockers.length > 0 && <Notice kind="warn">{blockers.join(' ')}</Notice>}
       {open && blockers && blockers.length === 0 && (
-        <form onSubmit={remove} className="space-y-3 rounded-lg border border-danger p-4" aria-label="Delete my account">
+        <form onSubmit={remove} className="space-y-3 rounded-2xl border border-danger/40 bg-danger-soft/30 p-5" aria-label="Delete my account">
           <p className="text-sm">
             This removes your name, email, phone, profile, pictures and sign-ins now, and takes you off exams you have not taken yet. Scores of exams you took stay <strong>without your name</strong> (organisations rely on them). Certificates will no longer show your name. This cannot be undone.
           </p>

@@ -61,7 +61,7 @@ function Review() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/integrity" className="text-teal underline">
+        <Link href="/ops/integrity" className="back-link">
           ← Integrity review
         </Link>
       </p>

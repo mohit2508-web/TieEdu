@@ -65,7 +65,7 @@ function BankView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/banks" className="text-teal underline">
+        <Link href="/ops/banks" className="back-link">
           ← Question banks
         </Link>
       </p>

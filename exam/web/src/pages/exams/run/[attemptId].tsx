@@ -459,8 +459,7 @@ function Runner() {
         <div className="fixed bottom-3 left-3 z-30 w-36 overflow-hidden rounded-xl border border-rule/80 bg-card shadow-lift" aria-label="Proctoring">
           <CameraPreview className="h-24 w-36 rounded-none" />
           <p className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-medium leading-tight text-ink-soft" role="status">
-            {pr.ai === 'on' && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" />}
-            {pr.ai === 'on' ? 'Proctoring on' : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
+            {pr.ai === 'on' ? <span className="text-danger">● Proctoring on</span> : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
           </p>
         </div>
       )}

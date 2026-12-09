@@ -78,7 +78,7 @@ function DriveView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/org/drives" className="text-teal underline">
+        <Link href="/org/drives" className="back-link">
           ← Drives
         </Link>
       </p>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
+import { KeyRound } from 'lucide-react';
 
 interface Grant {
   grant_id: string;
@@ -71,7 +72,7 @@ function Access() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={KeyRound}
         title="Access register"
         sub="Who in the TiEEdu team may see which organisation's data, why, and until when. Every grant is approved by a second person and ends on its own (30 days by default, 90 at most)."
         action={canDo(me, 'ex.access.request') && <button className="btn-primary" onClick={() => setAsking(!asking)}>{asking ? 'Cancel' : 'Request access'}</button>}

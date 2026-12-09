@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Users } from 'lucide-react';
 
 interface StaffMember {
   staffId: string;
@@ -77,7 +78,7 @@ function Staff() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={Users}
         title="Exam team"
         sub="Separate accounts from tieedu.in. Every account must use two-factor. Super admin, Ops Manager and Auditor roles need a second super admin to approve."
         action={canDo(me, 'ex.staff.manage') && <button className="btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add team member'}</button>}

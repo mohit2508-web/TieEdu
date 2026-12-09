@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import OrgShell, { orgCan, useOrg } from '@/components/OrgShell';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { FileSignature } from 'lucide-react';
 
 interface Agreement { version: string; text: string; hash: string; acceptedAt: string | null }
 
@@ -27,7 +28,7 @@ function AgreementView() {
   if (!a) return error ? <Notice kind="error">{error}</Notice> : <p className="text-sm text-ink-soft">Loading…</p>;
   return (
     <>
-      <PageHead title="Platform agreement" sub={`Version ${a.version}. Accepting it is recorded with the exact text.`} />
+      <PageHead icon={FileSignature} title="Platform agreement" sub={`Version ${a.version}. Accepting it is recorded with the exact text.`} />
       <div className="space-y-4">
         {error && <Notice kind="error">{error}</Notice>}
         {a.acceptedAt && <Notice kind="ok">Accepted on {fmtDate(a.acceptedAt)}.</Notice>}

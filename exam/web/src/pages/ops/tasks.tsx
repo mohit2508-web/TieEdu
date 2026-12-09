@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
+import { ListChecks } from 'lucide-react';
 
 interface Task {
   task_id: string;
@@ -47,7 +48,7 @@ function Tasks() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={ListChecks}
         title="Tasks"
         sub="Nothing gets stuck: a task past its due time moves to the Ops Manager, and 24 hours later to the super admins."
         action={

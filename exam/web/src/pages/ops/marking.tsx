@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Notice, PageHead } from '@/components/ui';
 import { api, errText } from '@/lib/api';
+import { PenLine } from 'lucide-react';
 
 interface Summary { exams: { sittingId: string; title: string; waiting: number; forMe: number }[]; forMe: number }
 interface Task {
@@ -60,7 +61,7 @@ function Marking() {
 
   return (
     <>
-      <PageHead title="Marking" sub="Mark from the guide only. You will not see who wrote the answer or what other markers gave." />
+      <PageHead icon={PenLine} title="Marking" sub="Mark from the guide only. You will not see who wrote the answer or what other markers gave." />
       <div className="mb-4 space-y-2" aria-live="polite">
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}

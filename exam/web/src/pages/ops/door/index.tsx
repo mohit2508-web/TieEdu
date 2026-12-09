@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { DoorOpen } from 'lucide-react';
 
 interface Row { sittingId: string; title: string; opensAt: string; closesAt: string; centre: string; city: string; seats: number; checkedIn: number }
 
@@ -15,7 +16,7 @@ function DoorList() {
   }, []);
   return (
     <>
-      <PageHead title="Door check-in" sub="Choose the exam at your centre." />
+      <PageHead icon={DoorOpen} title="Door check-in" sub="Choose the exam at your centre." />
       {error && <Notice kind="error">{error}</Notice>}
       {rows && rows.length === 0 && <Empty>No centre exams coming up.</Empty>}
       <ul className="space-y-3">

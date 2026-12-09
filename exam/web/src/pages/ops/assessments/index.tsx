@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { FileStack } from 'lucide-react';
 
 interface Row {
   assessment_id: string;
@@ -44,7 +45,7 @@ function List() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={FileStack}
         title="Assessments"
         sub="A blueprint says how many questions of which topic and level each section draws. Publishing needs a second person and freezes a version that drives will use."
         action={canDo(me, 'ex.assessment.write') && <button className="btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'New assessment'}</button>}

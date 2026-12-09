@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead } from '@/components/ui';
 import { api, errText } from '@/lib/api';
+import { Warehouse } from 'lucide-react';
 
 interface Centre { centreId: string; name: string; city: string; address: string; contact: string | null; rows: number; cols: number; blocked: string[]; networks: string[]; status: string; seats: number }
 const blank = { name: '', city: '', address: '', contact: '', rows: '5', cols: '8', blocked: '', networks: '', status: 'active' };
@@ -45,7 +46,7 @@ function Centres() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={Warehouse}
         title="Test centres"
         sub="College labs for L4 exams: seats, broken PCs, and the lab's internet addresses (the exam opens only from there)."
         action={

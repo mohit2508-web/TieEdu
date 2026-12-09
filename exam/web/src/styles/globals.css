@@ -24,6 +24,7 @@
   .btn-quiet { @apply btn px-3 text-teal hover:bg-teal-soft; }
   .btn-sm { @apply min-h-[2rem] rounded-lg px-3 py-1.5 text-xs; }
   .btn-lg { @apply min-h-[3rem] rounded-xl px-6 text-base; }
+  .back-link { @apply inline-flex items-center gap-1 text-sm font-medium text-ink-soft transition hover:text-teal; }
   .link { @apply font-semibold text-teal underline decoration-teal/30 underline-offset-[3px] transition hover:decoration-teal; }
 
   /* Forms */
@@ -65,3 +66,7 @@
   .skeleton { @apply relative overflow-hidden rounded-lg bg-sand; }
   .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent; }
 }
+
+/* Links inside tables: no heavy underline until hover (beats the `underline` utility by specificity). */
+.table td a.underline { text-decoration-line: none; }
+.table td a.underline:hover { text-decoration-line: underline; text-underline-offset: 3px; }

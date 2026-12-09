@@ -41,7 +41,7 @@ export default function Leaderboard({ initial, report }: Props) {
       <PublicHeader />
       <main className="mx-auto max-w-5xl space-y-4 px-5 py-10">
         <p className="text-sm">
-          <Link href={`/contests/${b.contest.slug}`} className="text-teal underline">
+          <Link href={`/contests/${b.contest.slug}`} className="back-link">
             ← {b.contest.title}
           </Link>
         </p>

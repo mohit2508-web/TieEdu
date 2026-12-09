@@ -87,7 +87,7 @@ export default function ContestPage({ contest: c }: Props) {
       <PublicHeader />
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">
         <p className="text-sm">
-          <Link href="/contests" className="text-teal underline">
+          <Link href="/contests" className="back-link">
             ← All contests
           </Link>
         </p>

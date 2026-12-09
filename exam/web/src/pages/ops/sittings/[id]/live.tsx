@@ -110,7 +110,7 @@ function ControlRoom() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href={`/ops/sittings/${id}`} className="text-teal underline">
+        <Link href={`/ops/sittings/${id}`} className="back-link">
           ← Exam details
         </Link>
       </p>
