@@ -122,6 +122,19 @@ add_env() { # file key value
 }
 if [ "${SET_ENV:-0}" = "1" ]; then
   add_env "$TIEEDU_DIR/backend/.env" PLACEMENT_PORTAL_URL "https://$DOMAIN"
+  # The portal's pages call the API on the main site's origin
+  # (NEXT_PUBLIC_API_URL), so the API must allow this origin too. An empty
+  # CORS_ORIGIN already allows every origin and is left alone.
+  BACK_ENV="$TIEEDU_DIR/backend/.env"
+  if [ -f "$BACK_ENV" ] && grep -qE '^CORS_ORIGIN=.+' "$BACK_ENV"; then
+    if grep -E '^CORS_ORIGIN=' "$BACK_ENV" | grep -q "https://$DOMAIN"; then
+      note "CORS_ORIGIN already allows https://$DOMAIN (kept)"
+    else
+      cp "$BACK_ENV" "$BACK_ENV.before-tpo-cors"
+      sed -i -E "s|^(CORS_ORIGIN=)(\"?)([^\"#[:space:]]*)(\"?)|\1\2\3,https://$DOMAIN\4|" "$BACK_ENV"
+      note "added https://$DOMAIN to CORS_ORIGIN (backup: $BACK_ENV.before-tpo-cors); restart the backend with --update-env"
+    fi
+  fi
   FRONT_ENV="$TIEEDU_DIR/frontend/.env.production"
   [ -f "$FRONT_ENV" ] || { touch "$FRONT_ENV"; note "created $FRONT_ENV"; }
   add_env "$FRONT_ENV" NEXT_PUBLIC_TPO_PORTAL_URL "https://$DOMAIN"
