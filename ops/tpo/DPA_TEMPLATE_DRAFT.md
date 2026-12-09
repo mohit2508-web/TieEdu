@@ -79,7 +79,10 @@ It is then published without the student's name or college.
 
 TiEEdu will help the College meet its own notification duties.
 
-3.7 **Help with rights requests.** TiEEdu will help the College answer requests from students to access, correct or erase their data, using the Service's tools or, where those do not cover a request, by hand within [15] working days.
+3.7 **Help with rights requests.**
+- Students can download everything the Service holds about them from their TiEEdu drive page.
+- Students can send correction requests, which the College answers in the Service.
+- For any other request to access, correct or erase data, TiEEdu will help by hand within [15] working days.
 
 ## 4. College's obligations
 4.1 The College will:
@@ -95,7 +98,9 @@ TiEEdu will help the College meet its own notification duties.
 
 5.2 **Retention while the contract runs:**
 - Student records are kept for the life of the contract.
-- The College may set a retention period of [N] years after a batch graduates. After that period, TiEEdu will delete or anonymise that batch's records on the College's written request. [Automatic retention is not yet built. Decide whether to promise it.]
+- The College sets a retention period in the Service (1 to 30 years after a season ends).
+- Once a batch passes that period, the College's TPO Head anonymises it in the Service: names, contact details, account links and roll numbers are removed for good, while placement counts stay for accreditation reports.
+- Anonymisation is started by the College, not automatically. [Decide with counsel whether TiEEdu should also remind the College when a batch falls due.]
 
 5.3 **End of contract.** Within [30] days of the contract ending, TiEEdu will:
 - (a) give the College a complete export of its data in a machine-readable file, through [secure channel];

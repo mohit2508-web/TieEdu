@@ -41,6 +41,7 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'pc_slot_booking',
   'pc_recruiter_feedback',
   'pc_pool_college',
+  'pc_correction',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -538,6 +539,32 @@ export async function ensurePlacementRecruiterTables(): Promise<void> {
   `);
 }
 
+/**
+ * P6 data rights: students download their own placement data and ask for
+ * corrections; the college sets how long a graduated batch is kept, and the
+ * TPO Head anonymises batches past that period.
+ */
+export async function ensurePlacementDataRightsTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE pc_policy ADD COLUMN IF NOT EXISTS retention_years INT`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_correction (
+      id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id   TEXT NOT NULL,
+      roll_no      TEXT NOT NULL,
+      field        TEXT NOT NULL,
+      requested    TEXT NOT NULL,
+      note         TEXT,
+      status       TEXT NOT NULL DEFAULT 'open',
+      reply        TEXT,
+      decided_by   TEXT,
+      decided_at   TIMESTAMPTZ,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_corr_status CHECK (status IN ('open','done','rejected'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_corr_college_idx ON pc_correction(college_id, status, created_at DESC);`);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -597,6 +624,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementVaultTables();
     await ensurePlacementProofTables();
     await ensurePlacementRecruiterTables();
+    await ensurePlacementDataRightsTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

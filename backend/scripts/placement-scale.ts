@@ -60,6 +60,7 @@ async function main() {
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','*',false)`);
   await run(`INSERT INTO placement_season (college_id, season_id, status, start_date) VALUES ('col-s','2026-27','open','2026-07-01')`);

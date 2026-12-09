@@ -693,3 +693,21 @@ export const setPoolRecruiter = (id: string, recruiter_id: string) => call<{ dri
 export interface PoolInvite { id: string; title: string; dna_id: string; company: string | null; programme: string | null; drive_date: string | null; register_by: string | null; notes: string | null; pool_status: string; status: 'invited' | 'joined' | 'declined'; drive_id: string | null; joined_colleges: number }
 export const poolInvites = () => call<{ can_respond: boolean; invites: PoolInvite[] }>('/pool-invites');
 export const respondPool = (id: string, join: boolean) => call<{ status: string; drive_id: string | null }>(`/pool-invites/${encodeURIComponent(id)}`, { method: 'POST', body: { join } });
+
+// ---------- data rights (P6) ----------
+
+export const CORRECTION_FIELDS: [string, string][] = [
+  ['name', 'Name'], ['gender', 'Gender'], ['branch', 'Branch'], ['course', 'Course'], ['email', 'College email'], ['email_personal', 'Personal email'],
+  ['mobile', 'Mobile number'], ['state', 'State'], ['district', 'District'], ['cgpa', 'CGPA'], ['semester_result', 'A semester result'],
+  ['backlogs', 'Backlogs'], ['class10', 'Class 10 marks'], ['class12', 'Class 12 marks'], ['offer', 'An offer'], ['other', 'Something else'],
+];
+export interface Correction { id: string; roll_no?: string; name?: string | null; branch?: string | null; field: string; requested: string; note: string | null; status: 'open' | 'done' | 'rejected'; reply: string | null; created_at: string; decided_at: string | null }
+export const myPlacementData = () => call<{ generated_at: string; college: string; roll_no: string; data: Record<string, unknown[]>; viewed_by_staff: { kind: string; n: number; last_at: string }[]; corrections: Correction[] }>('/student/my-data');
+export const requestCorrection = (field: string, requested: string, note: string) => call<{ id: string }>('/student/corrections', { method: 'POST', body: { field, requested, note } });
+export const listCorrections = (status: 'open' | 'done' | 'rejected' = 'open') =>
+  call<{ status: string; counts: Record<string, number>; can_decide: boolean; requests: Correction[] }>(`/corrections?status=${status}`);
+export const decideCorrection = (id: string, status: 'done' | 'rejected', reply: string) => call<{ status: string }>(`/corrections/${encodeURIComponent(id)}`, { method: 'POST', body: { status, reply } });
+export interface RetentionView { retention_years: number | null; can_set: boolean; can_anonymise: boolean; seasons: { season: string; students: number; anonymised: number; keep_until: number | null; due: boolean }[] }
+export const getRetention = () => call<RetentionView>('/retention');
+export const setRetention = (years: number | null) => call<{ retention_years: number | null }>('/retention', { method: 'PUT', body: { years } });
+export const anonymiseBatch = (season: string, confirm: string) => call<{ students: number }>('/retention/anonymise', { method: 'POST', body: { season, confirm } });

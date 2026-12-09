@@ -20,6 +20,8 @@ Items marked **[to confirm]** are still being decided. They will be filled in be
 | Do recruiters see our students? | Only a recruiter **verified by TiEEdu**, and only if your college gives them access to a drive. Even then, they see **only students who said yes**: name, college email, branch, CGPA and verified skills. They never see phone numbers. You can remove a recruiter's access at any time. |
 | Is anything public? | Only what your **TPO Head publishes**: placement totals, counted from offers your cell has checked. No names are published, and branches with fewer than 5 students are combined. |
 | Is every change recorded? | **Yes.** Imports, drive results, offers, approvals, exports and publishing all go to an audit log. You can read it, and it cannot be edited from the app. |
+| Can students see their own data? | **Yes.** Each student can download everything held about them and ask your cell to correct a field. Your team answers on the Data requests page. |
+| How long is data kept? | **You decide.** Set the number of years after a batch graduates. After that, your TPO Head can anonymise the batch. Names, contacts and roll numbers are removed, and only the counts stay for accreditation. |
 | Can we take our data and leave? | **Yes.** At the end of the contract, we hand over a full export and then delete your data. See "Leaving" below. |
 
 ## Details for your IT team

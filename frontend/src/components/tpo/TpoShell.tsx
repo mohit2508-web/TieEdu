@@ -29,6 +29,7 @@ import {
   Newspaper,
   GraduationCap,
   Network,
+  FileCheck2,
 } from 'lucide-react';
 import s from '@/components/pc/pc.module.css';
 import { pcFont } from '@/styles/placementFonts';
@@ -76,6 +77,7 @@ export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'brochure', href: '/tpo/brochure', label: 'Recruiter brochure', icon: Newspaper, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'reports', href: '/tpo/reports', label: 'Reports', icon: FileText, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'imports', href: '/tpo/imports', label: 'Imports', icon: Upload, permission: 'placement.imports.write', group: 'Admin' },
+  { id: 'datarights', href: '/tpo/data-rights', label: 'Data requests', icon: FileCheck2, permission: 'placement.students.read', group: 'Admin' },
   { id: 'security', href: '/tpo/security', label: 'Security', icon: ShieldCheck, permission: 'placement.audit.read', group: 'Admin' },
 ];
 

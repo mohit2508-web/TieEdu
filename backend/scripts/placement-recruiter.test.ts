@@ -55,6 +55,7 @@ test('live: recruiter portal and pool drives', async () => {
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','*',false)`);
   process.env.PLACEMENT_PII_KEY = Buffer.alloc(32, 4).toString('base64');

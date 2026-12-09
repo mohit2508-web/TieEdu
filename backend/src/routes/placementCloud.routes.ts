@@ -11,6 +11,7 @@ import { brochureData, listOffers, publicBadge, publicStats, publishStats, saveP
 import { createProgramme, createVendor, listTraining, trainingRoi, updateMembers } from '../placement/vendors';
 import { driveRecruiters, recruiterDrive, recruiterDrives, recruiterFeedback, recruiterOffers, recruiterRound, recruiterSlots, setDriveRecruiter, studentBookSlot, studentConsent } from '../placement/recruiterPortal';
 import { createPool, listPools, poolInvites, respondPool, setPoolRecruiter } from '../placement/pools';
+import { anonymiseBatch, decideCorrection, listCorrections, myPlacementData, requestCorrection, retentionView, setRetention } from '../placement/dataRights';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
@@ -369,3 +370,14 @@ placementCloudRouter.post('/pools', requirePlacementAuth, requirePlacementScope(
 placementCloudRouter.post('/pools/:id/recruiter', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(20), handle((req) => setPoolRecruiter(req.placement!, req.params.id, req.body)));
 placementCloudRouter.get('/pool-invites', requirePlacementAuth, requirePlacementScope('placement.drives.read'), rateLimit(30), handle((req) => poolInvites(req.placement!)));
 placementCloudRouter.post('/pool-invites/:id', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(10), handle((req) => respondPool(req.placement!, req.params.id, req.body)));
+
+// ---------------------------------------------------------------------------
+// Data rights: a student's own data and corrections; retention.
+// ---------------------------------------------------------------------------
+placementCloudRouter.get('/student/my-data', requireAuth, rateLimit(10), handle((req) => myPlacementData(req.user!.id)));
+placementCloudRouter.post('/student/corrections', requireAuth, rateLimit(10), handle((req) => requestCorrection(req.user!.id, req.body)));
+placementCloudRouter.get('/corrections', requirePlacementAuth, requirePlacementScope('placement.students.read'), rateLimit(60), handle((req) => listCorrections(req.placement!, req.query.status)));
+placementCloudRouter.post('/corrections/:id', requirePlacementAuth, requirePlacementScope('placement.imports.write'), rateLimit(60), handle((req) => decideCorrection(req.placement!, req.params.id, req.body)));
+placementCloudRouter.get('/retention', requirePlacementAuth, requirePlacementScope('placement.audit.read'), rateLimit(30), handle((req) => retentionView(req.placement!)));
+placementCloudRouter.put('/retention', requirePlacementAuth, requirePlacementScope('placement.settings.write'), rateLimit(10), handle((req) => setRetention(req.placement!, req.body)));
+placementCloudRouter.post('/retention/anonymise', requirePlacementAuth, requirePlacementScope('placement.nudges.approve'), rateLimit(5), handle((req) => anonymiseBatch(req.placement!, req.body)));

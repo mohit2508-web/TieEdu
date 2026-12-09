@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Building2, CalendarDays, CheckCircle2, ChevronRight, Loader2, Megaphone, ShieldAlert, Target, XCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { bookSlot, myDrives, readNotice, respondToDrive, shareWithRecruiter, submitDebrief, type StudentDrive } from '@/lib/placementCloudApi';
+import { CORRECTION_FIELDS, bookSlot, myDrives, myPlacementData, requestCorrection, readNotice, respondToDrive, shareWithRecruiter, submitDebrief, type StudentDrive } from '@/lib/placementCloudApi';
 
 /** After a drive: share what each round asked (moderated by the placement cell; contact details removed). */
 const ShareForm: React.FC<{ d: StudentDrive; onDone: () => void }> = ({ d, onDone }) => {
@@ -354,6 +354,120 @@ const DriveCard: React.FC<{ d: StudentDrive; onChange: () => void }> = ({ d, onC
   );
 };
 
+/** The student's own placement data: download it, and ask the cell to fix anything wrong. */
+const MyData: React.FC = () => {
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [field, setField] = useState('cgpa');
+  const [requested, setRequested] = useState('');
+  const [note, setNote] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const [requests, setRequests] = useState<Awaited<ReturnType<typeof myPlacementData>>['corrections'] | null>(null);
+  const label = (f: string) => CORRECTION_FIELDS.find(([k]) => k === f)?.[1] || f;
+  const download = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const d = await myPlacementData();
+      setRequests(d.corrections);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `my-placement-data-${d.roll_no}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e: any) {
+      setMsg(e?.message || 'Could not prepare your data');
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    myPlacementData()
+      .then((d) => setRequests(d.corrections))
+      .catch(() => setRequests([]));
+  }, []);
+  return (
+    <section className="mt-8 rounded-2xl bg-white border border-gray-200 p-5" aria-labelledby="mydata-title">
+      <h2 id="mydata-title" className="text-base font-semibold text-gray-900">Your placement data</h2>
+      <p className="mt-1 text-sm text-gray-600">See everything your college&apos;s placement cell holds about you, and ask them to fix anything that is wrong.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={download} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus-ring">
+          {busy ? 'Preparing…' : 'Download my data'}
+        </button>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus-ring">
+          Something is wrong
+        </button>
+      </div>
+      {open && (
+        <form
+          className="mt-3 grid gap-2 sm:grid-cols-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setMsg(null);
+            try {
+              await requestCorrection(field, requested, note);
+              setRequested('');
+              setNote('');
+              setOpen(false);
+              setMsg('Sent. Your placement cell will check it and reply here.');
+              const d = await myPlacementData();
+              setRequests(d.corrections);
+            } catch (er: any) {
+              setMsg(er?.message || 'Could not send');
+            }
+          }}
+        >
+          <label className="text-sm text-gray-600">
+            What is wrong
+            <select className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" value={field} onChange={(e) => setField(e.target.value)}>
+              {CORRECTION_FIELDS.map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm text-gray-600">
+            What it should be
+            <input required maxLength={300} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" value={requested} onChange={(e) => setRequested(e.target.value)} />
+          </label>
+          <label className="text-sm text-gray-600 sm:col-span-2">
+            Anything the cell should know (optional)
+            <input maxLength={500} className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. revaluation result of semester 4" />
+          </label>
+          <div className="sm:col-span-2">
+            <button type="submit" className="btn btn-primary px-4 py-2 text-sm focus-ring">
+              Send to placement cell
+            </button>
+          </div>
+        </form>
+      )}
+      {msg && (
+        <p className="mt-2 text-sm text-gray-700" role="status">
+          {msg}
+        </p>
+      )}
+      {requests && requests.length > 0 && (
+        <ul className="mt-4 space-y-2 border-t border-gray-100 pt-3 text-sm">
+          {requests.map((r) => (
+            <li key={r.id} className="flex flex-wrap gap-x-2">
+              <span className="font-medium text-gray-900">{label(r.field)}</span>
+              <span className="text-gray-600">→ {r.requested}</span>
+              <span className={r.status === 'done' ? 'text-green-700' : r.status === 'rejected' ? 'text-red-700' : 'text-gray-500'}>
+                · {r.status === 'open' ? 'waiting' : r.status === 'done' ? 'fixed' : 'not changed'}
+              </span>
+              {r.reply && <span className="w-full text-gray-500">Cell: {r.reply}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
 export default function MyDrivesPage() {
   const { user, loading } = useAuth();
   const [data, setData] = useState<{ linked: boolean; drives: StudentDrive[] } | null>(null);
@@ -414,6 +528,7 @@ export default function MyDrivesPage() {
             <DriveCard key={d.id} d={d} onChange={load} />
           ))}
         </div>
+        {data && data.linked && <MyData />}
       </div>
     </div>
   );

@@ -59,6 +59,7 @@ test('live: create, register, rounds, offers, policy on the next drive, no-show 
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','col-a',false)`);
 

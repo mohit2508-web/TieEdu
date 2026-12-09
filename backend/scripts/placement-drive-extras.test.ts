@@ -48,6 +48,7 @@ test('live: student apply, notices with receipts, approved exports', async () =>
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','col-a',false)`);
   process.env.PLACEMENT_PII_KEY = Buffer.alloc(32, 5).toString('base64');

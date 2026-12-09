@@ -109,6 +109,7 @@ test('live: library counts, company detail, what-if delta, scope, campus rules, 
   assert.equal(await cloud.seedCompanyDna(), 19, 'a row someone edited is not overwritten by the seed');
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
 
   const S = [

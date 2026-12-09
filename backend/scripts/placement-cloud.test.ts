@@ -118,9 +118,11 @@ test('live: migrations, tenant walls, scope, Student 360, reveal, import, alarm'
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls();
   await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementRecruiterTables();
+  await cloud.ensurePlacementDataRightsTables();
   await cloud.ensurePlacementCloudRls(); // idempotent
 
   process.env.PLACEMENT_PII_KEY = Buffer.alloc(32, 3).toString('base64');
