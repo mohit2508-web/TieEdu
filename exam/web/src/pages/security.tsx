@@ -2,6 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 
 const CONTACT = (process.env.NEXT_PUBLIC_SECURITY_CONTACT || 'mailto:security@tieedu.in').replace(/^mailto:/, '');
 
@@ -15,12 +16,8 @@ export default function Security() {
         <link rel="canonical" href={`${SITE_URL}/security`} />
       </Head>
       <PublicHeader />
+      <PublicHero width="max-w-3xl" eyebrow="Trust" title="Security" sub="What we do to keep exams fair and your data safe, what we do not claim, and how to tell us about a problem." />
       <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-16">
-        <div>
-          <p className="eyebrow">Trust</p>
-          <h1 className="mt-2 text-4xl font-semibold leading-tight">Security</h1>
-          <p className="mt-2 text-ink-soft">What we do to keep exams fair and your data safe, what we do not claim, and how to tell us about a problem.</p>
-        </div>
 
         <section aria-labelledby="done">
           <h2 id="done" className="text-xl font-bold">What we do</h2>

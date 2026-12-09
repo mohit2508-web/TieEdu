@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Empty, Tag } from '@/components/ui';
 import { serverGet } from '@/lib/server';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 import { Briefcase, Clock, IndianRupee, MapPin, Search } from 'lucide-react';
 
 interface Drive { slug: string; title: string; roleTitle: string; location: string; ctc: string; orgName: string; orgSlug: string; registrationClosesAt: string; eligibility: { batch_years: number[]; branches: string[]; min_cgpa: number | null } }
@@ -26,14 +27,13 @@ export default function Drives({ drives, q }: { drives: Drive[]; q: string }) {
         <meta name="description" content="Open fresher hiring drives from organisations verified by TiEEdu. Registering is free." />
       </Head>
       <PublicHeader />
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
-        <p className="eyebrow">Jobs</p>
-        <h1 className="mt-1 text-4xl font-semibold">Open hiring drives</h1>
-        <p className="mt-2 text-ink-soft">From organisations checked by TiEEdu. Registering is always free.</p>
-        <form className="relative mt-6 max-w-md" action="/drives">
+      <PublicHero eyebrow="Jobs" title="Open hiring drives" sub="From organisations checked by TiEEdu. Registering is always free.">
+        <form className="relative max-w-md" action="/drives">
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
-          <input className="input pl-10" name="q" defaultValue={q} aria-label="Search drives" placeholder="Search role, company or city" />
+          <input className="input h-12 pl-10 text-[15px]" name="q" defaultValue={q} aria-label="Search drives" placeholder="Search role, company or city" />
         </form>
+      </PublicHero>
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:py-12">
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {drives.length === 0 && (
             <div className="md:col-span-2">

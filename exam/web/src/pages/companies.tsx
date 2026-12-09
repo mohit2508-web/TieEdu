@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { Empty } from '@/components/ui';
 import { serverGet } from '@/lib/server';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 import { BadgeCheck } from 'lucide-react';
 
 interface Row { slug: string; name: string; type: string; tagline: string; industry: string; headquarters: string; roles: number }
@@ -37,11 +38,9 @@ export default function Companies({ orgs, type, q, down }: Props) {
         <meta name="description" content="Companies and colleges verified by TiEEdu that run hiring drives and exams on TiEEdu Exam." />
       </Head>
       <PublicHeader />
+      <PublicHero width="max-w-5xl" eyebrow="Directory" title="Verified organisations" sub="Every organisation listed here was checked by the TiEEdu team (official domain, registration documents) before its page went public. Applying to their drives is free." />
       <main className="mx-auto max-w-5xl px-5 py-10">
-        <p className="eyebrow">Directory</p>
-        <h1 className="mt-1 text-4xl font-semibold">Verified organisations</h1>
-        <p className="mt-2 max-w-2xl text-ink-soft">Every organisation listed here was checked by the TiEEdu team (official domain, registration documents) before its page went public. Applying to their drives is free.</p>
-        <form onSubmit={go} className="mt-6 flex flex-wrap gap-2">
+        <form onSubmit={go} className="flex flex-wrap gap-2">
           {[['', 'All'], ['company', 'Companies'], ['college', 'Colleges']].map(([k, v]) => (
             <Link key={k || 'all'} href={{ pathname: '/companies', query: { ...(k ? { type: k } : {}), ...(q ? { q } : {}) } }} className={type === k ? 'btn-primary' : 'btn-ghost'}>
               {v}

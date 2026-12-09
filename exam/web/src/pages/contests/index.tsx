@@ -1,8 +1,9 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { CalendarDays, Code2, Lightbulb, Trophy, Users } from 'lucide-react';
+import { CalendarDays, Code2, Lightbulb, Users } from 'lucide-react';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 import { Empty } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { PHASE_CLS, PHASE_TEXT, type PublicContest } from '@/lib/contest';
@@ -58,14 +59,8 @@ export default function Contests({ contests, down }: Props) {
         <meta name="description" content="National quizzes and coding contests on TiEEdu Exam: free to join, live leaderboards, certificates for every participant." />
       </Head>
       <PublicHeader />
+      <PublicHero eyebrow="Quizzes and coding" title="Contests" sub="Quizzes and coding contests with a live leaderboard. Every attempt is checked for fairness before the final ranks; every participant gets a certificate." />
       <main className="mx-auto max-w-6xl space-y-10 px-5 py-10">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal to-teal-deep px-7 py-10 text-white shadow-lift sm:px-10">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-signal/20 blur-3xl" />
-          <Trophy aria-hidden className="absolute bottom-6 right-8 hidden h-24 w-24 text-white/10 sm:block" />
-          <p className="relative text-xs font-semibold uppercase tracking-[0.12em] text-signal">Quizzes and coding</p>
-          <h1 className="relative mt-2 text-3xl font-semibold sm:text-4xl">Contests</h1>
-          <p className="relative mt-3 max-w-2xl text-white/75">Quizzes and coding contests with a live leaderboard. Every attempt is checked for fairness before the final ranks; every participant gets a certificate.</p>
-        </div>
         {down && <Empty>Contests are not available right now. Try again in a minute.</Empty>}
         {!down && (
           <>

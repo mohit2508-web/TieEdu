@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
-import { Notice, PageHead } from '@/components/ui';
+import { Avatar, Notice, PageHead } from '@/components/ui';
 import { api, errText, human } from '@/lib/api';
 import { fmtClock } from '@/lib/exam';
+import { Radar } from 'lucide-react';
 
 type Status = 'not_started' | 'lobby' | 'in_exam' | 'paused' | 'on_hold' | 'disconnected' | 'submitted' | 'terminated';
 interface Cand {
@@ -35,10 +36,14 @@ const STATUS_TEXT: Record<Status, string> = {
   not_started: 'Not started', lobby: 'In lobby', in_exam: 'In exam', paused: 'Paused', on_hold: 'On hold', disconnected: 'Disconnected', submitted: 'Submitted', terminated: 'Terminated',
 };
 const STATUS_CLS: Record<Status, string> = {
-  not_started: 'bg-rule text-ink-soft', lobby: 'bg-paper text-ink', in_exam: 'bg-teal-soft text-teal', paused: 'bg-signal-soft text-ink', on_hold: 'bg-danger-soft text-danger',
-  disconnected: 'bg-signal-soft text-ink', submitted: 'bg-ok/10 text-ok', terminated: 'bg-danger-soft text-danger',
+  not_started: 'bg-sand text-ink-soft', lobby: 'bg-sand text-ink', in_exam: 'bg-teal-soft text-teal', paused: 'bg-signal-soft text-signal-deep', on_hold: 'bg-danger-soft text-danger',
+  disconnected: 'bg-signal-soft text-signal-deep', submitted: 'bg-ok-soft text-ok', terminated: 'bg-danger-soft text-danger',
 };
 const RING: Record<Cand['colour'], string> = { green: 'border-rule', amber: 'border-signal', red: 'border-danger border-2' };
+const STRIPE: Record<Status, string> = {
+  not_started: 'bg-rule', lobby: 'bg-ink-faint', in_exam: 'bg-teal', paused: 'bg-signal', on_hold: 'bg-danger', disconnected: 'bg-signal', submitted: 'bg-ok', terminated: 'bg-danger',
+};
+const DOTS: Record<string, string> = { 'In lobby': 'bg-ink-faint', 'In exam': 'bg-teal', Disconnected: 'bg-signal', 'Paused / on hold': 'bg-signal', Submitted: 'bg-ok', 'Needs attention': 'bg-danger' };
 const time = (d: string) => new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 type Filter = 'all' | 'attention' | 'disconnected' | 'paused';
 
@@ -114,7 +119,16 @@ function ControlRoom() {
           ← Exam details
         </Link>
       </p>
-      <PageHead title={`Control room: ${room.sitting.title}`} sub={`${room.sitting.level} · warning limit ${room.sitting.strikeLimit}${room.sitting.requireSideCam ? ' · phone side camera' : ''} · updates every 5 s`} />
+      <PageHead
+        icon={Radar}
+        title={`Control room: ${room.sitting.title}`}
+        sub={`${room.sitting.level} · warning limit ${room.sitting.strikeLimit}${room.sitting.requireSideCam ? ' · phone side camera' : ''} · updates every 5 s`}
+        action={
+          <span className="chip bg-danger-soft px-3 py-1 text-danger ring-1 ring-inset ring-danger/20">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-danger" /> Live
+          </span>
+        }
+      />
       <div className="mb-3 space-y-2" aria-live="polite">
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}
@@ -122,13 +136,16 @@ function ControlRoom() {
 
       <section aria-label="Live counts" className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {counts.map(([l, v]) => (
-          <div key={l} className={`card p-3 ${l === 'Needs attention' && v > 0 ? 'border-danger' : ''}`}>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-soft">{l}</p>
-            <p className="text-2xl font-bold">{v}</p>
+          <div key={l} className={`rounded-2xl border bg-card p-3.5 shadow-card ${l === 'Needs attention' && v > 0 ? 'border-danger/50 bg-danger-soft/40' : 'border-rule'}`}>
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.05em] text-ink-faint">
+              <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${DOTS[l] || 'bg-ink-faint'}`} />
+              {l}
+            </p>
+            <p className={`mt-1 font-display text-[1.75rem] leading-none tabular-nums ${l === 'Needs attention' && v > 0 ? 'text-danger' : 'text-ink'}`}>{v}</p>
           </div>
         ))}
       </section>
-      <p className="mb-4 text-xs text-ink-soft" aria-label="Health">
+      <p className="mb-5 rounded-xl bg-sand/70 px-3.5 py-2 text-xs text-ink-soft" aria-label="Health">
         Health: {room.health.eventsPerMin} events/min · {room.health.uploadsPerMin} pictures/min · {room.health.savesLastMin} answers saved in the last minute · code runner queue {room.health.judgeQueue} · &quot;disconnected&quot; = silent for {room.health.onlineWindowSeconds} s
       </p>
 
@@ -177,7 +194,7 @@ function ControlRoom() {
             </h2>
             <div className="flex flex-wrap gap-1" role="group" aria-label="Show">
               {(['all', 'attention', 'disconnected', 'paused'] as Filter[]).map((f) => (
-                <button key={f} className={`rounded-full border px-3 py-1 text-xs ${filter === f ? 'border-teal bg-teal text-white' : 'border-rule bg-card'}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                <button key={f} className={`rounded-full border px-3 py-1 text-xs font-medium transition ${filter === f ? 'border-teal bg-teal text-white' : 'border-rule bg-card text-ink-soft hover:border-[#D3CBBC] hover:text-ink'}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
                   {f === 'all' ? 'All' : f === 'attention' ? 'Needs attention' : f === 'disconnected' ? 'Disconnected' : 'Paused'}
                 </button>
               ))}
@@ -188,7 +205,7 @@ function ControlRoom() {
             {shown.map((c) => (
               <li key={c.candidateId}>
                 <button
-                  className={`card w-full space-y-1 p-2 text-left ${RING[c.colour]} ${sel === c.attemptId ? 'ring-2 ring-teal' : ''}`}
+                  className={`group relative w-full overflow-hidden rounded-xl border bg-card p-3 pl-4 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-lift ${RING[c.colour]} ${sel === c.attemptId ? 'ring-2 ring-teal' : ''}`}
                   disabled={!c.attemptId}
                   onClick={() => setSel(c.attemptId)}
                   aria-label={`${c.name}, ${STATUS_TEXT[c.status]}, ${c.colour === 'red' ? 'needs attention' : c.colour === 'amber' ? 'some flags' : 'no flags'}`}
@@ -200,7 +217,11 @@ function ControlRoom() {
                     ) : (
                       <div className="flex h-20 items-center justify-center rounded bg-paper text-xs text-ink-soft">No picture yet</div>
                     ))}
-                  <p className="truncate text-sm font-semibold">{c.name}</p>
+                  <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${STRIPE[c.status]}`} />
+                  <p className="flex items-center gap-2 truncate text-sm font-semibold">
+                    <Avatar name={c.name} size="sm" />
+                    <span className="truncate">{c.name}</span>
+                  </p>
                   <p className="flex flex-wrap items-center gap-1 text-[11px]">
                     <span className={`rounded px-1.5 py-0.5 font-semibold ${STATUS_CLS[c.status]}`}>{STATUS_TEXT[c.status]}</span>
                     {c.timeLeftMs !== null && <span className="font-mono">{fmtClock(c.timeLeftMs)}</span>}
@@ -211,6 +232,11 @@ function ControlRoom() {
                     {c.sideCam && <span className={c.sideCam === 'live' ? '' : 'font-semibold text-danger'}> · phone {c.sideCam}</span>}
                     {c.total !== null && ` · ${c.answered}/${c.total}`}
                   </p>
+                  {c.total !== null && c.total > 0 && (
+                    <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-sand">
+                      <span className="block h-1 rounded-full bg-teal transition-all duration-700" style={{ width: `${Math.round(((c.answered || 0) / c.total) * 100)}%` }} />
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

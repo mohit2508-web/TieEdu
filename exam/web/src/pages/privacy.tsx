@@ -2,6 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { SITE_URL } from '@/lib/site';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 
 /**
  * E9c: privacy notice (Digital Personal Data Protection Act, 2023). The
@@ -31,13 +32,9 @@ export default function Privacy() {
         <link rel="canonical" href={`${SITE_URL}/privacy`} />
       </Head>
       <PublicHeader />
-      <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-16">
-        <div>
-          <p className="eyebrow">Trust</p>
-          <h1 className="mt-2 text-4xl font-semibold leading-tight">Privacy notice</h1>
-          <p className="mt-2 text-ink-soft">TiEEdu Exam (exam.tieedu.in) is run by {LEGAL}. This notice explains, in plain words, what we collect, why, who sees it, how long we keep it, and what you can do.</p>
-          {!REVIEWED && <p className="mt-3 rounded-lg bg-signal-soft px-3 py-2 text-sm">This notice is being reviewed by our lawyers. The facts in it are accurate today; the wording may change.</p>}
-        </div>
+      <PublicHero width="max-w-3xl" eyebrow="Trust" title="Privacy notice" sub={<>TiEEdu Exam (exam.tieedu.in) is run by {LEGAL}. This notice explains, in plain words, what we collect, why, who sees it, how long we keep it, and what you can do.</>} />
+      <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-14">
+        {!REVIEWED && <p className="rounded-xl border border-signal/30 bg-signal-soft px-4 py-3 text-sm">This notice is being reviewed by our lawyers. The facts in it are accurate today; the wording may change.</p>}
 
         <section aria-labelledby="what">
           <h2 id="what" className="text-xl font-bold">What we collect and why</h2>
