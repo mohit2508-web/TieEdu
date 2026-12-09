@@ -29,6 +29,10 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'pc_drive',
   'pc_drive_candidate',
   'pc_policy',
+  'pc_notice',
+  'pc_notice_read',
+  'pc_export',
+  'pc_export_template',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -304,6 +308,66 @@ export async function ensurePlacementDriveRoomTables(): Promise<void> {
   `);
 }
 
+/**
+ * Drive Room extras (P4b): notices with read receipts, and exports that a
+ * TPO Head approves (company-format columns, watermark, 10-minute link).
+ */
+export async function ensurePlacementDriveExtraTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_notice (
+      id          TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id  TEXT NOT NULL,
+      drive_id    TEXT REFERENCES pc_drive(id) ON DELETE CASCADE,
+      audience    TEXT NOT NULL,
+      title       TEXT NOT NULL,
+      body        TEXT NOT NULL,
+      needs_ack   BOOLEAN NOT NULL DEFAULT TRUE,
+      created_by  TEXT NOT NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_notice_aud CHECK (audience IN ('eligible','registered','shortlisted'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_notice_drive_idx ON pc_notice(college_id, drive_id, created_at DESC);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_notice_read (
+      college_id  TEXT NOT NULL,
+      notice_id   TEXT NOT NULL REFERENCES pc_notice(id) ON DELETE CASCADE,
+      roll_no     TEXT NOT NULL,
+      read_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      ack_at      TIMESTAMPTZ,
+      PRIMARY KEY (college_id, notice_id, roll_no)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_export (
+      id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id    TEXT NOT NULL,
+      drive_id      TEXT NOT NULL REFERENCES pc_drive(id) ON DELETE CASCADE,
+      audience      TEXT NOT NULL,
+      columns       JSONB NOT NULL,
+      purpose       TEXT NOT NULL,
+      requested_by  TEXT NOT NULL,
+      status        TEXT NOT NULL DEFAULT 'pending',
+      decided_by    TEXT,
+      decided_at    TIMESTAMPTZ,
+      expires_at    TIMESTAMPTZ,
+      downloads     INT NOT NULL DEFAULT 0,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_export_status CHECK (status IN ('pending','approved','rejected')),
+      CONSTRAINT pc_export_aud CHECK (audience IN ('eligible','registered','shortlisted','selected'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_export_template (
+      college_id  TEXT NOT NULL,
+      company     TEXT NOT NULL,
+      columns     JSONB NOT NULL,
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, company)
+    );
+  `);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -359,6 +423,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementCompanyDnaTables();
     await seedCompanyDna();
     await ensurePlacementDriveRoomTables();
+    await ensurePlacementDriveExtraTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

@@ -421,3 +421,73 @@ export const driveOffers = (id: string, rolls: string, ctc?: number | null) =>
   call<{ offers: number; skipped: string[] }>(`/drive-room/${encodeURIComponent(id)}/offers`, { method: 'POST', body: { rolls, ctc_lpa: ctc ?? undefined } });
 export const driveStatus = (id: string, status: string) => call<{ ok: true }>(`/drive-room/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } });
 export const savePolicy = (body: Partial<Policy>) => call<{ policy: Policy }>('/drive-room/policy', { method: 'PUT', body });
+
+// ---------- drive notices + exports (TPO) ----------
+
+export interface DriveNotice {
+  id: string;
+  title: string;
+  body: string;
+  audience: 'eligible' | 'registered' | 'shortlisted';
+  needs_ack: boolean;
+  created_at: string;
+  recipients: number;
+  read: number;
+  acked: number;
+  not_read: { roll_no: string; name: string }[] | null;
+  not_acked: { roll_no: string; name: string }[] | null;
+}
+export const listDriveNotices = (id: string) => call<{ notices: DriveNotice[] }>(`/drive-room/${encodeURIComponent(id)}/notices`);
+export const sendDriveNotice = (id: string, body: { audience: string; title: string; body: string; needs_ack: boolean }) =>
+  call<{ id: string; recipients: number }>(`/drive-room/${encodeURIComponent(id)}/notices`, { method: 'POST', body });
+
+export interface DriveExport {
+  id: string;
+  audience: string;
+  columns: string[];
+  purpose: string;
+  status: 'pending' | 'approved' | 'rejected';
+  expires_at: string | null;
+  downloads: number;
+  created_at: string;
+  mine: boolean;
+}
+export interface ExportInfo {
+  columns: { id: string; label: string; pii: boolean }[];
+  template: string[];
+  can_pii: boolean;
+  can_approve: boolean;
+  exports: DriveExport[];
+}
+export const driveExportInfo = (id: string) => call<ExportInfo>(`/drive-room/${encodeURIComponent(id)}/exports`);
+export const requestDriveExport = (id: string, body: { audience: string; columns: string[]; purpose: string }) =>
+  call<{ id: string; status: string; expires_at: string | null }>(`/drive-room/${encodeURIComponent(id)}/exports`, { method: 'POST', body });
+export const pendingExports = () =>
+  call<{ exports: { id: string; audience: string; columns: string[]; purpose: string; created_at: string; company: string; role: string; drive_id: string; requested_by_name: string }[] }>('/exports/pending');
+export const decideExport = (id: string, approve: boolean) => call<{ status: string }>(`/exports/${encodeURIComponent(id)}/decision`, { method: 'POST', body: { approve } });
+export const downloadExport = (id: string) => call<{ filename: string; csv: string; rows: number }>(`/exports/${encodeURIComponent(id)}/download`, { method: 'POST', body: {} });
+
+// ---------- student side (tieedu.in) ----------
+
+export interface StudentDrive {
+  id: string;
+  company: string;
+  role: string;
+  ctc_lpa: number | null;
+  drive_date: string | null;
+  register_by: string | null;
+  rounds: string[];
+  status: string;
+  registration: 'pending' | 'registered' | 'declined';
+  outcome: 'pending' | 'selected' | 'rejected' | 'absent' | 'withdrawn';
+  round_reached: number;
+  blocked_reason: string | null;
+  offer_ctc: number | null;
+  can_respond: boolean;
+  band: Band | null;
+  sprint: { skill: string; name: string; have: number; need: number; must: boolean; label: string; href: string }[];
+  notices: { id: string; title: string; body: string; needs_ack: boolean; created_at: string; read: boolean; acked: boolean }[];
+}
+export const myDrives = () => call<{ linked: boolean; drives: StudentDrive[] }>('/student/drives');
+export const respondToDrive = (id: string, interested: boolean) => call<{ registration: string }>(`/student/drives/${encodeURIComponent(id)}/respond`, { method: 'POST', body: { interested } });
+export const readNotice = (id: string, ack: boolean) => call<{ ok: true }>(`/student/notices/${encodeURIComponent(id)}/read`, { method: 'POST', body: { ack } });

@@ -42,9 +42,14 @@ export const PlacementLevels: React.FC = () => {
 
   return (
     <div className="mt-6 rounded-2xl bg-white border border-gray-200 p-6 shadow-sm">
-      <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-        <ShieldCheck className="h-5 w-5 text-link" /> Placement levels
-      </h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 text-link" /> Placement levels
+        </h2>
+        <Link href="/placement/drives" className="text-sm font-medium text-link whitespace-nowrap">
+          My campus drives →
+        </Link>
+      </div>
       <p className="mt-1 text-sm text-gray-500">
         What your college&apos;s placement cell sees. Levels 0–5 from your tests; proctored tests on TiEEdu Exam count double, and
         practice tests alone reach Good at most.

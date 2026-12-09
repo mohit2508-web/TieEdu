@@ -6,7 +6,53 @@ import { RequirePlacement } from '@/components/placement/RequirePlacement';
 import { TpoShell } from '@/components/tpo/TpoShell';
 import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
-import { createDrive, listCompanies, listDrives, savePolicy, type CompanyCard, type DriveListItem, type Policy } from '@/lib/placementCloudApi';
+import { createDrive, decideExport, listCompanies, listDrives, pendingExports, savePolicy, type CompanyCard, type DriveListItem, type Policy } from '@/lib/placementCloudApi';
+
+type Pending = Awaited<ReturnType<typeof pendingExports>>['exports'];
+
+/** For the TPO Head: files the team has asked for, waiting for a yes or no. */
+const Approvals: React.FC = () => {
+  const [list, setList] = useState<Pending>([]);
+  const load = useCallback(() => {
+    pendingExports()
+      .then((r) => setList(r.exports))
+      .catch(() => setList([]));
+  }, []);
+  useEffect(load, [load]);
+  if (!list.length) return null;
+  const decide = async (id: string, ok: boolean) => {
+    await decideExport(id, ok).catch(() => undefined);
+    load();
+  };
+  return (
+    <div className={s.card} style={{ marginBottom: 14, borderColor: 'var(--pc-amb)' }}>
+      <div className={s.cardHead}>
+        <h3>Files waiting for your approval</h3>
+        <small>the person who asked downloads within 10 minutes of your yes</small>
+      </div>
+      {list.map((x) => (
+        <div key={x.id} className={s.kv} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+          <span>
+            <span style={{ color: 'var(--pc-ink)' }}>
+              {x.requested_by_name}: &ldquo;{x.purpose}&rdquo;
+            </span>
+            <span className={s.sub}>
+              {x.company} · {x.role} · {x.audience} students · columns: {x.columns.join(', ')}
+            </span>
+          </span>
+          <span style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className={`${s.btn} ${s.btnTeal} ${s.btnSm}`} onClick={() => decide(x.id, true)}>
+              Approve
+            </button>
+            <button type="button" className={`${s.btn} ${s.btnGhost} ${s.btnSm}`} onClick={() => decide(x.id, false)}>
+              Reject
+            </button>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
 
 /**
  * Drive Room (TPO_PLACEMENT_CLOUD_PLAN.md M5): every campus drive of the
@@ -172,6 +218,7 @@ const Body: React.FC = () => {
           </button>
         )}
       </div>
+      {hasPermission('placement.nudges.approve') && <Approvals />}
       {adding && <NewDrive onClose={() => setAdding(false)} onDone={(id) => router.push(`/tpo/drive-room/${encodeURIComponent(id)}`)} />}
       {error && <div className={s.err}>{error}</div>}
       {data && (
