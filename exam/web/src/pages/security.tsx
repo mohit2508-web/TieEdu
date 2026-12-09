@@ -15,9 +15,10 @@ export default function Security() {
         <link rel="canonical" href={`${SITE_URL}/security`} />
       </Head>
       <PublicHeader />
-      <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-relaxed">
+      <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-16">
         <div>
-          <h1 className="text-3xl font-bold">Security</h1>
+          <p className="eyebrow">Trust</p>
+          <h1 className="mt-2 text-4xl font-semibold leading-tight">Security</h1>
           <p className="mt-2 text-ink-soft">What we do to keep exams fair and your data safe, what we do not claim, and how to tell us about a problem.</p>
         </div>
 

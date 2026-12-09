@@ -1,12 +1,15 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, CloudCheck, CloudOff, Eraser, Flag, Lock, Maximize, PauseCircle, RefreshCw, Send, SkipForward, Timer as TimerIcon, type LucideIcon,
+} from 'lucide-react';
 import { CameraPreview } from '@/components/L2Setup';
 import ProctorMessages from '@/components/ProctorMessages';
 import { AudioRecorder, FileUpload, WrittenAnswer } from '@/components/MarkedAnswer';
 import TypingTest from '@/components/TypingTest';
 import { useLive } from '@/lib/live';
-import { Notice, Wordmark } from '@/components/ui';
+import { LogoMark, Notice, Spinner } from '@/components/ui';
 import { api, ApiError, errText, setSebHeader } from '@/lib/api';
 import { sebJsProof, sebTokenStore } from '@/lib/seb';
 import { AnswerSync, EventReporter, decryptPaper, fmtClock, keyStore, serverOffset, type DeliveredItem, type DeliveredPaper, type SyncState } from '@/lib/exam';
@@ -258,7 +261,15 @@ function Runner() {
   const items = useMemo(() => (section ? allItems.filter((it) => it.sectionIndex === section.index) : allItems), [allItems, section]);
 
   if (error && !paper) return <div className="mx-auto max-w-xl p-8"><Notice kind="error">{error}</Notice></div>;
-  if (!paper || !sync.current) return <p className="p-8 text-sm text-ink-soft">Opening your paper…</p>;
+  if (!paper || !sync.current)
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-sm text-ink-soft">
+        <LogoMark className="h-10 w-10" />
+        <p className="flex items-center gap-2">
+          <Spinner /> Opening your paper…
+        </p>
+      </div>
+    );
 
   const s = sync.current;
   const remaining = endsAt - (Date.now() + offset);
@@ -278,107 +289,157 @@ function Runner() {
     setTick((x) => x + 1);
   };
 
+  const pct = counts.total ? Math.round((counts.answered / counts.total) * 100) : 0;
+  const low = remaining < 5 * 60_000;
+  const SyncIcon = syncState === 'offline' ? CloudOff : syncState === 'saving' ? RefreshCw : syncState === 'locked' ? Lock : CloudCheck;
+
   return (
     <div className="min-h-screen bg-paper">
       <Head>
-        <title>{paper.title} · TiEEdu Exam</title>
+        <title>{`${paper.title} · TiEEdu Exam`}</title>
       </Head>
-      <header className="sticky top-0 z-20 border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2">
-          <div className="min-w-0">
-            <Wordmark small />
-            <p className="truncate text-xs text-ink-soft">{paper.title}</p>
-          </div>
-          <p className={`text-xs ${syncState === 'offline' ? 'font-semibold text-danger' : 'text-ink-soft'}`} role="status">
-            {SYNC_TEXT[syncState]}
-          </p>
-          {section && (
-            <div className={`rounded-lg px-3 py-1 text-center ${sectionLeft < 2 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-signal-soft text-ink'}`} aria-label="Time left in this section" data-testid="section-clock">
-              <p className="text-[10px] font-semibold uppercase tracking-wide">
-                Section {section.index + 1} of {paper.sections.length}
-              </p>
-              <p className="font-mono text-lg font-bold">{paused ? 'Paused' : fmtClock(sectionLeft)}</p>
+      <header className="sticky top-0 z-20 border-b border-rule/80 bg-card/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <LogoMark className="h-8 w-8 shrink-0" />
+            <div className="min-w-0">
+              <p className="truncate font-display text-sm font-semibold text-ink">{paper.title}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-faint">TiEEdu Exam</p>
             </div>
-          )}
-          <div className={`rounded-lg px-3 py-1 font-mono text-xl font-bold ${remaining < 5 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`} aria-label="Time left">
-            {paused ? 'Paused' : fmtClock(remaining)}
           </div>
-          {section && !section.last && (
-            <button className="btn-ghost" onClick={() => setConfirmNext(true)} disabled={!!finishing || moving}>
-              Finish this section
+          <p
+            className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium md:flex ${syncState === 'offline' ? 'bg-danger-soft text-danger' : syncState === 'saving' ? 'bg-sand text-ink-soft' : 'bg-ok-soft text-ok'}`}
+            role="status"
+          >
+            <SyncIcon aria-hidden className={`h-3.5 w-3.5 shrink-0 ${syncState === 'saving' ? 'animate-spin' : ''}`} />
+            <span className="max-w-[22rem] truncate">{SYNC_TEXT[syncState]}</span>
+          </p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {section && (
+              <div className={`rounded-xl px-3 py-1 text-center ${sectionLeft < 2 * 60_000 ? 'bg-danger-soft text-danger' : 'bg-signal-soft text-ink'}`} aria-label="Time left in this section" data-testid="section-clock">
+                <p className="text-[10px] font-semibold uppercase tracking-wide">
+                  Section {section.index + 1} of {paper.sections.length}
+                </p>
+                <p className="font-mono text-base font-bold tabular-nums">{paused ? 'Paused' : fmtClock(sectionLeft)}</p>
+              </div>
+            )}
+            <div className={`flex items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-xl font-bold tabular-nums ${low ? 'animate-pulse bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`} aria-label="Time left">
+              <TimerIcon aria-hidden className="h-4 w-4" />
+              {paused ? 'Paused' : fmtClock(remaining)}
+            </div>
+            {section && !section.last && (
+              <button className="btn-ghost" onClick={() => setConfirmNext(true)} disabled={!!finishing || moving}>
+                Finish this section
+              </button>
+            )}
+            <button className="btn-primary" onClick={() => setConfirm(true)} disabled={!!finishing}>
+              <Send aria-hidden className="h-4 w-4" />
+              Submit
             </button>
-          )}
-          <button className="btn-primary" onClick={() => setConfirm(true)} disabled={!!finishing}>
-            Submit
-          </button>
+          </div>
         </div>
+        <div className="h-1 w-full bg-sand" aria-hidden>
+          <div className="h-1 bg-teal transition-all duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        {/* Phones: the save status under the bar */}
+        <p className={`flex items-center justify-center gap-1.5 px-4 py-1 text-[11px] font-medium md:hidden ${syncState === 'offline' ? 'bg-danger-soft text-danger' : 'text-ink-faint'}`} aria-hidden>
+          <SyncIcon className="h-3 w-3" /> {syncState === 'offline' ? 'Offline: answers kept on this device' : syncState === 'saving' ? 'Saving…' : 'Saved'}
+        </p>
         {level !== 'L0' && strikes.n > 0 && (
-          <div className="bg-danger-soft px-4 py-1 text-center text-xs font-semibold text-danger">
+          <div className="flex items-center justify-center gap-2 bg-danger-soft px-4 py-1.5 text-center text-xs font-semibold text-danger">
+            <AlertTriangle aria-hidden className="h-3.5 w-3.5" />
             Warning {strikes.n} of {strikes.limit}. At {strikes.limit} the exam is submitted automatically.
           </div>
         )}
       </header>
 
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-4 md:grid-cols-[220px_1fr]">
-        <nav aria-label="Questions" className="card order-2 h-fit p-3 md:order-1">
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 md:grid-cols-[232px_1fr] md:py-6">
+        <nav aria-label="Questions" className="order-2 h-fit rounded-2xl border border-rule/80 bg-card p-4 shadow-card md:sticky md:top-28 md:order-1">
           {paper.sections.map((sec, si) => (
-            <div key={sec.key} className="mb-3">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                {sec.title}
-                {section && si < section.index && ' · finished'}
-                {section && si > section.index && ' · not started'}
+            <div key={sec.key} className="mb-4 last:mb-0">
+              <p className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
+                <span>
+                  {sec.title}
+                  {section && si < section.index && ' · finished'}
+                  {section && si > section.index && ' · not started'}
+                </span>
               </p>
               {section && si !== section.index ? null : (
-              <div className="grid grid-cols-5 gap-1.5">
-                {sec.items.map((it) => {
-                  const i = items.findIndex((x) => x.item_id === it.item_id);
-                  const a = s.get(it.item_id);
-                  const cls = i === idx ? 'ring-2 ring-signal' : '';
-                  const fill = a?.marked ? 'bg-signal-soft border-signal' : answered(it) ? 'bg-teal text-white border-teal' : 'bg-card border-rule';
-                  return (
-                    <button key={it.item_id} onClick={() => setIdx(i)} className={`h-9 rounded-md border text-sm font-semibold ${fill} ${cls}`} aria-label={`Question ${it.no}${answered(it) ? ', answered' : ''}${a?.marked ? ', marked' : ''}`} aria-current={i === idx ? 'true' : undefined}>
-                      {it.no}
-                    </button>
-                  );
-                })}
-              </div>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {sec.items.map((it) => {
+                    const i = items.findIndex((x) => x.item_id === it.item_id);
+                    const a = s.get(it.item_id);
+                    const cls = i === idx ? 'ring-2 ring-signal ring-offset-1' : '';
+                    const fill = a?.marked ? 'bg-signal-soft border-signal text-signal-deep' : answered(it) ? 'bg-teal text-white border-teal' : 'bg-card border-rule text-ink-soft hover:border-teal/40 hover:text-ink';
+                    return (
+                      <button
+                        key={it.item_id}
+                        onClick={() => setIdx(i)}
+                        className={`h-9 rounded-lg border text-sm font-semibold tabular-nums transition ${fill} ${cls}`}
+                        aria-label={`Question ${it.no}${answered(it) ? ', answered' : ''}${a?.marked ? ', marked' : ''}`}
+                        aria-current={i === idx ? 'true' : undefined}
+                      >
+                        {it.no}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </div>
           ))}
-          <p className="mt-2 text-xs text-ink-soft">
-            {counts.answered}/{counts.total} answered · {counts.marked} marked
-          </p>
+          <div className="mt-4 border-t border-rule/70 pt-3">
+            <p className="text-xs font-semibold text-ink">
+              {counts.answered}/{counts.total} answered · {counts.marked} marked
+            </p>
+            <ul className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-ink-faint" aria-hidden>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-teal" /> Answered</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-signal bg-signal-soft" /> Marked</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-rule bg-card" /> Not yet</li>
+              <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm ring-2 ring-signal" /> Current</li>
+            </ul>
+          </div>
         </nav>
 
-        <main className="order-1 space-y-4 md:order-2">
+        <main className="order-1 min-w-0 space-y-4 md:order-2">
           {error && <Notice kind="error">{error}</Notice>}
           {item.passage_id && paper.passages[item.passage_id] && (
-            <details className="card text-sm" open>
-              <summary className="cursor-pointer font-semibold">{paper.passages[item.passage_id].title}</summary>
-              <p className="mt-2 whitespace-pre-line leading-relaxed">{paper.passages[item.passage_id].body}</p>
+            <details className="rounded-2xl border border-rule/80 bg-sand/50 p-5 text-sm" open>
+              <summary className="cursor-pointer font-semibold text-ink">{paper.passages[item.passage_id].title}</summary>
+              <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{paper.passages[item.passage_id].body}</p>
             </details>
           )}
-          <article className="card space-y-4" aria-labelledby="q-title">
-            <p id="q-title" className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-              {item.section} · Question {item.no} of {counts.total}
-            </p>
-            <p className="whitespace-pre-line text-base leading-relaxed">{item.stem}</p>
+          <article className="rounded-2xl border border-rule/80 bg-card p-5 shadow-card sm:p-7" aria-labelledby="q-title">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p id="q-title" className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
+                {item.section} · Question {item.no} of {counts.total}
+              </p>
+              {ans?.marked && (
+                <span className="chip bg-signal-soft text-signal-deep ring-1 ring-inset ring-signal/30">
+                  <Flag aria-hidden className="h-3 w-3" /> Marked for review
+                </span>
+              )}
+            </div>
+            <p className="mb-6 whitespace-pre-line text-[17px] font-medium leading-relaxed text-ink">{item.stem}</p>
             <AnswerInput key={item.item_id} item={item} response={ans?.response} onChange={(r) => put(r)} attemptId={aid} />
           </article>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex gap-2">
               <button className="btn-ghost" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>
+                <ChevronLeft aria-hidden className="h-4 w-4" />
                 Previous
               </button>
-              <button className="btn-ghost" disabled={idx === items.length - 1} onClick={() => setIdx(idx + 1)}>
+              <button className="btn-primary" disabled={idx === items.length - 1} onClick={() => setIdx(idx + 1)}>
                 Next
+                <ChevronRight aria-hidden className="h-4 w-4" />
               </button>
             </div>
             <div className="flex gap-2">
-              <button className="btn-ghost" onClick={() => put(ans?.response ?? null, !(ans?.marked ?? false))} aria-pressed={!!ans?.marked}>
+              <button className={`btn-ghost ${ans?.marked ? 'border-signal/60 bg-signal-soft' : ''}`} onClick={() => put(ans?.response ?? null, !(ans?.marked ?? false))} aria-pressed={!!ans?.marked}>
+                <Flag aria-hidden className="h-4 w-4" />
                 {ans?.marked ? 'Unmark' : 'Mark for review'}
               </button>
-              <button className="btn-ghost" onClick={() => put(null)}>
+              <button className="btn-quiet" onClick={() => put(null)}>
+                <Eraser aria-hidden className="h-4 w-4" />
                 Clear answer
               </button>
             </div>
@@ -387,53 +448,51 @@ function Runner() {
       </div>
 
       {level !== 'L0' && !fullscreen && !finishing && !l2Paused && !paused && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/80 p-4" role="alertdialog" aria-modal="true" aria-labelledby="fs-title">
-          <div className="card max-w-md space-y-3 text-center">
-            <h2 id="fs-title" className="text-lg font-bold">Return to full screen</h2>
-            <p className="text-sm text-ink-soft">This exam runs in full screen. Leaving it was recorded as a warning. Your timer is still running.</p>
-            <button className="btn-primary w-full" onClick={enterFullscreen}>
-              Back to full screen
-            </button>
-          </div>
-        </div>
+        <Overlay tone="danger" id="fs-title" title="Return to full screen" icon={Maximize}>
+          <p className="text-sm text-ink-soft">This exam runs in full screen. Leaving it was recorded as a warning. Your timer is still running.</p>
+          <button className="btn-primary btn-lg mt-5 w-full" onClick={enterFullscreen}>
+            Back to full screen
+          </button>
+        </Overlay>
       )}
       {l2Active && (
-        <div className="fixed bottom-3 left-3 z-30 w-32 overflow-hidden rounded-lg border border-rule bg-card shadow" aria-label="Proctoring">
-          <CameraPreview className="h-24 w-32 rounded-none" />
-          <p className="px-2 py-1 text-[10px] leading-tight text-ink-soft" role="status">
-            {pr.ai === 'on' ? '● Proctoring on' : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
+        <div className="fixed bottom-3 left-3 z-30 w-36 overflow-hidden rounded-xl border border-rule/80 bg-card shadow-lift" aria-label="Proctoring">
+          <CameraPreview className="h-24 w-36 rounded-none" />
+          <p className="flex items-center gap-1.5 px-2 py-1.5 text-[10px] font-medium leading-tight text-ink-soft" role="status">
+            {pr.ai === 'on' && <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" />}
+            {pr.ai === 'on' ? 'Proctoring on' : pr.ai === 'loading' ? 'Starting checks…' : pr.ai === 'unavailable' ? 'Pictures only (face check could not load)' : ''}
           </p>
         </div>
       )}
       {examId && <Watermark text={`${examId} · ${new Date(Date.now() + offset).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}`} />}
       {!finishing && <ProctorMessages messages={live.messages} sendHelp={live.sendHelp} />}
       {confirmNext && section && !finishing && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/70 p-4" role="alertdialog" aria-modal="true" aria-labelledby="next-title">
-          <div className="card max-w-md space-y-3">
-            <h2 id="next-title" className="text-lg font-bold">Finish this section?</h2>
-            <p className="text-sm text-ink-soft">
-              You cannot come back to {paper.sections[section.index].title}. Its answers are saved and locked. The next section starts now with its own time.
-            </p>
-            <div className="flex gap-2">
-              <button className="btn-primary" onClick={moveOn} disabled={moving}>
-                {moving ? 'Moving on…' : 'Yes, start the next section'}
-              </button>
-              <button className="btn-ghost" onClick={() => setConfirmNext(false)}>
-                Stay here
-              </button>
-            </div>
+        <Overlay id="next-title" title="Finish this section?" icon={SkipForward} alert>
+          <p className="text-sm text-ink-soft">
+            You cannot come back to {paper.sections[section.index].title}. Its answers are saved and locked. The next section starts now with its own time.
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button className="btn-primary flex-1" onClick={moveOn} disabled={moving}>
+              {moving ? 'Moving on…' : 'Yes, start the next section'}
+            </button>
+            <button className="btn-ghost" onClick={() => setConfirmNext(false)}>
+              Stay here
+            </button>
           </div>
-        </div>
+        </Overlay>
       )}
       {paused && !finishing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/90 p-4" role="alertdialog" aria-modal="true" aria-labelledby="pause-title">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/85 p-4 backdrop-blur-sm" role="alertdialog" aria-modal="true" aria-labelledby="pause-title">
           <div className="w-full max-w-md space-y-3">
-            <div className="card space-y-2 text-center">
-              <h2 id="pause-title" className="text-lg font-bold">
+            <div className="rounded-3xl border border-rule/80 bg-card p-7 text-center shadow-lift">
+              <span aria-hidden className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-signal-soft text-signal-deep">
+                <PauseCircle className="h-6 w-6" />
+              </span>
+              <h2 id="pause-title" className="mt-4 text-lg font-semibold">
                 {paused.onHold ? 'Your exam is on hold' : 'Your exam is paused by the proctor'}
               </h2>
-              {paused.reason && <p className="text-sm">{paused.reason}</p>}
-              <p className="text-sm text-ink-soft">
+              {paused.reason && <p className="mt-2 text-sm">{paused.reason}</p>}
+              <p className="mt-2 text-sm text-ink-soft">
                 {paused.onHold
                   ? 'A senior proctor is reviewing your exam. This takes at most 10 minutes. Stay on this page.'
                   : 'Stay on this page. Your timer is stopped; the paused time is given back when the exam continues.'}
@@ -444,56 +503,90 @@ function Runner() {
         </div>
       )}
       {l2Paused && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/85 p-4" role="alertdialog" aria-modal="true" aria-labelledby="l2-title">
-          <div className="card max-w-md space-y-3 text-center">
-            <h2 id="l2-title" className="text-lg font-bold">Turn proctoring back on</h2>
-            <p className="text-sm text-ink-soft">Your camera, microphone and entire-screen share must stay on during this exam. This was recorded for the reviewer. Your timer is still running.</p>
+        <Overlay tone="danger" id="l2-title" title="Turn proctoring back on" icon={Camera}>
+          <p className="text-sm text-ink-soft">Your camera, microphone and entire-screen share must stay on during this exam. This was recorded for the reviewer. Your timer is still running.</p>
+          <div className="mt-5 space-y-3">
             {(!pr.cameraOn || !pr.micOn) && (
-              <button className="btn-primary w-full" onClick={() => turnBackOn('camera')}>
+              <button className="btn-primary btn-lg w-full" onClick={() => turnBackOn('camera')}>
                 Turn camera and microphone on
               </button>
             )}
             {pr.cameraOn && pr.micOn && !pr.screenOn && (
-              <button className="btn-primary w-full" onClick={() => turnBackOn('screen')}>
+              <button className="btn-primary btn-lg w-full" onClick={() => turnBackOn('screen')}>
                 Share entire screen
               </button>
             )}
             {reshare && <Notice kind="error">{reshare}</Notice>}
           </div>
-        </div>
+        </Overlay>
       )}
       {warning && fullscreen && !finishing && (
-        <div className="fixed inset-x-0 bottom-4 z-30 mx-auto w-fit max-w-md rounded-lg border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger shadow" role="alert">
-          {warning} This is recorded.{' '}
-          <button className="ml-2 font-semibold underline" onClick={() => setWarning('')}>
-            OK
-          </button>
+        <div className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-fit max-w-md items-start gap-3 rounded-2xl border border-danger/30 bg-card px-4 py-3 text-sm text-danger shadow-lift" role="alert">
+          <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {warning} This is recorded.{' '}
+            <button className="ml-1 font-semibold underline" onClick={() => setWarning('')}>
+              OK
+            </button>
+          </span>
         </div>
       )}
       {confirm && !finishing && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/60 p-4" role="dialog" aria-modal="true" aria-labelledby="submit-title">
-          <div className="card max-w-md space-y-3">
-            <h2 id="submit-title" className="text-lg font-bold">Submit the exam?</h2>
-            <p className="text-sm">
-              {counts.answered} of {counts.total} answered{counts.total - counts.answered > 0 && `, ${counts.total - counts.answered} not answered`}
-              {counts.marked > 0 && `, ${counts.marked} marked for review`}. You cannot change answers after submitting.
-            </p>
-            <div className="flex gap-2">
-              <button className="btn-primary flex-1" onClick={() => finish('candidate')}>
-                Yes, submit
-              </button>
-              <button className="btn-ghost flex-1" onClick={() => setConfirm(false)}>
-                Keep going
-              </button>
+        <Overlay id="submit-title" title="Submit the exam?" icon={Send} modal>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-ok-soft/70 px-2 py-3">
+              <p className="font-display text-2xl font-semibold text-ok">{counts.answered}</p>
+              <p className="text-[11px] font-medium text-ok">Answered</p>
             </div>
+            <div className="rounded-xl bg-sand px-2 py-3">
+              <p className="font-display text-2xl font-semibold text-ink">{counts.total - counts.answered}</p>
+              <p className="text-[11px] font-medium text-ink-soft">Not answered</p>
+            </div>
+            <div className="rounded-xl bg-signal-soft/70 px-2 py-3">
+              <p className="font-display text-2xl font-semibold text-signal-deep">{counts.marked}</p>
+              <p className="text-[11px] font-medium text-signal-deep">Marked</p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm text-ink-soft">
+            {counts.answered} of {counts.total} answered{counts.total - counts.answered > 0 && `, ${counts.total - counts.answered} not answered`}
+            {counts.marked > 0 && `, ${counts.marked} marked for review`}. You cannot change answers after submitting.
+          </p>
+          <div className="mt-5 flex gap-2">
+            <button className="btn-primary btn-lg flex-1" onClick={() => finish('candidate')}>
+              Yes, submit
+            </button>
+            <button className="btn-ghost btn-lg flex-1" onClick={() => setConfirm(false)}>
+              Keep going
+            </button>
+          </div>
+        </Overlay>
+      )}
+      {finishing && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4 backdrop-blur-sm" role="alertdialog" aria-live="assertive">
+          <div className="flex items-center gap-3 rounded-2xl bg-card px-6 py-5 font-semibold shadow-lift">
+            <Spinner className="h-5 w-5 text-teal" />
+            {finishing}
           </div>
         </div>
       )}
-      {finishing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-4" role="alertdialog" aria-live="assertive">
-          <div className="card text-center font-semibold">{finishing}</div>
-        </div>
-      )}
+    </div>
+  );
+}
+
+/** A centred dialog over the exam. alert/danger ones use role="alertdialog". */
+function Overlay({ id, title, icon: Icon, children, tone = 'plain', alert = false, modal = false }: { id: string; title: string; icon: LucideIcon; children: ReactNode; tone?: 'plain' | 'danger'; alert?: boolean; modal?: boolean }) {
+  const role = modal ? 'dialog' : alert || tone === 'danger' ? 'alertdialog' : 'dialog';
+  return (
+    <div className={`fixed inset-0 z-40 flex items-center justify-center p-4 backdrop-blur-sm ${tone === 'danger' ? 'bg-ink/80' : 'bg-ink/60'}`} role={role} aria-modal="true" aria-labelledby={id}>
+      <div className="w-full max-w-md animate-fade-up rounded-3xl border border-rule/80 bg-card p-7 shadow-lift">
+        <span aria-hidden className={`flex h-12 w-12 items-center justify-center rounded-2xl ${tone === 'danger' ? 'bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`}>
+          <Icon className="h-6 w-6" />
+        </span>
+        <h2 id={id} className="mt-4 text-xl font-semibold">
+          {title}
+        </h2>
+        <div className="mt-2">{children}</div>
+      </div>
     </div>
   );
 }
@@ -502,22 +595,35 @@ function AnswerInput({ item, response, onChange, attemptId }: { item: DeliveredI
   if (item.kind === 'mcq_single' || item.kind === 'mcq_multi') {
     const chosen = Array.isArray(response) ? (response as string[]) : [];
     return (
-      <fieldset className="space-y-2">
+      <fieldset className="space-y-2.5">
         <legend className="sr-only">Options</legend>
-        {item.options.map((o, i) => (
-          <label key={o.id} className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 text-sm ${chosen.includes(o.id) ? 'border-teal bg-teal-soft' : 'border-rule hover:bg-paper'}`}>
-            <input
-              type={item.multi ? 'checkbox' : 'radio'}
-              name={`q-${item.item_id}`}
-              className="mt-0.5"
-              checked={chosen.includes(o.id)}
-              onChange={(e) => onChange(item.multi ? (e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id)) : [o.id])}
-            />
-            <span className="font-mono text-ink-soft">{String.fromCharCode(65 + i)}</span>
-            <span className="whitespace-pre-line">{o.text}</span>
-          </label>
-        ))}
-        {item.multi && <p className="text-xs text-ink-soft">More than one option can be right.</p>}
+        {item.multi && <p className="mb-1 text-xs font-medium text-signal-deep">More than one option can be right.</p>}
+        {item.options.map((o, i) => {
+          const on = chosen.includes(o.id);
+          return (
+            <label
+              key={o.id}
+              className={`group relative flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3.5 text-[15px] transition ${on ? 'border-teal bg-teal-tint shadow-[0_0_0_3px_rgba(11,79,74,0.08)]' : 'border-rule/90 bg-card hover:border-teal/40 hover:bg-paper'}`}
+            >
+              <input
+                type={item.multi ? 'checkbox' : 'radio'}
+                name={`q-${item.item_id}`}
+                /* Covers the whole row (invisible), so a click anywhere selects it and keyboard focus still works. */
+                className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                checked={on}
+                onChange={(e) => onChange(item.multi ? (e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id)) : [o.id])}
+              />
+              <span
+                aria-hidden
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold transition peer-focus-visible:ring-2 peer-focus-visible:ring-signal ${on ? 'bg-teal text-white' : 'bg-sand text-ink-soft group-hover:bg-teal-soft group-hover:text-teal'}`}
+              >
+                {String.fromCharCode(65 + i)}
+              </span>
+              <span className={`flex-1 whitespace-pre-line leading-relaxed ${on ? 'font-medium text-teal-deep' : 'text-ink'}`}>{o.text}</span>
+              {on && <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-teal" />}
+            </label>
+          );
+        })}
       </fieldset>
     );
   }
@@ -582,7 +688,7 @@ function CodeAnswer({ item, response, onChange, attemptId }: { item: DeliveredIt
         <p className="text-xs text-ink-soft">Time limit {c.time_limit_ms / 1000}s per test. Your code is graded on hidden tests after you submit.</p>
       </div>
       <textarea
-        className="input min-h-72 font-mono text-sm"
+        className="input min-h-72 bg-[#FFFDF9] font-mono text-sm leading-relaxed"
         spellCheck={false}
         aria-label="Your code"
         value={code}
@@ -602,8 +708,8 @@ function CodeAnswer({ item, response, onChange, attemptId }: { item: DeliveredIt
         <p className="label">Sample tests</p>
         {c.samples.map((t, i) => (
           <div key={i} className="mb-2 grid gap-2 text-xs sm:grid-cols-2">
-            <pre className="overflow-x-auto rounded bg-paper p-2 font-mono">Input:{'\n'}{t.input}</pre>
-            <pre className="overflow-x-auto rounded bg-paper p-2 font-mono">Expected:{'\n'}{t.output}</pre>
+            <pre className="overflow-x-auto rounded-lg border border-rule/70 bg-sand/50 p-3 font-mono">Input:{'\n'}{t.input}</pre>
+            <pre className="overflow-x-auto rounded-lg border border-rule/70 bg-sand/50 p-3 font-mono">Expected:{'\n'}{t.output}</pre>
           </div>
         ))}
       </div>
@@ -617,7 +723,7 @@ function CodeAnswer({ item, response, onChange, attemptId }: { item: DeliveredIt
             {run.result.passed} of {run.result.total} sample tests passed
           </p>
           {run.result.tests.map((t: Any, i: number) => (
-            <details key={i} className="rounded border border-rule p-2">
+            <details key={i} className="rounded-xl border border-rule/80 bg-card p-3">
               <summary className={t.pass ? 'text-ok' : 'text-danger'}>
                 Test {i + 1}: {t.pass ? 'passed' : t.status === 'ok' ? 'wrong output' : t.status.replace('_', ' ')}
               </summary>
@@ -638,7 +744,7 @@ function SqlAnswer({ item, response, onChange, attemptId }: { item: DeliveredIte
     <div className="space-y-3">
       <details className="text-sm">
         <summary className="cursor-pointer font-semibold">Tables and data</summary>
-        <pre className="mt-2 overflow-x-auto rounded bg-paper p-2 font-mono text-xs">{item.sql!.setup}</pre>
+        <pre className="mt-2 overflow-x-auto rounded-lg border border-rule/70 bg-sand/50 p-3 font-mono text-xs">{item.sql!.setup}</pre>
       </details>
       <textarea className="input min-h-40 font-mono text-sm" spellCheck={false} aria-label="Your SQL query" value={query} onChange={(e) => onChange({ query: e.target.value })} placeholder="SELECT …" />
       <button className="btn-ghost" disabled={busy || !query.trim()} onClick={() => go({ itemId: item.item_id, code: query })}>
@@ -647,7 +753,7 @@ function SqlAnswer({ item, response, onChange, attemptId }: { item: DeliveredIte
       {err && <Notice kind="warn">{err}</Notice>}
       {run?.status === 'done' && run.result?.error && <Notice kind="warn">{run.result.error}</Notice>}
       {run?.status === 'done' && run.result?.columns && (
-        <div className="overflow-x-auto">
+        <div className="table-wrap">
           <table className="table font-mono text-xs">
             <thead>
               <tr>
@@ -666,7 +772,7 @@ function SqlAnswer({ item, response, onChange, attemptId }: { item: DeliveredIte
               ))}
             </tbody>
           </table>
-          <p className="mt-1 text-xs text-ink-soft">{run.result.total_rows} row(s)</p>
+          <p className="px-4 py-2 text-xs text-ink-soft">{run.result.total_rows} row(s)</p>
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
-import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Wordmark } from '@/components/ui';
+import { CheckCircle2, Clock, Gauge, Globe, KeyRound, Lock, Maximize, MinusCircle, Monitor, MonitorSmartphone, Wifi, XCircle, type LucideIcon } from 'lucide-react';
+import { PublicPage } from '@/components/PublicHeader';
+import { Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { clientChecks, type ClientChecks } from '@/lib/exam';
 
@@ -46,47 +47,90 @@ export default function SystemCheck() {
     }
   };
 
+  const bad = (rows || []).filter((r) => r.ok === false).length;
+  const done = !!rows;
+  const ICONS: Record<string, LucideIcon> = { Browser: Globe, Screens: MonitorSmartphone, 'Screen size': Monitor, 'Secure connection': Lock, 'Encryption support': KeyRound, Connection: Wifi, Clock };
+
   return (
-    <>
-      <Head>
-        <title>System check · TiEEdu Exam</title>
-      </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Link href="/exams">
-            <Wordmark small />
-          </Link>
+    <PublicPage title="System check · TiEEdu Exam" width="max-w-4xl">
+      <div className="mb-8 flex items-start gap-4">
+        <span aria-hidden className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-teal-soft text-teal sm:flex">
+          <Gauge className="h-6 w-6" />
+        </span>
+        <div>
+          <p className="eyebrow">Before your exam</p>
+          <h1 className="mt-1 text-3xl font-semibold">System check</h1>
+          <p className="mt-2 max-w-2xl text-ink-soft">Run this on the same device and network you will use for the exam, a day or two before.</p>
         </div>
-      </header>
-      <main className="mx-auto max-w-3xl space-y-6 px-5 py-8">
-        <h1 className="text-2xl font-bold">System check</h1>
-        <p className="text-sm text-ink-soft">Run this on the same device and network you will use for the exam, a day or two before.</p>
-        <div className="card p-0">
-          <ul>
-            {(rows || []).map((r) => (
-              <li key={r.name} className="flex items-start gap-3 border-b border-rule/70 px-5 py-3 last:border-0">
-                <span aria-hidden className={`mt-0.5 font-bold ${r.ok === true ? 'text-ok' : r.ok === false ? 'text-danger' : 'text-ink-soft'}`}>
-                  {r.ok === true ? '✓' : r.ok === false ? '✗' : '•'}
-                </span>
-                <div>
+      </div>
+
+      <div
+        role="status"
+        className={`mb-6 flex items-center gap-4 rounded-2xl border p-5 ${!done ? 'border-rule/80 bg-card' : bad ? 'border-danger/25 bg-danger-soft/60' : 'border-ok/25 bg-ok-soft/60'}`}
+      >
+        <span aria-hidden className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${!done ? 'bg-sand text-ink-faint' : bad ? 'bg-danger text-white' : 'bg-ok text-white'}`}>
+          {!done ? <Spinner className="h-5 w-5" /> : bad ? <XCircle className="h-6 w-6" /> : <CheckCircle2 className="h-6 w-6" />}
+        </span>
+        <div>
+          <p className="font-semibold text-ink">{!done ? 'Checking your device…' : bad ? `Fix ${bad} thing${bad === 1 ? '' : 's'} before your exam` : 'Your device is ready'}</p>
+          <p className="text-sm text-ink-soft">{!done ? 'This takes a few seconds.' : bad ? 'Each item below says what to do.' : 'Everything we can check from here looks good.'}</p>
+        </div>
+      </div>
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {(rows || []).map((r) => {
+          const Icon = ICONS[r.name] || Gauge;
+          return (
+            <li key={r.name} className="flex items-start gap-3.5 rounded-2xl border border-rule/80 bg-card p-4 shadow-card">
+              <span aria-hidden className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${r.ok === true ? 'bg-ok-soft text-ok' : r.ok === false ? 'bg-danger-soft text-danger' : 'bg-sand text-ink-faint'}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold">{r.name}</p>
-                  <p className="text-sm text-ink-soft">{r.detail}</p>
+                  <span aria-hidden className={r.ok === true ? 'text-ok' : r.ok === false ? 'text-danger' : 'text-ink-faint'}>
+                    {r.ok === true ? <CheckCircle2 className="h-4 w-4" /> : r.ok === false ? <XCircle className="h-4 w-4" /> : <MinusCircle className="h-4 w-4" />}
+                  </span>
                 </div>
-              </li>
-            ))}
-            {!rows && <li className="px-5 py-3 text-sm text-ink-soft">Checking…</li>}
-          </ul>
-        </div>
-        <div className="card space-y-2">
-          <p className="font-semibold">Full screen</p>
-          <p className="text-sm text-ink-soft">Secure-mode exams run in full screen. Try it now (it closes after a second).</p>
-          <button className="btn-ghost" onClick={tryFullscreen}>
+                <p className="mt-0.5 text-sm leading-relaxed text-ink-soft">{r.detail}</p>
+              </div>
+            </li>
+          );
+        })}
+        {!rows && [0, 1, 2, 3].map((k) => <li key={k} className="skeleton h-[5.5rem]" />)}
+      </ul>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <div className="card">
+          <div className="flex items-center gap-2">
+            <Maximize aria-hidden className="h-4 w-4 text-teal" />
+            <p className="font-semibold">Full screen</p>
+          </div>
+          <p className="mt-1.5 text-sm text-ink-soft">Secure-mode exams run in full screen. Try it now (it closes after a second).</p>
+          <button className="btn-ghost mt-4" onClick={tryFullscreen}>
             Try full screen
           </button>
-          {fsOk === true && <p className="text-sm text-ok">Full screen works.</p>}
-          {fsOk === false && <p className="text-sm text-danger">Full screen was blocked. Allow it for this site in your browser settings.</p>}
+          {fsOk === true && <p className="mt-3 text-sm font-medium text-ok">Full screen works.</p>}
+          {fsOk === false && <p className="mt-3 text-sm font-medium text-danger">Full screen was blocked. Allow it for this site in your browser settings.</p>}
         </div>
-      </main>
-    </>
+        <div className="panel">
+          <p className="font-semibold">On exam day</p>
+          <ul className="mt-3 space-y-2 text-sm text-ink-soft">
+            {['Charge your laptop and keep the charger near.', 'Close other apps and browser tabs.', 'Sit somewhere quiet with steady internet.', 'Keep your ID card next to you.'].map((t) => (
+              <li key={t} className="flex gap-2">
+                <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-teal" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="mt-8 text-sm text-ink-soft">
+        Signed in?{' '}
+        <Link href="/exams" className="link">
+          Back to my exams
+        </Link>
+      </p>
+    </PublicPage>
   );
 }

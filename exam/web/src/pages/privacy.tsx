@@ -31,9 +31,10 @@ export default function Privacy() {
         <link rel="canonical" href={`${SITE_URL}/privacy`} />
       </Head>
       <PublicHeader />
-      <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-relaxed">
+      <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-16">
         <div>
-          <h1 className="text-3xl font-bold">Privacy notice</h1>
+          <p className="eyebrow">Trust</p>
+          <h1 className="mt-2 text-4xl font-semibold leading-tight">Privacy notice</h1>
           <p className="mt-2 text-ink-soft">TiEEdu Exam (exam.tieedu.in) is run by {LEGAL}. This notice explains, in plain words, what we collect, why, who sees it, how long we keep it, and what you can do.</p>
           {!REVIEWED && <p className="mt-3 rounded-lg bg-signal-soft px-3 py-2 text-sm">This notice is being reviewed by our lawyers. The facts in it are accurate today; the wording may change.</p>}
         </div>
