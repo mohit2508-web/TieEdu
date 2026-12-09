@@ -51,6 +51,8 @@ It prints p50/p95/p99 for every step. Pass = p95 save under 300 ms, no errors, n
 
 tieedu.in already has the bridge (`backend/src/routes/bridge.routes.ts`). TiEEdu Exam is a provider in it.
 
+**Quickest way** (both apps on the same server, tieedu.in's backend already built with the current code): `cd /var/www/tiedu && bash exam/ops/link-tieedu.sh`. It makes the two secrets, writes both `.env` files, registers the provider row, restarts both apps when no exam is live, and runs `npm run bridge:check` (two signed test requests that change nothing). Run `bridge:check` again any time. The manual steps follow.
+
 On **tieedu.in** (admin, once):
 1. Register a drive provider with code `tieedu_exam`, `launch_url` = `https://exam.tieedu.in/sso/tieedu`, and its secrets in the backend env under the provider's prefix (`<PREFIX>_INTROSPECT_SECRET`, `<PREFIX>_WEBHOOK_SECRET`, each 32+ random characters, different from each other).
 2. In a mock drive, set the test's mode to external, provider `tieedu_exam`, and `provider_exam_id` = the **sitting id** of a TiEEdu exam on TiEEdu Exam (Ops → Exams; only TiEEdu's own exams are accepted).
