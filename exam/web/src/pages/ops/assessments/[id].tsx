@@ -92,7 +92,7 @@ function Builder() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <fieldset disabled={!editable} className="space-y-4 lg:col-span-2">
+        <fieldset disabled={!editable} className="min-w-0 space-y-4 lg:col-span-2">
           <div className="card grid gap-4">
             <div className="md:col-span-3">
               <Field label="Title">

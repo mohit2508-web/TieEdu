@@ -16,7 +16,7 @@
 
 @layer components {
   /* Buttons */
-  .btn { @apply inline-flex min-h-[2.5rem] select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50; }
+  .btn { @apply inline-flex min-h-[2.5rem] select-none items-center justify-center gap-2 rounded-xl text-center px-4 py-2 text-sm font-semibold transition duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50; }
   .btn-primary { @apply btn bg-teal text-white shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_1px_2px_rgba(8,61,57,0.35)] hover:bg-teal-deep; }
   .btn-ghost { @apply btn border border-rule bg-card text-ink shadow-[0_1px_2px_rgba(42,30,20,0.05)] hover:border-[#dcc9ad] hover:bg-sand; }
   .btn-danger { @apply btn border border-danger/25 bg-danger-soft text-danger hover:border-danger/40 hover:bg-[#f9d6d0]; }

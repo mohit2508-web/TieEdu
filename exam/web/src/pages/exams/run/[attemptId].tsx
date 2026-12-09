@@ -409,16 +409,17 @@ function Runner() {
             </details>
           )}
           <article className="rounded-2xl border border-rule/80 bg-card p-5 shadow-card sm:p-7" aria-labelledby="q-title">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <p id="q-title" className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
+            {/* The stem must stay the element right after #q-title (checks and screen readers rely on it). */}
+            <p id="q-title" className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">
+              <span>
                 {item.section} · Question {item.no} of {counts.total}
-              </p>
+              </span>
               {ans?.marked && (
-                <span className="chip bg-signal-soft text-signal-deep ring-1 ring-inset ring-signal/30">
+                <span className="chip bg-signal-soft normal-case tracking-normal text-signal-deep ring-1 ring-inset ring-signal/30">
                   <Flag aria-hidden className="h-3 w-3" /> Marked for review
                 </span>
               )}
-            </div>
+            </p>
             <p className="mb-6 whitespace-pre-line text-[17px] font-medium leading-relaxed text-ink">{item.stem}</p>
             <AnswerInput key={item.item_id} item={item} response={ans?.response} onChange={(r) => put(r)} attemptId={aid} />
           </article>

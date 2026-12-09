@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import { BadgeCheck, Database, Download, GraduationCap, Save } from 'lucide-react';
-import { Field, Notice, PageHead, Tag } from '@/components/ui';
+import { Field, Notice, PageHead, Skeleton, Tag } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
 interface Profile { college: string; degree: string; branch: string; batch_year: number | null; cgpa: number | null; backlogs: number | null; city: string; verified: boolean; updated_at: string }
@@ -14,13 +14,19 @@ function ProfileForm() {
   const [meta, setMeta] = useState<{ verified: boolean; updated_at: string } | null>(null);
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
+  // Show the form only after the saved profile is in: typing earlier would be overwritten when it arrives.
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     api<{ profile: Profile | null }>('/candidate/profile').then((r) => {
+      setLoaded(true);
       if (!r.profile) return;
       const p = r.profile;
       setF({ college: p.college, degree: p.degree, branch: p.branch, batch_year: p.batch_year?.toString() ?? '', cgpa: p.cgpa?.toString() ?? '', backlogs: p.backlogs?.toString() ?? '', city: p.city });
       setMeta({ verified: p.verified, updated_at: p.updated_at });
-    }, (e) => setError(errText(e)));
+    }, (e) => {
+      setLoaded(true);
+      setError(errText(e));
+    });
   }, []);
   const set = (k: string, v: string) => setF((x) => ({ ...x, [k]: v }));
   const filled = Math.round((Object.values(f).filter((v) => String(v).trim() !== '').length / Object.keys(EMPTY).length) * 100);
@@ -35,6 +41,7 @@ function ProfileForm() {
       setError(errText(err));
     }
   };
+  if (!loaded) return <Skeleton lines={2} label="Loading your profile…" />;
   return (
     <>
       <PageHead icon={GraduationCap} eyebrow="Profile" title="My profile" sub="Drives use these details to check who can register. Fill them in truthfully: organisations check your documents before any offer." />

@@ -63,7 +63,7 @@ export default function InviteAccept({ api: base, loginPath, heading }: { api: '
               <h1 className="text-[1.65rem] font-semibold leading-tight text-ink">
                 Welcome{info.name ? `, ${info.name}` : ''}
               </h1>
-              {info.orgName && <p className="mt-1 text-sm font-medium text-ink">{info.orgName}</p>}
+              {info.orgName && <p className="mt-1 text-sm font-medium text-ink-soft">({info.orgName})</p>}
               <p className="mt-2 text-sm leading-relaxed text-ink-soft">
                 Set a password for <strong className="font-semibold text-ink">{info.email}</strong>. Use at least 12 characters; a short sentence works well. After this you will set up two-factor sign-in.
               </p>
