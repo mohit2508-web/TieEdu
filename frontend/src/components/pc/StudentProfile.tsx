@@ -5,6 +5,50 @@ import { Eye, Phone, Mail } from 'lucide-react';
 import s from './pc.module.css';
 import { revealContact, type Student360 } from '@/lib/placementCloudApi';
 import { DOMAIN_NAMES, DOMAIN_ORDER, LEVEL_NAMES, SkillMeter } from './SkillMeter';
+import Link from 'next/link';
+import { BandPill } from './Band';
+import type { StudentCompanyMatch } from '@/lib/placementCloudApi';
+
+/** Companies for this student, best first, with the one thing standing in the way. */
+const CompaniesCard: React.FC<{ list: StudentCompanyMatch[]; compact?: boolean }> = ({ list, compact }) => {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, compact ? 4 : 6);
+  const readyN = list.filter((c) => c.band === 'ready').length;
+  const almostN = list.filter((c) => c.band === 'almost').length;
+  return (
+    <div className={s.card}>
+      <div className={s.cardHead}>
+        <h3>Companies</h3>
+        <small>
+          Ready for {readyN} · almost for {almostN} of {list.length}
+        </small>
+      </div>
+      {shown.map((c) => {
+        const why = c.ineligible[0] || (c.gaps.length ? c.gaps.map((g) => `${g.name} ${g.have}→${g.need}`).slice(0, 2).join(', ') : 'Meets every need');
+        return (
+          <Link
+            key={c.id}
+            href={`/tpo/companies/${encodeURIComponent(c.id)}`}
+            className={s.kv}
+            style={{ gridTemplateColumns: 'minmax(0,1fr) auto', color: 'inherit', textDecoration: 'none' }}
+          >
+            <span style={{ color: 'var(--pc-ink)', minWidth: 0 }}>
+              <b style={{ fontWeight: 500 }}>{c.company}</b> <span className={s.note}>{c.programme}</span>
+              {c.visits && <span className={`${s.pill} ${s.pOrg}`} style={{ marginLeft: 6, fontSize: 11, padding: '0 6px' }}>visits</span>}
+              <span className={s.sub}>{why}</span>
+            </span>
+            <BandPill band={c.band} />
+          </Link>
+        );
+      })}
+      {list.length > shown.length && (
+        <button type="button" className={`${s.btn} ${s.btnGhost} ${s.btnSm}`} style={{ marginTop: 8 }} onClick={() => setAll(true)}>
+          Show all {list.length}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const CONF: Record<string, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
 
@@ -282,6 +326,8 @@ export const StudentProfile: React.FC<{ data: Student360; compact?: boolean }> =
         </div>
         <SkillsCard skills={data.skills} compact={compact} />
       </div>
+
+      {data.companies && data.companies.length > 0 && <CompaniesCard list={data.companies} compact={compact} />}
 
       <div className={compact ? s.grid : `${s.grid} ${s.g2}`}>
         <div className={s.card}>

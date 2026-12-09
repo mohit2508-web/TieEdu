@@ -2,6 +2,7 @@ import { loadDb } from '../data/db';
 import { getPool } from '../db/client';
 import { withCollege, type TenantQuery } from './tenant';
 import { evidenceFromAttempt, levelsOf, type SkillEvidence } from './skills';
+import { invalidateCompanyFacts } from './companies';
 
 /**
  * Skill Passport sync (TPO_PLACEMENT_CLOUD_PLAN.md P2). For one college:
@@ -125,6 +126,7 @@ export async function syncCollegeSkills(collegeId: string, opts: { db?: any; now
        VALUES ($1, 'placement_skill_level', 'sync', 'rows', $2, 'system', 'Skill Passport sync')`,
       [collegeId, JSON.stringify({ linked: links.size, evidence: evRows.length, levels: lvRows.length })]
     );
+    invalidateCompanyFacts(collegeId);
     return {
       students: Number(students.rows[0]?.n || 0),
       linked: links.size,

@@ -133,6 +133,7 @@ export interface Student360 {
     evidence: { skill_id: string; skill_name: string; test_name: string; part: string | null; score_pct: number; source: 'exam' | 'practice'; held: boolean; taken_at: string }[];
   };
   timeline: { at: string; kind: string; title: string }[];
+  companies?: StudentCompanyMatch[];
 }
 
 export interface SkillLevelRow {
@@ -253,3 +254,86 @@ export const getTaxonomy = () => call<Taxonomy>('/skills/taxonomy');
 export const getSkillSummary = () => call<SkillSummary>('/skills/summary');
 export const syncSkills = () =>
   call<{ students: number; linked: number; attempts: number; evidence: number; levels: number; took_ms: number }>('/skills/sync', { method: 'POST', body: {} });
+
+// ---------- companies + match engine ----------
+
+export type Band = 'ready' | 'almost' | 'building' | 'not_started' | 'not_eligible';
+export type BranchFamily = 'cs' | 'circuit' | 'mech' | 'civil' | 'other';
+
+export interface Eligibility {
+  min_cgpa: number | null;
+  min_pct_10: number | null;
+  min_pct_12: number | null;
+  max_live_backlogs: number | null;
+  max_gap_years: number | null;
+  branches: BranchFamily[] | 'all';
+}
+
+export interface CompanyCard {
+  id: string;
+  company: string;
+  programme: string;
+  kind: 'mass' | 'premium' | 'contest';
+  ctc: [number, number] | null;
+  status: string;
+  visits: boolean;
+  campus_rules: boolean;
+  eligibility: Eligibility;
+  counts: Record<Band, number>;
+  eligible: number;
+}
+
+export interface MatchGap {
+  skill: string;
+  name: string;
+  have: number;
+  need: number;
+  must: boolean;
+  via?: string;
+}
+
+export interface CompanyDetail {
+  company: {
+    id: string;
+    company: string;
+    programme: string;
+    kind: CompanyCard['kind'];
+    ctc: [number, number] | null;
+    status: string;
+    checked: string | null;
+    source_text: { cutoff: string; backlogs: string; gap: string; degrees: string };
+    published: Eligibility;
+  };
+  campus: { visits: boolean; min_cgpa: number | null; min_pct_10: number | null; min_pct_12: number | null; max_live_backlogs: number | null; max_gap_years: number | null; branches: BranchFamily[] | null; notes: string | null; updated_at: string | null } | null;
+  eligibility: Eligibility;
+  what_if: { eligibility: Eligibility; counts: Record<Band, number>; baseline: Record<Band, number>; delta_eligible: number; delta_ready: number } | null;
+  counts: Record<Band, number>;
+  tried_counts: Record<Band, number>;
+  students_in_pool: number;
+  requirements: { skill: string; name: string; need: number; weight: number; must: boolean; meeting: number; of: number }[];
+  not_eligible_reasons: { reason: string; count: number }[];
+  students: { roll_no: string; name: string; branch: string | null; cgpa: number | null; backlogs: number | null; band: Band; fit: number | null; met: number; total: number; ineligible: string[]; unknown: string[]; gaps: MatchGap[] }[] | null;
+}
+
+export interface StudentCompanyMatch {
+  id: string;
+  company: string;
+  programme: string;
+  kind: CompanyCard['kind'];
+  visits: boolean;
+  band: Band;
+  fit: number | null;
+  gaps: MatchGap[];
+  ineligible: string[];
+}
+
+export const listCompanies = () => call<{ students: number; companies: CompanyCard[] }>('/companies');
+export const getCompany = (id: string, whatIf?: { min_cgpa?: number; max_backlogs?: number }) => {
+  const qs = new URLSearchParams();
+  if (whatIf?.min_cgpa !== undefined) qs.set('min_cgpa', String(whatIf.min_cgpa));
+  if (whatIf?.max_backlogs !== undefined) qs.set('max_backlogs', String(whatIf.max_backlogs));
+  const s = qs.toString();
+  return call<CompanyDetail>(`/companies/${encodeURIComponent(id)}${s ? `?${s}` : ''}`);
+};
+export const setCampusRules = (id: string, body: Record<string, unknown>) =>
+  call<{ ok: true }>(`/companies/${encodeURIComponent(id)}/campus`, { method: 'PUT', body });

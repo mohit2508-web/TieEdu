@@ -25,6 +25,7 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'placement_view_log',
   'placement_skill_evidence',
   'placement_skill_level',
+  'placement_company_campus',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -185,6 +186,74 @@ export async function ensurePlacementSkillTables(): Promise<void> {
   await getPool().query(`CREATE INDEX IF NOT EXISTS placement_sl_filter_idx ON placement_skill_level(college_id, skill_id, level);`);
 }
 
+/**
+ * Company DNA (plan M3, P3). placement_company_dna is the national library
+ * (no student data, no college column, so no RLS); placement_company_campus
+ * is each college's own view of a company: does it visit us, and our
+ * campus cut-offs, which win over the published ones field by field.
+ */
+export async function ensurePlacementCompanyDnaTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS placement_company_dna (
+      id            TEXT PRIMARY KEY,
+      profile_slug  TEXT,
+      company       TEXT NOT NULL,
+      programme     TEXT NOT NULL,
+      kind          TEXT NOT NULL,
+      ctc           JSONB,
+      eligibility   JSONB NOT NULL,
+      requirements  JSONB NOT NULL,
+      source_text   JSONB NOT NULL DEFAULT '{}',
+      checked       DATE,
+      status        TEXT NOT NULL DEFAULT 'draft',
+      edited_by     TEXT,
+      updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT placement_dna_kind CHECK (kind IN ('mass','premium','contest')),
+      CONSTRAINT placement_dna_status CHECK (status IN ('draft','reviewed','retired'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS placement_company_campus (
+      college_id         TEXT NOT NULL,
+      dna_id             TEXT NOT NULL REFERENCES placement_company_dna(id) ON DELETE CASCADE,
+      visits             BOOLEAN NOT NULL DEFAULT FALSE,
+      min_cgpa           NUMERIC(4,2),
+      min_pct_10         NUMERIC(5,2),
+      min_pct_12         NUMERIC(5,2),
+      max_live_backlogs  INT,
+      max_gap_years      INT,
+      branches           JSONB,
+      notes              TEXT,
+      updated_by         TEXT,
+      updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, dna_id),
+      CONSTRAINT placement_cc_cgpa CHECK (min_cgpa IS NULL OR (min_cgpa >= 0 AND min_cgpa <= 10)),
+      CONSTRAINT placement_cc_backlogs CHECK (max_live_backlogs IS NULL OR max_live_backlogs >= 0)
+    );
+  `);
+}
+
+/** Seeds or refreshes the library from code; rows a person has edited are left alone. */
+export async function seedCompanyDna(): Promise<number> {
+  const { COMPANY_DNA } = await import('../data/companyDna2026');
+  let n = 0;
+  for (const d of COMPANY_DNA) {
+    const r = await getPool().query(
+      `INSERT INTO placement_company_dna (id, profile_slug, company, programme, kind, ctc, eligibility, requirements, source_text, checked, status)
+       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb,$9::jsonb,$10,$11)
+       ON CONFLICT (id) DO UPDATE SET
+         profile_slug = EXCLUDED.profile_slug, company = EXCLUDED.company, programme = EXCLUDED.programme, kind = EXCLUDED.kind,
+         ctc = EXCLUDED.ctc, eligibility = EXCLUDED.eligibility, requirements = EXCLUDED.requirements,
+         source_text = EXCLUDED.source_text, checked = EXCLUDED.checked, updated_at = NOW()
+       WHERE placement_company_dna.edited_by IS NULL
+       RETURNING id`,
+      [d.id, d.profile_slug, d.company, d.programme, d.kind, JSON.stringify(d.ctc), JSON.stringify(d.eligibility), JSON.stringify(d.requirements), JSON.stringify(d.source_text), d.checked, d.status]
+    );
+    n += r.rows?.length || 0;
+  }
+  return n;
+}
+
 export async function ensurePlacementCloudRls(): Promise<void> {
   for (const t of PLACEMENT_CLOUD_RLS_TABLES) {
     for (const sql of policySql(t)) await getPool().query(sql);
@@ -216,6 +285,8 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementViewLogTable();
     await ensurePlacementStaff2faTable();
     await ensurePlacementSkillTables();
+    await ensurePlacementCompanyDnaTables();
+    await seedCompanyDna();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

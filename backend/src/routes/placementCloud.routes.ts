@@ -5,6 +5,7 @@ import { requirePlacementAuth, requirePlacementScope } from '../middleware/place
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
+import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
 import { skillSummary } from '../placement/skillSummary';
 import { syncCollegeSkills } from '../placement/skillSync';
 import { studentPassport, taxonomy } from '../placement/skills';
@@ -64,7 +65,10 @@ placementCloudRouter.get(
   requirePlacementAuth,
   requirePlacementScope('placement.students.read'),
   rateLimit(120),
-  handle((req) => getStudent360(req.placement!, req.params.roll))
+  handle(async (req) => {
+    const s = await getStudent360(req.placement!, req.params.roll);
+    return { ...s, companies: await studentCompanyMatches(req.placement!, req.params.roll) };
+  })
 );
 
 placementCloudRouter.post(
@@ -222,4 +226,33 @@ placementCloudRouter.get(
     const mine = ((db as any).attempts || []).filter((a: any) => a?.userId === req.user!.id);
     return studentPassport(mine, skillById, active);
   })
+);
+
+// ---------------------------------------------------------------------------
+// Company DNA + match engine (P3)
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.get(
+  '/companies',
+  requirePlacementAuth,
+  requirePlacementScope('placement.dashboard.read'),
+  rateLimit(60),
+  handle((req) => listCompanies(req.placement!))
+);
+
+/** ?min_cgpa=&max_backlogs= turn on the what-if (nothing is saved). */
+placementCloudRouter.get(
+  '/companies/:id',
+  requirePlacementAuth,
+  requirePlacementScope('placement.dashboard.read'),
+  rateLimit(120),
+  handle((req) => companyDetail(req.placement!, req.params.id, cleanWhatIf(req.query as Record<string, unknown>)))
+);
+
+placementCloudRouter.put(
+  '/companies/:id/campus',
+  requirePlacementAuth,
+  requirePlacementScope('placement.companies.write'),
+  rateLimit(30),
+  handle((req) => setCampusRules(req.placement!, req.params.id, req.body))
 );

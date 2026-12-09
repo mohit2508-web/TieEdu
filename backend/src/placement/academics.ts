@@ -1,6 +1,7 @@
 import type { PlacementAuthority } from './access';
 import { withCollege } from './tenant';
 import { StudentsError } from './students';
+import { invalidateCompanyFacts } from './companies';
 
 /**
  * Semester academics import (plan M1.2, P1). The Data Officer pastes or
@@ -217,6 +218,7 @@ export async function commitAcademics(auth: PlacementAuthority, body: any) {
        VALUES ($1, 'placement_academic_term', 'import', 'rows', $2, $3, $4)`,
       [collegeId, JSON.stringify({ inserted, updated, skipped }), auth.userId, String(body?.note || 'Semester results import').slice(0, 200)]
     );
+    invalidateCompanyFacts(collegeId);
     return { inserted, updated, skipped };
   });
 }

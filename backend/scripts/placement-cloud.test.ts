@@ -112,6 +112,7 @@ test('live: migrations, tenant walls, scope, Student 360, reveal, import, alarm'
   await cloud.ensurePlacementStudentExtraTable();
   await cloud.ensurePlacementViewLogTable();
   await cloud.ensurePlacementSkillTables();
+  await cloud.ensurePlacementCompanyDnaTables();
   await cloud.ensurePlacementCloudRls();
   await cloud.ensurePlacementCloudRls(); // idempotent
 
