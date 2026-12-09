@@ -82,6 +82,7 @@ test('setup: two colleges, every role, drives, notices, exports', async () => {
   await cloud.ensurePlacementDriveRoomTables();
   await cloud.ensurePlacementDriveExtraTables();
   await cloud.ensurePlacementVaultTables();
+  await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','*',false)`);
 

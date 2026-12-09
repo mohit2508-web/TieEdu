@@ -153,7 +153,9 @@ export async function seedSampleCollege(opts: SampleOptions): Promise<SampleSumm
       await q(`INSERT INTO placement_academic_term (college_id, roll_no, term_no, sgpa, cgpa, backlogs_live, source) SELECT $1, *, 'sample' FROM unnest($2::text[], $3::int[], $4::float[], $5::float[], $6::int[])`, [col, ...tm]);
       if (ss[0].length) await q(`INSERT INTO placement_student_season (college_id, roll_no, season_id, year_of_study, class10_pct, class12_pct, cpi, backlogs) SELECT $1, r, se, '4', c10, c12, c, b FROM unnest($2::text[], $3::text[], $4::float[], $5::float[], $6::float[], $7::int[]) AS t(r, se, c10, c12, c, b)`, [col, ...ss]);
       if (sl[0].length) await q(`INSERT INTO placement_skill_level (college_id, roll_no, skill_id, level, score, confidence, evidence, proctored, last_at) SELECT $1, r, k, l, sc, 'medium', e, p, NOW() - (random() * INTERVAL '90 days') FROM unnest($2::text[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[]) AS t(r, k, l, sc, e, p)`, [col, ...sl]);
-      if (of[0].length) await q(`INSERT INTO placement_offer (college_id, roll_no, season_id, company_id, ctc_lpa, offer_date) SELECT $1, r, se, c, ctc, d::date FROM unnest($2::text[], $3::text[], $4::text[], $5::float[], $6::text[]) AS t(r, se, c, ctc, d)`, [col, ...of]);
+      if (of[0].length) await q(`INSERT INTO placement_offer (college_id, roll_no, season_id, company_id, ctc_lpa, offer_date, verified_at, verified_by, proof)
+         SELECT $1, r, se, c, ctc, d::date, v, CASE WHEN v IS NULL THEN NULL ELSE 'sample-script' END, CASE WHEN v IS NULL THEN NULL ELSE 'Offer letter seen (sample data)' END
+           FROM (SELECT *, CASE WHEN se = '2025-26' OR random() < 0.7 THEN NOW() END AS v FROM unnest($2::text[], $3::text[], $4::text[], $5::float[], $6::text[]) AS t(r, se, c, ctc, d)) x`, [col, ...of]);
       if (ex[0].length) await q(`INSERT INTO placement_student_extra (college_id, roll_no, opt_out, opt_out_reason) SELECT $1, * FROM unnest($2::text[], $3::text[], $4::text[])`, [col, ...ex]);
       out.skill_levels += sl[0].length;
       out.offers += of[0].length;

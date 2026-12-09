@@ -44,6 +44,7 @@ test('live: share, moderate, campus wall, anonymous network across colleges', as
   await cloud.ensurePlacementDriveRoomTables();
   await cloud.ensurePlacementDriveExtraTables();
   await cloud.ensurePlacementVaultTables();
+  await cloud.ensurePlacementProofTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','*',false)`);
 

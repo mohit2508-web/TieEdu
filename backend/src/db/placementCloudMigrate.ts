@@ -34,6 +34,8 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'pc_export',
   'pc_export_template',
   'pc_debrief',
+  'pc_stats_publish',
+  'pc_college_profile',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -405,6 +407,36 @@ export async function ensurePlacementVaultTables(): Promise<void> {
   await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS pc_debrief_one_per_drive ON pc_debrief(college_id, roll_no, drive_id) WHERE drive_id IS NOT NULL;`);
 }
 
+/**
+ * P6b proof: an offer counts in public numbers only once someone has checked
+ * it (offer letter or the company's result list). Drive Room offers are
+ * checked at entry. Published stats are frozen snapshots; the brochure keeps
+ * the college's own words and contact.
+ */
+export async function ensurePlacementProofTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE placement_offer ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ`);
+  await getPool().query(`ALTER TABLE placement_offer ADD COLUMN IF NOT EXISTS verified_by TEXT`);
+  await getPool().query(`ALTER TABLE placement_offer ADD COLUMN IF NOT EXISTS proof TEXT`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_stats_publish (
+      college_id   TEXT NOT NULL,
+      season_id    TEXT NOT NULL,
+      snapshot     JSONB NOT NULL,
+      published_by TEXT NOT NULL,
+      published_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, season_id)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_college_profile (
+      college_id TEXT PRIMARY KEY,
+      profile    JSONB NOT NULL DEFAULT '{}',
+      updated_by TEXT,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -462,6 +494,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementDriveRoomTables();
     await ensurePlacementDriveExtraTables();
     await ensurePlacementVaultTables();
+    await ensurePlacementProofTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

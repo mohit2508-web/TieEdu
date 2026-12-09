@@ -7,6 +7,8 @@ import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
 import { companyAsked, decideNetwork, moderateDebrief, myDebriefs, networkQueue, studentDrivesWithAsked, submitDebrief, vaultForCollege } from '../placement/vault';
 import { accreditationCsv, accreditationReport, forecast, placementRegister, riskList } from '../placement/analytics';
+import { brochureData, listOffers, publicStats, publishStats, saveProfile, statsOverview, verifyOffers } from '../placement/proof';
+import { createProgramme, createVendor, listTraining, trainingRoi, updateMembers } from '../placement/vendors';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
@@ -313,3 +315,23 @@ placementCloudRouter.post('/vault/:id/moderate', requirePlacementAuth, requirePl
 placementCloudRouter.get('/vault-network', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), handle((req) => networkQueue(req.placement!)));
 placementCloudRouter.post('/vault-network/:id', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(60), handle((req) => decideNetwork(req.placement!, req.params.id, req.body?.approve === true)));
 placementCloudRouter.get('/companies/:id/asked', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(60), handle((req) => companyAsked(req.placement!, req.params.id)));
+
+// ---------------------------------------------------------------------------
+// P6b: offer proof, published stats, recruiter brochure, training vendors.
+// ---------------------------------------------------------------------------
+placementCloudRouter.get('/offers', requirePlacementAuth, requirePlacementScope('placement.offers.write'), rateLimit(60), handle((req) => listOffers(req.placement!, req.query)));
+placementCloudRouter.post('/offers/verify', requirePlacementAuth, requirePlacementScope('placement.offers.write'), rateLimit(30), handle((req) => verifyOffers(req.placement!, req.body)));
+placementCloudRouter.get('/stats', requirePlacementAuth, requirePlacementScope('placement.reports.read'), rateLimit(30), handle((req) => statsOverview(req.placement!, req.query.season)));
+placementCloudRouter.post('/stats/publish', requirePlacementAuth, requirePlacementScope('placement.nudges.approve'), rateLimit(10), handle((req) => publishStats(req.placement!, req.body)));
+placementCloudRouter.get('/brochure', requirePlacementAuth, requirePlacementScope('placement.reports.read'), rateLimit(30), handle((req) => brochureData(req.placement!, req.query.season)));
+placementCloudRouter.put('/brochure/profile', requirePlacementAuth, requirePlacementScope('placement.settings.write'), rateLimit(20), handle((req) => saveProfile(req.placement!, req.body)));
+placementCloudRouter.get('/training', requirePlacementAuth, requirePlacementScope('placement.training.read'), rateLimit(60), handle((req) => listTraining(req.placement!)));
+placementCloudRouter.post('/training/vendors', requirePlacementAuth, requirePlacementScope('placement.settings.write'), rateLimit(20), handle((req) => createVendor(req.placement!, req.body)));
+placementCloudRouter.post('/training/programmes', requirePlacementAuth, requirePlacementScope('placement.training.write'), rateLimit(20), handle((req) => createProgramme(req.placement!, req.body)));
+placementCloudRouter.post('/training/programmes/:id/members', requirePlacementAuth, requirePlacementScope('placement.training.write'), rateLimit(30), handle((req) => updateMembers(req.placement!, req.params.id, req.body)));
+placementCloudRouter.get('/training/roi', requirePlacementAuth, requirePlacementScope('placement.impact.read'), rateLimit(20), handle((req) => trainingRoi(req.placement!)));
+// Public, no sign-in: a college's published (frozen, Head-approved) placement stats.
+placementCloudRouter.get('/public/stats/:slug', rateLimit(120), (req, res, next) => {
+  res.setHeader('Cache-Control', 'public, max-age=300');
+  next();
+}, handle((req) => publicStats(req.params.slug)));
