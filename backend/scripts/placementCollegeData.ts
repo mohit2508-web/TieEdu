@@ -14,6 +14,8 @@
  * delete your copy. Database backups age out on their own schedule (say so to
  * the college).
  */
+// Reads backend/.env like the server does (DATABASE_URL, PLACEMENT_PII_KEY).
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { deleteCollegeData, exportCollegeData, findCollege } from '../src/placement/collegeData';

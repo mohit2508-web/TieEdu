@@ -19,6 +19,8 @@
  *   npx ts-node --transpile-only scripts/placementDemoTenant.ts --slug sample-demo --name "Sample Institute of Technology" [--students 480] --confirm
  *   npx ts-node --transpile-only scripts/placementDemoTenant.ts --slug sample-demo --remove --confirm
  */
+// Reads backend/.env like the server does (DATABASE_URL, PLACEMENT_PII_KEY).
+import 'dotenv/config';
 import { getPool } from '../src/db/client';
 import { withCollege } from '../src/placement/tenant';
 import { encryptPii } from '../src/placement/pii';

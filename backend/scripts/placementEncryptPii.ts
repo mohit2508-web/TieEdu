@@ -11,6 +11,8 @@
  *
  * Safe to re-run: values that already start with enc:v1: are skipped.
  */
+// Reads backend/.env like the server does (DATABASE_URL, PLACEMENT_PII_KEY).
+import 'dotenv/config';
 import { getPool, isDbReachable } from '../src/db/client';
 import { encryptPii, piiKey, PII_ENCRYPTED_FIELDS, PII_PREFIX } from '../src/placement/pii';
 
