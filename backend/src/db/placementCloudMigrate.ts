@@ -26,6 +26,9 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'placement_skill_evidence',
   'placement_skill_level',
   'placement_company_campus',
+  'pc_drive',
+  'pc_drive_candidate',
+  'pc_policy',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -233,6 +236,74 @@ export async function ensurePlacementCompanyDnaTables(): Promise<void> {
   `);
 }
 
+/**
+ * Drive Room (plan M5, P4). pc_drive is one campus drive; pc_drive_candidate
+ * is every eligible student's path through it (registration, rounds, result);
+ * pc_policy is the college's placement policy (one offer, dream offers,
+ * no-show rule). All college-scoped, all under row-level security.
+ */
+export async function ensurePlacementDriveRoomTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_drive (
+      id             TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id     TEXT NOT NULL,
+      season_id      TEXT NOT NULL,
+      dna_id         TEXT,
+      company        TEXT NOT NULL,
+      role           TEXT NOT NULL,
+      ctc_lpa        NUMERIC(6,2),
+      drive_date     DATE,
+      register_by    DATE,
+      rounds         JSONB NOT NULL DEFAULT '[]',
+      eligibility    JSONB NOT NULL,
+      requirements   JSONB NOT NULL DEFAULT '[]',
+      sprint_days    INT NOT NULL DEFAULT 14,
+      status         TEXT NOT NULL DEFAULT 'open',
+      notes          TEXT,
+      created_by     TEXT NOT NULL,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_drive_status CHECK (status IN ('open','closed','done','cancelled')),
+      CONSTRAINT pc_drive_sprint CHECK (sprint_days BETWEEN 0 AND 60)
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_drive_college_idx ON pc_drive(college_id, drive_date DESC);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_drive_candidate (
+      college_id     TEXT NOT NULL,
+      drive_id       TEXT NOT NULL REFERENCES pc_drive(id) ON DELETE CASCADE,
+      roll_no        TEXT NOT NULL,
+      band_at_start  TEXT NOT NULL,
+      fit_at_start   INT,
+      blocked_reason TEXT,
+      registration   TEXT NOT NULL DEFAULT 'pending',
+      round_reached  INT NOT NULL DEFAULT 0,
+      outcome        TEXT NOT NULL DEFAULT 'pending',
+      offer_ctc      NUMERIC(6,2),
+      offer_id       TEXT,
+      updated_by     TEXT,
+      updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, drive_id, roll_no),
+      CONSTRAINT pc_dc_reg CHECK (registration IN ('pending','registered','declined')),
+      CONSTRAINT pc_dc_outcome CHECK (outcome IN ('pending','selected','rejected','absent','withdrawn'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_dc_roll_idx ON pc_drive_candidate(college_id, roll_no);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_policy (
+      college_id        TEXT PRIMARY KEY,
+      one_offer         BOOLEAN NOT NULL DEFAULT TRUE,
+      dream_upgrades    INT NOT NULL DEFAULT 1,
+      dream_min_ctc     NUMERIC(6,2) NOT NULL DEFAULT 6,
+      dream_factor      NUMERIC(4,2) NOT NULL DEFAULT 1.5,
+      no_show_block     INT NOT NULL DEFAULT 1,
+      updated_by        TEXT,
+      updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_policy_ranges CHECK (dream_upgrades BETWEEN 0 AND 5 AND dream_factor >= 1 AND no_show_block BETWEEN 0 AND 10)
+    );
+  `);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -287,6 +358,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementSkillTables();
     await ensurePlacementCompanyDnaTables();
     await seedCompanyDna();
+    await ensurePlacementDriveRoomTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

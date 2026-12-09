@@ -337,3 +337,87 @@ export const getCompany = (id: string, whatIf?: { min_cgpa?: number; max_backlog
 };
 export const setCampusRules = (id: string, body: Record<string, unknown>) =>
   call<{ ok: true }>(`/companies/${encodeURIComponent(id)}/campus`, { method: 'PUT', body });
+
+// ---------- drive room ----------
+
+export interface Policy {
+  one_offer: boolean;
+  dream_upgrades: number;
+  dream_min_ctc: number;
+  dream_factor: number;
+  no_show_block: number;
+}
+
+export interface Drive {
+  id: string;
+  season_id: string;
+  dna_id: string | null;
+  company: string;
+  role: string;
+  ctc_lpa: number | null;
+  drive_date: string | null;
+  register_by: string | null;
+  rounds: string[];
+  eligibility: Eligibility;
+  sprint_days: number;
+  status: 'open' | 'closed' | 'done' | 'cancelled';
+  notes: string | null;
+}
+
+export interface DriveListItem extends Drive {
+  counts: { eligible: number; blocked: number; ready: number; almost: number; registered: number; selected: number };
+}
+
+export interface DriveCandidate {
+  roll_no: string;
+  name: string;
+  branch: string | null;
+  cgpa: number | null;
+  band_at_start: Band;
+  band_now: Band;
+  fit_now: number | null;
+  gaps: MatchGap[];
+  blocked_reason: string | null;
+  registration: 'pending' | 'registered' | 'declined';
+  round_reached: number;
+  outcome: 'pending' | 'selected' | 'rejected' | 'absent' | 'withdrawn';
+  offer_ctc: number | null;
+}
+
+export interface DriveDetail {
+  drive: Drive;
+  pipeline: {
+    eligible: number;
+    blocked: number;
+    not_registered: number;
+    declined: number;
+    registered: number;
+    rounds: { name: string; cleared: number }[];
+    selected: number;
+    rejected: number;
+    absent: number;
+  };
+  sprint: {
+    days: number;
+    days_left: number | null;
+    started: boolean;
+    cohort: number;
+    improved: number;
+    start: Record<Band, number>;
+    now: Record<Band, number>;
+    top_gaps: { skill: string; name: string; students: number; must: number; test_slug: string | null }[];
+  };
+  students: DriveCandidate[] | null;
+}
+
+export const listDrives = () => call<{ policy: Policy; drives: DriveListItem[] }>('/drive-room');
+export const createDrive = (body: Record<string, unknown>) => call<{ id: string; eligible: number; blocked: number; season_id: string }>('/drive-room', { method: 'POST', body });
+export const getDrive = (id: string) => call<DriveDetail>(`/drive-room/${encodeURIComponent(id)}`);
+export const driveCandidates = (id: string, action: string, rolls: string, override = false) =>
+  call<{ updated: number; skipped: string[] }>(`/drive-room/${encodeURIComponent(id)}/candidates`, { method: 'POST', body: { action, rolls, override } });
+export const driveRound = (id: string, round: number, cleared: string, rejectRest: boolean) =>
+  call<{ cleared: number; rejected: number; skipped: string[] }>(`/drive-room/${encodeURIComponent(id)}/rounds`, { method: 'POST', body: { round, cleared, reject_rest: rejectRest } });
+export const driveOffers = (id: string, rolls: string, ctc?: number | null) =>
+  call<{ offers: number; skipped: string[] }>(`/drive-room/${encodeURIComponent(id)}/offers`, { method: 'POST', body: { rolls, ctc_lpa: ctc ?? undefined } });
+export const driveStatus = (id: string, status: string) => call<{ ok: true }>(`/drive-room/${encodeURIComponent(id)}/status`, { method: 'POST', body: { status } });
+export const savePolicy = (body: Partial<Policy>) => call<{ policy: Policy }>('/drive-room/policy', { method: 'PUT', body });

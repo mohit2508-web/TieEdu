@@ -5,6 +5,7 @@ import { requirePlacementAuth, requirePlacementScope } from '../middleware/place
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
+import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
 import { skillSummary } from '../placement/skillSummary';
 import { syncCollegeSkills } from '../placement/skillSync';
@@ -256,3 +257,17 @@ placementCloudRouter.put(
   rateLimit(30),
   handle((req) => setCampusRules(req.placement!, req.params.id, req.body))
 );
+
+// ---------------------------------------------------------------------------
+// Drive Room (P4a). /drive-room because /drives is the older Mock drives feature.
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.get('/drive-room', requirePlacementAuth, requirePlacementScope('placement.drives.read'), rateLimit(60), handle((req) => listDrives(req.placement!)));
+placementCloudRouter.post('/drive-room', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(10), handle((req) => createDrive(req.placement!, req.body)));
+placementCloudRouter.get('/drive-room/policy', requirePlacementAuth, requirePlacementScope('placement.drives.read'), handle((req) => getPolicy(req.placement!)));
+placementCloudRouter.put('/drive-room/policy', requirePlacementAuth, requirePlacementScope('placement.settings.write'), rateLimit(10), handle((req) => setPolicy(req.placement!, req.body)));
+placementCloudRouter.get('/drive-room/:id', requirePlacementAuth, requirePlacementScope('placement.drives.read'), rateLimit(120), handle((req) => driveDetail(req.placement!, req.params.id)));
+placementCloudRouter.post('/drive-room/:id/candidates', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(60), handle((req) => updateCandidates(req.placement!, req.params.id, req.body)));
+placementCloudRouter.post('/drive-room/:id/rounds', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(30), handle((req) => recordRound(req.placement!, req.params.id, req.body)));
+placementCloudRouter.post('/drive-room/:id/offers', requirePlacementAuth, requirePlacementScope('placement.offers.write'), rateLimit(30), handle((req) => recordOffers(req.placement!, req.params.id, req.body)));
+placementCloudRouter.post('/drive-room/:id/status', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(30), handle((req) => setDriveStatus(req.placement!, req.params.id, req.body?.status)));

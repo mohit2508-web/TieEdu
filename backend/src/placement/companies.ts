@@ -43,7 +43,7 @@ interface CampusRow {
   updated_at: string | null;
 }
 
-interface FactRow extends StudentFacts {
+export interface FactRow extends StudentFacts {
   name: string;
   mentor_user_id: string | null;
 }
@@ -59,7 +59,7 @@ export function invalidateCompanyFacts(collegeId?: string): void {
 
 const n = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
-async function loadFacts(q: TenantQuery, collegeId: string): Promise<FactRow[]> {
+export async function loadFacts(q: TenantQuery, collegeId: string): Promise<FactRow[]> {
   const hit = factsCache.get(collegeId);
   if (hit && Date.now() - hit.at < CACHE_MS) return hit.rows;
   const r = await q(
@@ -117,7 +117,7 @@ const parseJson = <T>(v: unknown, fallback: T): T => {
   return v as T;
 };
 
-const dnaFrom = (r: any): DnaRow => ({
+export const dnaFrom = (r: any): DnaRow => ({
   id: r.id,
   profile_slug: r.profile_slug,
   company: r.company,
@@ -131,7 +131,7 @@ const dnaFrom = (r: any): DnaRow => ({
   status: r.status,
 });
 
-const campusFrom = (r: any): CampusRow => ({
+export const campusFrom = (r: any): CampusRow => ({
   dna_id: r.dna_id,
   visits: !!r.visits,
   min_cgpa: n(r.min_cgpa),
@@ -144,7 +144,7 @@ const campusFrom = (r: any): CampusRow => ({
   updated_at: r.updated_at,
 });
 
-const overrideOf = (c: CampusRow | undefined): Partial<Eligibility> | null =>
+export const overrideOf = (c: CampusRow | undefined): Partial<Eligibility> | null =>
   c
     ? {
         min_cgpa: c.min_cgpa,
@@ -167,7 +167,7 @@ function needCollege(auth: PlacementAuthority): string {
   return auth.collegeId;
 }
 
-const inScope = (scope: StudentScope, f: FactRow, userId: string) =>
+export const inScope = (scope: StudentScope, f: FactRow, userId: string) =>
   scope.kind === 'all' ||
   (scope.kind === 'branches' && scope.branches.includes(String(f.branch || '').toLowerCase())) ||
   (scope.kind === 'mentees' && f.mentor_user_id === userId);
