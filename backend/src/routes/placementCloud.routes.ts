@@ -7,7 +7,7 @@ import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
 import { companyAsked, decideNetwork, moderateDebrief, myDebriefs, networkQueue, studentDrivesWithAsked, submitDebrief, vaultForCollege } from '../placement/vault';
 import { accreditationCsv, accreditationReport, forecast, placementRegister, riskList } from '../placement/analytics';
-import { brochureData, listOffers, publicStats, publishStats, saveProfile, statsOverview, verifyOffers } from '../placement/proof';
+import { brochureData, listOffers, publicBadge, publicStats, publishStats, saveProfile, statsOverview, verifyOffers } from '../placement/proof';
 import { createProgramme, createVendor, listTraining, trainingRoi, updateMembers } from '../placement/vendors';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
@@ -331,6 +331,18 @@ placementCloudRouter.post('/training/programmes', requirePlacementAuth, requireP
 placementCloudRouter.post('/training/programmes/:id/members', requirePlacementAuth, requirePlacementScope('placement.training.write'), rateLimit(30), handle((req) => updateMembers(req.placement!, req.params.id, req.body)));
 placementCloudRouter.get('/training/roi', requirePlacementAuth, requirePlacementScope('placement.impact.read'), rateLimit(20), handle((req) => trainingRoi(req.placement!)));
 // Public, no sign-in: a college's published (frozen, Head-approved) placement stats.
+placementCloudRouter.get('/public/stats/:slug/badge.svg', rateLimit(300), async (req: Request, res: Response) => {
+  try {
+    const svg = await publicBadge(req.params.slug);
+    res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=900');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.send(svg);
+  } catch (err) {
+    fail(res, err);
+  }
+});
 placementCloudRouter.get('/public/stats/:slug', rateLimit(120), (req, res, next) => {
   res.setHeader('Cache-Control', 'public, max-age=300');
   next();

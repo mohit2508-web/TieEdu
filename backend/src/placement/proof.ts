@@ -76,8 +76,10 @@ export async function listOffers(auth: PlacementAuthority, query: { season?: unk
       `SELECT COUNT(*)::int AS all, COUNT(verified_at)::int AS verified FROM placement_offer WHERE college_id = $1 AND season_id = $2`,
       [collegeId, season]
     );
+    const seasons = (await q(`SELECT DISTINCT season_id FROM placement_offer WHERE college_id = $1 ORDER BY 1 DESC`, [collegeId])).rows.map((x: any) => x.season_id);
     return {
       season,
+      seasons,
       status,
       total: counts.rows[0]?.all || 0,
       verified: counts.rows[0]?.verified || 0,
@@ -211,7 +213,9 @@ export async function statsOverview(auth: PlacementAuthority, seasonIn?: unknown
     const live = await verifiedStats(q, collegeId, season);
     const pub = await q(`SELECT season_id, snapshot, published_by, published_at FROM pc_stats_publish WHERE college_id = $1 ORDER BY season_id DESC`, [collegeId]);
     const reason = !live.recorded ? 'No batch recorded for this season' : live.seeking < PUBLIC_MIN ? `Needs at least ${PUBLIC_MIN} students seeking placement (has ${live.seeking})` : live.placed === 0 ? 'No verified offers yet' : null;
+    const slug = (await q(`SELECT slug FROM placement_college WHERE college_id = $1`, [collegeId])).rows[0]?.slug || null;
     return {
+      slug,
       seasons,
       season,
       live,
@@ -404,4 +408,23 @@ export async function brochureData(auth: PlacementAuthority, seasonIn?: unknown)
       generated_on: new Date().toISOString().slice(0, 10),
     };
   });
+}
+
+const xml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+/** A small SVG a college can put on its own website as an image (no script, no frame). */
+export async function publicBadge(slugIn: unknown): Promise<string> {
+  const data = await publicStats(slugIn);
+  const s = data.seasons[0];
+  const name = data.college.short_name || data.college.name;
+  const line1 = `${s.placed} of ${s.seeking} students placed`;
+  const line2 = `${name} · ${s.season}${s.median_ctc != null ? ` · median ${s.median_ctc} LPA` : ''}`;
+  const w = Math.max(300, Math.min(520, 24 + Math.max(line1.length * 9.2, line2.length * 6.6)));
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="76" viewBox="0 0 ${Math.round(w)} 76" role="img" aria-label="${xml(`${line1}. ${line2}. Verified offers, TiEEdu Placement Cloud.`)}">
+  <rect width="100%" height="100%" rx="10" fill="#0E1B2A"/>
+  <rect width="6" height="76" rx="3" fill="#2BB3A3"/>
+  <text x="20" y="28" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">${xml(line1)}</text>
+  <text x="20" y="48" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#C9D4E0">${xml(line2)}</text>
+  <text x="20" y="66" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="10.5" fill="#7FD1C6">Verified offers · as of ${xml(s.as_of)} · TiEEdu Placement Cloud</text>
+</svg>`;
 }

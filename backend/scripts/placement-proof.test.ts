@@ -15,7 +15,7 @@ client.getPool = () => ({ query: run, connect: async () => ({ query: run, releas
 
 import * as base from '../src/db/placementMigrate';
 import * as cloud from '../src/db/placementCloudMigrate';
-import { listOffers, verifyOffers, statsOverview, publishStats, publicStats, brochureData, saveProfile, PUBLIC_MIN } from '../src/placement/proof';
+import { listOffers, verifyOffers, statsOverview, publishStats, publicStats, publicBadge, brochureData, saveProfile, PUBLIC_MIN } from '../src/placement/proof';
 import { listTraining, createVendor, createProgramme, updateMembers, trainingRoi } from '../src/placement/vendors';
 import { createDrive, updateCandidates, recordOffers } from '../src/placement/drives';
 import { invalidateCompanyFacts } from '../src/placement/companies';
@@ -88,6 +88,8 @@ test('live: proof, published stats, brochure, vendor ROI', async () => {
   assert.equal(pubView.college.name, 'Proof College');
   assert.ok(!JSON.stringify(pubView).includes('Past '), 'no names in public stats');
   await assert.rejects(publicStats("x' OR 1=1"), /Not found/);
+  const svg = await publicBadge('proof-college');
+  assert.ok(svg.startsWith('<svg') && svg.includes('20 of 38 students placed') && !svg.includes('<script'));
   await assert.rejects(publishStats(head, { season: '2026-27' }), /No batch recorded/);
 
   // Too small to publish.

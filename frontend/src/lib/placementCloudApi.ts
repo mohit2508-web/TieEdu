@@ -578,3 +578,65 @@ export const decideNetwork = (id: string, approve: boolean) => call<{ network: s
 export const companyAsked = (dnaId: string) => call<Asked>(`/companies/${encodeURIComponent(dnaId)}/asked`);
 export const submitDebrief = (body: { drive_id?: string; company?: string; role?: string; outcome: string; rounds: { name: string; questions: string[]; difficulty: number | null }[]; tips: string; share_name: boolean; network_ok: boolean }) =>
   call<{ id: string; updated: boolean }>('/student/debriefs', { method: 'POST', body });
+
+// ---------- offer proof, public stats, brochure, training (P6b) ----------
+
+export interface OfferRow { offer_id: string; roll_no: string; name: string | null; branch: string | null; company: string; ctc_lpa: number | null; offer_date: string | null; source: string; verified_at: string | null; verified_by: string | null; proof: string | null }
+export const listOffers = (season?: string, status: 'unverified' | 'verified' | 'all' = 'unverified') =>
+  call<{ season: string | null; seasons: string[]; status: string; total: number; verified: number; offers: OfferRow[] }>(`/offers?status=${status}${season ? `&season=${encodeURIComponent(season)}` : ''}`);
+export const verifyOffers = (offer_ids: string[], proof: string, undo = false) =>
+  call<{ changed: number }>('/offers/verify', { method: 'POST', body: { offer_ids, proof, undo } });
+
+export interface VerifiedStats {
+  season: string; recorded: boolean; students: number; opted_out: number; seeking: number; placed: number; rate: number | null;
+  offers_recorded: number; offers_verified: number; median_ctc: number | null; average_ctc: number | null; highest_ctc: number | null; salaries: number;
+  recruiters: number; top_recruiters: { name: string; offers: number }[]; branches: { branch: string; seeking: number; placed: number; rate: number | null }[];
+  as_of?: string;
+}
+export interface StatsOverview {
+  slug: string | null;
+  seasons: string[]; season: string | null; live: VerifiedStats | null;
+  published: { season_id: string; snapshot: VerifiedStats; published_by: string; published_at: string }[];
+  can_publish: boolean; reason: string | null; public_min: number;
+}
+export const getStats = (season?: string) => call<StatsOverview>(`/stats${season ? `?season=${encodeURIComponent(season)}` : ''}`);
+export const publishStats = (season: string, unpublish = false) => call<{ published: boolean }>('/stats/publish', { method: 'POST', body: { season, unpublish } });
+
+export interface CollegeProfile { intro?: string; contact_name?: string; contact_role?: string; contact_email?: string; contact_phone?: string; website?: string; address?: string; highlights?: string[] }
+export interface Brochure {
+  college: { name: string; short_name: string | null };
+  profile: CollegeProfile; can_edit: boolean; seasons: string[];
+  batch: { season: string; students: number; branches: { branch: string; students: number }[]; cgpa: { band: string; students: number }[]; no_backlog: number } | null;
+  skills: { domain: string; good: number; pct: number | null }[];
+  proctored_students: number | null;
+  record: VerifiedStats | null;
+  recruiters: string[];
+  generated_on: string;
+}
+export const getBrochure = (season?: string) => call<Brochure>(`/brochure${season ? `?season=${encodeURIComponent(season)}` : ''}`);
+export const saveBrochureProfile = (p: CollegeProfile) => call<{ profile: CollegeProfile }>('/brochure/profile', { method: 'PUT', body: p });
+
+export interface Training {
+  vendors: { vendor_id: string; name: string; contract_start: string | null; contract_end: string | null; fee: number | null }[];
+  programmes: { programme_id: string; name: string; vendor_id: string | null; season_id: string | null; description: string | null; members: number }[];
+  can_manage_vendors: boolean; can_edit: boolean; can_see_roi: boolean;
+}
+export interface Roi {
+  programmes: {
+    programme_id: string; name: string; vendor: string | null; vendor_id: string | null; members: number;
+    skill: { students: number; before: number | null; after: number | null; change: number | null };
+    placement: null | {
+      season: string; members: number; members_placed: number; members_rate: number | null; others: number; others_rate: number | null;
+      comparable: number; expected_rate: number | null; actual_rate: number | null; extra_placed: number | null;
+      bands: { band: string; members: number; members_rate: number | null; others: number; others_rate: number | null }[];
+    };
+  }[];
+  vendors: { vendor_id: string; name: string; fee: number | null; members: number; placed: number; per_member: number | null; per_placed: number | null; extra_placed: number; per_extra: number | null }[];
+  min_group: number;
+}
+export const getTraining = () => call<Training>('/training');
+export const createVendor = (body: { name: string; fee?: number | null; contract_start?: string; contract_end?: string }) => call<{ vendor_id: string }>('/training/vendors', { method: 'POST', body });
+export const createProgramme = (body: { name: string; vendor_id?: string | null; season_id?: string | null; description?: string }) => call<{ programme_id: string }>('/training/programmes', { method: 'POST', body });
+export const updateProgrammeMembers = (id: string, rolls: string, action: 'add' | 'remove', date?: string) =>
+  call<{ changed: number; not_found: string[] }>(`/training/programmes/${encodeURIComponent(id)}/members`, { method: 'POST', body: { rolls, action, date } });
+export const getRoi = () => call<Roi>('/training/roi');

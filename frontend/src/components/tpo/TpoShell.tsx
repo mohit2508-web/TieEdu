@@ -24,6 +24,10 @@ import {
   Siren,
   Landmark,
   BookOpenCheck,
+  BadgeCheck,
+  Globe,
+  Newspaper,
+  GraduationCap,
 } from 'lucide-react';
 import s from '@/components/pc/pc.module.css';
 import { pcFont } from '@/styles/placementFonts';
@@ -60,10 +64,14 @@ export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'companies', href: '/tpo/companies', label: 'Companies', icon: Building2, permission: 'placement.dashboard.read', group: 'Placements' },
   { id: 'driveroom', href: '/tpo/drive-room', label: 'Drive Room', icon: Route, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'vault', href: '/tpo/vault', label: 'Interview Vault', icon: BookOpenCheck, permission: 'placement.interviews.read', group: 'Placements' },
+  { id: 'offers', href: '/tpo/offers', label: 'Offer proof', icon: BadgeCheck, permission: 'placement.offers.write', group: 'Placements' },
+  { id: 'training', href: '/tpo/training', label: 'Training & vendors', icon: GraduationCap, permission: 'placement.training.read', group: 'Placements' },
   { id: 'drives', href: '/tpo/drives', label: 'Mock drives', icon: CalendarCheck, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'intel', href: '/tpo/campus-intel', label: 'Campus intel', icon: History, permission: 'placement.dashboard.read', group: 'Placements' },
   { id: 'nudges', href: '/tpo/nudges', label: 'Nudges', icon: Megaphone, permission: 'placement.nudges.write', group: 'Placements' },
   { id: 'accreditation', href: '/tpo/accreditation', label: 'Accreditation', icon: Landmark, permission: 'placement.reports.read', group: 'Reports' },
+  { id: 'stats', href: '/tpo/stats', label: 'Public record', icon: Globe, permission: 'placement.reports.read', group: 'Reports' },
+  { id: 'brochure', href: '/tpo/brochure', label: 'Recruiter brochure', icon: Newspaper, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'reports', href: '/tpo/reports', label: 'Reports', icon: FileText, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'imports', href: '/tpo/imports', label: 'Imports', icon: Upload, permission: 'placement.imports.write', group: 'Admin' },
   { id: 'security', href: '/tpo/security', label: 'Security', icon: ShieldCheck, permission: 'placement.audit.read', group: 'Admin' },
