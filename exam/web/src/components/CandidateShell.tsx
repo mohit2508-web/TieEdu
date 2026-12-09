@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Award, ChevronDown, ClipboardList, Gauge, LogOut, Settings, Trophy, UserRound, type LucideIcon } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import NavTabs from './NavTabs';
+import PhoneDock from './PhoneDock';
 import { Avatar, Skeleton, Wordmark } from './ui';
 
 export interface Candidate { examId: string; name: string; email: string; phone: string | null }
@@ -47,13 +48,12 @@ export default function CandidateShell({ title, children, width = 'max-w-5xl' }:
     await api('/candidate/auth/logout', { body: {} }).catch(() => {});
     router.replace('/login');
   };
-  const here = (href: string) => router.pathname === href || router.pathname.startsWith(`${href}/`);
   return (
     <>
       <Head>
         <title>{`${title} · TiEEdu Exam`}</title>
       </Head>
-      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-navy-900/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-navy-950/95 backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex h-16 max-w-6xl items-stretch justify-between gap-3 px-5">
           <div className="flex h-full items-center gap-6">
             <Link href="/exams" aria-label="TiEEdu Exam: my exams">
@@ -103,16 +103,7 @@ export default function CandidateShell({ title, children, width = 'max-w-5xl' }:
         </div>
       </header>
       <main className={`mx-auto px-5 pb-28 pt-8 sm:pt-10 md:pb-16 ${width}`}>{c ? <div className="animate-fade-up">{children(c)}</div> : <Skeleton />}</main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-rule/80 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden" aria-label="Main (phone)">
-        <div className="mx-auto grid max-w-md grid-cols-4">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={here(n.href) ? 'page' : undefined} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${here(n.href) ? 'text-teal' : 'text-ink-faint'}`}>
-              <n.icon aria-hidden className="h-5 w-5" strokeWidth={here(n.href) ? 2.4 : 2} />
-              {n.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      <PhoneDock items={NAV} className="md:hidden" />
     </>
   );
 }
