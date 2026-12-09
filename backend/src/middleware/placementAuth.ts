@@ -10,6 +10,7 @@ import {
   assertKnownPlacementPermission,
   placementCan,
 } from '../placement/permissions';
+import { rolesNeed2fa, setStepUpCookie, stepUpOf, twofaEnforced } from '../placement/twofa';
 
 /**
  * Campus TPO portal guards.
@@ -128,6 +129,15 @@ export function requirePlacementScope(permission: string) {
         error: 'You do not have permission to do that',
         required_permission: permission,
       });
+    }
+    // Two-step sign-in for staff who can see the whole college (TPO_PLACEMENT_CLOUD_PLAN.md §9.3).
+    // 403 with a code, not 401: a 401 would make the app think the session itself expired.
+    if (twofaEnforced() && rolesNeed2fa(auth.grants.map((g) => g.role))) {
+      const since = stepUpOf(req, auth.userId);
+      if (since === null) {
+        return res.status(403).json({ error: 'Two-step sign-in needed', code: 'placement_2fa_required' });
+      }
+      setStepUpCookie(res, auth.userId, since); // slide the 30-minute idle window
     }
     next();
   };

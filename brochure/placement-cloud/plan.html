@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TiEEdu Placement Cloud Plan</title>
+<meta name="claude:search" content="Product plan and clickable dashboard prototype for a college placement platform used by training and placement officers. Six app screens with animated charts: command center, student skill passport, company match with a cut-off what-if slider, drive room funnel, forecast reports and the student phone app. Also covers the feature map, security, pricing, an ROI calculator and a 12-week build timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a premium product plan the owner can later turn into the TPO pitch
+   IDEA the product itself: the page opens on a working Placement Cloud app, the plan follows
+   PICTURE a full app frame with six clickable screens and animated ECharts
+   COLOUR white, ink, TiEEdu deep teal band and teal series, logo orange as the single accent, band colours for readiness
+   TYPE Geist throughout (600 display, tight tracking), tabular numbers everywhere
+   LAYOUT teal hero with title and live figures, app frame overlapping the band; sections below in full-width bands */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1110);--bg2:light-dark(#f4f7f6,#0e1716);--card:light-dark(#ffffff,#121c1b);--ink:light-dark(#0b1514,#e8f0ee);--mut:light-dark(#5b6b69,#93a6a3);--line:light-dark(#e3e9e8,#22302e);--hero:light-dark(#0B4F4A,#0b2e2b);--t:light-dark(#0e7c72,#3fbfae);--org:#F84109;--ok:light-dark(#12805C,#3fd08f);--amb:light-dark(#b8780c,#f0b44c);--blu:light-dark(#3B6FE0,#7aa2ff);--gry:light-dark(#8e9a98,#6b7876);--sh:light-dark(0 1px 2px rgba(11,21,20,.06),0 1px 2px rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,Inter,system-ui,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-weight:600;letter-spacing:-.03em;line-height:1.08;margin:0 0 .45em}
+h1{font-size:clamp(36px,4.8vw,58px);text-wrap:balance;max-width:17ch}
+h2{font-size:clamp(28px,3.4vw,40px);text-wrap:balance;max-width:24ch}
+h3{font-size:19px;letter-spacing:-.015em}
+h4{font-size:15px;letter-spacing:-.01em}
+p{margin:0 0 1em;max-width:68ch}
+.num,td.n{font-variant-numeric:tabular-nums}
+.band{padding:clamp(40px,6vw,96px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;color:var(--mut)}
+.mut{color:var(--mut)}
+.small{font-size:13px;color:var(--mut)}
+.alt{background:var(--bg2)}
+/* top bar */
+.bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:18px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.logo{flex:none;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.logo b{color:var(--org)}
+.links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.links a{flex:none;color:var(--mut);text-decoration:none;font-size:14px;padding:8px 11px;border-radius:8px}
+.links a:hover,.links a:focus-visible{color:var(--ink);background:var(--bg2);outline:none}
+/* hero */
+.hero{background:var(--hero);color:#fff;padding:clamp(44px,6vw,88px) max(5vw,16px) 0;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(#000,transparent 75%);-webkit-mask-image:linear-gradient(#000,transparent 75%)}
+.hero .wrap{position:relative}
+.hero p.lead{color:#cfe6e2;max-width:60ch}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:#cfe6e2;border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:5px 12px;margin-bottom:22px}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--org);box-shadow:0 0 0 4px rgba(248,65,9,.25)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:56px;align-items:end;margin-bottom:44px}
+.hgrid p.lead{margin:0}
+.hstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.14);border-radius:14px;overflow:hidden}
+.hstats div{padding:20px 22px!important}
+.hstats div{background:var(--hero);padding:14px 18px}
+.hstats strong{display:block;font-size:clamp(24px,3vw,32px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.hstats span{font-size:13px;color:#b9d8d3}
+/* app frame */
+.app{position:relative;background:var(--card);color:var(--ink);border-radius:16px 16px 0 0;box-shadow:0 30px 80px rgba(0,0,0,.35);display:grid;grid-template-columns:210px minmax(0,1fr);min-height:640px;border:1px solid var(--line);border-bottom:0}
+.rail{border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;background:var(--bg2);border-radius:16px 0 0 0}
+.rail .org{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:600;font-size:14px}
+.rail .org i{width:30px;height:30px;border-radius:8px;background:var(--hero);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px}
+.tab{all:unset;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:14px;color:var(--mut);cursor:pointer;min-height:24px}
+.tab svg{width:17px;height:17px;flex:none}
+.tab:hover{color:var(--ink);background:color-mix(in srgb,var(--t) 7%,transparent)}
+.tab:focus-visible{outline:2px solid var(--t)}
+.tab[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:var(--sh),0 0 0 1px var(--line);font-weight:500}
+.tab[aria-selected=true] svg{color:var(--t)}
+.rail .rfoot{margin-top:auto;font-size:12px;color:var(--mut);padding:10px 8px 0}
+.view{padding:20px 22px 26px;display:none}
+.view.on{display:block;animation:in .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.vh h3{margin:0;font-size:20px}
+.search{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-width:240px}
+.search kbd{margin-left:auto;font:inherit;font-size:12px;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+.g{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card);box-shadow:var(--sh)}
+.card h4{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h4 small{font-weight:400;font-size:12px;color:var(--mut);letter-spacing:0}
+.kpi small{font-size:13px;color:var(--mut)}
+.kpi strong{display:block;font-size:28px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:2px}
+.kpi .d{font-size:12px;font-weight:500;color:var(--ok)}
+.kpi svg{width:100%;height:34px;display:block;margin-top:6px}
+.ch{width:100%;height:260px}
+.ch.s{height:220px}.ch.l{height:320px}
+.drv{padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+.drv:first-of-type{border-top:0;padding-top:2px}
+.drv .r{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.drv b{font-weight:600;font-size:14px}
+.stk{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg2)}
+.stk i{display:block;height:100%;width:0;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:10px}
+.lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.alerts{list-style:none;margin:0;padding:0;font-size:13px}
+.alerts li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.alerts li:first-child{border-top:0;padding-top:2px}
+.alerts i{width:8px;height:8px;border-radius:50%;margin-top:6px}
+.pill{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.b-ready{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.b-almost{background:color-mix(in srgb,var(--amb) 16%,transparent);color:var(--amb)}
+.b-build{background:color-mix(in srgb,var(--blu) 14%,transparent);color:var(--blu)}
+.b-none,.b-inel{background:color-mix(in srgb,var(--gry) 16%,transparent);color:var(--gry)}
+.new{background:color-mix(in srgb,var(--org) 12%,transparent);color:var(--org)}
+.prof{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.av{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--t),var(--hero));color:#fff;display:grid;place-items:center;font-weight:600;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--mut);white-space:nowrap}
+.sk{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;padding:5px 0}
+.sk .tr{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden}
+.sk .tr i{display:block;height:100%;border-radius:3px;background:var(--t);width:0;transition:width 1s cubic-bezier(.2,.7,.2,1)}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);font-size:13px}
+.tl li{position:relative;padding:0 0 12px 8px}
+.tl li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--t)}
+.tl b{font-weight:600}
+.ctl{display:grid;gap:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:13px;padding:9px 13px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rng{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--t);height:28px}
+.delta{font-size:13px;font-weight:500}
+.tbl{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);font-weight:500;background:var(--bg2);position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap}
+#mlist tr{cursor:pointer}
+#mlist tr:hover td,#mlist tr.sel td{background:color-mix(in srgb,var(--t) 8%,transparent)}
+#mlist tr:focus-visible{outline:2px solid var(--t);outline-offset:-2px}
+.why ul{list-style:none;padding:0;margin:10px 0 0}
+.why li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;font-size:13px;padding:5px 0;border-top:1px dashed var(--line)}
+.why .y{color:var(--ok);font-weight:700}.why .x{color:var(--org);font-weight:700}
+.kan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.kan div{background:var(--bg2);border-radius:10px;padding:10px}
+.kan strong{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.kan span{font-size:12px;color:var(--mut)}
+.phone{width:290px;max-width:100%;margin:0 auto;border-radius:38px;border:10px solid var(--ink);background:var(--bg);padding:16px 14px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.phone .nt{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:10px}
+.task{display:flex;gap:10px;align-items:center;font-size:13px;padding:8px 0;border-top:1px solid var(--line)}
+.task i{width:16px;height:16px;border-radius:5px;border:2px solid var(--t);flex:none}
+.task i.d{background:var(--t)}
+/* sections */
+.loop{width:100%;height:auto;display:block;margin-top:20px}
+.loop text{font:500 15px Geist,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.loopl{display:none}
+.fmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+.fcat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--sh)}
+.fcat svg{width:22px;height:22px;color:var(--t);margin-bottom:10px}
+.fcat ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.fcat li{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.usp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;margin-top:28px}
+.usp h3{margin-bottom:6px}
+.usp p{font-size:15px;color:var(--mut);margin:0}
+.usp .k{font-size:40px;font-weight:600;letter-spacing:-.04em;color:var(--t);line-height:1;margin-bottom:10px;font-variant-numeric:tabular-nums}
+.w3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.w3 .fcat h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.w3 .fcat h3 small{font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0}
+.w3 li{display:block}
+.w3 li b{display:block;font-weight:600;font-size:14px}
+.w3 li span{font-size:13px;color:var(--mut)}
+.top8{margin-top:28px;background:var(--hero);color:#e3f1ee;border-radius:16px;padding:24px 26px}
+.top8 h3{color:#fff}
+.top8 ol{columns:2;column-gap:40px;margin:10px 0 12px;padding-left:22px;font-size:15px}
+.top8 li{break-inside:avoid;padding:4px 0}
+.top8 .small{color:#b9d8d3}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.layers{display:grid;gap:8px;margin-top:20px}
+.layer{display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.layer svg{width:22px;height:22px;color:var(--t);margin-top:2px}
+.layer p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.tile strong{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--mut)}
+.claim{border-radius:16px;padding:24px 26px;background:var(--hero);color:#e3f1ee;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.claim h3{color:#fff}
+.claim .no{color:#ffb59c}
+.price{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px}
+.plan.rec{border:2px solid var(--t);box-shadow:0 18px 40px color-mix(in srgb,var(--t) 18%,transparent)}
+.plan .p{font-size:38px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.plan .p small{font-size:14px;color:var(--mut);font-weight:400;letter-spacing:0}
+.plan ul{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
+.plan li{padding:6px 0 6px 22px;position:relative;border-top:1px solid var(--line)}
+.plan li::before{content:"";position:absolute;left:2px;top:13px;width:10px;height:6px;border-left:2px solid var(--t);border-bottom:2px solid var(--t);transform:rotate(-45deg)}
+.roi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.fld label{display:flex;justify-content:space-between;font-size:14px;font-weight:500}
+.fld output{font-variant-numeric:tabular-nums;color:var(--t);font-weight:600}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
+.res div{background:var(--bg2);border-radius:12px;padding:14px}
+.res strong{display:block;font-size:28px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.res span{font-size:13px;color:var(--mut)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:24px;counter-reset:s}
+.steps div{border-top:2px solid var(--t);padding-top:12px;font-size:14px}
+.steps b{display:block;font-size:15px;margin-bottom:4px}
+.gantt{margin-top:26px;display:grid;gap:10px}
+.gr{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:center;font-size:14px}
+.gr small{display:block;color:var(--mut);font-size:12px}
+.gb{position:relative;height:34px;background:var(--bg2);border-radius:8px}
+.gb i{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--t);color:#fff;font-style:normal;font-size:12px;padding:8px 10px;white-space:nowrap;overflow:hidden;transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.gb i.c{background:var(--org)}
+.gb i.on{transform:scaleX(1)}
+.gs{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;font-size:12px;color:var(--mut)}
+.gs div:last-child{display:flex;justify-content:space-between}
+.scroll{overflow-x:auto}
+.foot{background:var(--hero);color:#cfe6e2;font-size:14px}
+.foot code{color:#fff}
+.err{font-size:13px;color:var(--mut);display:grid;place-items:center;height:100%}
+@media(max-width:1060px){.w3{grid-template-columns:repeat(2,minmax(0,1fr))}.fmap{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.w3{grid-template-columns:minmax(0,1fr)}.top8 ol{columns:1}.hgrid{grid-template-columns:minmax(0,1fr);gap:28px}.app{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}.rail .org,.rail .rfoot{display:none}.tab{flex:none}.g2,.g3,.two,.claim,.roi,.price,.usp{grid-template-columns:minmax(0,1fr)}.kan{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.hstats{grid-template-columns:repeat(2,minmax(0,1fr))}.g4,.fmap,.tiles,.res,.steps{grid-template-columns:minmax(0,1fr)}.view{padding:16px 14px}.search{min-width:0;flex:1}.loop{display:none}.loopl{display:block}.gr,.gs{grid-template-columns:minmax(0,1fr)}.gs div:first-child{display:none}table{font-size:13px}th,td{padding:7px 8px}.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 8px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px;flex:none}.kan{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+<symbol id="i-flow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M6 12h12M9 19h6"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></symbol>
+<symbol id="i-build" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21V5l8-3v19M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+</svg>
+
+<div class="bar">
+<span class="logo">TiE<b>E</b>du Placement Cloud</span>
+<nav class="links" aria-label="Sections"><a href="#product">Product</a><a href="#loop">How it works</a><a href="#features">Features</a><a href="#wave3">Wave 3</a><a href="#usp">Why TPOs buy</a><a href="#security">Security</a><a href="#sell">Pricing &amp; ROI</a><a href="#timeline">Timeline</a><a href="#decide">Decisions</a></nav>
+</div>
+
+<header class="hero" id="product">
+<div class="wrap">
+<div class="hgrid"><div><div class="status"><i></i>Plan v2 for owner sign-off · 9 Dec 2026 · nothing built yet</div>
+<h1>Know which student is ready for which company, before the company arrives.</h1>
+<p class="lead">An upgrade of the existing /tpo portal. Verified skills from exam.tieedu.in, a Company DNA library, a match engine that explains every decision, and company-wise sprints that close the gap. Pilot-ready in 12 weeks.</p></div>
+<div class="hstats">
+<div><strong data-c="36">0</strong><span>verified skills per student</span></div>
+<div><strong data-c="100">0</strong><span>deep company profiles in v1</span></div>
+<div><strong data-c="8" data-s=" roles">0</strong><span>each with its own scoped view</span></div>
+<div><strong data-c="12" data-s=" wks">0</strong><span>from go to pilot college</span></div>
+</div></div>
+
+<div class="app" id="app">
+<div class="rail" role="tablist" aria-label="App screens">
+<div class="org"><i>GU</i>GLA University</div>
+<button class="tab" role="tab" id="t-cc" aria-controls="v-cc" aria-selected="true"><svg><use href="#i-home"/></svg>Command Center</button>
+<button class="tab" role="tab" id="t-st" aria-controls="v-st" aria-selected="false"><svg><use href="#i-user"/></svg>Student 360</button>
+<button class="tab" role="tab" id="t-m" aria-controls="v-m" aria-selected="false"><svg><use href="#i-target"/></svg>Company Match</button>
+<button class="tab" role="tab" id="t-d" aria-controls="v-d" aria-selected="false"><svg><use href="#i-flow"/></svg>Drive Room</button>
+<button class="tab" role="tab" id="t-r" aria-controls="v-r" aria-selected="false"><svg><use href="#i-chart"/></svg>Reports &amp; Forecast</button>
+<button class="tab" role="tab" id="t-a" aria-controls="v-a" aria-selected="false"><svg><use href="#i-phone"/></svg>Student App</button>
+<div class="rfoot">Clickable prototype. All names and numbers are sample data.</div>
+</div>
+
+<div>
+<!-- Command Center -->
+<section class="view on" id="v-cc" role="tabpanel" aria-labelledby="t-cc">
+<div class="vh"><h3>Season 2026–27</h3><div class="search"><svg width="14" height="14"><use href="#i-eye"/></svg>Search students, companies, drives<kbd>Ctrl K</kbd></div></div>
+<div class="g g4">
+<div class="card kpi"><small>Ready for 1+ company</small><strong><span data-c="62">0</span>%</strong><span class="d">▲ 4 pts this month</span><svg data-sp="38,41,44,47,49,52,55,58,62"></svg></div>
+<div class="card kpi"><small>Students placed</small><strong><span data-c="418">0</span> <span class="mut" style="font-size:16px">/ 1,140</span></strong><span class="d">▲ 37 this week</span><svg data-sp="120,160,190,240,280,310,350,381,418"></svg></div>
+<div class="card kpi"><small>Median CTC</small><strong><span data-c="4.2" data-d="1">0</span> LPA</strong><span class="d">▲ 0.3 vs last season</span><svg data-sp="3.6,3.7,3.8,3.8,3.9,4,4.1,4.1,4.2"></svg></div>
+<div class="card kpi"><small>Next drive</small><strong>Infosys · <span data-c="9">0</span>d</strong><span class="d" style="color:var(--amb)">22 Almost-ready not started sprint</span><svg data-sp="10,30,55,80,120,160,205,240,262"></svg></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Readiness curve <small>% Ready for 1+ mass recruiter</small></h4><div class="ch" id="c-curve"></div></div>
+<div class="card"><h4>Season funnel <small>final year</small></h4><div class="ch" id="c-funnel"></div></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Skill heatmap <small>average level 0–5, branch × domain</small></h4><div class="ch" id="c-heat"></div></div>
+<div class="card"><h4>Upcoming drives <small>eligible students by band</small></h4><div id="drives"></div>
+<div class="lg"><span><i style="background:var(--ok)"></i>Ready</span><span><i style="background:var(--amb)"></i>Almost</span><span><i style="background:var(--blu)"></i>Building</span><span><i style="background:var(--gry)"></i>Not started</span></div>
+<h4 style="margin-top:18px">Alerts</h4><ul class="alerts" id="alerts"></ul></div>
+</div>
+</section>
+
+<!-- Student 360 -->
+<section class="view" id="v-st" role="tabpanel" aria-labelledby="t-st">
+<div class="card prof">
+<div class="av">DK</div>
+<div style="flex:1;min-width:200px"><h3 style="margin:0">Diya Kapoor</h3><div class="small">CSE · Batch 2027 · Roll 2315001184 · Mentor: Dr. R. Sharma</div></div>
+<div class="chips"><span class="chip">CGPA 7.6</span><span class="chip">0 backlogs</span><span class="chip">Attendance 91%</span><span class="pill b-ready">Ready for 14 companies</span></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Skill shape vs company needs <small>verified levels</small></h4><div class="ch l" id="c-radar"></div></div>
+<div class="card"><h4>Verified skills <small>level · confidence</small></h4><div id="skills"></div></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Readiness score over time <small>with key events</small></h4><div class="ch s" id="c-trend"></div></div>
+<div class="card"><h4>Timeline</h4><ul class="tl">
+<li><b>8 Dec</b> Infosys full mock, 81/100, L2 proctored</li>
+<li><b>2 Dec</b> Mock interview (technical), rubric 4.1/5</li>
+<li><b>21 Nov</b> React domain test, level 4 verified</li>
+<li><b>14 Nov</b> Mentor note: strong projects, practise verbal</li>
+<li><b>30 Sep</b> Skill Census semester 7, 8 tests</li>
+</ul></div>
+</div>
+</section>
+
+<!-- Company Match -->
+<section class="view" id="v-m" role="tabpanel" aria-labelledby="t-m">
+<div class="vh"><h3>Company Match</h3><span class="small">160 final-year students · sample</span></div>
+<div class="ctl">
+<div class="seg" id="cos" role="group" aria-label="Company"></div>
+<div class="rng"><label for="cut">CGPA cut-off <b id="cutv" class="num"></b></label><input type="range" id="cut" min="5.5" max="8.5" step="0.1"><span class="delta" id="delta"></span></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>CGPA vs company fit <small>each dot is a student</small></h4><div class="ch l" id="c-scatter"></div></div>
+<div class="card"><h4>Bands <small>for this company</small></h4><div class="ch" id="c-donut"></div><div class="lg" id="dlg"></div></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="tbl"><table><thead><tr><th>Student</th><th>Branch</th><th class="n">CGPA</th><th class="n">Fit</th><th>Band</th></tr></thead><tbody id="mlist"></tbody></table></div>
+<div class="card why" id="why" aria-live="polite"></div>
+</div>
+</section>
+
+<!-- Drive Room -->
+<section class="view" id="v-d" role="tabpanel" aria-labelledby="t-d">
+<div class="vh"><h3>Infosys · Systems Engineer · 18 Dec</h3><span class="pill b-almost">Sprint day 5 of 14</span></div>
+<div class="kan" id="kan"></div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Where students drop out <small>last Infosys drive</small></h4><div class="ch l" id="c-sankey"></div></div>
+<div class="card"><h4>Sprint progress <small>average mock score by cohort</small></h4><div class="ch l" id="c-sprint"></div></div>
+</div>
+</section>
+
+<!-- Reports -->
+<section class="view" id="v-r" role="tabpanel" aria-labelledby="t-r">
+<div class="vh"><h3>Reports &amp; Forecast</h3><div class="seg"><button type="button" aria-pressed="true">Management PDF</button><button type="button" aria-pressed="false">NAAC 5.2</button><button type="button" aria-pressed="false">NIRF sheet</button></div></div>
+<div class="g g2">
+<div class="card"><h4>Placement forecast <small>% of eligible placed, range</small></h4><div class="ch" id="c-fc"></div></div>
+<div class="card"><h4>Trust report <small>last season: selected rate by our band</small></h4><div class="ch" id="c-cal"></div></div>
+</div>
+<div class="g g2" style="margin-top:14px">
+<div class="card"><h4>Offers by company <small>season to date</small></h4><div class="ch" id="c-off"></div></div>
+<div class="card"><h4>CTC distribution <small>LPA, 486 offers</small></h4><div class="ch" id="c-ctc"></div></div>
+</div>
+</section>
+
+<!-- Student app -->
+<section class="view" id="v-a" role="tabpanel" aria-labelledby="t-a">
+<div class="g g3" style="align-items:center">
+<div><h3>What the student sees</h3><p class="small" style="font-size:14px">Their own passport, which companies they are ready for, the exact gap and today's tasks. No other student's name or rank, only their percentile band.</p><p class="small" style="font-size:14px">Lives inside the tieedu.in app under "My placement", so the drive countdown, company packs and mock tests are one tap away.</p></div>
+<div class="phone">
+<div class="nt"><span>9:41</span><span>My placement</span></div>
+<div class="ch s" id="c-gauge" style="height:170px"></div>
+<div class="small" style="text-align:center;margin-top:-8px">Top 20% of your batch · ▲ 6 this month</div>
+<h4 style="margin-top:14px">Infosys in 9 days</h4>
+<div class="task"><i class="d"></i>Verbal set 3 · 20 min</div>
+<div class="task"><i class="d"></i>Pseudo-code drill · 15 min</div>
+<div class="task"><i></i>Infosys sectional mock · 45 min</div>
+<div class="task"><i></i>HR answers: relocation, shifts</div>
+</div>
+<div class="card"><h4>My companies</h4><div id="myco"></div></div>
+</div>
+</section>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band" id="loop">
+<div class="wrap">
+<h2>One loop that gets sharper with every drive</h2>
+<p class="lead">Each drive feeds questions and outcomes back into the company profile, so next season's readiness bands are more accurate than this season's.</p>
+<svg class="loop" viewBox="0 0 1000 250" role="img" aria-label="Loop: tests, passport, match, sprint, drive, vault, back to company DNA">
+<defs><linearGradient id="lg1" x1="0" x2="1"><stop offset="0" stop-color="var(--t)"/><stop offset="1" stop-color="var(--org)"/></linearGradient></defs>
+<path id="lp" d="M120 70 H880 a55 55 0 0 1 0 110 H120 a55 55 0 0 1 0 -110z" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/>
+<path d="M120 70 H880 a55 55 0 0 1 0 110 H120 a55 55 0 0 1 0 -110z" fill="none" stroke="url(#lg1)" stroke-width="3" stroke-dasharray="6 10"/>
+<g id="stn"></g>
+<circle r="9" fill="var(--org)"><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#lp"/></animateMotion></circle>
+</svg>
+<ol class="loopl"><li>Proctored tests on exam.tieedu.in</li><li>Skill Passport updates</li><li>Match against Company DNA</li><li>Drive Sprint for Ready and Almost-ready</li><li>Drive, rounds and offers</li><li>Interview Vault feeds Company DNA</li></ol>
+</div>
+</section>
+
+<section class="band alt" id="features">
+<div class="wrap">
+<h2>Forty core features across eight areas, 22 of them new in v2</h2>
+<p class="lead">Items marked New were added in plan v2. The rest are either already built in TiEEdu or were in plan v1.</p>
+<div class="fmap" id="fmap"></div>
+</div>
+</section>
+
+<section class="band" id="wave3">
+<div class="wrap">
+<h2>Wave 3: kill the manual work, then bring companies to the campus</h2>
+<p class="lead">Taken from a placement cell's real week: a Google Form for every drive, Excel in each company's format, students who "never saw the notice", NBA tables at night, a brochure every year, and colleges that companies never visit.</p>
+<div class="w3" id="w3"></div>
+<div class="top8">
+<h3>Build these eight first</h3>
+<ol id="top8"></ol>
+<p class="small">Items 1–4 go into v1 (pilot moves about 2 weeks); 5–8 right after the pilot. Decision D19.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="usp">
+<div class="wrap">
+<h2>Six reasons a TPO cannot ignore it</h2>
+<div class="usp">
+<div><div class="k">Verified</div><h3>Skills proved, not claimed</h3><p>Levels come only from proctored tests on exam.tieedu.in, weighted by proctoring level and fading if not refreshed.</p></div>
+<div><div class="k">Why?</div><h3>Every decision explained</h3><p>Every band shows the exact cut-off or skill gap, so a TPO can defend any shortlist to a student or parent.</p></div>
+<div><div class="k">What-if</div><h3>A negotiation tool</h3><p>"Lower the cut-off to 6.0 and 38 more students qualify, 11 of them Ready." Shown live while the recruiter is on the call.</p></div>
+<div><div class="k">Network</div><h3>Intel from every campus</h3><p>The Interview Vault pools anonymous questions from all TiEEdu colleges, so a new college gets years of intel on day one.</p></div>
+<div><div class="k">Sem 3</div><h3>Starts in second year</h3><p>Readiness grows across five semesters with an early-warning score, so final year is not a scramble.</p></div>
+<div><div class="k">Proof</div><h3>We publish our accuracy</h3><p>A trust report every season compares the bands we predicted with who was actually selected.</p></div>
+</div>
+<p class="small" style="margin-top:28px">Screens can be copied. What cannot be copied quickly: the cross-campus Vault, a model tuned on real outcomes, the exam integrity layer and company content. We tell colleges this honestly and never claim "nobody can copy it".</p>
+</div>
+</section>
+
+<section class="band alt" id="security">
+<div class="wrap two">
+<div>
+<h2>Built so no college's data can leak</h2>
+<p class="lead">College is the data fiduciary, TiEEdu the processor under a signed DPA (DPDP Act 2023). External VAPT before the first paid college.</p>
+<div class="layers" id="layers"></div>
+</div>
+<div>
+<h2 style="font-size:clamp(24px,2.6vw,30px)">Ready for 100 colleges and 8 lakh students</h2>
+<p class="mut">Skill levels and company matches are pre-computed by a job queue whenever a score, academics import or company profile changes. Opening a shortlist is one indexed read.</p>
+<div class="tiles">
+<div class="tile"><strong>800k</strong><span>students at 100 colleges</span></div>
+<div class="tile"><strong>28.8M</strong><span>skill-level rows (36 each)</span></div>
+<div class="tile"><strong>&lt; 300 ms</strong><span>shortlist for a 20,000-student college</span></div>
+<div class="tile"><strong>2,000</strong><span>concurrent users load-tested before scale-up</span></div>
+</div>
+<p class="small" style="margin-top:14px">Stage A runs on the current Contabo Postgres. Stage B (20+ colleges) adds a bigger database and a read replica for reports. Exams stay on their own server.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="sell">
+<div class="wrap">
+<h2>Sell readiness we control, and put part of our fee on the outcome</h2>
+<div class="claim">
+<div><h3>Do not promise "80–90% placement guaranteed"</h3><p class="no" style="margin:0">Placement depends on how many companies visit, their cut-offs and the market. A promise we cannot control can be challenged as a misleading education claim, and one bad season ends the brand.</p></div>
+<div><h3>Promise this instead</h3><p style="margin:0">By the start of final year, at least 80% of eligible, active students are Ready for at least one mass recruiter on the campus. If the placement rate of eligible, active students misses the target agreed from the college's last three seasons, 20–25% of next year's fee is credited. The trust report is published each season.</p></div>
+</div>
+<div class="price" id="price"></div>
+<p class="small" style="margin-top:10px">Starting prices to check with three TPOs. Minimum 300 students; 2nd-year cohorts 40% off since they stay three years; pilot is one batch for one semester at cost.</p>
+
+<div class="roi">
+<div class="g" style="gap:16px">
+<h3 style="margin:0">ROI for a college</h3>
+<div class="fld"><label for="r1">Final-year students <output id="o1"></output></label><input type="range" id="r1" min="200" max="3000" step="20" value="1140"></div>
+<div class="fld"><label for="r2">Placement rate today <output id="o2"></output></label><input type="range" id="r2" min="20" max="90" step="1" value="55"></div>
+<div class="fld"><label for="r3">Improvement you assume <output id="o3"></output></label><input type="range" id="r3" min="0" max="30" step="1" value="10"></div>
+<div class="fld"><label for="r4">Students billed (all years) <output id="o4"></output></label><input type="range" id="r4" min="300" max="8000" step="50" value="2300"></div>
+<div class="seg" id="rp" role="group" aria-label="Package"><button type="button" data-p="299" aria-pressed="false">Track</button><button type="button" data-p="699" aria-pressed="false">Track + Test</button><button type="button" data-p="1499" aria-pressed="true">Placement Pro</button></div>
+</div>
+<div><div class="res" id="res"></div><p class="small" style="margin-top:12px">The improvement is the college's own assumption, not a TiEEdu promise. Use it in the sales meeting to frame cost per extra placement.</p></div>
+</div>
+
+<h3 style="margin-top:44px">How a college says yes</h3>
+<div class="steps">
+<div><b>Free readiness audit</b>A 60-minute Skill Census for 200 students and a report: "X% Ready for Infosys, TCS, Accenture today".</div>
+<div><b>Demo tenant</b>This prototype with synthetic data. Never real students in a demo.</div>
+<div><b>One-batch pilot</b>One semester, at cost, with a success metric agreed up front.</div>
+<div><b>Annual contract</b>With the DPA, security sheet and support SLA.</div>
+<div><b>Onboard in 14 days</b>Import, map companies, Skill Census in labs, first review on day 14.</div>
+</div>
+</div>
+</section>
+
+<section class="band alt" id="timeline">
+<div class="wrap">
+<h2>Pilot-ready in 12 weeks from your go</h2>
+<p class="lead">Code phases overlap. Content is the real risk: 78 more company profiles and domain test banks need writers from week 1.</p>
+<div class="gantt" id="gantt"></div>
+<div class="gs" style="margin-top:8px"><div></div><div id="ticks"></div></div>
+</div>
+</section>
+
+<section class="band" id="decide">
+<div class="wrap">
+<h2>Nineteen decisions before any code</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Decision</th><th>Recommendation</th></tr></thead><tbody id="dec"></tbody></table></div>
+</div>
+</section>
+
+<footer class="band foot"><div class="wrap">Full plan with data model, permissions, risks and build log: <code>TPO_PLACEMENT_CLOUD_PLAN.md</code> in the TiEEdu repo. Prototype data is synthetic.</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const P=()=>dark()?{ink:'#e8f0ee',mut:'#93a6a3',line:'#22302e',bg:'#121c1b',t:'#3fbfae',t2:'#1f6f66',org:'#ff6a3d',ok:'#3fd08f',amb:'#f0b44c',blu:'#7aa2ff',gry:'#6b7876',h0:'#16302d',h1:'#3fbfae'}:{ink:'#0b1514',mut:'#5b6b69',line:'#e3e9e8',bg:'#ffffff',t:'#0e7c72',t2:'#7cc4bb',org:'#F84109',ok:'#12805C',amb:'#C98410',blu:'#3B6FE0',gry:'#9AA5A3',h0:'#eaf5f3',h1:'#0B4F4A'};
+const A=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
+const fmt=n=>n.toLocaleString('en-IN');
+const BC=p=>({ready:p.ok,almost:p.amb,build:p.blu,none:p.gry,inel:p.gry});
+const BL={ready:['Ready','b-ready'],almost:['Almost ready','b-almost'],build:['Building','b-build'],none:['Not started','b-none'],inel:['Not eligible','b-inel']};
+
+/* count-ups */
+const countUp=root=>root.querySelectorAll('[data-c]').forEach(el=>{const to=+el.dataset.c,d=+(el.dataset.d||0),s=el.dataset.s||'';if(RM){el.textContent=to.toFixed(d)+s;return}const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/1200),e=1-(1-k)**3;el.textContent=(d?(to*e).toFixed(d):fmt(Math.round(to*e)))+s;if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
+countUp(document);
+/* sparklines */
+document.querySelectorAll('svg[data-sp]').forEach(s=>{const v=s.dataset.sp.split(',').map(Number),mn=Math.min(...v),mx=Math.max(...v);const pts=v.map((y,i)=>`${(i/(v.length-1)*200).toFixed(1)},${(30-(y-mn)/(mx-mn||1)*26).toFixed(1)}`);s.setAttribute('viewBox','0 0 200 34');s.setAttribute('preserveAspectRatio','none');s.innerHTML=`<defs><linearGradient id="g${v[0]}${v.length}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--t)" stop-opacity=".25"/><stop offset="1" stop-color="var(--t)" stop-opacity="0"/></linearGradient></defs><path d="M0,34 L${pts.join(' L')} L200,34Z" fill="url(#g${v[0]}${v.length})"/><polyline points="${pts.join(' ')}" fill="none" stroke="var(--t)" stroke-width="2" vector-effect="non-scaling-stroke"/>`});
+
+/* drives + alerts */
+const DR=[['Infosys · Systems Engineer','18 Dec',412,[46,24,18,12]],['Accenture · ASE','6 Jan',388,[38,27,22,13]],['TCS · Digital','20 Jan',201,[22,31,29,18]],['Zoho · Software Dev','28 Jan',96,[14,26,35,25]]];
+$('drives').innerHTML=DR.map(([n,d,e,p])=>`<div class="drv"><div class="r"><span><b>${n}</b> · ${d}</span><span class="num mut">${e} eligible</span></div><div class="stk">${p.map((v,i)=>`<i data-w="${v}" style="background:var(${['--ok','--amb','--blu','--gry'][i]})"></i>`).join('')}</div></div>`).join('');
+setTimeout(()=>document.querySelectorAll('.stk i').forEach(i=>i.style.width=i.dataset.w+'%'),150);
+const AL=[['--org','22 Almost-ready students have not started the Infosys sprint (drive in 9 days)'],['--amb','CSE-B verbal average fell from 2.9 to 2.6 this month'],['--blu','38 final-year students have no verified test in 90 days'],['--ok','Accenture lowered cut-off to 6.0: 41 more eligible, shortlist updated']];
+$('alerts').innerHTML=AL.map(([c,t])=>`<li><i style="background:var(${c})"></i><span>${t}</span></li>`).join('');
+
+/* students for match */
+let sd=42;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const FN=['Aarav','Diya','Kabir','Ishita','Rohan','Sneha','Vivaan','Ananya','Arjun','Meera','Yash','Pooja','Aditya','Kavya','Rahul','Nisha','Harsh','Tanvi','Dev','Riya','Manav','Sakshi','Kunal','Aditi'];
+const BR=['CSE','CSE','CSE','IT','IT','CSE-AI','ECE','ME'],BB={CSE:.35,IT:.25,'CSE-AI':.3,ECE:-.25,ME:-.7};
+const KS=['quant','logic','verbal','dsa','oop','dbms','html','react','comm'];
+const SK={quant:'Quantitative',logic:'Logical reasoning',verbal:'Verbal ability',dsa:'DSA / pseudo-code',oop:'OOP + Java',dbms:'DBMS & SQL',html:'HTML/CSS',react:'React',comm:'Communication'};
+const ST=Array.from({length:160},(_,i)=>{const b=BR[Math.floor(rnd()*BR.length)],a=rnd(),g=Math.round((5.4+a*2.6+rnd()*1.2)*10)/10;const lv={};if(rnd()>.06)KS.forEach(k=>{const tech=['dsa','oop','dbms','html','react'].includes(k);lv[k]=Math.max(0,Math.min(5,Math.round(a*3.6+.6+(rnd()-.5)*1.8+(tech?BB[b]:0))))});return{n:`${FN[i%FN.length]} ${String.fromCharCode(65+Math.floor(rnd()*26))}.`,b,g:Math.min(9.6,g),bk:rnd()<.07?1:0,lv}});
+const CO=[{id:'inf',name:'Infosys SE',cut:6.0,bl:0,req:{quant:[3,3],logic:[3,3],verbal:[3,2],dsa:[2,2],comm:[2,1]}},{id:'acc',name:'Accenture ASE',cut:6.5,bl:0,req:{quant:[3,2],logic:[3,2],verbal:[3,2],dsa:[2,1],comm:[3,2]}},{id:'tcs',name:'TCS Digital',cut:6.0,bl:0,req:{quant:[3,2],logic:[3,2],verbal:[3,1],dsa:[3,3],oop:[3,2],dbms:[3,2],comm:[3,1]}},{id:'fe',name:'Frontend SDE',cut:7.0,bl:0,req:{html:[4,2],react:[4,3],dsa:[3,2],comm:[3,1]}}];
+let co=CO[0],cut=co.cut,sel=null;
+const fitOf=s=>{let sw=0,sf=0,miss=0;const rows=[];for(const k in co.req){const[r,w]=co.req[k],l=s.lv[k]||0;sw+=w;sf+=w*Math.min(1,l/r);if(l<r)miss++;rows.push([l>=r,SK[k],l,r])}return{fit:Math.round(sf/sw*100),miss,rows}};
+const ev=s=>{const f=fitOf(s);if(s.g<cut)return{...f,band:'inel',why:`CGPA ${s.g.toFixed(1)} is below the cut-off ${cut.toFixed(1)}`};if(s.bk>co.bl)return{...f,band:'inel',why:`${s.bk} live backlog; ${co.name} allows ${co.bl}`};if(!Object.keys(s.lv).length)return{...f,fit:null,band:'none',why:'No verified test yet: book the Skill Census'};return{...f,band:f.miss===0?'ready':f.fit>=65?'almost':'build'}};
+
+/* charts */
+const C={};
+const base=p=>({animation:!RM,animationDuration:1100,animationEasing:'cubicOut',animationDurationUpdate:700,textStyle:{fontFamily:'Geist, Inter, system-ui, sans-serif',color:p.mut},tooltip:{backgroundColor:p.bg,borderColor:p.line,textStyle:{color:p.ink,fontSize:13},extraCssText:'border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14)'}});
+const ax=p=>({axisLine:{lineStyle:{color:p.line}},axisTick:{show:false},axisLabel:{color:p.mut,fontSize:12},splitLine:{lineStyle:{color:p.line,type:'dashed'}}});
+const grad=(c,a,b)=>new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:A(c,a)},{offset:1,color:A(c,b)}]);
+const def=(id,fn)=>C[id]={fn,inst:null};
+const render=(id,merge)=>{const c=C[id],el=$(id);if(!c||!el||!el.offsetWidth||!window.echarts)return;if(!c.inst){c.inst=echarts.init(el);new ResizeObserver(()=>c.inst&&c.inst.resize()).observe(el)}c.inst.setOption(c.fn(P()),!merge)};
+const renderAll=()=>{for(const id in C)render(id)};
+
+def('c-curve',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'axis',valueFormatter:v=>v==null?'–':v+'%'},grid:{left:44,right:56,top:34,bottom:28},legend:{top:0,left:0,icon:'roundRect',itemWidth:14,itemHeight:4,textStyle:{color:p.mut}},xAxis:{type:'category',boundaryGap:false,data:['Sem 3','Sem 4','Sem 5','Sem 6','Sem 7','Sem 8'],...ax(p),splitLine:{show:false}},yAxis:{type:'value',max:100,...ax(p),axisLabel:{color:p.mut,formatter:'{value}%'}},series:[{name:'Batch 2027',type:'line',smooth:.35,data:[18,29,41,53,62,null],symbol:'circle',symbolSize:8,lineStyle:{width:3,color:p.t},itemStyle:{color:p.t,borderColor:p.bg,borderWidth:2},areaStyle:{color:grad(p.t,.3,0)},endLabel:{show:true,formatter:'{c}%',color:p.ink,fontWeight:600},markLine:{symbol:'none',data:[{yAxis:80}],lineStyle:{color:p.org,type:'dashed'},label:{formatter:'Target 80%',color:p.org,position:'insideStartTop'}}},{name:'Batch 2028',type:'line',smooth:.35,data:[15,27,38,null,null,null],symbol:'circle',symbolSize:7,lineStyle:{width:2,type:'dashed',color:p.blu},itemStyle:{color:p.blu}},{name:'Last season',type:'line',smooth:.35,data:[12,19,27,35,44,51],symbol:'none',lineStyle:{width:1.5,color:p.gry}}]}));
+def('c-funnel',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'item',formatter:x=>`${x.name}: <b>${fmt(x.value)}</b>`},series:[{type:'funnel',left:'2%',right:'2%',top:6,bottom:6,sort:'none',gap:3,minSize:'30%',label:{position:'inside',color:'#fff',fontSize:13,fontWeight:500,formatter:x=>`${x.name}  ${fmt(x.value)}`},itemStyle:{borderWidth:0},data:[['Eligible',1140],['Registered',1012],['Appeared',934],['Shortlisted',702],['Offers',486],['Placed students',418]].map(([n,v],i)=>({name:n,value:v,itemStyle:{color:i===5?p.org:A(dark()?'#3fbfae':'#0B4F4A',1-i*.13)}}))}]}));
+const DOM=['Aptitude','Coding','DSA','CS core','Web','Data/AI','Cloud','Comm'];
+const HB=[['CSE',[3.4,3.1,2.6,2.9,2.4,1.9,1.7,2.8]],['IT',[3.2,2.9,2.3,2.7,2.7,1.6,1.8,2.9]],['CSE-AI',[3.3,3.0,2.5,2.6,2.0,2.8,1.9,2.7]],['ECE',[3.1,2.2,1.7,1.9,1.5,1.4,1.2,2.6]],['ME',[2.8,1.4,1.0,1.2,0.9,1.1,0.8,2.4]]];
+def('c-heat',p=>({...base(p),tooltip:{...base(p).tooltip,formatter:x=>`${HB[x.value[1]][0]} · ${DOM[x.value[0]]}: <b>${x.value[2]}</b>`},grid:{left:56,right:8,top:6,bottom:28},xAxis:{type:'category',data:DOM,...ax(p),axisLine:{show:false},splitLine:{show:false},axisLabel:{color:p.mut,fontSize:11,interval:0}},yAxis:{type:'category',data:HB.map(r=>r[0]),inverse:true,...ax(p),axisLine:{show:false},splitLine:{show:false}},visualMap:{show:false,min:0.8,max:3.5,inRange:{color:[p.h0,p.h1]}},series:[{type:'heatmap',itemStyle:{borderColor:p.bg,borderWidth:3,borderRadius:6},data:HB.flatMap((r,y)=>r[1].map((v,x)=>({value:[x,y,v],label:{show:true,color:v>2.4?'#fff':p.ink,fontSize:12,formatter:()=>v.toFixed(1)}}))),emphasis:{itemStyle:{borderColor:p.org,borderWidth:2}}}]}));
+def('c-radar',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'item'},legend:{bottom:0,icon:'roundRect',itemWidth:14,itemHeight:4,textStyle:{color:p.mut}},radar:{radius:'64%',center:['50%','46%'],indicator:DOM.map(n=>({name:n,max:5})),axisName:{color:p.mut,fontSize:12},splitArea:{areaStyle:{color:[A(p.t,.02),A(p.t,.05)]}},splitLine:{lineStyle:{color:p.line}},axisLine:{lineStyle:{color:p.line}}},series:[{type:'radar',symbolSize:5,data:[{name:'Diya',value:[3.6,4,3.4,3.2,4.2,2,2.4,3.6],lineStyle:{width:2.5,color:p.t},itemStyle:{color:p.t},areaStyle:{color:A(p.t,.25)}},{name:'Infosys SE needs',value:[3,2,2,2,0,0,0,2],lineStyle:{type:'dashed',color:p.org},itemStyle:{color:p.org}},{name:'Frontend SDE needs',value:[2,3,3,2,4,0,1,3],lineStyle:{type:'dashed',color:p.blu},itemStyle:{color:p.blu}}]}]}));
+def('c-trend',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'axis'},grid:{left:36,right:16,top:26,bottom:26},xAxis:{type:'category',boundaryGap:false,data:['Jul','Aug','Sep','Oct','Nov','Dec'],...ax(p),splitLine:{show:false}},yAxis:{type:'value',min:30,max:90,...ax(p)},series:[{type:'line',smooth:.4,data:[41,48,55,61,70,78],symbol:'circle',symbolSize:7,lineStyle:{width:3,color:p.t},itemStyle:{color:p.t},areaStyle:{color:grad(p.t,.25,0)},markPoint:{symbol:'circle',symbolSize:10,itemStyle:{color:p.org},label:{position:'top',color:p.ink,fontSize:11,formatter:x=>x.name},data:[{name:'Skill Census',coord:['Sep',55]},{name:'React L4',coord:['Nov',70]}]}}]}));
+def('c-scatter',p=>{const r=ST.map(s=>[s,ev(s)]);const ser=Object.keys(BL).map(k=>({name:BL[k][0],type:'scatter',symbolSize:k==='inel'?7:10,itemStyle:{color:k==='inel'?'transparent':BC(p)[k],borderColor:BC(p)[k],borderWidth:k==='inel'?1.5:0,opacity:.9},data:r.filter(([,e])=>e.band===k).map(([s,e])=>({value:[s.g,e.fit??0],name:s.n}))}));ser[0].markLine={symbol:'none',silent:true,data:[{xAxis:cut}],lineStyle:{color:p.org,width:2},label:{formatter:`Cut-off ${cut.toFixed(1)}`,color:p.org,position:'insideEndTop'}};ser[0].markArea={silent:true,itemStyle:{color:A(p.gry,.08)},data:[[{xAxis:5.3},{xAxis:cut}]]};return{...base(p),tooltip:{...base(p).tooltip,trigger:'item',formatter:x=>`${x.name}<br>CGPA ${x.value[0]} · fit ${x.value[1]}`},grid:{left:40,right:14,top:20,bottom:34},xAxis:{type:'value',min:5.3,max:9.7,name:'CGPA',nameLocation:'middle',nameGap:24,nameTextStyle:{color:p.mut},...ax(p)},yAxis:{type:'value',min:0,max:100,...ax(p)},series:ser}});
+def('c-donut',p=>{const c={ready:0,almost:0,build:0,none:0,inel:0};ST.forEach(s=>c[ev(s).band]++);return{...base(p),tooltip:{...base(p).tooltip,trigger:'item',formatter:x=>`${x.name}: <b>${x.value}</b>`},title:{text:String(c.ready),subtext:'Ready',left:'center',top:'36%',textStyle:{color:p.ink,fontSize:34,fontWeight:600,fontFamily:'Geist'},subtextStyle:{color:p.mut,fontSize:13}},series:[{type:'pie',radius:['60%','82%'],padAngle:2,itemStyle:{borderRadius:6},label:{show:false},data:Object.keys(BL).map(k=>({name:BL[k][0],value:c[k],itemStyle:{color:k==='inel'?A(p.gry,.35):BC(p)[k]}}))}]}});
+def('c-sankey',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'item'},series:[{type:'sankey',left:4,right:150,top:8,nodeAlign:'left',layoutIterations:0,bottom:8,nodeWidth:12,nodeGap:12,draggable:false,label:{color:p.ink,fontSize:12,textBorderColor:p.bg,textBorderWidth:3,formatter:x=>x.name.replace(/ (\d+)$/,'\n$1')},lineStyle:{color:'gradient',opacity:.35,curveness:.5},data:[['Eligible 412',p.t],['Registered 377',p.t],['Not registered 35',p.gry],['Cleared test 236',p.t],['Out at test 141',p.gry],['Tech cleared 158',p.t],['Out at technical 78',p.gry],['Offer 128',p.org],['Out at HR 30',p.gry]].map(([n,c])=>({name:n,itemStyle:{color:c,borderWidth:0}})),links:[['Eligible 412','Registered 377',377],['Eligible 412','Not registered 35',35],['Registered 377','Cleared test 236',236],['Registered 377','Out at test 141',141],['Cleared test 236','Tech cleared 158',158],['Cleared test 236','Out at technical 78',78],['Tech cleared 158','Offer 128',128],['Tech cleared 158','Out at HR 30',30]].map(([s,t,v])=>({source:s,target:t,value:v}))}]}));
+def('c-sprint',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'axis'},legend:{bottom:0,left:0,icon:'roundRect',itemWidth:14,itemHeight:4,textStyle:{color:p.mut,fontSize:12}},grid:{left:36,right:36,top:14,bottom:78},xAxis:{type:'category',data:Array.from({length:14},(_,i)=>'D'+(i+1)),...ax(p),splitLine:{show:false}},yAxis:[{type:'value',min:40,max:100,...ax(p)},{type:'value',max:250,...ax(p),splitLine:{show:false}}],series:[{name:'Active students',type:'bar',yAxisIndex:1,barWidth:'45%',itemStyle:{color:A(p.t,.22),borderRadius:[4,4,0,0]},data:[231,224,219,226,211,null,null,null,null,null,null,null,null,null]},{name:'Ready cohort',type:'line',smooth:true,symbol:'none',lineStyle:{width:3,color:p.ok},itemStyle:{color:p.ok},data:[68,70,73,74,76,null,null,null,null,null,null,null,null,null]},{name:'Almost-ready cohort',type:'line',smooth:true,symbol:'none',lineStyle:{width:3,color:p.amb},itemStyle:{color:p.amb},data:[52,55,58,61,64,null,null,null,null,null,null,null,null,null]},{name:'Plan',type:'line',smooth:true,symbol:'none',lineStyle:{width:1.5,type:'dashed',color:p.gry},itemStyle:{color:p.gry},data:[52,55,57,59,61,63,65,67,69,71,72,74,75,76]}]}));
+def('c-fc',p=>{const w=Array.from({length:36},(_,i)=>'W'+(i+1));const act=w.map((_,i)=>i<20?+(36.7*Math.pow((i+1)/20,1.25)).toFixed(1):null);const lo=w.map((_,i)=>i<19?null:+(36.7+(64-36.7)*((i-19)/16)).toFixed(1)),hi=w.map((_,i)=>i<19?null:+(36.7+(78-36.7)*((i-19)/16)).toFixed(1));const md=lo.map((v,i)=>v==null?null:+((v+hi[i])/2).toFixed(1));return{...base(p),tooltip:{...base(p).tooltip,trigger:'axis',valueFormatter:v=>v==null?'–':v+'%'},grid:{left:40,right:58,top:20,bottom:26},xAxis:{type:'category',boundaryGap:false,data:w,...ax(p),splitLine:{show:false},axisLabel:{color:p.mut,interval:5}},yAxis:{type:'value',max:90,...ax(p),axisLabel:{color:p.mut,formatter:'{value}%'}},series:[{name:'Low',type:'line',data:lo,stack:'b',symbol:'none',lineStyle:{opacity:0},tooltip:{show:false}},{name:'Range',type:'line',data:hi.map((v,i)=>v==null?null:+(v-lo[i]).toFixed(1)),stack:'b',symbol:'none',lineStyle:{opacity:0},areaStyle:{color:A(p.t,.18)},tooltip:{show:false}},{name:'Forecast',type:'line',data:md,symbol:'none',lineStyle:{type:'dashed',width:2,color:p.t},endLabel:{show:true,formatter:'64–78%',color:p.ink,fontWeight:600}},{name:'Placed so far',type:'line',data:act,symbol:'none',lineStyle:{width:3,color:p.t},areaStyle:{color:grad(p.t,.22,0)}},{name:'Last season',type:'line',data:w.map((_,i)=>+(58*Math.pow((i+1)/36,1.1)).toFixed(1)),symbol:'none',lineStyle:{width:1.5,color:p.gry}}]}});
+def('c-cal',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'axis',valueFormatter:v=>v+'% selected'},grid:{left:40,right:10,top:26,bottom:26},xAxis:{type:'category',data:['Ready','Almost ready','Building','Not started'],...ax(p),splitLine:{show:false},axisLabel:{color:p.mut,fontSize:11,interval:0}},yAxis:{type:'value',max:100,...ax(p),axisLabel:{color:p.mut,formatter:'{value}%'}},series:[{type:'bar',barWidth:'46%',data:[[71,p.ok],[38,p.amb],[12,p.blu],[4,p.gry]].map(([v,c])=>({value:v,itemStyle:{color:c,borderRadius:[6,6,0,0]}})),label:{show:true,position:'top',color:p.ink,fontWeight:600,formatter:'{c}%'}}]}));
+def('c-off',p=>{const d=[['HCLTech',33,4.3],['Wipro',39,3.5],['Capgemini',44,4.0],['Cognizant',51,4.0],['TCS',74,3.6],['Accenture',82,4.6],['Infosys',96,3.6]];return{...base(p),tooltip:{...base(p).tooltip,trigger:'axis',formatter:x=>`${x[0].name}: <b>${x[0].value}</b> offers · ${d[x[0].dataIndex][2]} LPA median`},grid:{left:76,right:44,top:6,bottom:20},xAxis:{type:'value',...ax(p)},yAxis:{type:'category',data:d.map(r=>r[0]),...ax(p),splitLine:{show:false}},series:[{type:'bar',barWidth:'58%',data:d.map((r,i)=>({value:r[1],itemStyle:{color:i===6?p.org:p.t,borderRadius:[0,6,6,0]}})),label:{show:true,position:'right',color:p.ink,fontWeight:500}}]}});
+def('c-ctc',p=>({...base(p),tooltip:{...base(p).tooltip,trigger:'axis',valueFormatter:v=>v+' offers'},grid:{left:36,right:10,top:20,bottom:26},xAxis:{type:'category',data:['<3','3–4','4–5','5–7','7–10','10–15','15+'],...ax(p),splitLine:{show:false}},yAxis:{type:'value',...ax(p)},series:[{type:'bar',barWidth:'70%',data:[64,196,118,62,29,12,5].map((v,i)=>({value:v,itemStyle:{color:i===2?p.org:A(p.t,i===1?1:.65),borderRadius:[6,6,0,0]}})),label:{show:true,position:'top',color:p.mut,fontSize:11},markPoint:{symbol:'pin',symbolSize:0,data:[]}}]}));
+def('c-gauge',p=>({...base(p),series:[{type:'gauge',startAngle:210,endAngle:-30,radius:'92%',center:['50%','58%'],min:0,max:100,progress:{show:true,width:14,roundCap:true,itemStyle:{color:p.t}},axisLine:{roundCap:true,lineStyle:{width:14,color:[[1,A(p.t,.12)]]}},axisTick:{show:false},splitLine:{show:false},axisLabel:{show:false},pointer:{show:false},anchor:{show:false},title:{offsetCenter:[0,'34%'],color:p.mut,fontSize:12},detail:{offsetCenter:[0,'-2%'],fontSize:36,fontWeight:600,color:p.ink,fontFamily:'Geist',formatter:'{value}'},data:[{value:78,name:'Readiness score'}]}]}));
+
+/* student 360 skills */
+const SKL=[['React',4,'High'],['JavaScript',4,'High'],['Quantitative',4,'Medium'],['OOP + Java',3,'High'],['DBMS & SQL',3,'Medium'],['Verbal ability',3,'Medium'],['DSA',3,'High'],['Cloud basics',2,'Low']];
+$('skills').innerHTML=SKL.map(([n,l,c])=>`<div class="sk"><span>${n}</span><span class="tr"><i data-w="${l*20}"></i></span><span class="num">${l} · <span class="mut">${c}</span></span></div>`).join('');
+const MY=[['Infosys SE','ready','Drive 18 Dec'],['Accenture ASE','ready','Drive 6 Jan'],['Frontend SDE','almost','DSA 3 → 3 ✓, React ✓, HTML 4 ✓'],['TCS Digital','almost','DBMS 3 ✓, DSA needs 3 → retest'],['Amazon SDE-1','build','DSA needs 4']];
+$('myco').innerHTML=MY.map(([n,b,t])=>`<div class="task" style="justify-content:space-between"><span><b style="font-weight:600">${n}</b><br><span class="small">${t}</span></span><span class="pill ${BL[b][1]}">${BL[b][0]}</span></div>`).join('');
+$('kan').innerHTML=[['Eligible',412],['Registered',377],['Sprint started',341],['Mock ≥ 70',212],['Not started',22]].map(([n,v],i)=>`<div style="${i===4?'background:color-mix(in srgb,var(--org) 10%,transparent)':''}"><span>${n}</span><strong>${v}</strong></div>`).join('');
+
+/* match UI */
+$('cos').innerHTML=CO.map((c,i)=>`<button type="button" id="co-${c.id}" aria-pressed="${i===0}">${c.name}</button>`).join('');
+const drawMatch=chartsToo=>{
+ $('cutv').textContent=cut.toFixed(1);
+ const base0=ST.filter(s=>s.g>=co.cut&&s.bk<=co.bl).length,now=ST.filter(s=>s.g>=cut&&s.bk<=co.bl).length,d=now-base0;
+ $('delta').textContent=d===0?`${now} eligible`:`${d>0?'+':''}${d} eligible`;$('delta').style.color=d>0?'var(--ok)':d<0?'var(--org)':'var(--mut)';
+ const ord={ready:0,almost:1,build:2,none:3,inel:4};
+ const rows=ST.map((s,i)=>({s,e:ev(s),i})).sort((a,b)=>ord[a.e.band]-ord[b.e.band]||(b.e.fit??0)-(a.e.fit??0));
+ if(sel==null||!rows.find(r=>r.i===sel))sel=(rows.find(r=>r.e.band==='almost')||rows[0]).i;
+ $('mlist').innerHTML=rows.map(({s,e,i})=>`<tr tabindex="0" data-i="${i}" class="${i===sel?'sel':''}"><td>${s.n}</td><td>${s.b}</td><td class="n">${s.g.toFixed(1)}</td><td class="n">${e.fit??'–'}</td><td><span class="pill ${BL[e.band][1]}">${BL[e.band][0]}</span></td></tr>`).join('');
+ const s=ST[sel],e=ev(s);
+ const head=`<h4 style="display:block">${s.n} · ${s.b} · CGPA ${s.g.toFixed(1)}</h4><span class="pill ${BL[e.band][1]}">${BL[e.band][0]}</span> <span class="small">${co.name}${e.fit!=null?' · fit '+e.fit:''}</span>`;
+ const body=e.why?`<ul><li><span class="x">✗</span><span>${e.why}</span><span></span></li></ul>`:`<ul>${e.rows.map(([ok,k,l,r])=>`<li><span class="${ok?'y':'x'}">${ok?'✓':'✗'}</span><span>${k}${ok?'':' <span class="small">→ 6 lessons + 1 proctored test</span>'}</span><span class="num">${l} / ${r}</span></li>`).join('')}</ul>`;
+ $('why').innerHTML=head+body+(e.band==='almost'?'<p class="small" style="margin:10px 0 0">One click adds this student to the Drive Sprint with a gap plan.</p>':'');
+ const c={ready:0,almost:0,build:0,none:0,inel:0};ST.forEach(x=>c[ev(x).band]++);
+ $('dlg').innerHTML=Object.keys(BL).map(k=>`<span><i style="background:var(${{ready:'--ok',almost:'--amb',build:'--blu',none:'--gry',inel:'--line'}[k]})"></i>${BL[k][0]} ${c[k]}</span>`).join('');
+ if(chartsToo){render('c-scatter',true);render('c-donut',true)}};
+$('cos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;co=CO.find(c=>'co-'+c.id===b.id);cut=co.cut;$('cut').value=cut;sel=null;[...$('cos').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawMatch(true)});
+$('cut').value=cut;$('cut').addEventListener('input',e=>{cut=+e.target.value;drawMatch(true)});
+const pick=t=>{const tr=t.closest('tr[data-i]');if(!tr)return;sel=+tr.dataset.i;drawMatch(false)};
+$('mlist').addEventListener('click',e=>pick(e.target));
+$('mlist').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e.target)}});
+drawMatch(false);
+
+/* tabs */
+const tabs=[...document.querySelectorAll('.tab')];
+const show=t=>{tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$(x.getAttribute('aria-controls')).classList.toggle('on',on)});const v=$(t.getAttribute('aria-controls'));requestAnimationFrame(()=>{renderAll();v.querySelectorAll('.sk .tr i').forEach(i=>i.style.width=i.dataset.w+'%')})};
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>show(t));t.addEventListener('keydown',e=>{const k=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;if(k){e.preventDefault();const n=tabs[(i+k+tabs.length)%tabs.length];n.focus();show(n)}})});
+document.querySelectorAll('#v-r .seg button').forEach(b=>b.addEventListener('click',()=>b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))));
+
+if(window.echarts){renderAll()}else{document.querySelectorAll('.ch').forEach(el=>el.innerHTML='<div class="err">Charts could not load (needs cdn.jsdelivr.net).</div>')}
+const reTheme=()=>{for(const id in C){if(C[id].inst){C[id].inst.dispose();C[id].inst=null}}renderAll()};
+new MutationObserver(reTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',reTheme);
+
+/* loop stations */
+const SN=[[120,70,'Proctored tests','above'],[373,70,'Skill Passport','above'],[627,70,'Match vs Company DNA','above'],[880,70,'Drive Sprint','above'],[880,180,'Drive & offers','below'],[500,180,'Interview Vault','below'],[120,180,'Back into DNA','below']];
+$('stn').innerHTML=SN.map(([x,y,t,pos])=>`<circle cx="${x}" cy="${y}" r="13" fill="var(--bg)" stroke="var(--t)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="var(--t)"/><text x="${x}" y="${pos==='above'?y-26:y+40}" text-anchor="middle">${t}</text>`).join('');
+
+/* feature map */
+const N=1,FM=[['i-user','Student record',[['Skill Passport (Student 360)'],['Semester-wise academics import'],['Self-declared projects with verification'],['Internship and PPO tracker',N],['Higher studies and startup tracker',N]]],['i-spark','Skills & tests',[['Skill Census every semester'],['Domain tests: Frontend, Backend, Data…'],['Company mocks inside sprints'],['Coding profile sync (public handles)',N],['Communication and interview scoring',N]]],['i-build','Companies',[['Company DNA library'],['JD to company profile draft',N],['Recruiter CRM: contacts, MoUs, follow-ups',N],['Drive calendar with exam clash check',N],['What-if cut-off simulator']]],['i-flow','Drives',[['Drive Room pipeline'],['Drive Sprint 7/14/21 days'],['Drive-day ops: QR check-in, rooms, live results',N],['Placement policy engine (one offer, dream rules)',N],['Offer verification and joining tracker',N]]],['i-target','Intelligence',[['Match engine with "Why?"'],['Early-warning risk score from Sem 3',N],['Placement forecast as a range'],['Trust report every season'],['Network benchmarks (aggregates only)',N]]],['i-chat','Engagement',[['Head-approved nudges'],['Interview Vault + campus wall'],['TPO Copilot: ask in plain English',N],['Alumni mentors and referrals',N],['WhatsApp alerts (Meta templates)',N]]],['i-file','Reports',[['Management PDF (aggregates only)'],['NAAC 5.2 and NIRF sheets'],['Scheduled weekly report email to staff',N],['Multi-campus group view',N],['Company and branch reports']]],['i-grid','Platform',[['Scoped roles for 8 user types'],['TPO mobile app (PWA)',N],['White-label college branding',N],['Privacy centre: export, delete, consent',N],['Hash-chained audit log']]]];
+$('fmap').innerHTML=FM.map(([ic,t,f])=>`<div class="fcat"><svg><use href="#${ic}"/></svg><h3>${t}</h3><ul>${f.map(([n,isN])=>`<li><span>${n}</span>${isN?'<span class="pill new">New</span>':''}</li>`).join('')}</ul></div>`).join('');
+
+/* wave 3 */
+const W3=[['i-flow','Daily work','for the TPO',[['One-click apply','Students apply from their passport. No new Google Form per drive.'],['Company-format exports','Save each company\'s Excel columns once; export with approval.'],['Notice board with read receipts','See who opened and acknowledged every notice.'],['Interview scheduler','Slots, panels, rooms or links, reschedules, reminders.'],['PPT attendance by QR','Policy can require it before a student sits the drive.'],['Data-correction requests','Student flags a wrong CGPA; Data Officer approves with proof.']]],
+['i-file','Management','accreditation, admissions',[['NBA SAR, AICTE and AISHE tables','Same data as NAAC and NIRF, no second spreadsheet.'],['Placement Register','The official register auditors ask for, with proof per offer.'],['Verified stats widget','"Verified by TiEEdu" card for the college website. Counts only proved offers.'],['Auto placement brochure','The yearly invite-companies brochure, generated with verified stats.'],['Training vendor ROI','Skill lift per vendor batch shows which vendor works.'],['Cell budget','Spend on drives, travel, vendors; cost per offer.']]],
+['i-build','Companies','so they come back',[['Recruiter self-service','Company sees its consented shortlist, enters results, books slots.'],['Verified profile book','One PDF of verified passports of consenting students.'],['Campus hiring report','Pass rate per round and acceptance, sent after the drive.'],['Recruiter feedback','Company names skill gaps; feeds next year\'s training.'],['Visit logistics','Guest house, pickup, labs, rooms, internet checklist.']]],
+['i-target','Small colleges','the biggest demand driver',[['TiEEdu pool drives','TiEEdu brings companies to several client colleges at once; online round on exam.tieedu.in.'],['Company connect','Verified recruiters see anonymous talent pools and request a drive.'],['Off-campus feed','Jobs and internships matched to each passport; offers tracked.'],['Company hackathons','Branded contests on the exam portal as a hiring channel.']]],
+['i-user','Students','daily use keeps data fresh',[['Career path chooser','Sem 1–2 interest survey and aptitude baseline.'],['Certificate auto-verify','NPTEL, Coursera and TiEEdu verify links checked.'],['GD evaluator','Faculty score group discussions on a tablet with a rubric.'],['Full mock drive day','Test, GD, technical and HR, before the season.'],['Offer comparison','CTC breakdown, bond, location, with the scam checker.'],['Alumni first-year outcome','Proves placement quality, not just count.']]],
+['i-shield','Trust','what TPOs quote to management',[['Data ownership','One-click full export; deletion within 30 days with proof.'],['Drive-day SLA','99.5% uptime, hotline, status page.'],['Document vault','Marksheets and IDs verified once; shared only with consent.'],['Helpdesk with SLA','Student queries as tickets, reply time on the dashboard.'],['Placement policy sign-off','Every student e-accepts the season\'s rules; debar and appeal workflow.']]]];
+$('w3').innerHTML=W3.map(([ic,t,sub,f])=>`<div class="fcat"><svg><use href="#${ic}"/></svg><h3>${t}<small>${sub}</small></h3><ul>${f.map(([n,d])=>`<li><b>${n}</b><span>${d}</span></li>`).join('')}</ul></div>`).join('');
+$('top8').innerHTML=['One-click apply + company-format exports','Notice board with read receipts','Recruiter self-service','NBA/AISHE tables + Placement Register','Auto placement brochure','Training vendor ROI','TiEEdu pool drives (3+ colleges in a region)','Verified placement stats widget'].map(x=>`<li>${x}</li>`).join('');
+
+/* security layers */
+const LY=[['i-build','Two walls between colleges','Tenant comes from the login, never the URL, and Postgres row-level security blocks any query that forgets it. Cross-tenant tests run on every build.'],['i-lock','Strong staff sign-in','Mandatory 2FA, 30-minute idle timeout, device list with remote sign-out, optional campus IP allow-list.'],['i-eye','Contacts hidden by default','Phones and emails are encrypted per field and masked on screen; every reveal is logged.'],['i-file','Controlled exports','TPO Head approval, watermarked files, 10-minute links and a daily row cap.'],['i-spark','Insider alarms','One account opening 150+ profiles an hour or exporting 3+ times a day alerts the Head and pauses itself if extreme.'],['i-shield','Proof and privacy','Hash-chained audit log, break-glass access for TiEEdu staff, AI off by default and never sent names, encrypted backups with monthly restore drills.']];
+$('layers').innerHTML=LY.map(([ic,t,d])=>`<div class="layer"><svg><use href="#${ic}"/></svg><div><b>${t}</b><p>${d}</p></div></div>`).join('');
+
+/* pricing */
+const PR=[['Track','299','Run placements on data',['Student 360 and academics import','Company DNA library and match engine','Drive Room, offers, policy engine','Management, NAAC and NIRF reports'],0],['Placement Pro','1,499','Train students to ready, fee at risk',['Everything in Track + Test','All company packs and Drive Sprints','Mock interviews with rubric scoring','Success manager and outcome-linked fee'],1],['Track + Test','699','Measure every student',['Everything in Track','Skill Census every semester','Domain tests on exam.tieedu.in','Interview Vault across campuses'],0]];
+$('price').innerHTML=[PR[0],PR[2],PR[1]].map(([n,p,s,f,rec])=>`<div class="plan${rec?' rec':''}">${rec?'<span class="pill new" style="align-self:flex-start">Recommended</span>':''}<h3 style="margin:0">${n}</h3><span class="small">${s}</span><div class="p">₹${p} <small>/ student / year</small></div><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+/* ROI */
+let price=1499;
+const roi=()=>{const f=+$('r1').value,r=+$('r2').value,im=+$('r3').value,b=+$('r4').value;$('o1').textContent=fmt(f);$('o2').textContent=r+'%';$('o3').textContent='+'+im+' pts';$('o4').textContent=fmt(b);const extra=Math.round(f*Math.min(im,100-r)/100),fee=b*price,cpp=extra?Math.round(fee/extra):0;
+ $('res').innerHTML=[[fmt(extra),'extra students placed'],[`${r}% → ${Math.min(100,r+im)}%`,'placement rate for NIRF/NAAC'],['₹'+(fee/1e5).toFixed(1)+' L','annual fee'],[extra?'₹'+fmt(cpp):'–','cost per extra placement']].map(([v,l])=>`<div><strong>${v}</strong><span>${l}</span></div>`).join('')};
+['r1','r2','r3','r4'].forEach(id=>$(id).addEventListener('input',roi));
+$('rp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;price=+b.dataset.p;[...$('rp').children].forEach(x=>x.setAttribute('aria-pressed',x===b));roi()});roi();
+
+/* gantt */
+const W=13,PH=[['P0 Decide','wk 0–1',0,1,'Decisions, taxonomy, prototype sign-off'],['P1 Foundation','wk 1–3',1,3,'RLS, 2FA, roles, PII, Student 360'],['P2 Skills','wk 3–5',3,5,'Taxonomy, evidence to levels'],['P3 Companies + match','wk 4–7',4,7,'DNA 22 → 100, bands, what-if, CRM'],['P4 Drive Room','wk 6–9',6,9,'Drives, sprints, policy, offers'],['P5 Vault + reports','wk 8–10',8,10,'Debriefs, NAAC/NIRF, forecast, risk'],['P6 Harden + pilot','wk 10–12',10,12,'Load test, VAPT, pilot college'],['Content (owner team)','wk 1–10',1,10,'78 company DNAs, domain tests','c'],['Sales track','wk 2–12',2,12,'Audit test, deck, demo tenant','c']];
+$('gantt').innerHTML=PH.map(([n,w,a,b,t,c],i)=>`<div class="gr"><div><b style="font-weight:600">${n}</b><small>${w}</small></div><div class="gb"><i class="${c||''}" style="left:${a/W*100}%;width:${(b-a)/W*100}%;transition-delay:${i*90}ms">${t}</i></div></div>`).join('');
+$('ticks').innerHTML=[0,2,4,6,8,10,12].map(w=>`<span>wk ${w}</span>`).join('');
+const go=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){document.querySelectorAll('.gb i').forEach(i=>i.classList.add('on'));go.disconnect()}}),{threshold:.2});
+go.observe($('gantt'));setTimeout(()=>document.querySelectorAll('.gb i').forEach(i=>i.classList.add('on')),2500);
+
+/* decisions */
+const D=[['D1','Product name','TiEEdu Placement Cloud'],['D2','Where it lives','Upgrade of /tpo; Campus Track stays separate'],['D3','Skill taxonomy v1','36 skills, 8 domains, levels 0–5'],['D4','Placement claim and fee at risk','Readiness commitment + 20–25% fee credit'],['D5','Package prices','₹299 / ₹699 / ₹1,499, checked with 3 TPOs'],['D6','Writers for 78 company profiles and domain tests','Name them and a deadline this week'],['D7','Cross-campus Interview Vault','Anonymous questions on by default, names off'],['D8','Coordinators and mentors see named students','Yes, only their scope'],['D9','Pilot college and date','GLA, one batch, next semester'],['D10','White-label subdomains','Phase 7'],['D11','Portal font','Geist for the whole portal (as in this prototype)'],['D12','Student ranks','Percentile band only'],['D13','Recruiter CRM in which package','Track (it is the TPO daily tool)'],['D14','Placement policy rules','College sets them; defaults: one offer, dream offer allowed once'],['D15','TPO Copilot (AI)','Build, keep off until an API key and your yes; ids only, never names'],['D16','TiEEdu pool drives','Yes, with a corporate-relations person, once 3+ colleges in a region'],['D17','Verified stats widget wording','Only offers with proof; method and date printed; never "100% placement"'],['D18','Official drive notices by email too','Yes for official notices only; nudges stay no-email'],['D19','Wave 3 timing','Items 1–4 in v1 (+2 weeks), 5–8 right after the pilot']];
+$('dec').innerHTML=D.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

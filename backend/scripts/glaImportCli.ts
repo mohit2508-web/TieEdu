@@ -26,6 +26,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getPool, isDbReachable } from '../src/db/client';
+import { encryptPii } from '../src/placement/pii';
 import {
   detectDelimiter,
   driveRowIssues,
@@ -259,8 +260,9 @@ async function main(): Promise<void> {
           s.admissionYear || null,
           s.email || null,
           s.emailPersonal || null,
-          s.mobile || null,
-          s.fatherMobile || null,
+          // Phone numbers are encrypted at rest when PLACEMENT_PII_KEY is set (placement/pii.ts).
+          encryptPii(s.mobile || null),
+          encryptPii(s.fatherMobile || null),
           s.state || null,
           s.district || null,
         ]
