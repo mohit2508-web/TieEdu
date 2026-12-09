@@ -98,7 +98,7 @@ function OrgView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/orgs" className="text-teal underline">
+        <Link href="/ops/orgs" className="back-link">
           ← Organisations
         </Link>
       </p>
@@ -161,7 +161,7 @@ function OrgView() {
 
           <div className="card space-y-4">
             <h2 className="text-lg font-bold">People at this organisation</h2>
-            <p className="text-sm text-ink-soft">Who the organisation says its staff are. They get their own sign-in when the org workspace opens (phase E3).</p>
+            <p className="text-sm text-ink-soft">Who the organisation says its staff are. Each person signs in to the organisation workspace with their own account.</p>
             {d.members.length === 0 ? (
               <Empty>No members yet.</Empty>
             ) : (

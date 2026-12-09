@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, isOrgMode, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead } from '@/components/ui';
 import { api, errText } from '@/lib/api';
+import { Library } from 'lucide-react';
 
 export interface Bank {
   bank_id: string;
@@ -52,7 +53,7 @@ function Banks() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={Library}
         title="Question banks"
         sub={
           me.org

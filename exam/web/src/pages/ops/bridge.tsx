@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Link2 } from 'lucide-react';
 
 interface Status {
   configured: boolean;
@@ -26,11 +27,11 @@ function Bridge() {
   if (!s) return error ? <Notice kind="error">{error}</Notice> : <p className="text-sm text-ink-soft">Loading…</p>;
   return (
     <>
-      <PageHead title="tieedu.in link" sub="Students who press Start on a tieedu.in mock drive arrive here signed in; their results are sent back to tieedu.in automatically." />
+      <PageHead icon={Link2} title="tieedu.in link" sub="Students who press Start on a tieedu.in mock drive arrive here signed in; their results are sent back to tieedu.in automatically." />
       <div className="mb-4 space-y-3">
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}
-        {!s.configured && <Notice kind="warn">Not switched on. Set EXAM_TIEEDU_BRIDGE_URL, EXAM_TIEEDU_PROVIDER_CODE and the two secrets (see exam/README.md).</Notice>}
+        {!s.configured && <Notice kind="warn">Not switched on yet. The server team links the two sites with exam/ops/link-tieedu.sh (see the server handbook).</Notice>}
       </div>
       <section className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Results outbox">
         {[['Sent', s.outbox.sent ?? 0], ['Waiting', s.outbox.pending ?? 0], ['Failed', s.outbox.failed ?? 0], ['Provider', s.provider ?? '—']].map(([k, v]) => (
@@ -70,7 +71,7 @@ function Bridge() {
       {s.launches.length === 0 ? (
         <Empty>None yet.</Empty>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

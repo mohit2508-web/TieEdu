@@ -1,7 +1,8 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { Wordmark } from '@/components/ui';
 import { SITE_URL } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
 
 const CONTACT = (process.env.NEXT_PUBLIC_SECURITY_CONTACT || 'mailto:security@tieedu.in').replace(/^mailto:/, '');
 
@@ -14,18 +15,9 @@ export default function Security() {
         <meta name="description" content="How TiEEdu Exam protects exams and personal data, and how to report a security problem." />
         <link rel="canonical" href={`${SITE_URL}/security`} />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-relaxed">
-        <div>
-          <h1 className="text-3xl font-bold">Security</h1>
-          <p className="mt-2 text-ink-soft">What we do to keep exams fair and your data safe, what we do not claim, and how to tell us about a problem.</p>
-        </div>
+      <PublicHeader />
+      <PublicHero width="max-w-3xl" eyebrow="Trust" title="Security" sub="What we do to keep exams fair and your data safe, what we do not claim, and how to tell us about a problem." />
+      <main className="doc mx-auto max-w-3xl space-y-6 px-5 py-12 leading-relaxed sm:py-16">
 
         <section aria-labelledby="done">
           <h2 id="done" className="text-xl font-bold">What we do</h2>
@@ -71,6 +63,7 @@ export default function Security() {
           Machine-readable contact: <a className="underline" href="/.well-known/security.txt">/.well-known/security.txt</a>
         </p>
       </main>
+      <PublicFooter />
     </>
   );
 }

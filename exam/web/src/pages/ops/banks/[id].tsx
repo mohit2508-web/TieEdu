@@ -65,7 +65,7 @@ function BankView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/banks" className="text-teal underline">
+        <Link href="/ops/banks" className="back-link">
           ← Question banks
         </Link>
       </p>
@@ -96,9 +96,9 @@ function BankView() {
           </Notice>
         )}
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+      <div className="tabbar" role="tablist">
         {(['items', 'import', 'passages', 'topics'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'btn-primary' : 'btn-ghost'} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={tab === t} className="tab" onClick={() => setTab(t)}>
             {t === 'items' ? 'Questions' : t === 'import' ? 'Import' : t === 'passages' ? `Passages (${passages.length})` : 'Topics'}
           </button>
         ))}
@@ -143,7 +143,7 @@ function BankView() {
           </div>
           {items && items.length === 0 && <Empty>No questions match.</Empty>}
           {items && items.length > 0 && (
-            <div className="card overflow-x-auto p-0">
+            <div className="table-wrap">
               <table className="table">
                 <thead>
                   <tr>

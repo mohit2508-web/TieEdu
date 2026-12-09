@@ -2,10 +2,11 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Notice, Wordmark } from '@/components/ui';
+import { Notice } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
 import { SITE_URL, ld } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 interface PublicDrive {
   slug: string; title: string; roleTitle: string; description: string; location: string; ctc: string; orgName: string; orgSlug: string; visibility: string;
@@ -212,28 +213,36 @@ export default function DrivePage({ drive, invite }: { drive: PublicDrive; invit
           />
         )}
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/drives" className="text-sm font-semibold text-teal underline">
-            All drives
-          </Link>
+      <PublicHeader />
+      <section className="relative isolate overflow-hidden bg-navy-950 text-white">
+        <div aria-hidden className="aurora opacity-70">
+          <i />
+          <i />
+          <i />
         </div>
-      </header>
+        <div aria-hidden className="grid-fade" />
+        <div className="relative mx-auto max-w-4xl px-5 pb-10 pt-10 sm:pt-14">
+          <Link href={`/c/${drive.orgSlug}`} className="inline-flex items-center gap-2 text-sm font-semibold text-brass-light hover:text-white">
+            <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white ring-1 ring-white/15">
+              {drive.orgName.slice(0, 1).toUpperCase()}
+            </span>
+            {drive.orgName}
+          </Link>
+          <h1 className="mt-4 animate-fade-up text-4xl leading-tight text-white sm:text-5xl">{drive.title}</h1>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            {[drive.roleTitle, drive.location, drive.ctc].filter(Boolean).map((x) => (
+              <span key={x as string} className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[#D5DCE7]">
+                {x}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
       <main className="mx-auto grid max-w-4xl gap-6 px-5 py-10 md:grid-cols-[1fr_320px]">
         <div className="space-y-6">
-          <div>
-            <Link href={`/c/${drive.orgSlug}`} className="text-sm font-semibold text-teal underline">
-              {drive.orgName}
-            </Link>
-            <h1 className="mt-1 text-3xl font-bold">{drive.title}</h1>
-            <p className="mt-1 text-ink-soft">{[drive.roleTitle, drive.location, drive.ctc].filter(Boolean).join(' · ')}</p>
-          </div>
           <p className="whitespace-pre-line leading-relaxed">{drive.description}</p>
           <section className="card text-sm">
-            <h2 className="font-bold">Who can register</h2>
+            <h2 className="text-lg">Who can register</h2>
             <ul className="mt-2 space-y-1">
               {e.batch_years.length > 0 && <li>Passing out in {e.batch_years.join(' or ')}</li>}
               {e.degrees.length > 0 && <li>Degree: {e.degrees.join(', ')}</li>}
@@ -258,6 +267,7 @@ export default function DrivePage({ drive, invite }: { drive: PublicDrive; invit
           <Signed drive={drive} invite={invite} />
         </aside>
       </main>
+      <PublicFooter />
     </>
   );
 }

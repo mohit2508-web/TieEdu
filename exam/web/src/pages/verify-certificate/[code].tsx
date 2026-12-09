@@ -1,7 +1,9 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import VerifyCard from '@/components/VerifyCard';
+import { DefList } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
 
@@ -24,33 +26,36 @@ export default function VerifyCertificate({ v, code }: Props) {
         <meta name="robots" content="noindex" />
       </Head>
       <PublicHeader />
-      <main className="mx-auto max-w-xl space-y-4 px-5 py-10">
-        <h1 className="text-2xl font-bold">Certificate check</h1>
+      <main className="mx-auto max-w-xl space-y-6 px-5 py-12 sm:py-16">
+        <div>
+          <p className="eyebrow">Verify</p>
+          <h1 className="mt-2 text-3xl font-semibold">Certificate check</h1>
+        </div>
         {v ? (
-          <section className="card space-y-2 border-ok" aria-label="Result">
-            <p className="text-lg font-semibold text-ok">✓ Genuine certificate</p>
-            <p>
-              <strong>{v.name}</strong> (on the leaderboard as {v.boardName})
+          <VerifyCard ok title="✓ Genuine certificate" kind="Certificate" code={code} note="Names are partly hidden to protect privacy.">
+            <p className="text-lg">
+              <strong className="font-semibold">{v.name}</strong> <span className="text-ink-soft">(on the leaderboard as {v.boardName})</span>
             </p>
-            <p>
-              {v.kind === 'winner' ? 'Winner' : v.kind === 'merit' ? 'Merit' : 'Participation'} · rank {v.rank} of {v.ofTotal}
-              {v.team ? ` · team ${v.team}` : ''}
-            </p>
-            <p>
-              <Link className="text-teal underline" href={`/contests/${v.slug}`}>
-                {v.contest}
-              </Link>{' '}
-              by {v.org} · issued {fmtDate(v.issuedAt)}
-            </p>
-            <p className="text-xs text-ink-soft">Code {code}. Names are partly hidden to protect privacy.</p>
-          </section>
+            <DefList
+              items={[
+                ['Award', `${v.kind === 'winner' ? 'Winner' : v.kind === 'merit' ? 'Merit' : 'Participation'}`],
+                ['Rank', `${v.rank} of ${v.ofTotal}${v.team ? ` · team ${v.team}` : ''}`],
+                [
+                  'Contest',
+                  <Link key="c" className="link" href={`/contests/${v.slug}`}>
+                    {v.contest}
+                  </Link>,
+                ],
+                ['Organised by', v.org],
+                ['Issued', fmtDate(v.issuedAt)],
+              ]}
+            />
+          </VerifyCard>
         ) : (
-          <section className="card border-danger">
-            <p className="font-semibold text-danger">No certificate has the code {code}.</p>
-            <p className="text-sm">Check the code letter by letter. A certificate that is not found here is not genuine.</p>
-          </section>
+          <VerifyCard ok={false} title={`No certificate has the code ${code}.`} kind="Certificate" code={code} note="Check the code letter by letter. A certificate that is not found here is not genuine." />
         )}
       </main>
+      <PublicFooter />
     </>
   );
 }

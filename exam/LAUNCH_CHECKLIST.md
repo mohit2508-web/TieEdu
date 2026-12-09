@@ -15,7 +15,7 @@ Related: `exam/OPERATIONS.md` (running it), `exam/SECURITY_PENTEST_SCOPE.md` (th
 - [ ] Where alerts go (`EXAM_ALERT_WEBHOOK`: WhatsApp or Telegram relay, Slack …), and who is on call during exams (`OPERATIONS.md` §7).
 - [ ] Fellowship: the GLA test date, and who writes and reviews the questions (they need TiEEdu Exam staff accounts).
 - [ ] Under-18 candidates (school contests, school exams): verifiable parental consent is required by the DPDP Act. **Not built.** Decide before any under-18 event.
-- [ ] Upgrade the web app to a fully patched Next.js major version before general launch (E9a). The same question applies to tieedu.in's own frontend.
+- [x] Upgrade the web app to a supported Next.js line (E9a): done, Next.js 15.5.29 (9 Dec 2026). Deploy it with the next `git pull` + `exam/ops/setup-server.sh`. tieedu.in's own frontend still needs the same decision.
 
 ## 2. Legal (owner + lawyer)
 
@@ -33,10 +33,11 @@ Related: `exam/OPERATIONS.md` (running it), `exam/SECURITY_PENTEST_SCOPE.md` (th
   - `EXAM_SUPER_ADMIN_IPS`, `EXAM_DATA_KEY` (backed up **off** the server, two owners);
   - `EXAM_HEALTH_TOKEN`.
 - [ ] Nginx exactly as in `exam/README.md` (`/v1` to the API, `/_next/image` blocked), TLS on.
-- [ ] **Object storage** (private bucket and CORS for exam.tieedu.in): `EXAM_MEDIA_S3_*`. Needed for L2 and file answers.
+- [ ] **Object storage** (private bucket and CORS for exam.tieedu.in): `EXAM_MEDIA_S3_*`. Needed for L2 and file answers. One command with backups: `exam/ops/setup-r2.sh`; check with `npm run media:check`.
 - [ ] **Code runner**: `EXAM_PISTON_URL` and `EXAM_PISTON_KEY`, with the output-limit script; a hard cap on parallel runs on the shared box.
-- [ ] **tieedu.in bridge**: `EXAM_TIEEDU_*` on both sides; the `tieedu_exam` provider row on tieedu.in; one real end-to-end run on staging (E3d).
-- [ ] Cron jobs (`OPERATIONS.md` §1): monitor, backup, audit check, restore drill.
+- [x] **tieedu.in bridge** settings on both sides and the `tieedu_exam` provider row: done 9 Dec 2026 with `exam/ops/link-tieedu.sh` (`npm run bridge:check`: LINK OK).
+- [ ] One real end-to-end run: a student starts a test on tieedu.in and the result comes back (demo exam: `npm run live:demo`).
+- [ ] Cron jobs (`OPERATIONS.md` §1): monitor and audit check are on (8 Dec 2026); backup and restore drill come with `exam/ops/setup-r2.sh`.
   - **Watch the first backup and the first restore drill.** The scripts have not been run yet.
 - [ ] The first two super admins set up (bootstrap script), each with an authenticator app, then the rest of the team by invite.
 - [ ] `npm run launch:check` shows **GO**.

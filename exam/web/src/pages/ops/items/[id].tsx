@@ -216,7 +216,7 @@ function Editor() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href={`/ops/banks/${bankId}`} className="text-teal underline">
+        <Link href={`/ops/banks/${bankId}`} className="back-link">
           ← {bank.name}
         </Link>
       </p>
@@ -427,7 +427,7 @@ function Editor() {
                   Add test
                 </button>
               </fieldset>
-              <p className="text-xs text-ink-soft">Tests are checked against the reference solution by the judge from phase E2. Until then the reviewer checks them by hand.</p>
+              <p className="text-xs text-ink-soft">The code runner checks these tests against the reference solution. When it is not available, the reviewer checks them by hand.</p>
             </div>
           )}
 

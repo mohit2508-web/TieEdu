@@ -2,7 +2,9 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import PublicHeader from '@/components/PublicHeader';
+import type React from 'react';
+import { Award, CalendarRange, Clock, Code2, Lightbulb, ListOrdered } from 'lucide-react';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { Notice } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { PHASE_CLS, PHASE_TEXT, type PublicContest } from '@/lib/contest';
@@ -87,40 +89,47 @@ export default function ContestPage({ contest: c }: Props) {
       <PublicHeader />
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">
         <p className="text-sm">
-          <Link href="/contests" className="text-teal underline">
+          <Link href="/contests" className="back-link">
             ← All contests
           </Link>
         </p>
-        <div className="space-y-2">
-          <p className="flex flex-wrap items-center gap-2">
-            <span className={`rounded px-2 py-0.5 text-xs font-semibold ${PHASE_CLS[c.phase]}`}>{PHASE_TEXT[c.phase]}</span>
-            <span className="text-sm text-ink-soft">{c.entries} registered</span>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal to-teal-deep px-7 py-9 text-white shadow-lift sm:px-10">
+          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-signal/20 blur-3xl" />
+          <p className="relative flex flex-wrap items-center gap-2">
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${PHASE_CLS[c.phase]}`}>{PHASE_TEXT[c.phase]}</span>
+            <span className="text-sm text-white/70">{c.entries} registered</span>
           </p>
-          <h1 className="text-3xl font-bold">{c.title}</h1>
-          {c.tagline && <p className="text-lg text-ink-soft">{c.tagline}</p>}
+          <h1 className="relative mt-3 text-3xl font-semibold sm:text-4xl">{c.title}</h1>
+          {c.tagline && <p className="relative mt-2 text-lg text-white/75">{c.tagline}</p>}
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:items-start">
           <div className="space-y-6">
-            <section className="card space-y-2 text-sm">
-              <p>
-                <strong>{c.format === 'coding' ? 'Coding contest' : 'Quiz'}</strong> · {c.teamSize > 1 ? `teams of up to ${c.teamSize} (team score = members' scores added)` : 'solo'}
-              </p>
-              <p>Registration: {fmtDate(c.registrationOpensAt)} to {fmtDate(c.registrationClosesAt)}</p>
-              <p>
-                Starts: <strong>{fmtDate(c.startsAt)}</strong> (everyone starts together; the lobby opens 30 minutes before)
-              </p>
-              <p>
-                Ranking: higher score first; on a tie, less time used.{c.format === 'coding' ? ' Coding answers get part marks for the tests they pass.' : ''} The board freezes for the last {c.freezeMinutes} minutes.
-              </p>
-              <p>
-                Certificates: winner (top {c.winners}), merit (top {c.meritPercent}%), participation for everyone else who finishes fairly.
-              </p>
+            <section className="card text-sm" aria-label="Contest details">
+              <ul className="space-y-4">
+                {[
+                  [c.format === 'coding' ? Code2 : Lightbulb, <><strong>{c.format === 'coding' ? 'Coding contest' : 'Quiz'}</strong> · {c.teamSize > 1 ? `teams of up to ${c.teamSize} (team score = members' scores added)` : 'solo'}</>],
+                  [CalendarRange, <>Registration: {fmtDate(c.registrationOpensAt)} to {fmtDate(c.registrationClosesAt)}</>],
+                  [Clock, <>Starts: <strong>{fmtDate(c.startsAt)}</strong> (everyone starts together; the lobby opens 30 minutes before)</>],
+                  [ListOrdered, <>Ranking: higher score first; on a tie, less time used.{c.format === 'coding' ? ' Coding answers get part marks for the tests they pass.' : ''} The board freezes for the last {c.freezeMinutes} minutes.</>],
+                  [Award, <>Certificates: winner (top {c.winners}), merit (top {c.meritPercent}%), participation for everyone else who finishes fairly.</>],
+                ].map(([Icon, text], k) => {
+                  const I = Icon as typeof Clock;
+                  return (
+                    <li key={k} className="flex gap-3">
+                      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-soft text-teal">
+                        <I className="h-4 w-4" />
+                      </span>
+                      <p className="pt-1.5 leading-relaxed">{text as React.ReactNode}</p>
+                    </li>
+                  );
+                })}
+              </ul>
             </section>
             {c.description && <section className="card whitespace-pre-line text-sm leading-relaxed">{c.description}</section>}
             {c.rules && (
               <section className="card space-y-2 text-sm" aria-labelledby="rules-h">
-                <h2 id="rules-h" className="font-bold">
+                <h2 id="rules-h" className="text-base font-semibold">
                   Rules
                 </h2>
                 <p className="whitespace-pre-line leading-relaxed">{c.rules}</p>
@@ -147,9 +156,9 @@ export default function ContestPage({ contest: c }: Props) {
             )}
           </div>
 
-          <aside className="space-y-4">
+          <aside className="space-y-4 lg:sticky lg:top-24">
             <section className="card space-y-3" aria-labelledby="you-h">
-              <h2 id="you-h" className="font-bold">
+              <h2 id="you-h" className="text-lg font-semibold">
                 {mine ? 'You are registered' : 'Take part'}
               </h2>
               {error && <Notice kind="error">{error}</Notice>}
@@ -242,6 +251,7 @@ export default function ContestPage({ contest: c }: Props) {
           </aside>
         </div>
       </main>
+      <PublicFooter />
     </>
   );
 }

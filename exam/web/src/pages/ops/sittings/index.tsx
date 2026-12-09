@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { CalendarClock } from 'lucide-react';
 
 interface Row { on_demand?: boolean; sitting_id: string; title: string; org_name: string; mode: string; level: string; opens_at: string; closes_at: string; status: string; join_code: string | null; candidates: number; started: number; submitted: number }
 
@@ -42,9 +43,9 @@ function Sittings() {
 
   return (
     <>
-      <PageHead
-        title="Exams (sittings)"
-        sub="A sitting is one scheduled exam of a published assessment version, with its list of candidates. Drives (next phase) will create these for each round."
+      <PageHead icon={CalendarClock}
+        title="Exams"
+        sub="Each exam is one published assessment with its time window, level of checks and list of candidates. Hiring drives create these for each round."
         action={canDo(me, 'ex.sitting.manage') && <button className="btn-primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Schedule an exam'}</button>}
       />
       {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
@@ -148,7 +149,7 @@ function Sittings() {
       )}
       {rows && rows.length === 0 && <Empty>No exams scheduled yet.</Empty>}
       {rows && rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

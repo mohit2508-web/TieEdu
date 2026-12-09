@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import OrgShell, { orgCan, useOrg } from '@/components/OrgShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText } from '@/lib/api';
+import { Globe2 } from 'lucide-react';
 
 interface PageForm {
   tagline: string;
@@ -58,7 +59,7 @@ function Editor() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={Globe2}
         title="Public page"
         sub="Candidates see this page before registering for your drives. It goes public only after your organisation is verified and the owner accepts the platform agreement."
         action={<StatusChip status={status === 'none' ? 'draft' : status} />}

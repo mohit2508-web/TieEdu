@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
+import { Briefcase } from 'lucide-react';
 
 interface Row { drive_id: string; slug: string; title: string; org_name: string; role_title: string; status: string; capacity: number | null; registered: number; registration_closes_at: string; visibility: string; description: string }
 
@@ -35,7 +36,7 @@ function Drives() {
   };
   return (
     <>
-      <PageHead title="Drives" sub="All hiring drives. A drive above 500 candidates waits for the Ops Manager, so proctors and servers can be planned before it opens." />
+      <PageHead icon={Briefcase} title="Drives" sub="All hiring drives. A drive above 500 candidates waits for the Ops Manager, so proctors and servers can be planned before it opens." />
       <div className="mb-4 space-y-3">
         {error && <Notice kind="error">{error}</Notice>}
         {msg && <Notice kind="ok">{msg}</Notice>}

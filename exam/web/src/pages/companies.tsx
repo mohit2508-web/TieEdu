@@ -3,8 +3,11 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState, type FormEvent } from 'react';
-import { Empty, Wordmark } from '@/components/ui';
+import { Empty } from '@/components/ui';
 import { serverGet } from '@/lib/server';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
+import PublicHero from '@/components/PublicHero';
+import { BadgeCheck } from 'lucide-react';
 
 interface Row { slug: string; name: string; type: string; tagline: string; industry: string; headquarters: string; roles: number }
 interface Props { orgs: Row[]; type: string; q: string; down: boolean }
@@ -34,20 +37,10 @@ export default function Companies({ orgs, type, q, down }: Props) {
         <title>Verified companies and colleges · TiEEdu Exam</title>
         <meta name="description" content="Companies and colleges verified by TiEEdu that run hiring drives and exams on TiEEdu Exam." />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/login" className="text-sm font-semibold text-teal underline">
-            Candidate sign in
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
+      <PublicHero width="max-w-5xl" eyebrow="Directory" title="Verified organisations" sub="Every organisation listed here was checked by the TiEEdu team (official domain, registration documents) before its page went public. Applying to their drives is free." />
       <main className="mx-auto max-w-5xl px-5 py-10">
-        <h1 className="text-3xl font-bold">Verified organisations</h1>
-        <p className="mt-2 max-w-2xl text-ink-soft">Every organisation listed here was checked by the TiEEdu team (official domain, registration documents) before its page went public. Applying to their drives is free.</p>
-        <form onSubmit={go} className="mt-6 flex flex-wrap gap-2">
+        <form onSubmit={go} className="flex flex-wrap gap-2">
           {[['', 'All'], ['company', 'Companies'], ['college', 'Colleges']].map(([k, v]) => (
             <Link key={k || 'all'} href={{ pathname: '/companies', query: { ...(k ? { type: k } : {}), ...(q ? { q } : {}) } }} className={type === k ? 'btn-primary' : 'btn-ghost'}>
               {v}
@@ -60,13 +53,16 @@ export default function Companies({ orgs, type, q, down }: Props) {
           {!down && orgs.length === 0 && <Empty>No organisations match yet.</Empty>}
           <div className="grid gap-4 md:grid-cols-2">
             {orgs.map((o) => (
-              <Link key={o.slug} href={`/c/${o.slug}`} className="card block hover:ring-2 hover:ring-signal/40">
+              <Link key={o.slug} href={`/c/${o.slug}`} className="group block rounded-2xl border border-rule/80 bg-card p-6 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
                 <div className="flex items-start gap-3">
-                  <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-teal text-lg font-bold text-white">
+                  <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal font-display text-lg font-bold text-white">
                     {o.name.slice(0, 1)}
                   </span>
                   <div>
-                    <p className="font-bold">{o.name}</p>
+                    <p className="flex items-center gap-1.5 font-display font-semibold text-ink group-hover:text-teal">
+                      {o.name}
+                      <BadgeCheck aria-label="Verified" className="h-4 w-4 text-teal" />
+                    </p>
                     <p className="text-sm text-ink-soft">{o.tagline}</p>
                     <p className="mt-1 text-xs text-ink-soft">
                       {[o.industry, o.headquarters].filter(Boolean).join(' · ')}
@@ -79,6 +75,7 @@ export default function Companies({ orgs, type, q, down }: Props) {
           </div>
         </div>
       </main>
+      <PublicFooter />
     </>
   );
 }

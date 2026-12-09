@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import SebStaffPanel from '@/components/SebStaffPanel';
 import { StaffCentre } from '@/components/CentrePanel';
-import { Field, Notice, PageHead } from '@/components/ui';
+import { Avatar, Field, Notice, PageHead, Stat, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 import { fmtClock } from '@/lib/exam';
+import { Activity, CheckCheck, Users } from 'lucide-react';
 
 interface RosterRow {
   candidateId: string; examId: string; name: string; email: string; attemptId: string | null; status: string; endsAt: string | null; submittedAt: string | null;
@@ -79,7 +80,7 @@ function SittingView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/sittings" className="text-teal underline">
+        <Link href="/ops/sittings" className="back-link">
           ← Exams
         </Link>
       </p>
@@ -115,10 +116,7 @@ function SittingView() {
       {!s.on_demand && (
       <section className="mb-6 grid grid-cols-3 gap-3" aria-label="Live counts">
         {[['Registered', c.total], ['In the exam now', c.live], ['Submitted', c.done]].map(([l, v]) => (
-          <div key={l} className="card">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{l}</p>
-            <p className="mt-1 text-3xl font-bold">{v}</p>
-          </div>
+          <Stat key={l as string} label={l as string} value={String(v)} icon={l === 'Registered' ? Users : l === 'Submitted' ? CheckCheck : Activity} tone={l === 'In the exam now' && Number(v) > 0 ? 'attention' : 'plain'} />
         ))}
       </section>
       )}
@@ -193,8 +191,13 @@ function SittingView() {
             >
               Problem on our side: extra time for all
             </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/20 bg-danger-soft/40 px-4 py-3">
+            <p className="text-sm text-ink-soft">
+              <span className="font-semibold text-danger">Danger zone.</span> Cancelling is only possible before anyone starts, and is recorded.
+            </p>
             <button
-              className="btn-danger"
+              className="btn-danger btn-sm"
               onClick={() => {
                 const reason = window.prompt('Why is this exam cancelled? (only possible before anyone starts)');
                 if (reason) act(`/ops/sittings/${id}/cancel`, { reason }, 'Cancelled.');
@@ -219,7 +222,7 @@ function SittingView() {
       )}
 
       {!s.on_demand && (
-      <div className="card overflow-x-auto p-0">
+      <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
@@ -235,11 +238,16 @@ function SittingView() {
             {d.roster.map((r) => (
               <tr key={r.candidateId}>
                 <td>
-                  <span className="font-semibold">{r.name}</span>
-                  <p className="font-mono text-xs text-ink-soft">{r.examId}</p>
+                  <span className="flex items-center gap-2.5">
+                    <Avatar name={r.name} size="sm" />
+                    <span>
+                      <span className="block font-semibold">{r.name}</span>
+                      <span className="block font-mono text-xs text-ink-soft">{r.examId}</span>
+                    </span>
+                  </span>
                 </td>
-                <td className={`text-sm ${STATUS_CLS[r.status] || ''}`}>
-                  {r.status.replace('_', ' ')}
+                <td className="text-sm">
+                  <StatusChip status={r.status} />
                   {r.status === 'in_progress' && r.endsAt && <p className="font-mono text-xs">{fmtClock(new Date(r.endsAt).getTime() - now)} left</p>}
                   {r.submitReason && r.submitReason !== 'candidate' && <p className="text-xs text-ink-soft">({r.submitReason.replace('_', ' ')})</p>}
                   {r.extraMinutes > 0 && <p className="text-xs text-ink-soft">+{r.extraMinutes} min given</p>}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OrgShell, { orgCan, useOrg } from '@/components/OrgShell';
 import { Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Users } from 'lucide-react';
 
 interface Member { member_id: string; email: string; name: string; role: string; roleLabel: string; status: string; totp_enabled: boolean; last_login_at: string | null }
 const ROLES: [string, string][] = [
@@ -50,7 +51,7 @@ function Members() {
 
   return (
     <>
-      <PageHead title="People" sub={`Everyone here signs in with two-factor.${home.org.type === 'company' && home.org.domain ? ` Company emails on ${home.org.domain} only.` : ''}`} />
+      <PageHead icon={Users} title="People" sub={`Everyone here signs in with two-factor.${home.org.type === 'company' && home.org.domain ? ` Company emails on ${home.org.domain} only.` : ''}`} />
       <div className="mb-4 space-y-3">
         {error && <Notice kind="error">{error}</Notice>}
         {invite && (
@@ -82,7 +83,7 @@ function Members() {
         </form>
       )}
       {rows && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

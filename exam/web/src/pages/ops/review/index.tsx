@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { ClipboardCheck } from 'lucide-react';
 
 interface QueueItem { item_id: string; code: string; bank_name: string; topic: string; difficulty: string; kind: string; author_name: string | null; updated_at: string; current_version: number }
 
@@ -14,11 +15,11 @@ function Queue() {
   }, []);
   return (
     <>
-      <PageHead title="Review queue" sub="Questions waiting for a second person. You never see your own questions here. For choice, numeric and fill-in questions you answer first, without the key." />
+      <PageHead icon={ClipboardCheck} title="Review queue" sub="Questions waiting for a second person. You never see your own questions here. For choice, numeric and fill-in questions you answer first, without the key." />
       {error && <Notice kind="error">{error}</Notice>}
       {items && items.length === 0 && <Empty>Nothing to review right now.</Empty>}
       {items && items.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { ScanSearch } from 'lucide-react';
 
 interface Hit { attemptId: string; name: string; examId: string; exam: string; submittedAt: string | null; how: 'mark' | 'option_order' }
 interface Result { byMark: Hit[]; byQuestion: { itemId: string; code: string; question: string; match: number; order: string[]; samePaperOrder: number; attempts: Hit[] }[] }
@@ -37,7 +38,7 @@ function Leaks() {
   );
   return (
     <>
-      <PageHead title="Leak tracing" sub="Paste leaked text exactly as found (copy it from the chat or page; do not retype it). Every search is recorded. Retire every leaked question from the bank." />
+      <PageHead icon={ScanSearch} title="Leak tracing" sub="Paste leaked text exactly as found (copy it from the chat or page; do not retype it). Every search is recorded. Retire every leaked question from the bank." />
       <section className="card mb-4 space-y-3">
         <label className="block text-sm">
           <span className="font-semibold">Leaked text</span>

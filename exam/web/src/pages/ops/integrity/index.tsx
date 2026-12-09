@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { ShieldAlert } from 'lucide-react';
 
 interface Item { attemptId: string; name: string; examId: string; exam: string; rating: 'green' | 'amber' | 'red'; points: number; status: string; stage: string; votes: number; canVote: boolean; computedAt: string; decidedAt: string | null }
 interface Queue { items: Item[]; appeals: { appealId: string; attemptId: string; name: string; examId: string; at: string }[] }
@@ -28,7 +29,7 @@ function Integrity() {
 
   return (
     <>
-      <PageHead title="Integrity review" sub="Amber: one person can clear it. Marking an attempt invalid always needs two people; if they disagree, a Proctor Lead decides." />
+      <PageHead icon={ShieldAlert} title="Integrity review" sub="Amber: one person can clear it. Marking an attempt invalid always needs two people; if they disagree, a Proctor Lead decides." />
       {error && <Notice kind="error">{error}</Notice>}
       {q && q.appeals.length > 0 && (
         <section className="card mb-4 space-y-2 border-signal" aria-labelledby="appeals-h">
@@ -57,7 +58,7 @@ function Integrity() {
       {!q && !error && <p className="text-sm text-ink-soft">Loading…</p>}
       {q && q.items.length === 0 && <Empty>{show === 'open' ? 'Nothing waiting for review.' : 'No decisions yet.'}</Empty>}
       {q && q.items.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

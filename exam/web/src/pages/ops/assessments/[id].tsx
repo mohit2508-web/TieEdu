@@ -75,7 +75,7 @@ function Builder() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/assessments" className="text-teal underline">
+        <Link href="/ops/assessments" className="back-link">
           ← Assessments
         </Link>
       </p>
@@ -92,8 +92,8 @@ function Builder() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <fieldset disabled={!editable} className="space-y-4 lg:col-span-2">
-          <div className="card grid gap-4 md:grid-cols-3">
+        <fieldset disabled={!editable} className="min-w-0 space-y-4 lg:col-span-2">
+          <div className="card grid gap-4">
             <div className="md:col-span-3">
               <Field label="Title">
                 <input className="input" value={title} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} />
@@ -105,15 +105,17 @@ function Builder() {
                 <option value="fixed">Fixed: same questions, order shuffled</option>
               </select>
             </Field>
-            <label className="flex items-center gap-2 text-sm md:mt-6">
+            <div className="flex flex-wrap gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rule/80 bg-sand/40 px-3.5 py-2 text-sm font-medium transition hover:border-teal/30">
               <input type="checkbox" checked={spec.shuffle_options} onChange={(e) => edit((s) => ({ ...s, shuffle_options: e.target.checked }))} /> Shuffle options
             </label>
-            <label className="flex items-center gap-2 text-sm md:mt-6">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rule/80 bg-sand/40 px-3.5 py-2 text-sm font-medium transition hover:border-teal/30">
               <input type="checkbox" checked={spec.partial_multi} onChange={(e) => edit((s) => ({ ...s, partial_multi: e.target.checked }))} /> Part marks on multiple choice
             </label>
-            <label className="flex items-center gap-2 text-sm md:mt-6" title="Each section has its own time on the server; only the current section can be answered; candidates may move on early but cannot go back.">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rule/80 bg-sand/40 px-3.5 py-2 text-sm font-medium transition hover:border-teal/30" title="Each section has its own time on the server; only the current section can be answered; candidates may move on early but cannot go back.">
               <input type="checkbox" checked={!!spec.timed_sections} onChange={(e) => edit((s) => ({ ...s, timed_sections: e.target.checked }))} /> Timed sections (each section has its own time; no going back)
             </label>
+            </div>
           </div>
 
           {spec.sections.map((sec, si) => (
@@ -163,7 +165,7 @@ function Builder() {
                         </select>
                       </td>
                       <td>
-                        <select className="input" aria-label="Topic" value={sl.topic} onChange={(e) => edit((s) => { s.sections[si].slots[li].topic = e.target.value; return s; })}>
+                        <select className="input min-w-[9rem]" aria-label="Topic" value={sl.topic} onChange={(e) => edit((s) => { s.sections[si].slots[li].topic = e.target.value; return s; })}>
                           {(bank(sl.bank_id)?.topics || []).map((t) => (
                             <option key={t.key} value={t.key}>
                               {t.label}
@@ -172,7 +174,7 @@ function Builder() {
                         </select>
                       </td>
                       <td>
-                        <select className="input" aria-label="Level" value={sl.difficulty} onChange={(e) => edit((s) => { s.sections[si].slots[li].difficulty = e.target.value; return s; })}>
+                        <select className="input min-w-[7rem]" aria-label="Level" value={sl.difficulty} onChange={(e) => edit((s) => { s.sections[si].slots[li].difficulty = e.target.value; return s; })}>
                           {['easy', 'medium', 'hard'].map((x) => (
                             <option key={x}>{x}</option>
                           ))}

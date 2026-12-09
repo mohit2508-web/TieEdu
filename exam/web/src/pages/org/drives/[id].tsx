@@ -78,7 +78,7 @@ function DriveView() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/org/drives" className="text-teal underline">
+        <Link href="/org/drives" className="back-link">
           ← Drives
         </Link>
       </p>
@@ -98,9 +98,9 @@ function DriveView() {
         )}
         {x.status === 'pending_approval' && <Notice kind="warn">Waiting for the TiEEdu Exam team to approve (drives above 500 candidates are checked so we can plan proctors and servers).</Notice>}
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+      <div className="tabbar" role="tablist">
         {(['setup', 'registrations', 'invites', 'results', 'report'] as const).filter((t) => (t === 'results' || t === 'report' ? orgCan(home, 'org.results.view') : true)).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'btn-primary' : 'btn-ghost'} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={tab === t} className="tab" onClick={() => setTab(t)}>
             {t === 'setup' ? 'Set-up' : t === 'registrations' ? `Registrations (${d.counts.registered})` : t === 'invites' ? `Invites (${d.counts.invitesUsed}/${d.counts.invites} used)` : t === 'results' ? 'Results' : 'Report'}
           </button>
         ))}
@@ -332,7 +332,7 @@ function DriveView() {
       )}
 
       {tab === 'registrations' && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           {regs && regs.length === 0 && <p className="p-5 text-sm text-ink-soft">Nobody has registered yet.</p>}
           {regs && regs.length > 0 && (
             <table className="table">

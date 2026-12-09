@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
-import { Notice, PageHead } from '@/components/ui';
+import { Check, Clock, Copy, Fingerprint } from 'lucide-react';
+import { Notice, Skeleton } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 import { looksLikeSeb } from '@/lib/seb';
 
@@ -22,48 +23,86 @@ function ReceiptView() {
   const id = typeof router.query.attemptId === 'string' ? router.query.attemptId : '';
   const [r, setR] = useState<Receipt | null>(null);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
   const load = useCallback(() => {
     if (id) api<Receipt>(`/candidate/attempts/${id}/receipt`).then(setR, (e) => setError(errText(e)));
   }, [id]);
   useEffect(() => load(), [load]);
   if (error) return <Notice kind="error">{error}</Notice>;
-  if (!r) return <p className="text-sm text-ink-soft">Loading…</p>;
+  if (!r) return <Skeleton lines={2} />;
+  const copy = () => navigator.clipboard?.writeText(r.receipt).then(() => {
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  }, () => {});
   return (
-    <>
-      <PageHead title="Submitted" sub={r.title} />
-      <div className="card space-y-3">
+    <div className="mx-auto max-w-2xl">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <span aria-hidden className="relative flex h-16 w-16 items-center justify-center rounded-full bg-ok text-white shadow-lift">
+          <span className="absolute inset-0 animate-ping rounded-full bg-ok/30 [animation-iteration-count:2]" />
+          <Check className="relative h-8 w-8" strokeWidth={2.75} />
+        </span>
+        <h1 className="mt-5 text-3xl font-semibold">Submitted</h1>
+        <p className="mt-1 text-ink-soft">{r.title}</p>
+      </div>
+      <div className="space-y-4">
         <Notice kind="ok">Your exam was received at {fmtDate(r.submittedAt)}.</Notice>
-        <p className="text-sm">{REASON[r.reason] || ''}</p>
-        <p className="text-sm">
-          You answered <strong>{r.answered}</strong> of {r.total} questions.
-        </p>
-        <div>
-          <p className="label">Submission receipt</p>
-          <code className="block break-all rounded bg-paper p-3 font-mono text-xs">{r.receipt}</code>
-          <p className="mt-1 text-xs text-ink-soft">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="card-flat">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint">Answered</p>
+            <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+              {r.answered}
+              <span className="text-lg font-medium text-ink-faint"> / {r.total}</span>
+            </p>
+            <p className="mt-1 text-sm">
+              You answered <strong>{r.answered}</strong> of {r.total} questions.
+            </p>
+          </div>
+          <div className="card-flat">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-faint">How it ended</p>
+            <p className="mt-2 text-sm leading-relaxed">{REASON[r.reason] || ''}</p>
+          </div>
+        </div>
+        <div className="card">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 font-semibold">
+              <Fingerprint aria-hidden className="h-4 w-4 text-teal" /> Submission receipt
+            </p>
+            <button type="button" className="btn-ghost btn-sm" onClick={copy}>
+              {copied ? <Check aria-hidden className="h-3.5 w-3.5 text-ok" /> : <Copy aria-hidden className="h-3.5 w-3.5" />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <code className="mt-3 block break-all rounded-xl border border-rule/70 bg-sand/50 p-4 font-mono text-[13px] leading-relaxed tracking-wide text-ink">{r.receipt}</code>
+          <p className="mt-2 text-xs leading-relaxed text-ink-soft">
             This code is a fingerprint of every answer you submitted. Keep it (a screenshot is fine). If there is ever a question about your answers, it proves exactly what you sent.
           </p>
         </div>
-        {r.integrity ? <IntegrityBox attemptId={id} i={r.integrity} onChange={load} /> : <p className="text-sm text-ink-soft">Results are shared by the organisation when they release them.</p>}
-        <div className="flex flex-wrap gap-2">
+        {r.integrity ? (
+          <IntegrityBox attemptId={id} i={r.integrity} onChange={load} />
+        ) : (
+          <p className="flex items-center gap-2 rounded-xl bg-sand/60 px-4 py-3 text-sm text-ink-soft">
+            <Clock aria-hidden className="h-4 w-4 shrink-0 text-teal" /> Results are shared by the organisation when they release them.
+          </p>
+        )}
+        <div className="flex flex-wrap justify-center gap-2 pt-2">
           {r.returnUrl && (
-            <a href={r.returnUrl} className="btn-primary" rel="noopener">
+            <a href={r.returnUrl} className="btn-primary btn-lg" rel="noopener">
               Back to tieedu.in
             </a>
           )}
-          <Link href="/exams" className="btn-ghost">
+          <Link href="/exams" className="btn-ghost btn-lg">
             Back to my exams
           </Link>
           {looksLikeSeb() && (
             // A real page load on purpose: SEB closes when it loads its quit URL.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a href="/exams/seb-quit" className="btn-primary">
+            <a href="/exams/seb-quit" className="btn-primary btn-lg">
               Exit Safe Exam Browser
             </a>
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -85,8 +124,8 @@ function IntegrityBox({ attemptId, i, onChange }: { attemptId: string; i: Integr
     }
   };
   return (
-    <section className="space-y-3 rounded-lg border border-rule p-3" aria-labelledby="integrity-h">
-      <h2 id="integrity-h" className="font-bold">
+    <section className="card space-y-3" aria-labelledby="integrity-h">
+      <h2 id="integrity-h" className="text-base font-semibold">
         Integrity review
       </h2>
       {i.status === 'invalid' ? (
@@ -102,7 +141,7 @@ function IntegrityBox({ attemptId, i, onChange }: { attemptId: string; i: Integr
             <strong>Your appeal</strong> (sent {fmtDate(i.appeal.at)}):{' '}
             {i.appeal.status === 'open' ? 'a person who did not review your exam is checking it. You will see the answer here.' : i.appeal.status === 'overturned' ? 'accepted.' : 'not accepted.'}
           </p>
-          {i.appeal.message && <p className="mt-1 whitespace-pre-line rounded bg-paper p-2">{i.appeal.message}</p>}
+          {i.appeal.message && <p className="mt-2 whitespace-pre-line rounded-xl bg-sand/60 p-3">{i.appeal.message}</p>}
         </div>
       )}
       {i.canAppeal && (

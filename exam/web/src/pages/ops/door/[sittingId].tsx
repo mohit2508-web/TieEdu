@@ -150,7 +150,7 @@ function Door() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/door" className="text-teal underline">
+        <Link href="/ops/door" className="back-link">
           ← Centre exams
         </Link>
       </p>

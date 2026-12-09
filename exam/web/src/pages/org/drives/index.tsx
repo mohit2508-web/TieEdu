@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import OrgShell, { orgCan, useOrg } from '@/components/OrgShell';
 import { Empty, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Briefcase } from 'lucide-react';
 
 interface Row { drive_id: string; title: string; role_title: string; status: string; visibility: string; capacity: number | null; registered: number; registration_closes_at: string }
 
@@ -32,7 +33,7 @@ function Drives() {
   const ready = home.org.status === 'verified' && !!home.agreement;
   return (
     <>
-      <PageHead
+      <PageHead icon={Briefcase}
         title="Hiring drives"
         sub="A drive has eligibility rules, rounds (online assessment, interview) and exam slots. Candidates register for free."
         action={orgCan(home, 'org.drive.manage') && <button className="btn-primary" disabled={!ready} onClick={create}>New drive</button>}
@@ -41,7 +42,7 @@ function Drives() {
       {error && <div className="mb-4"><Notice kind="error">{error}</Notice></div>}
       {rows && rows.length === 0 && <Empty>No drives yet.</Empty>}
       {rows && rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

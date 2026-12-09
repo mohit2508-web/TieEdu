@@ -42,7 +42,7 @@ function Contest() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/contests" className="text-teal underline">
+        <Link href="/ops/contests" className="back-link">
           ← Contests
         </Link>
       </p>

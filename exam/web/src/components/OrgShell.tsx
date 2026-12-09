@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { Wordmark } from './ui';
+import { Briefcase, FileSignature, Globe2, Home, LogOut, Users, type LucideIcon } from 'lucide-react';
+import { Avatar, Wordmark } from './ui';
 
 export interface OrgHome {
   me: { name: string; email: string; role: string; roleLabel: string; permissions: string[] };
@@ -18,12 +19,12 @@ const Ctx = createContext<{ home: OrgHome; reload: () => void } | null>(null);
 export const useOrg = () => useContext(Ctx)!;
 export const orgCan = (h: OrgHome, p: string) => h.me.permissions.includes(p);
 
-const NAV = [
-  { href: '/org', label: 'Home' },
-  { href: '/org/drives', label: 'Drives' },
-  { href: '/org/page', label: 'Public page' },
-  { href: '/org/members', label: 'People' },
-  { href: '/org/agreement', label: 'Agreement' },
+const NAV: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: '/org', label: 'Home', icon: Home },
+  { href: '/org/drives', label: 'Drives', icon: Briefcase },
+  { href: '/org/page', label: 'Public page', icon: Globe2 },
+  { href: '/org/members', label: 'People', icon: Users },
+  { href: '/org/agreement', label: 'Agreement', icon: FileSignature },
 ];
 
 /** Every /org page: checks the organisation session, shows the menu. */
@@ -52,35 +53,56 @@ export default function OrgShell({ title, children }: { title: string; children:
         <meta name="robots" content="noindex, nofollow" />
       </Head>
       {!home ? (
-        <div className="flex min-h-screen items-center justify-center text-sm text-ink-soft">Checking your session…</div>
+        <div className="flex min-h-screen flex-col items-center justify-center gap-3 text-sm text-ink-soft">
+          <Wordmark />
+          <p className="flex items-center gap-2">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-teal" /> Checking your session…
+          </p>
+        </div>
       ) : (
         <Ctx.Provider value={{ home, reload: () => void load() }}>
-          <header className="border-b border-rule bg-card">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <div>
-                <Wordmark small />
-                <p className="text-xs font-semibold text-ink-soft">{home.org.name}</p>
+          <header className="sticky top-0 z-30 bg-navy-900/95 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
+              <div className="flex items-center gap-3">
+                <Wordmark small light />
+                <span aria-hidden className="hidden h-6 w-px bg-white/15 sm:block" />
+                <span className="flex items-center gap-2">
+                  <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-brass-light ring-1 ring-white/15">
+                    {home.org.name.slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="max-w-[14rem] truncate text-sm font-semibold text-white">{home.org.name}</span>
+                </span>
               </div>
-              <nav aria-label="Organisation" className="flex flex-wrap gap-1">
-                {NAV.map((n) => {
-                  const active = n.href === '/org' ? router.pathname === '/org' : router.pathname.startsWith(n.href);
-                  return (
-                    <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined} className={`rounded-lg px-3 py-1.5 text-sm font-medium ${active ? 'bg-teal text-white' : 'text-ink hover:bg-paper'}`}>
-                      {n.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-              <div className="text-right text-xs text-ink-soft">
-                <p className="font-semibold text-ink">{home.me.name || home.me.email}</p>
-                <p>{home.me.roleLabel}</p>
-                <button onClick={logout} className="font-semibold text-teal underline">
+              <div className="flex items-center gap-3">
+                <div className="hidden text-right text-xs leading-tight sm:block">
+                  <p className="font-semibold text-white">{home.me.name || home.me.email}</p>
+                  <p className="text-brass-light">{home.me.roleLabel}</p>
+                </div>
+                <Avatar name={home.me.name || home.me.email} size="sm" />
+                <button onClick={logout} className="btn btn-sm border border-white/15 text-[#C5CDDA] hover:border-white/30 hover:text-white">
+                  <LogOut aria-hidden className="h-3.5 w-3.5" />
                   Sign out
                 </button>
               </div>
             </div>
+            <nav aria-label="Organisation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
+              {NAV.map((n) => {
+                const active = n.href === '/org' ? router.pathname === '/org' : router.pathname.startsWith(n.href);
+                return (
+                  <Link
+                    key={n.href}
+                    href={n.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative inline-flex shrink-0 items-center gap-2 px-3 pb-2.5 pt-1.5 text-sm font-medium transition ${active ? 'text-white after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brass' : 'text-[#A9B3C4] hover:text-white'}`}
+                  >
+                    <n.icon aria-hidden className="h-4 w-4" />
+                    {n.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </header>
-          <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
+          <main className="mx-auto max-w-6xl animate-fade-up px-5 py-8 sm:py-10">{children}</main>
         </Ctx.Provider>
       )}
     </>

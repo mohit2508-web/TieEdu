@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OpsShell from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Trophy } from 'lucide-react';
 
 interface Row { contestId: string; slug: string; title: string; format: string; teamSize: number; startsAt: string; status: string; phase: string; entries: number }
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
@@ -39,7 +40,7 @@ function Contests() {
 
   return (
     <>
-      <PageHead title="Contests" sub="Public quizzes and coding contests with a live leaderboard and certificates." action={!open && <button className="btn-primary" onClick={() => setOpen(true)}>New contest</button>} />
+      <PageHead icon={Trophy} title="Contests" sub="Public quizzes and coding contests with a live leaderboard and certificates." action={!open && <button className="btn-primary" onClick={() => setOpen(true)}>New contest</button>} />
       {error && <Notice kind="error">{error}</Notice>}
       {open && (
         <form className="card mb-6 grid gap-4 md:grid-cols-2" onSubmit={create}>
@@ -132,7 +133,7 @@ function Contests() {
       )}
       {rows && rows.length === 0 && <Empty>No contests yet.</Empty>}
       {rows && rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

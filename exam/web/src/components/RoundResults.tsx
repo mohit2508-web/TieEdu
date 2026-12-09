@@ -140,7 +140,7 @@ export default function RoundResults({ roundId, canManage, canRelease }: { round
               </button>
             ))}
           </div>
-          <div className="card overflow-x-auto p-0">
+          <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>

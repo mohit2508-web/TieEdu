@@ -58,7 +58,7 @@ function Review() {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/ops/review" className="text-teal underline">
+        <Link href="/ops/review" className="back-link">
           ← Review queue
         </Link>
       </p>

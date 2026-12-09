@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import { Empty, Notice, PageHead, Wordmark } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
+import { Award } from 'lucide-react';
 
 interface Cert { code: string; kind: 'winner' | 'merit' | 'participation'; rank: number; score: number; ofTotal: number; issuedAt: string; team: string | null; contest: string; slug: string; name: string; org: string }
 const KIND: Record<Cert['kind'], string> = { winner: 'Certificate of Excellence: Winner', merit: 'Certificate of Merit', participation: 'Certificate of Participation' };
@@ -53,8 +54,20 @@ function Certificates() {
   }
   return (
     <>
-      <PageHead title="My certificates" sub="From contests you took part in. Anyone can check one with its code." />
-      {list.length === 0 && <Empty>No certificates yet.</Empty>}
+      <PageHead icon={Award} eyebrow="Achievements" title="My certificates" sub="From contests you took part in. Anyone can check one with its code." />
+      {list.length === 0 && (
+        <Empty
+          icon={Award}
+          title="No certificates yet."
+          action={
+            <Link href="/contests" className="btn-primary btn-sm">
+              See contests
+            </Link>
+          }
+        >
+          Take part in a contest and finish it fairly: winners, merit and every participant get a certificate that anyone can verify.
+        </Empty>
+      )}
       <ul className="space-y-2">
         {list.map((c) => (
           <li key={c.code} className="card flex flex-wrap items-center justify-between gap-2">

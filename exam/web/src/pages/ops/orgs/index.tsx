@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import OpsShell, { canDo, useMe } from '@/components/OpsShell';
 import { Empty, Field, Notice, PageHead, StatusChip } from '@/components/ui';
 import { api, errText, fmtDate, human } from '@/lib/api';
+import { Building2 } from 'lucide-react';
 
 export interface Org {
   org_id: string;
@@ -52,7 +53,7 @@ function Orgs() {
 
   return (
     <>
-      <PageHead
+      <PageHead icon={Building2}
         title="Organisations"
         sub="Companies, colleges and contest hosts. A page goes public only after KYC and a second person's verification."
         action={canDo(me, 'ex.org.manage') && <button className="btn-primary" onClick={() => setCreating(!creating)}>{creating ? 'Cancel' : 'Add organisation'}</button>}
@@ -93,7 +94,7 @@ function Orgs() {
 
       {orgs && orgs.length === 0 && <Empty>No organisations here yet.</Empty>}
       {orgs && orgs.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
