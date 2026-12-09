@@ -44,7 +44,7 @@
   .card { @apply rounded-2xl border border-rule bg-card p-5 shadow-card sm:p-6; }
   .card-flat { @apply rounded-2xl border border-rule bg-card p-5; }
   .panel { @apply rounded-2xl border border-rule/80 bg-sand/70 p-5; }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.1em] text-signal; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.1em] text-signal-deep; }
   .muted { @apply text-ink-soft; }
   .kbd { @apply rounded-md border border-rule bg-card px-1.5 py-0.5 font-mono text-[11px] text-ink-soft shadow-[0_1px_0_#E4DED2]; }
   /* Dark glass (navy sections) */

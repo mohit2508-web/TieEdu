@@ -115,7 +115,7 @@ export default function OpsShell({ title, children }: { title: string; children:
     <nav aria-label="Ops" className="space-y-5">
       {groups.map((g, gi) => (
         <div key={gi}>
-          {g.title && <p className="mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">{g.title}</p>}
+          {g.title && <p className="mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#8593AB]">{g.title}</p>}
           <div className="space-y-0.5">
             {g.items.map((n) => {
               const active = n.href === '/ops' ? router.pathname === '/ops' : n.href === '/org' ? false : router.pathname.startsWith(n.href);
@@ -143,13 +143,13 @@ export default function OpsShell({ title, children }: { title: string; children:
       <Wordmark small light />
       {me?.org ? (
         <>
-          <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">Exam console</p>
+          <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#8593AB]">Exam console</p>
           <p className="text-sm font-semibold text-white" data-testid="console-org">
             {me.org.name}
           </p>
         </>
       ) : (
-        <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">Ops console</p>
+        <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#8593AB]">Ops console</p>
       )}
     </div>
   );

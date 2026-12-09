@@ -15,7 +15,7 @@ module.exports = {
         paper: '#F5F3EE',
         sand: '#EFEBE3',
         card: '#FFFFFF',
-        ink: { DEFAULT: '#101828', soft: '#556070', faint: '#7D8696' },
+        ink: { DEFAULT: '#101828', soft: '#556070', faint: '#5F6979' },
         rule: '#E4DED2',
         // primary / structure: navy
         teal: { DEFAULT: '#14284B', deep: '#0C1A33', mid: '#22324D', soft: '#E8ECF4', tint: '#F3F5FA' },

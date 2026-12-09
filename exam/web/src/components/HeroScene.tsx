@@ -57,8 +57,27 @@ export default function HeroScene() {
     sc.addEventListener('mousemove', onMove);
     sc.addEventListener('mouseleave', onLeave);
 
+    // Pause everything while the scene is off screen or the tab is in the background.
+    let onScreen = true;
+    let resume: (() => void) | null = null;
+    const visible = () => onScreen && document.visibilityState === 'visible';
+    const update = () => {
+      if (visible() && resume) {
+        resume();
+        resume = null;
+      }
+    };
+    const gate = () => (visible() ? Promise.resolve() : new Promise<void>((r) => (resume = r)));
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      update();
+    });
+    io.observe(sc);
+    document.addEventListener('visibilitychange', update);
+
     let secs = 1458;
     const clock = window.setInterval(() => {
+      if (!visible()) return;
       secs = Math.max(0, secs - 1);
       timer.textContent = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
     }, 1000);
@@ -77,7 +96,7 @@ export default function HeroScene() {
       bars.forEach((b) => (b.style.height = `${20 + Math.random() * 80}%`));
       countTo(280 + Math.floor(Math.random() * 60));
     };
-    const pulse = window.setInterval(bump, 2600);
+    const pulse = window.setInterval(() => visible() && bump(), 2600);
     const at = (el: HTMLElement, dx: number, dy: number) => {
       let x = 0, y = 0, e: HTMLElement | null = el;
       while (e && e !== sc) {
@@ -97,6 +116,8 @@ export default function HeroScene() {
       let qi = 0, answered = 6;
       await wait(1400);
       while (alive) {
+        await gate();
+        if (!alive) return;
         const pane = sc.querySelector<HTMLElement>('.hs-pane:not(.out)')!;
         const opt = pane.querySelectorAll<HTMLElement>('.hs-opt')[QS[qi % QS.length].a];
         at(opt, 150, 18);
@@ -176,6 +197,9 @@ export default function HeroScene() {
       clearInterval(pulse);
       sc.removeEventListener('mousemove', onMove);
       sc.removeEventListener('mouseleave', onLeave);
+      io.disconnect();
+      document.removeEventListener('visibilitychange', update);
+      resume?.();
     };
   }, []);
 
