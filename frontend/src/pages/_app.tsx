@@ -30,12 +30,16 @@ import { canonicalFor, isNoindexPath, SITE_ORIGIN } from '@/lib/seo';
 import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { TrackScopeGuard, isTrackPath } from '@/components/track/TrackScopeGuard';
+import { installTpoHostRouting, onTpoHost } from '@/lib/tpoHost';
 
 // Diwali Utsav 2026: its own chunk, renders nothing outside the sale window.
 const FestivalLayer = dynamic(() => import('@/components/festival/FestivalLayer').then((m) => m.FestivalLayer), { ssr: false });
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
+  // tpo.tieedu.in: keep "/tpo" out of the address bar. During render, so it is
+  // in place before any page effect redirects (lib/tpoHost.ts).
+  if (typeof window !== 'undefined') installTpoHostRouting(router);
 
   // The school segment is a separate PWA identity (its own manifest, icon and
   // "app" on the home screen). There is exactly one manifest <link> on the
@@ -88,6 +92,8 @@ export default function App({ Component, pageProps }: AppProps) {
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    // The placement portal host is a staff workbench, not the student PWA.
+    if (onTpoHost()) return;
 
     const register = () => {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {

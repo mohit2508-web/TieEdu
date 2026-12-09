@@ -204,6 +204,12 @@ export async function runPlacementBoot(): Promise<boolean> {
   const { runPlacementMigrations } = await import('../db/placementMigrate');
   const ok = await runPlacementMigrations();
   if (!ok) return false;
+  // Placement Cloud tables sit on top of the base schema (TPO_PLACEMENT_CLOUD_PLAN.md).
+  const { runPlacementCloudMigrations } = await import('../db/placementCloudMigrate');
+  if (await runPlacementCloudMigrations()) {
+    const { startSkillSync } = await import('./skillSync');
+    startSkillSync();
+  }
   try {
     await bootstrapSuperAdmin();
     await seedDemoData();

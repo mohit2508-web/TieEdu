@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { PlacementProvider, usePlacement } from '@/context/PlacementContext';
 import { AlertTriangle, Lock, ServerCrash } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandMark';
+import { TwofaBoundary } from '@/components/pc/TwofaBoundary';
 
 /**
  * Entry guard for every `/tpo/*` screen.
@@ -95,7 +96,8 @@ const PlacementGate: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     );
   }
 
-  return <>{children}</>;
+  // Two-step sign-in is settled before any page code runs (Placement Cloud, plan §9.3).
+  return <TwofaBoundary>{children}</TwofaBoundary>;
 };
 
 export const RequirePlacement: React.FC<{ children: React.ReactNode }> = ({ children }) => (

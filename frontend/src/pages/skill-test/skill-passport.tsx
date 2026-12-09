@@ -5,9 +5,11 @@ import {
   CheckCircle2, ChevronRight, Target, LogIn, Loader2,
 } from 'lucide-react';
 import { isSignedIn } from '@/lib/auth';
+import { useAuth } from '@/context/AuthContext';
 import { fetchPassportApi, SkillTestCertificate } from '@/lib/skillTestApi';
 
 import { withPageTitle } from '@/components/common/withPageTitle';
+import { PlacementLevels } from '@/components/pc/PlacementLevels';
 interface PassportSkill {
   skillSlug: string;
   skillName: string;
@@ -36,14 +38,19 @@ function SkillPassport() {
   const [data, setData] = useState<PassportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedOut, setSignedOut] = useState(false);
+  const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!isSignedIn()) { setSignedOut(true); setLoading(false); return; }
+    // Wait for the session to restore: on a direct visit the access token is
+    // not in memory yet, and isSignedIn() alone said "Sign in required".
+    if (authLoading) return;
+    if (!user?.id && !isSignedIn()) { setSignedOut(true); setLoading(false); return; }
+    setSignedOut(false);
     fetchPassportApi()
       .then(setData)
       .catch(() => setData(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [authLoading, user?.id]);
 
   if (signedOut) {
     return (
@@ -114,6 +121,8 @@ function SkillPassport() {
             </div>
           </div>
         </div>
+
+        <PlacementLevels />
 
         {/* Verified Skills */}
         <div className="mt-6 rounded-2xl bg-white border border-gray-200 p-6 shadow-sm">

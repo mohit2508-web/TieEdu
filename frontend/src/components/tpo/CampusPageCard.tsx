@@ -3,6 +3,7 @@ import { ExternalLink, Globe } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { usePlacement } from '@/context/PlacementContext';
 import { CampusPageSettings, getCampusPageSettings, saveCampusPageSettings } from '@/lib/placementApi';
+import { mainSiteUrl } from '@/lib/tpoHost';
 import { cn } from '@/lib/cn';
 
 /**
@@ -93,7 +94,7 @@ export const CampusPageCard: React.FC = () => {
             {settings.enabled ? 'Live' : 'Off'}
           </button>
           {settings.enabled && college?.slug && (
-            <Button size="sm" href={`/campus/${college.slug}`} target="_blank" rel="noopener" icon={ExternalLink}>
+            <Button size="sm" href={mainSiteUrl(`/campus/${college.slug}`)} target="_blank" rel="noopener" icon={ExternalLink}>
               View the page
             </Button>
           )}

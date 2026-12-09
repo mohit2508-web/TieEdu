@@ -75,6 +75,12 @@ export const PLACEMENT_PERMISSION_GROUPS = {
     'placement.audit.read',
     /** Management / NAAC PDF reports: aggregates only, no student names (lib/collegeReport). */
     'placement.reports.read',
+    /**
+     * Named student records (Student 360, the Students workbench). Never held by
+     * management (aggregates only); hod and faculty_mentor hold it but every
+     * query is narrowed to their branch / mentees (placement/students.ts).
+     */
+    'placement.students.read',
   ],
 
   write: [
@@ -145,6 +151,7 @@ export const PLACEMENT_ROLE_PERMISSIONS: Record<PlacementRole, string[]> = {
 
   tpo_officer: [
     'placement.dashboard.read',
+    'placement.students.read',
     'placement.analytics.read',
     'placement.companies.read',
     'placement.companies.write',
@@ -160,6 +167,7 @@ export const PLACEMENT_ROLE_PERMISSIONS: Record<PlacementRole, string[]> = {
 
   data_officer: [
     'placement.dashboard.read',
+    'placement.students.read',
     'placement.analytics.read',
     'placement.reports.read',
     'placement.companies.read',
@@ -171,6 +179,7 @@ export const PLACEMENT_ROLE_PERMISSIONS: Record<PlacementRole, string[]> = {
 
   master_trainer: [
     'placement.dashboard.read',
+    'placement.students.read',
     'placement.analytics.read',
     'placement.tiers.read',
     'placement.tiers.write',
@@ -191,6 +200,7 @@ export const PLACEMENT_ROLE_PERMISSIONS: Record<PlacementRole, string[]> = {
   ],
 
   faculty_mentor: [
+    'placement.students.read',
     'placement.projects.read',
     'placement.projects.write',
     'placement.interviews.read',
@@ -199,7 +209,7 @@ export const PLACEMENT_ROLE_PERMISSIONS: Record<PlacementRole, string[]> = {
     'placement.alerts.write',
   ],
 
-  hod: ['placement.dashboard.read', 'placement.analytics.read'],
+  hod: ['placement.dashboard.read', 'placement.analytics.read', 'placement.students.read'],
 
   /**
    * Students never hold placement permissions — their access is the

@@ -62,6 +62,7 @@ import { skillTestRouter } from './routes/skill-test.routes';
 import { adminSkillTestRouter } from './routes/admin-skill-test.routes';
 import { dropsRouter } from './routes/drops.routes';
 import { placementRouter } from './routes/placement.routes';
+import { placementCloudRouter } from './routes/placementCloud.routes';
 import { placementAdminRouter } from './routes/placementAdmin.routes';
 import driveBridgeRouter from './routes/bridge.routes';
 import { drivesRouter, studentProfileRouter } from './routes/drives.routes';
@@ -266,6 +267,7 @@ app.use('/api/admin/devices', adminDevicesRouter);
 // placement grant, which is neither requireAuth nor requireAdmin.
 app.use('/api/admin/placement', requireAdmin, placementAdminRouter);
 app.use('/api/placement', placementRouter);
+app.use('/api/placement', placementCloudRouter);
 // Fellowship HQ: its own gate (session + fellow_access grant), see middleware/hqAuth.ts.
 app.use('/api/hq', hqRouter);
 // Student side of a Fellowship programme (registration, slot booking).
