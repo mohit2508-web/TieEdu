@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Building2, CalendarDays, CheckCircle2, ChevronRight, Loader2, Megaphone, ShieldAlert, Target, XCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { myDrives, readNotice, respondToDrive, submitDebrief, type StudentDrive } from '@/lib/placementCloudApi';
+import { bookSlot, myDrives, readNotice, respondToDrive, shareWithRecruiter, submitDebrief, type StudentDrive } from '@/lib/placementCloudApi';
 
 /** After a drive: share what each round asked (moderated by the placement cell; contact details removed). */
 const ShareForm: React.FC<{ d: StudentDrive; onDone: () => void }> = ({ d, onDone }) => {
@@ -137,6 +137,91 @@ const status = (d: StudentDrive) => {
   return { text: 'Waiting for your answer', tone: 'text-amber-700', icon: CalendarDays };
 };
 
+/** A verified recruiter has access to this drive: the student decides what the company sees, then books a slot. */
+const RecruiterShare: React.FC<{ d: StudentDrive; onChange: () => void }> = ({ d, onChange }) => {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const r = d.recruiter;
+  if (!r || d.registration !== 'registered' || d.outcome !== 'pending') return null;
+  const company = r.companies.join(', ');
+  const go = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await fn();
+      onChange();
+    } catch (e: any) {
+      setErr(e?.message || 'Could not save');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  return (
+    <div className="mt-4 rounded-xl border border-gray-200 p-3">
+      {r.share_consent === null ? (
+        <>
+          <p className="text-sm font-semibold text-gray-900">Share your profile with {company}?</p>
+          <p className="mt-1 text-sm text-gray-600">
+            Their recruiter would see your name, college email, branch, CGPA and verified skill levels for this drive. Never your phone number. If you say no, your placement cell still handles your application.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => go(() => shareWithRecruiter(d.id, true))} className="btn btn-primary px-4 py-2 text-sm focus-ring">
+              Yes, share
+            </button>
+            <button type="button" disabled={busy} onClick={() => go(() => shareWithRecruiter(d.id, false))} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus-ring">
+              No
+            </button>
+          </div>
+        </>
+      ) : r.share_consent === 'no' ? (
+        <p className="text-sm text-gray-600">
+          You chose not to share your profile with {company}.{' '}
+          <button type="button" disabled={busy} onClick={() => go(() => shareWithRecruiter(d.id, true))} className="font-semibold text-link underline focus-ring">
+            Share it now
+          </button>
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-gray-700">
+            {company} can see your profile for this drive.{' '}
+            <button type="button" disabled={busy} onClick={() => go(() => shareWithRecruiter(d.id, false))} className="text-gray-500 underline focus-ring">
+              Stop sharing
+            </button>
+          </p>
+          {r.slots.length > 0 && (
+            <div className="mt-3">
+              <p className="text-sm font-semibold text-gray-900">Pick an interview slot</p>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {r.slots.map((sl) => {
+                  const mine = r.my_slot === sl.id;
+                  const full = sl.booked >= sl.capacity && !mine;
+                  return (
+                    <li key={sl.id}>
+                      <button
+                        type="button"
+                        disabled={busy || full}
+                        aria-pressed={mine}
+                        onClick={() => go(() => bookSlot(d.id, mine ? null : sl.id))}
+                        className={`w-full rounded-lg border px-3 py-2 text-left text-sm focus-ring ${mine ? 'border-link bg-blue-50 font-semibold text-gray-900' : full ? 'border-gray-100 text-gray-400' : 'border-gray-200 text-gray-700 hover:bg-gray-50'}`}
+                      >
+                        {when(sl.starts_at)} · {sl.minutes} min
+                        {sl.place ? ` · ${sl.place}` : ''}
+                        <span className="block text-xs text-gray-500">{mine ? 'Your slot. Tap to cancel.' : full ? 'Full' : `${sl.capacity - sl.booked} left`}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+      {err && <p className="mt-2 text-sm text-red-700">{err}</p>}
+    </div>
+  );
+};
+
 const DriveCard: React.FC<{ d: StudentDrive; onChange: () => void }> = ({ d, onChange }) => {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -193,6 +278,8 @@ const DriveCard: React.FC<{ d: StudentDrive; onChange: () => void }> = ({ d, onC
         </div>
       )}
       {err && <p className="mt-2 text-sm text-red-700">{err}</p>}
+
+      <RecruiterShare d={d} onChange={onChange} />
 
       {d.notices.length > 0 && (
         <div className="mt-4 space-y-2">

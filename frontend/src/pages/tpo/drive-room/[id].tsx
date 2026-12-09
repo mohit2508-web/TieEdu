@@ -11,6 +11,7 @@ import { BAND_META, BandBar, BandPill } from '@/components/pc/Band';
 import { driveCandidates, driveOffers, driveRound, driveStatus, getDrive, type DriveCandidate, type DriveDetail } from '@/lib/placementCloudApi';
 import { DriveNotices } from '@/components/pc/DriveNotices';
 import { DriveExport } from '@/components/pc/DriveExport';
+import { DriveRecruiter } from '@/components/pc/DriveRecruiter';
 
 /**
  * One drive (TPO_PLACEMENT_CLOUD_PLAN.md M5): the pipeline from eligible to
@@ -298,6 +299,7 @@ const Body: React.FC = () => {
         <div className={`${s.grid} ${canWrite ? s.g2 : ''}`} style={{ marginTop: 14, alignItems: 'start' }}>
           <DriveNotices driveId={drive.id} canWrite={canWrite} />
           {canWrite && <DriveExport driveId={drive.id} />}
+          <DriveRecruiter driveId={drive.id} canWrite={canWrite} />
         </div>
 
         <div className={s.card} style={{ marginTop: 14 }}>

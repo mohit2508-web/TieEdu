@@ -28,6 +28,7 @@ import {
   Globe,
   Newspaper,
   GraduationCap,
+  Network,
 } from 'lucide-react';
 import s from '@/components/pc/pc.module.css';
 import { pcFont } from '@/styles/placementFonts';
@@ -64,6 +65,7 @@ export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'companies', href: '/tpo/companies', label: 'Companies', icon: Building2, permission: 'placement.dashboard.read', group: 'Placements' },
   { id: 'driveroom', href: '/tpo/drive-room', label: 'Drive Room', icon: Route, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'vault', href: '/tpo/vault', label: 'Interview Vault', icon: BookOpenCheck, permission: 'placement.interviews.read', group: 'Placements' },
+  { id: 'pool', href: '/tpo/pool', label: 'Pool drives', icon: Network, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'offers', href: '/tpo/offers', label: 'Offer proof', icon: BadgeCheck, permission: 'placement.offers.write', group: 'Placements' },
   { id: 'training', href: '/tpo/training', label: 'Training & vendors', icon: GraduationCap, permission: 'placement.training.read', group: 'Placements' },
   { id: 'drives', href: '/tpo/drives', label: 'Mock drives', icon: CalendarCheck, permission: 'placement.drives.read', group: 'Placements' },

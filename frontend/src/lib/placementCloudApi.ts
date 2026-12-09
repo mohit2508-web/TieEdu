@@ -489,6 +489,7 @@ export interface StudentDrive {
   notices: { id: string; title: string; body: string; needs_ack: boolean; created_at: string; read: boolean; acked: boolean }[];
   asked?: Asked;
   my_debrief?: string | null;
+  recruiter?: { companies: string[]; share_consent: 'yes' | 'no' | null; slots: Slot[]; my_slot: string | null } | null;
 }
 export const myDrives = () => call<{ linked: boolean; drives: StudentDrive[] }>('/student/drives');
 export const respondToDrive = (id: string, interested: boolean) => call<{ registration: string }>(`/student/drives/${encodeURIComponent(id)}/respond`, { method: 'POST', body: { interested } });
@@ -640,3 +641,55 @@ export const createProgramme = (body: { name: string; vendor_id?: string | null;
 export const updateProgrammeMembers = (id: string, rolls: string, action: 'add' | 'remove', date?: string) =>
   call<{ changed: number; not_found: string[] }>(`/training/programmes/${encodeURIComponent(id)}/members`, { method: 'POST', body: { rolls, action, date } });
 export const getRoi = () => call<Roi>('/training/roi');
+
+// ---------- recruiter self-service + pool drives (P6c) ----------
+
+export interface Slot { id: string; starts_at: string; minutes: number; capacity: number; place: string; booked: number }
+export interface DriveRecruiters {
+  assigned: { recruiter_id: string; company: string; status: 'active' | 'removed'; added_at: string }[];
+  options: { id: string; company: string; website: string }[];
+  consent: { yes: number; no: number; waiting: number };
+  slots: Slot[];
+  feedback: { recruiter_id: string; company: string; rating: number; gaps: { id: string; name: string }[]; note: string | null; updated_at: string }[];
+}
+export const getDriveRecruiters = (id: string) => call<DriveRecruiters>(`/drive-room/${encodeURIComponent(id)}/recruiters`);
+export const setDriveRecruiter = (id: string, recruiter_id: string, remove = false) =>
+  call<{ ok: true }>(`/drive-room/${encodeURIComponent(id)}/recruiters`, { method: 'POST', body: { recruiter_id, remove } });
+export const shareWithRecruiter = (id: string, allow: boolean) => call<{ share_consent: string }>(`/student/drives/${encodeURIComponent(id)}/consent`, { method: 'POST', body: { allow } });
+export const bookSlot = (id: string, slot_id: string | null) => call<{ slot_id: string | null }>(`/student/drives/${encodeURIComponent(id)}/slot`, { method: 'POST', body: { slot_id } });
+
+export interface RecruiterDriveRow { id: string; company: string; role: string; drive_date: string | null; status: string; ctc_lpa: number | null; college: string; pool_id: string | null; candidates: number }
+export interface RecruiterCandidate {
+  roll_no: string; name: string; email: string | null; branch: string | null; cgpa: number | null; round_reached: number; outcome: string; offer_ctc: number | null; slot_id: string | null;
+  skills: { id: string; name: string; level: number; proctored: boolean }[];
+}
+export interface RecruiterDriveView {
+  drive: { id: string; company: string; role: string; drive_date: string | null; status: string; rounds: string[]; ctc_lpa: number | null; college: string };
+  consent: { yes: number; no: number; waiting: number };
+  candidates: RecruiterCandidate[];
+  slots: Slot[];
+  feedback: { rating: number; gaps: string[]; note: string | null } | null;
+}
+export const recruiterDrives = () => call<{ company: string; drives: RecruiterDriveRow[] }>('/recruiter/drives');
+export const recruiterDrive = (id: string) => call<RecruiterDriveView>(`/recruiter/drives/${encodeURIComponent(id)}`);
+export const recruiterRound = (id: string, round: number, cleared: string, reject_rest: boolean) =>
+  call<{ cleared: number; rejected: number }>(`/recruiter/drives/${encodeURIComponent(id)}/rounds`, { method: 'POST', body: { round, cleared, reject_rest } });
+export const recruiterOffers = (id: string, rolls: string, ctc_lpa?: number | null) =>
+  call<{ offers: number; skipped: string[] }>(`/recruiter/drives/${encodeURIComponent(id)}/offers`, { method: 'POST', body: { rolls, ctc_lpa } });
+export const recruiterSlots = (id: string, body: { starts_at?: string; count?: number; minutes?: number; capacity?: number; place?: string; delete?: string }) =>
+  call<{ slots: Slot[] }>(`/recruiter/drives/${encodeURIComponent(id)}/slots`, { method: 'POST', body });
+export const recruiterFeedback = (id: string, body: { rating: number; gaps: string[]; note: string }) =>
+  call<{ rating: number }>(`/recruiter/drives/${encodeURIComponent(id)}/feedback`, { method: 'POST', body });
+
+export interface PoolRow {
+  id: string; title: string; dna_id: string; company: string | null; programme: string | null; drive_date: string | null; register_by: string | null; status: string;
+  recruiter: { id: string; company: string } | null;
+  colleges: { college_id: string; college: string; status: 'invited' | 'joined' | 'declined'; decided_at: string | null; eligible: number; registered: number; shared: number; selected: number }[];
+}
+export const listPools = () => call<{ pools: PoolRow[]; colleges: { college_id: string; name: string }[]; recruiters: { id: string; company: string }[] }>('/pools');
+export const createPool = (body: { title: string; dna_id: string; drive_date: string; register_by?: string; notes?: string; college_ids: string[]; recruiter_id?: string }) =>
+  call<{ id: string }>('/pools', { method: 'POST', body });
+export const setPoolRecruiter = (id: string, recruiter_id: string) => call<{ drives: number }>(`/pools/${encodeURIComponent(id)}/recruiter`, { method: 'POST', body: { recruiter_id } });
+export interface PoolInvite { id: string; title: string; dna_id: string; company: string | null; programme: string | null; drive_date: string | null; register_by: string | null; notes: string | null; pool_status: string; status: 'invited' | 'joined' | 'declined'; drive_id: string | null; joined_colleges: number }
+export const poolInvites = () => call<{ can_respond: boolean; invites: PoolInvite[] }>('/pool-invites');
+export const respondPool = (id: string, join: boolean) => call<{ status: string; drive_id: string | null }>(`/pool-invites/${encodeURIComponent(id)}`, { method: 'POST', body: { join } });

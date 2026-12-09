@@ -60,6 +60,15 @@ export default function RecruitersPage() {
           </Card>
         )}
         {r?.status === 'suspended' && <Card pad="lg" className="mt-6"><p className="text-body">This recruiter account is suspended. Contact TiEEdu support.</p></Card>}
+        {r?.status === 'approved' && (
+          <Card pad="lg" className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-display text-lg font-bold text-heading">Campus drives</p>
+              <p className="text-sm text-muted">Drives a college has opened to you: students who agreed to share, results, slots.</p>
+            </div>
+            <Button href="/recruiter/drives">Open campus drives</Button>
+          </Card>
+        )}
         {r?.status === 'approved' && !home!.enabled && <Card pad="lg" className="mt-6"><p className="text-body">You are verified. Search opens soon.</p></Card>}
         {r?.status === 'approved' && home!.enabled && <Workspace home={home!} setHome={setHome} />}
       </main>
