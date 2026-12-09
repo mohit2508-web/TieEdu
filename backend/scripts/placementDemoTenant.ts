@@ -29,7 +29,8 @@ import { createDrive, updateCandidates } from '../src/placement/drives';
 import { createNotice } from '../src/placement/driveExtras';
 import { invalidateCompanyFacts } from '../src/placement/companies';
 import { deleteCollegeData, findCollege } from '../src/placement/collegeData';
-import { expandPlacementGrant } from '../src/placement/permissions';
+import { expandPlacementGrant, isPlacementRole, assignablePlacementRoles, type PlacementRole } from '../src/placement/permissions';
+import { loadDb } from '../src/data/db';
 
 const FIRST = ['Aarav', 'Ananya', 'Vihaan', 'Diya', 'Arjun', 'Isha', 'Kabir', 'Meera', 'Reyansh', 'Saanvi', 'Ayaan', 'Kavya', 'Ishaan', 'Riya', 'Rohan', 'Tara', 'Dev', 'Nisha', 'Aditya', 'Pooja', 'Karan', 'Sneha', 'Yash', 'Aditi', 'Rahul', 'Neha', 'Manav', 'Priya', 'Siddharth', 'Simran'];
 const LAST = ['Sharma', 'Verma', 'Gupta', 'Singh', 'Yadav', 'Mishra', 'Agarwal', 'Chauhan', 'Tiwari', 'Pandey', 'Saxena', 'Jain', 'Rawat', 'Kumar', 'Bansal', 'Mehta', 'Joshi', 'Arora'];
@@ -190,6 +191,40 @@ export async function removeSampleCollege(slug: string): Promise<{ removed: bool
   return { removed: true, rows: r.rows };
 }
 
+/**
+ * Gives an existing TiEEdu account a role in a sample college, so the owner
+ * can open the demo on tpo.tieedu.in. Same row as the admin "direct grant";
+ * sample colleges only; no email is sent.
+ */
+export async function grantSampleAccess(slug: string, emailIn: string, roleIn: string = 'tpo_head', db: any = loadDb()): Promise<{ status: 'created' | 'exists'; email: string; role: string }> {
+  const bad = checkSlug(slug);
+  if (bad) throw new Error(bad);
+  const email = emailIn.toLowerCase().trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error(`"${emailIn}" is not an email address`);
+  if (!isPlacementRole(roleIn) || !assignablePlacementRoles().includes(roleIn)) throw new Error(`Unknown role "${roleIn}". Use one of: ${assignablePlacementRoles().join(', ')}`);
+  const role = roleIn as PlacementRole;
+  const c = await findCollege(slug);
+  if (!c) throw new Error(`No college "${slug}". Create it first with --confirm.`);
+  const user = (db.users || []).find((u: any) => String(u.email || '').toLowerCase() === email && !u.disabled);
+  if (!user) throw new Error(`No TiEEdu account for ${email}. Sign up on tieedu.in with this email first.`);
+  const pool = getPool();
+  const have = await pool.query(`SELECT access_id FROM placement_access WHERE user_id = $1 AND college_id = $2`, [user.id, c.college_id]);
+  if (have.rows[0]) return { status: 'exists', email, role };
+  await pool.query(
+    `INSERT INTO placement_access (user_id, college_id, email, name, placement_role, scopes, permissions, status, invited_by)
+     VALUES ($1,$2,$3,$4,$5,'{}','[]','active','sample-script')`,
+    [user.id, c.college_id, email, user.name || '', role]
+  );
+  await withCollege(c.college_id, (q) =>
+    q(`INSERT INTO placement_audit (college_id, table_name, record_id, field, new_value, changed_by, reason) VALUES ($1,'placement_access',$2,'status','active','sample-script',$3)`, [
+      c.college_id,
+      user.id,
+      `sample college access (${role})`,
+    ])
+  );
+  return { status: 'created', email, role };
+}
+
 function arg(name: string): string | null {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : null;
@@ -201,12 +236,18 @@ async function main() {
   const perBatch = Math.max(30, Math.min(5000, Number(arg('students') || 480)));
   const confirm = process.argv.includes('--confirm');
   const remove = process.argv.includes('--remove');
+  const grantEmails = (arg('grant-email') || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const grantRole = arg('grant-role') || 'tpo_head';
   const bad = checkSlug(slug);
   if (bad) throw new Error(bad);
+  const exists = !!(await findCollege(slug).catch(() => null));
   if (!confirm) {
-    console.log(remove
-      ? `Dry run: would remove the sample college "${slug}" and every placement row it owns.`
-      : `Dry run: would create "${name}" (${slug}) with ${perBatch} students in each of 3 batches (${perBatch * 3} in all), semester results, skill levels, offers for 2025-26 and 2026-27, 6 visiting companies and one open Accenture drive.\nPhone numbers: ${process.env.PLACEMENT_PII_KEY ? 'made-up 00000 numbers, encrypted' : 'none (PLACEMENT_PII_KEY not set)'}.`);
+    if (remove) console.log(`Dry run: would remove the sample college "${slug}" and every placement row it owns.`);
+    else if (!exists)
+      console.log(`Dry run: would create "${name}" (${slug}) with ${perBatch} students in each of 3 batches (${perBatch * 3} in all), semester results, skill levels, offers for 2025-26 and 2026-27, 6 visiting companies and one open Accenture drive.
+Phone numbers: ${process.env.PLACEMENT_PII_KEY ? 'made-up 00000 numbers, encrypted' : 'none (PLACEMENT_PII_KEY not set)'}.`);
+    else console.log(`"${slug}" already exists.`);
+    for (const e of grantEmails) console.log(`Would give ${e} the role ${grantRole} in "${slug}".`);
     console.log('Add --confirm to do it.');
     return;
   }
@@ -215,9 +256,15 @@ async function main() {
     console.log(r.removed ? `Removed "${slug}" (${r.rows} rows).` : `No college "${slug}".`);
     return;
   }
-  const r = await seedSampleCollege({ slug, name, perBatch });
-  console.log(`Created "${name}" (${slug}, ${r.college_id}): ${r.students} students, ${r.terms} semester rows, ${r.skill_levels} skill levels, ${r.offers} offers, drive ${r.drive_id}.`);
-  console.log('Next: invite demo staff for this college from the admin Placement screen.');
+  if (!exists) {
+    const r = await seedSampleCollege({ slug, name, perBatch });
+    console.log(`Created "${name}" (${slug}, ${r.college_id}): ${r.students} students, ${r.terms} semester rows, ${r.skill_levels} skill levels, ${r.offers} offers, drive ${r.drive_id}.`);
+  } else console.log(`"${slug}" already exists; kept as it is.`);
+  for (const e of grantEmails) {
+    const g = await grantSampleAccess(slug, e, grantRole);
+    console.log(g.status === 'created' ? `${g.email} is now ${g.role} of "${slug}". Sign in at https://tpo.tieedu.in/login with that account.` : `${g.email} already had access to "${slug}".`);
+  }
+  if (!grantEmails.length) console.log('Next: add --grant-email you@example.com to open it on tpo.tieedu.in.');
 }
 
 if (require.main === module) {

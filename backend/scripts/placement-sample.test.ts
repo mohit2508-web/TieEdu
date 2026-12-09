@@ -17,7 +17,7 @@ process.env.PLACEMENT_PII_KEY = Buffer.alloc(32, 3).toString('base64');
 
 import * as base from '../src/db/placementMigrate';
 import * as cloud from '../src/db/placementCloudMigrate';
-import { seedSampleCollege, removeSampleCollege, checkSlug } from './placementDemoTenant';
+import { seedSampleCollege, removeSampleCollege, checkSlug, grantSampleAccess } from './placementDemoTenant';
 import { syncCollegeSkills } from '../src/placement/skillSync';
 import { placementOverview } from '../src/placement/overview';
 import { accreditationReport, forecast, riskList } from '../src/placement/analytics';
@@ -80,6 +80,16 @@ test('sample college: build, screens, sync skip, removal', async () => {
   assert.equal(sync.levels, 0);
   const afterSync = await run(`SELECT COUNT(*)::int AS n FROM placement_skill_level WHERE college_id = $1`, [r.college_id]);
   assert.equal(afterSync.rows[0].n, before.rows[0].n, 'sync left the sample levels alone');
+
+  // Owner access to the demo: existing account only, sample colleges only.
+  const fakeDb = { users: [{ id: 'u-owner', email: 'owner@tieedu.test', name: 'Owner' }] };
+  assert.deepEqual(await grantSampleAccess('sample-institute', 'Owner@TiEEdu.test', 'tpo_head', fakeDb), { status: 'created', email: 'owner@tieedu.test', role: 'tpo_head' });
+  assert.equal((await grantSampleAccess('sample-institute', 'owner@tieedu.test', 'tpo_head', fakeDb)).status, 'exists');
+  await assert.rejects(grantSampleAccess('sample-institute', 'nobody@tieedu.test', 'tpo_head', fakeDb), /No TiEEdu account/);
+  await assert.rejects(grantSampleAccess('real-college', 'owner@tieedu.test', 'tpo_head', fakeDb), /sample-/);
+  await assert.rejects(grantSampleAccess('sample-institute', 'owner@tieedu.test', 'student', fakeDb), /Unknown role/);
+  const owner = await run(`SELECT placement_role, status FROM placement_access WHERE user_id = 'u-owner' AND college_id = $1`, [r.college_id]);
+  assert.deepEqual(owner.rows, [{ placement_role: 'tpo_head', status: 'active' }]);
 
   // Offboarding export: every table, phones encrypted unless asked.
   const ex: any = await exportCollegeData(r.college_id);
