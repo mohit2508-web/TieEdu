@@ -148,7 +148,7 @@ function Sittings() {
       )}
       {rows && rows.length === 0 && <Empty>No exams scheduled yet.</Empty>}
       {rows && rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

@@ -2,10 +2,11 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Notice, Wordmark } from '@/components/ui';
+import { Notice } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
 import { SITE_URL, ld } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 interface PublicDrive {
   slug: string; title: string; roleTitle: string; description: string; location: string; ctc: string; orgName: string; orgSlug: string; visibility: string;
@@ -212,16 +213,7 @@ export default function DrivePage({ drive, invite }: { drive: PublicDrive; invit
           />
         )}
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/drives" className="text-sm font-semibold text-teal underline">
-            All drives
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto grid max-w-4xl gap-6 px-5 py-10 md:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <div>
@@ -258,6 +250,7 @@ export default function DrivePage({ drive, invite }: { drive: PublicDrive; invit
           <Signed drive={drive} invite={invite} />
         </aside>
       </main>
+      <PublicFooter />
     </>
   );
 }

@@ -2,7 +2,7 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
 import { SITE_URL } from '@/lib/site';
@@ -89,6 +89,7 @@ export default function Share({ c }: { c: Card }) {
           </Link>
         </p>
       </main>
+      <PublicFooter />
     </>
   );
 }

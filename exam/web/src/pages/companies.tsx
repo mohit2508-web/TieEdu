@@ -3,8 +3,9 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState, type FormEvent } from 'react';
-import { Empty, Wordmark } from '@/components/ui';
+import { Empty } from '@/components/ui';
 import { serverGet } from '@/lib/server';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 interface Row { slug: string; name: string; type: string; tagline: string; industry: string; headquarters: string; roles: number }
 interface Props { orgs: Row[]; type: string; q: string; down: boolean }
@@ -34,16 +35,7 @@ export default function Companies({ orgs, type, q, down }: Props) {
         <title>Verified companies and colleges · TiEEdu Exam</title>
         <meta name="description" content="Companies and colleges verified by TiEEdu that run hiring drives and exams on TiEEdu Exam." />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/login" className="text-sm font-semibold text-teal underline">
-            Candidate sign in
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-5xl px-5 py-10">
         <h1 className="text-3xl font-bold">Verified organisations</h1>
         <p className="mt-2 max-w-2xl text-ink-soft">Every organisation listed here was checked by the TiEEdu team (official domain, registration documents) before its page went public. Applying to their drives is free.</p>
@@ -79,6 +71,7 @@ export default function Companies({ orgs, type, q, down }: Props) {
           </div>
         </div>
       </main>
+      <PublicFooter />
     </>
   );
 }

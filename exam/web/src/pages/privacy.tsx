@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { Wordmark } from '@/components/ui';
 import { SITE_URL } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 /**
  * E9c: privacy notice (Digital Personal Data Protection Act, 2023). The
@@ -30,13 +30,7 @@ export default function Privacy() {
         <meta name="description" content="What personal data TiEEdu Exam collects, why, who sees it, how long we keep it and your rights." />
         <link rel="canonical" href={`${SITE_URL}/privacy`} />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-relaxed">
         <div>
           <h1 className="text-3xl font-bold">Privacy notice</h1>
@@ -107,6 +101,7 @@ export default function Privacy() {
           See also: <Link href="/security" className="underline">Security</Link>.
         </p>
       </main>
+      <PublicFooter />
     </>
   );
 }

@@ -75,7 +75,7 @@ function List() {
       )}
       {rows && rows.length === 0 && <Empty>No assessments yet.</Empty>}
       {rows && rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

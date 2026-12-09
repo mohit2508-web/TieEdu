@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { Wordmark } from '@/components/ui';
 import { SITE_URL } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 const CONTACT = (process.env.NEXT_PUBLIC_SECURITY_CONTACT || 'mailto:security@tieedu.in').replace(/^mailto:/, '');
 
@@ -14,13 +14,7 @@ export default function Security() {
         <meta name="description" content="How TiEEdu Exam protects exams and personal data, and how to report a security problem." />
         <link rel="canonical" href={`${SITE_URL}/security`} />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-relaxed">
         <div>
           <h1 className="text-3xl font-bold">Security</h1>
@@ -71,6 +65,7 @@ export default function Security() {
           Machine-readable contact: <a className="underline" href="/.well-known/security.txt">/.well-known/security.txt</a>
         </p>
       </main>
+      <PublicFooter />
     </>
   );
 }

@@ -83,7 +83,7 @@ function Audit() {
           ))}
       </div>
       <input className="input mb-4 max-w-xs" placeholder="Filter by action, e.g. org. or staff.login" value={action} onChange={(e) => setAction(e.target.value)} aria-label="Filter by action" />
-      <div className="card overflow-x-auto p-0">
+      <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>

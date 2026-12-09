@@ -1,8 +1,9 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Empty, Wordmark } from '@/components/ui';
+import { Empty } from '@/components/ui';
 import { serverGet } from '@/lib/server';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 interface Drive { slug: string; title: string; roleTitle: string; location: string; ctc: string; orgName: string; orgSlug: string; registrationClosesAt: string; eligibility: { batch_years: number[]; branches: string[]; min_cgpa: number | null } }
 
@@ -23,16 +24,7 @@ export default function Drives({ drives, q }: { drives: Drive[]; q: string }) {
         <title>Open hiring drives · TiEEdu Exam</title>
         <meta name="description" content="Open fresher hiring drives from organisations verified by TiEEdu. Registering is free." />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/exams" className="text-sm font-semibold text-teal underline">
-            My exams
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-5xl px-5 py-10">
         <h1 className="text-3xl font-bold">Open hiring drives</h1>
         <p className="mt-2 text-ink-soft">From organisations checked by TiEEdu. Registering is always free.</p>
@@ -61,6 +53,7 @@ export default function Drives({ drives, q }: { drives: Drive[]; q: string }) {
           ))}
         </div>
       </main>
+      <PublicFooter />
     </>
   );
 }

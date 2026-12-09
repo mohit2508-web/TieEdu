@@ -67,7 +67,7 @@ function Tasks() {
       {error && <Notice kind="error">{error}</Notice>}
       {tasks && tasks.length === 0 && <Empty>No {status} tasks.</Empty>}
       {tasks && tasks.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

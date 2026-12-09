@@ -57,7 +57,7 @@ function Integrity() {
       {!q && !error && <p className="text-sm text-ink-soft">Loading…</p>}
       {q && q.items.length === 0 && <Empty>{show === 'open' ? 'Nothing waiting for review.' : 'No decisions yet.'}</Empty>}
       {q && q.items.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

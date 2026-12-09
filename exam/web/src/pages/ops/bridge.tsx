@@ -70,7 +70,7 @@ function Bridge() {
       {s.launches.length === 0 ? (
         <Empty>None yet.</Empty>
       ) : (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

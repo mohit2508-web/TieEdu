@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { Empty } from '@/components/ui';
 import { fmtDate } from '@/lib/api';
 import { PHASE_CLS, PHASE_TEXT, type PublicContest } from '@/lib/contest';
@@ -65,6 +65,7 @@ export default function Contests({ contests, down }: Props) {
           </>
         )}
       </main>
+      <PublicFooter />
     </>
   );
 }

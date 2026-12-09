@@ -2,19 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { background: #FFF8EE; color: #2A1E14; }
-:focus-visible { outline: 3px solid #FFA41B; outline-offset: 2px; }
+@layer base {
+  html { -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility; }
+  html, body { background: #FFF8EE; color: #2A1E14; }
+  body { font-feature-settings: 'cv11', 'ss01'; }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  ::selection { background: #E3F0EE; color: #083D39; }
+  :focus-visible { outline: 3px solid #FFA41B; outline-offset: 2px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+}
 
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-teal text-white hover:bg-[#083d39]; }
-  .btn-ghost { @apply btn border border-rule bg-card text-ink hover:bg-paper; }
-  .btn-danger { @apply btn border border-danger/30 bg-danger-soft text-danger hover:bg-[#f8d3cd]; }
-  .input { @apply w-full rounded-lg border border-rule bg-card px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 focus:border-teal focus:outline-none; }
-  .label { @apply mb-1 block text-sm font-medium text-ink; }
-  .card { @apply rounded-xl border border-rule bg-card p-5; }
-  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  /* Buttons */
+  .btn { @apply inline-flex min-h-[2.5rem] select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition duration-150 ease-out active:translate-y-px disabled:pointer-events-none disabled:opacity-50; }
+  .btn-primary { @apply btn bg-teal text-white shadow-[0_1px_0_rgba(255,255,255,0.12)_inset,0_1px_2px_rgba(8,61,57,0.35)] hover:bg-teal-deep; }
+  .btn-ghost { @apply btn border border-rule bg-card text-ink shadow-[0_1px_2px_rgba(42,30,20,0.05)] hover:border-[#dcc9ad] hover:bg-sand; }
+  .btn-danger { @apply btn border border-danger/25 bg-danger-soft text-danger hover:border-danger/40 hover:bg-[#f9d6d0]; }
+  .btn-signal { @apply btn bg-signal text-ink shadow-[0_1px_2px_rgba(154,91,0,0.3)] hover:bg-[#f39a10]; }
+  .btn-quiet { @apply btn px-3 text-teal hover:bg-teal-soft; }
+  .btn-sm { @apply min-h-[2rem] rounded-lg px-3 py-1.5 text-xs; }
+  .btn-lg { @apply min-h-[3rem] rounded-xl px-6 text-base; }
+  .link { @apply font-semibold text-teal underline decoration-teal/30 underline-offset-[3px] transition hover:decoration-teal; }
+
+  /* Forms */
+  .input { @apply block w-full rounded-xl border border-rule bg-card px-3.5 py-2.5 text-sm text-ink shadow-[0_1px_2px_rgba(42,30,20,0.04)] transition placeholder:text-ink-faint/70 hover:border-[#dcc9ad] focus:border-teal focus:outline-none focus:ring-4 focus:ring-teal/10 disabled:bg-sand disabled:text-ink-soft; }
+  select.input { @apply cursor-pointer pr-9; }
+  textarea.input { @apply leading-relaxed; }
+  .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  input[type='checkbox'], input[type='radio'] { accent-color: #0B4F4A; }
+
+  /* Surfaces */
+  .card { @apply rounded-2xl border border-rule/80 bg-card p-5 shadow-card sm:p-6; }
+  .card-flat { @apply rounded-2xl border border-rule/80 bg-card p-5; }
+  .panel { @apply rounded-2xl border border-rule/70 bg-sand/60 p-5; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.08em] text-teal; }
+  .muted { @apply text-ink-soft; }
+  .kbd { @apply rounded-md border border-rule bg-card px-1.5 py-0.5 font-mono text-[11px] text-ink-soft shadow-[0_1px_0_#EBDDC6]; }
+
+  /* Chips */
+  .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+
+  /* Tables: wrap in .table-wrap for the rounded frame and sideways scroll on phones */
+  .table-wrap { @apply overflow-x-auto rounded-2xl border border-rule/80 bg-card shadow-card; }
   .table { @apply w-full text-left text-sm; }
-  .table th { @apply border-b border-rule px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink-soft; }
-  .table td { @apply border-b border-rule/70 px-3 py-2 align-top; }
+  .table th { @apply whitespace-nowrap border-b border-rule bg-sand/50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-soft; }
+  .table td { @apply border-b border-rule/60 px-4 py-3 align-top; }
+  .table tbody tr { @apply transition-colors hover:bg-paper/70; }
+  .table tbody tr:last-child td { @apply border-b-0; }
+
+  /* Skeleton loading */
+  .skeleton { @apply relative overflow-hidden rounded-lg bg-sand; }
+  .skeleton::after { content: ''; @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent; }
 }

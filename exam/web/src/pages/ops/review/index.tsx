@@ -18,7 +18,7 @@ function Queue() {
       {error && <Notice kind="error">{error}</Notice>}
       {items && items.length === 0 && <Empty>Nothing to review right now.</Empty>}
       {items && items.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

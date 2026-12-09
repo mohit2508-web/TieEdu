@@ -2,7 +2,7 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { Empty, Notice } from '@/components/ui';
 import { api } from '@/lib/api';
 import { serverGet } from '@/lib/server';
@@ -54,7 +54,7 @@ export default function Leaderboard({ initial, report }: Props) {
         {b.rows.length === 0 ? (
           <Empty>No results yet. Rows appear as people finish.</Empty>
         ) : (
-          <div className="card overflow-x-auto p-0">
+          <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
@@ -109,6 +109,7 @@ export default function Leaderboard({ initial, report }: Props) {
           {b.total} ranked{b.total > b.rows.length ? `; showing the top ${b.rows.length}` : ''}. Names are the leaderboard names people chose.
         </p>
       </main>
+      <PublicFooter />
     </>
   );
 }

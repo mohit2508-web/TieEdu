@@ -105,7 +105,7 @@ function Centres() {
       )}
       {list && list.length === 0 && <Empty>No centres yet.</Empty>}
       {list && list.length > 0 && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

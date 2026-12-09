@@ -1,7 +1,7 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { fmtDate } from '@/lib/api';
 import { serverGet } from '@/lib/server';
 
@@ -51,6 +51,7 @@ export default function VerifyCertificate({ v, code }: Props) {
           </section>
         )}
       </main>
+      <PublicFooter />
     </>
   );
 }

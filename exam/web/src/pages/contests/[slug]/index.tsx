@@ -2,7 +2,7 @@ import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import PublicHeader from '@/components/PublicHeader';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 import { Notice } from '@/components/ui';
 import { api, ApiError, errText, fmtDate } from '@/lib/api';
 import { PHASE_CLS, PHASE_TEXT, type PublicContest } from '@/lib/contest';
@@ -242,6 +242,7 @@ export default function ContestPage({ contest: c }: Props) {
           </aside>
         </div>
       </main>
+      <PublicFooter />
     </>
   );
 }

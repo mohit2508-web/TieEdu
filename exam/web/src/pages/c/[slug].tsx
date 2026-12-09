@@ -1,9 +1,9 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Wordmark } from '@/components/ui';
 import { serverGet } from '@/lib/server';
 import { ld } from '@/lib/site';
+import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 interface Org {
   slug: string; name: string; type: string; domain: string | null; verified_at: string; tagline: string; about: string; website: string; industry: string; headquarters: string;
@@ -40,16 +40,7 @@ export default function OrgPublicPage({ org, drives }: { org: Org; drives: OpenD
         <meta name="description" content={`${org.name}. ${org.tagline}`.slice(0, 160)} />
         <script type="application/ld+json" dangerouslySetInnerHTML={ld(jsonLd)} />
       </Head>
-      <header className="border-b border-rule bg-card">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-5 py-4">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          <Link href="/companies" className="text-sm font-semibold text-teal underline">
-            All organisations
-          </Link>
-        </div>
-      </header>
+      <PublicHeader />
       <main className="mx-auto max-w-4xl space-y-8 px-5 py-10">
         <div className="flex items-start gap-4">
           <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-teal text-2xl font-bold text-white">
@@ -140,6 +131,7 @@ export default function OrgPublicPage({ org, drives }: { org: Org; drives: OpenD
         </section>
         <p className="text-xs text-ink-soft">This page is written by {org.name}. Last updated {date(org.updated_at)}. Report a problem: tell the TiEEdu team.</p>
       </main>
+      <PublicFooter />
     </>
   );
 }

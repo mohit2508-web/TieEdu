@@ -332,7 +332,7 @@ function DriveView() {
       )}
 
       {tab === 'registrations' && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           {regs && regs.length === 0 && <p className="p-5 text-sm text-ink-soft">Nobody has registered yet.</p>}
           {regs && regs.length > 0 && (
             <table className="table">

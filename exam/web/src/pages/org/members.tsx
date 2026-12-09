@@ -82,7 +82,7 @@ function Members() {
         </form>
       )}
       {rows && (
-        <div className="card overflow-x-auto p-0">
+        <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>

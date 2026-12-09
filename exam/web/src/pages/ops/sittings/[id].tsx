@@ -219,7 +219,7 @@ function SittingView() {
       )}
 
       {!s.on_demand && (
-      <div className="card overflow-x-auto p-0">
+      <div className="table-wrap">
         <table className="table">
           <thead>
             <tr>
