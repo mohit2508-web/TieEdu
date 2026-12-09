@@ -45,6 +45,7 @@ test('live: student apply, notices with receipts, approved exports', async () =>
   await cloud.seedCompanyDna();
   await cloud.ensurePlacementDriveRoomTables();
   await cloud.ensurePlacementDriveExtraTables();
+  await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','col-a',false)`);
   process.env.PLACEMENT_PII_KEY = Buffer.alloc(32, 5).toString('base64');

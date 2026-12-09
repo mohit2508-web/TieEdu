@@ -5,8 +5,9 @@ import { requirePlacementAuth, requirePlacementScope } from '../middleware/place
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
+import { companyAsked, decideNetwork, moderateDebrief, myDebriefs, networkQueue, studentDrivesWithAsked, submitDebrief, vaultForCollege } from '../placement/vault';
 import { accreditationCsv, accreditationReport, forecast, placementRegister, riskList } from '../placement/analytics';
-import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentDrives, studentNotice, studentRespond } from '../placement/driveExtras';
+import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
 import { skillSummary } from '../placement/skillSummary';
@@ -286,7 +287,7 @@ placementCloudRouter.get('/exports/pending', requirePlacementAuth, requirePlacem
 placementCloudRouter.post('/exports/:id/decision', requirePlacementAuth, requirePlacementScope('placement.nudges.approve'), rateLimit(30), handle((req) => decideExport(req.placement!, req.params.id, req.body?.approve === true)));
 placementCloudRouter.post('/exports/:id/download', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(10), handle((req) => downloadExport(req.placement!, req.params.id)));
 
-placementCloudRouter.get('/student/drives', requireAuth, rateLimit(30), handle((req) => studentDrives(req.user!.id)));
+placementCloudRouter.get('/student/drives', requireAuth, rateLimit(30), handle((req) => studentDrivesWithAsked(req.user!.id)));
 placementCloudRouter.post('/student/drives/:id/respond', requireAuth, rateLimit(20), handle((req) => studentRespond(req.user!.id, req.params.id, req.body?.interested)));
 placementCloudRouter.post('/student/notices/:id/read', requireAuth, rateLimit(60), handle((req) => studentNotice(req.user!.id, req.params.id, req.body?.ack === true)));
 
@@ -300,3 +301,15 @@ placementCloudRouter.get('/analytics/register', requirePlacementAuth, requirePla
 placementCloudRouter.post('/analytics/register/download', requirePlacementAuth, requirePlacementScope('placement.audit.read'), rateLimit(10), handle((req) => placementRegister(req.placement!, typeof req.body?.season === 'string' ? req.body.season : undefined, true)));
 placementCloudRouter.get('/analytics/forecast', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => forecast(req.placement!)));
 placementCloudRouter.get('/analytics/risk', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => riskList(req.placement!)));
+
+// ---------------------------------------------------------------------------
+// Interview Vault (P5b)
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.post('/student/debriefs', requireAuth, rateLimit(10), handle((req) => submitDebrief(req.user!.id, req.body)));
+placementCloudRouter.get('/student/debriefs', requireAuth, rateLimit(30), handle((req) => myDebriefs(req.user!.id)));
+placementCloudRouter.get('/vault', requirePlacementAuth, requirePlacementScope('placement.interviews.read'), rateLimit(60), handle((req) => vaultForCollege(req.placement!)));
+placementCloudRouter.post('/vault/:id/moderate', requirePlacementAuth, requirePlacementScope('placement.interviews.write'), rateLimit(60), handle((req) => moderateDebrief(req.placement!, req.params.id, req.body)));
+placementCloudRouter.get('/vault-network', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), handle((req) => networkQueue(req.placement!)));
+placementCloudRouter.post('/vault-network/:id', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(60), handle((req) => decideNetwork(req.placement!, req.params.id, req.body?.approve === true)));
+placementCloudRouter.get('/companies/:id/asked', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(60), handle((req) => companyAsked(req.placement!, req.params.id)));

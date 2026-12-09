@@ -103,6 +103,7 @@ test('live: library counts, company detail, what-if delta, scope, campus rules, 
   await cloud.ensurePlacementCompanyDnaTables();
   await cloud.ensurePlacementDriveRoomTables();
   await cloud.ensurePlacementDriveExtraTables();
+  await cloud.ensurePlacementVaultTables();
   assert.equal(await cloud.seedCompanyDna(), 20);
   await run(`UPDATE placement_company_dna SET edited_by = 'owner', programme = 'Edited' WHERE id = 'tcs-codevita'`);
   assert.equal(await cloud.seedCompanyDna(), 19, 'a row someone edited is not overwritten by the seed');

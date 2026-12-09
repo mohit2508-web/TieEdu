@@ -33,6 +33,7 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'pc_notice_read',
   'pc_export',
   'pc_export_template',
+  'pc_debrief',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -368,6 +369,42 @@ export async function ensurePlacementDriveExtraTables(): Promise<void> {
   `);
 }
 
+/**
+ * Interview Vault (plan M6, P5b). One debrief per student per drive (or per
+ * company when there was no drive in the portal). status: campus moderation;
+ * network: anonymous sharing across TiEEdu campuses, which needs the
+ * student's consent, the college's nomination and TiEEdu's approval.
+ */
+export async function ensurePlacementVaultTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_debrief (
+      id            TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id    TEXT NOT NULL,
+      roll_no       TEXT NOT NULL,
+      drive_id      TEXT REFERENCES pc_drive(id) ON DELETE SET NULL,
+      dna_id        TEXT,
+      company       TEXT NOT NULL,
+      role          TEXT NOT NULL DEFAULT '',
+      outcome       TEXT NOT NULL DEFAULT 'not_said',
+      rounds        JSONB NOT NULL DEFAULT '[]',
+      tips          TEXT,
+      share_name    BOOLEAN NOT NULL DEFAULT FALSE,
+      network_ok    BOOLEAN NOT NULL DEFAULT TRUE,
+      status        TEXT NOT NULL DEFAULT 'pending',
+      network       TEXT NOT NULL DEFAULT 'none',
+      moderated_by  TEXT,
+      moderated_at  TIMESTAMPTZ,
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_debrief_status CHECK (status IN ('pending','campus','rejected')),
+      CONSTRAINT pc_debrief_network CHECK (network IN ('none','nominated','approved','declined')),
+      CONSTRAINT pc_debrief_outcome CHECK (outcome IN ('selected','rejected','in_process','not_said'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_debrief_company_idx ON pc_debrief(college_id, lower(company), status);`);
+  await getPool().query(`CREATE UNIQUE INDEX IF NOT EXISTS pc_debrief_one_per_drive ON pc_debrief(college_id, roll_no, drive_id) WHERE drive_id IS NOT NULL;`);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -424,6 +461,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await seedCompanyDna();
     await ensurePlacementDriveRoomTables();
     await ensurePlacementDriveExtraTables();
+    await ensurePlacementVaultTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

@@ -487,6 +487,8 @@ export interface StudentDrive {
   band: Band | null;
   sprint: { skill: string; name: string; have: number; need: number; must: boolean; label: string; href: string }[];
   notices: { id: string; title: string; body: string; needs_ack: boolean; created_at: string; read: boolean; acked: boolean }[];
+  asked?: Asked;
+  my_debrief?: string | null;
 }
 export const myDrives = () => call<{ linked: boolean; drives: StudentDrive[] }>('/student/drives');
 export const respondToDrive = (id: string, interested: boolean) => call<{ registration: string }>(`/student/drives/${encodeURIComponent(id)}/respond`, { method: 'POST', body: { interested } });
@@ -556,3 +558,23 @@ export function saveCsv(filename: string, csv: string): void {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// ---------- interview vault (P5b) ----------
+
+export interface VaultRound { name: string; questions: string[]; difficulty: number | null }
+export interface AskedQuestion { question: string; round: string; difficulty: number | null; where: 'campus' | 'network'; month: string }
+export interface Asked { questions: AskedQuestion[]; total: number; from_campus: number; from_network: number; avg_difficulty: number | null }
+export interface VaultView {
+  can_moderate: boolean;
+  companies: { company: string; debriefs: number }[];
+  wall: { id: string; company: string; role: string; outcome: string; rounds: VaultRound[]; tips: string | null; by: string; network: string; created_at: string }[];
+  pending: { id: string; company: string; role: string; outcome: string; rounds: VaultRound[]; tips: string | null; name: string; roll_no: string; share_name: boolean; network_ok: boolean; created_at: string }[];
+}
+export const getVault = () => call<VaultView>('/vault');
+export const moderateDebrief = (id: string, action: 'approve' | 'reject', nominate: boolean) =>
+  call<{ status: string; network: string }>(`/vault/${encodeURIComponent(id)}/moderate`, { method: 'POST', body: { action, nominate } });
+export const getNetworkQueue = () => call<{ queue: { id: string; company: string; role: string; outcome: string; rounds: VaultRound[]; tips: string | null; created_at: string }[] }>('/vault-network');
+export const decideNetwork = (id: string, approve: boolean) => call<{ network: string }>(`/vault-network/${encodeURIComponent(id)}`, { method: 'POST', body: { approve } });
+export const companyAsked = (dnaId: string) => call<Asked>(`/companies/${encodeURIComponent(dnaId)}/asked`);
+export const submitDebrief = (body: { drive_id?: string; company?: string; role?: string; outcome: string; rounds: { name: string; questions: string[]; difficulty: number | null }[]; tips: string; share_name: boolean; network_ok: boolean }) =>
+  call<{ id: string; updated: boolean }>('/student/debriefs', { method: 'POST', body });

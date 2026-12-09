@@ -3,7 +3,111 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Building2, CalendarDays, CheckCircle2, ChevronRight, Loader2, Megaphone, ShieldAlert, Target, XCircle } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { myDrives, readNotice, respondToDrive, type StudentDrive } from '@/lib/placementCloudApi';
+import { myDrives, readNotice, respondToDrive, submitDebrief, type StudentDrive } from '@/lib/placementCloudApi';
+
+/** After a drive: share what each round asked (moderated by the placement cell; contact details removed). */
+const ShareForm: React.FC<{ d: StudentDrive; onDone: () => void }> = ({ d, onDone }) => {
+  const [open, setOpen] = useState(false);
+  const [rounds, setRounds] = useState(() => (d.rounds.length ? d.rounds : ['Online test', 'Interview']).map((name) => ({ name, text: '', difficulty: '' })));
+  const [outcome, setOutcome] = useState(d.outcome === 'selected' ? 'selected' : d.outcome === 'rejected' ? 'rejected' : 'in_process');
+  const [tips, setTips] = useState('');
+  const [shareName, setShareName] = useState(false);
+  const [networkOk, setNetworkOk] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus-ring">
+        Share what {d.company} asked you
+      </button>
+    );
+  }
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await submitDebrief({
+        drive_id: d.id,
+        outcome,
+        rounds: rounds.map((r) => ({ name: r.name, questions: r.text.split('\n').map((x) => x.trim()).filter(Boolean), difficulty: r.difficulty ? Number(r.difficulty) : null })),
+        tips,
+        share_name: shareName,
+        network_ok: networkOk,
+      });
+      onDone();
+    } catch (e2: any) {
+      setErr(e2?.message || 'Could not send');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={send} className="mt-3 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
+      <p className="text-sm font-semibold text-gray-900">What did each round ask?</p>
+      {rounds.map((r, i) => (
+        <div key={i}>
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`rq-${d.id}-${i}`} className="text-sm font-medium text-gray-800">
+              {r.name}
+            </label>
+            <select
+              aria-label={`Difficulty of ${r.name}`}
+              value={r.difficulty}
+              onChange={(e) => setRounds(rounds.map((x, j) => (j === i ? { ...x, difficulty: e.target.value } : x)))}
+              className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm"
+            >
+              <option value="">Difficulty</option>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n} of 5
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            id={`rq-${d.id}-${i}`}
+            value={r.text}
+            onChange={(e) => setRounds(rounds.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+            placeholder="One question per line"
+            rows={3}
+            className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-base"
+          />
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-3 items-center">
+        <label htmlFor={`oc-${d.id}`} className="text-sm text-gray-700">
+          Result
+        </label>
+        <select id={`oc-${d.id}`} value={outcome} onChange={(e) => setOutcome(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm">
+          <option value="selected">Selected</option>
+          <option value="rejected">Not selected</option>
+          <option value="in_process">Waiting for the result</option>
+          <option value="not_said">Rather not say</option>
+        </select>
+      </div>
+      <textarea value={tips} onChange={(e) => setTips(e.target.value)} placeholder="One tip for juniors (optional)" rows={2} className="w-full rounded-lg border border-gray-200 bg-white p-2 text-base" aria-label="Tip for juniors" />
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={shareName} onChange={(e) => setShareName(e.target.checked)} className="mt-1" />
+        Show my name to juniors on my campus
+      </label>
+      <label className="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" checked={networkOk} onChange={(e) => setNetworkOk(e.target.checked)} className="mt-1" />
+        Let TiEEdu share the questions with other colleges, without my name or college
+      </label>
+      {err && <p className="text-sm text-red-700">{err}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className="btn btn-primary px-4 py-2 text-sm focus-ring">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Share'}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-xl border border-gray-200 px-4 py-2 text-sm text-gray-700">
+          Cancel
+        </button>
+      </div>
+      <p className="text-xs text-gray-500">Your placement cell checks it before juniors see it. Phone numbers and emails are removed.</p>
+    </form>
+  );
+};
 
 /**
  * My campus drives (TPO_PLACEMENT_CLOUD_PLAN.md P4b, wave 3 #1–2): the drives
@@ -115,6 +219,28 @@ const DriveCard: React.FC<{ d: StudentDrive; onChange: () => void }> = ({ d, onC
           ))}
         </div>
       )}
+
+      {d.asked && d.asked.questions.length > 0 && (
+        <details className="mt-4 border-t border-gray-100 pt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-gray-900">
+            What {d.company} asked seniors ({d.asked.total})
+          </summary>
+          <ul className="mt-2 space-y-1.5 text-sm text-gray-700">
+            {d.asked.questions.map((x, i) => (
+              <li key={i}>
+                {x.question} <span className="text-xs text-gray-500">· {x.round}{x.where === 'network' ? ' · another campus' : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {d.registration === 'registered' && (d.outcome !== 'pending' || (left !== null && left <= 0)) &&
+        (d.my_debrief ? (
+          <p className="mt-3 text-sm text-gray-500">Thank you for sharing. {d.my_debrief === 'pending' ? 'Your placement cell is checking it.' : d.my_debrief === 'campus' ? 'Juniors can see it now.' : ''}</p>
+        ) : (
+          <ShareForm d={d} onDone={onChange} />
+        ))}
 
       {d.sprint.length > 0 && d.outcome === 'pending' && !d.blocked_reason && (
         <div className="mt-4 border-t border-gray-100 pt-3">

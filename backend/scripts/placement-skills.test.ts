@@ -105,6 +105,7 @@ test('live: sync links roster to accounts, stores evidence and levels, filters a
   await cloud.ensurePlacementCompanyDnaTables();
   await cloud.ensurePlacementDriveRoomTables();
   await cloud.ensurePlacementDriveExtraTables();
+  await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementCloudRls();
 
   await run(`INSERT INTO placement_student (college_id, roll_no, name, branch, email) VALUES

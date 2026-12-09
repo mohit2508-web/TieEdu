@@ -9,7 +9,7 @@ import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
 import { BAND_META, BAND_ORDER, BandBar, BandPill } from '@/components/pc/Band';
 import { LEVEL_NAMES, SkillMeter } from '@/components/pc/SkillMeter';
-import { getCompany, setCampusRules, type Band, type BranchFamily, type CompanyDetail, type Eligibility } from '@/lib/placementCloudApi';
+import { companyAsked, getCompany, setCampusRules, type Asked, type Band, type BranchFamily, type CompanyDetail, type Eligibility } from '@/lib/placementCloudApi';
 
 /**
  * One company for one campus (TPO_PLACEMENT_CLOUD_PLAN.md M4, §4 "Why not
@@ -46,6 +46,10 @@ const Body: React.FC = () => {
   const [msg, setMsg] = useState<string | null>(null);
   const [form, setForm] = useState<Record<string, any> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const [asked, setAsked] = useState<Asked | null>(null);
+  useEffect(() => {
+    if (id) companyAsked(id).then(setAsked).catch(() => setAsked(null));
+  }, [id]);
 
   const load = useCallback(
     (wi?: { min_cgpa?: number; max_backlogs?: number }) =>
@@ -347,6 +351,35 @@ const Body: React.FC = () => {
             </p>
           </div>
         </div>
+
+        {asked && (
+          <div className={s.card} style={{ marginTop: 14 }}>
+            <div className={s.cardHead}>
+              <h3>What {c.company} asked</h3>
+              <small>
+                {asked.total} question{asked.total === 1 ? '' : 's'} · {asked.from_campus} from your campus, {asked.from_network} from other TiEEdu campuses
+                {asked.avg_difficulty ? ` · difficulty ${asked.avg_difficulty}/5` : ''}
+              </small>
+            </div>
+            {asked.questions.length ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '4px 24px' }}>
+                {asked.questions.map((x, i) => (
+                  <div key={i} className={s.kv} style={{ gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+                    <span style={{ color: 'var(--pc-ink)' }}>
+                      {x.question}
+                      <span className={s.sub}>
+                        {x.round} · {x.month}
+                      </span>
+                    </span>
+                    <span className={`${s.pill} ${x.where === 'campus' ? s.pBlu : ''}`}>{x.where === 'campus' ? 'your campus' : 'network'}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className={s.note} style={{ margin: 0 }}>Nothing shared yet. Students can share after each drive; approved questions appear here.</p>
+            )}
+          </div>
+        )}
 
         <div className={s.card} style={{ marginTop: 14 }}>
           <div className={s.cardHead}>
