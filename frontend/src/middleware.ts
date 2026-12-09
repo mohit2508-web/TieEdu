@@ -20,6 +20,20 @@ import { isTpoHostName, stripTpoPrefix } from '@/lib/tpoHost';
 
 const PORTAL_URL = (process.env.NEXT_PUBLIC_TPO_PORTAL_URL || '').replace(/\/+$/, '');
 
+/**
+ * Main-site pages the portal links to (cookie banner, footer, sign-in help).
+ * On the tpo host they go to the same page on the main site instead of the
+ * portal's 404.
+ */
+const MAIN_SITE_PAGES = new Set(['/privacy', '/terms', '/cookies', '/refund-policy', '/contact', '/about', '/forgot-password', '/reset-password', '/signup', '/verify-email']);
+
+function mainSiteOrigin(req: NextRequest, host: string): string {
+  const configured = (process.env.NEXT_PUBLIC_MAIN_SITE_URL || '').replace(/\/+$/, '');
+  if (configured) return configured;
+  const proto = req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '') || 'https';
+  return `${proto}://${host.replace(/^tpo\./i, '')}`;
+}
+
 export function middleware(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   const { pathname, search } = req.nextUrl;
@@ -32,6 +46,11 @@ export function middleware(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = stripTpoPrefix(pathname);
       return NextResponse.redirect(url, 308);
+    }
+    if (MAIN_SITE_PAGES.has(pathname)) {
+      // A plain Location header: NextResponse.redirect would shorten a URL on
+      // what Next thinks is its own origin to a path, which loops on this host.
+      return new NextResponse(null, { status: 307, headers: { Location: `${mainSiteOrigin(req, host)}${pathname}${search}` } });
     }
     const url = req.nextUrl.clone();
     url.pathname = pathname === '/' ? '/tpo' : `/tpo${pathname}`;
