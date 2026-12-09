@@ -344,7 +344,7 @@ export async function driveDetail(auth: PlacementAuthority, id: string) {
 // Write: registration, rounds, no-shows, offers, status
 // ---------------------------------------------------------------------------
 
-async function loadDrive(q: TenantQuery, collegeId: string, id: string) {
+export async function loadDrive(q: TenantQuery, collegeId: string, id: string) {
   const d = await q(`SELECT * FROM pc_drive WHERE college_id = $1 AND id = $2`, [collegeId, String(id).slice(0, 80)]);
   if (!d.rows[0]) throw new StudentsError(404, 'Drive not found');
   const drive = driveFrom(d.rows[0]);
@@ -440,7 +440,7 @@ export async function recordOffers(auth: PlacementAuthority, id: string, body: a
       const o = await q(
         `INSERT INTO placement_offer (college_id, roll_no, season_id, company_id, ctc_lpa, offer_type, offer_date, source, verified_at, verified_by, proof)
          VALUES ($1,$2,$3,$4,$5,'FTE',$6,'campus',NOW(),$7,$8) RETURNING offer_id`,
-        [collegeId, roll_no, drive.season_id, companyId, ctc, drive.drive_date, auth.userId, `Drive Room result list (${drive.company})`]
+        [collegeId, roll_no, drive.season_id, companyId, ctc, drive.drive_date, auth.userId, auth.userId.startsWith("recruiter:") ? `Entered by verified recruiter (${drive.company})` : `Drive Room result list (${drive.company})`]
       );
       await q(
         `UPDATE pc_drive_candidate SET outcome = 'selected', round_reached = $4, offer_ctc = $5, offer_id = $6, updated_by = $7, updated_at = NOW()

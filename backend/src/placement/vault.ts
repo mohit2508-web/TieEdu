@@ -254,6 +254,8 @@ export async function studentDrivesWithAsked(userId: string) {
   const base = await studentDrives(userId);
   if (!base.linked || !base.drives.length) return { ...base, debriefs: [] };
   const me = await studentIdentity(userId);
+  const { studentRecruiterBits } = await import('./recruiterPortal');
+  const bits = await studentRecruiterBits(me!.collegeId, me!.roll, base.drives.map((d: any) => d.id));
   return withCollege(me!.collegeId, async (q) => {
     const ids = base.drives.map((d: any) => d.id);
     const dna = await q(`SELECT id, dna_id FROM pc_drive WHERE college_id = $1 AND id = ANY($2::text[])`, [me!.collegeId, ids]);
@@ -263,7 +265,7 @@ export async function studentDrivesWithAsked(userId: string) {
     const drives = [];
     for (const d of base.drives as any[]) {
       const asked = await askedFor(q, me!.collegeId, d.company, dnaOf.get(d.id) || null, 8);
-      drives.push({ ...d, asked, my_debrief: shared.get(d.id) || null });
+      drives.push({ ...d, asked, my_debrief: shared.get(d.id) || null, recruiter: bits.get(d.id) || null });
     }
     return { linked: true, drives };
   });

@@ -35,6 +35,7 @@ test('live: NAAC/NBA/NIRF/AISHE numbers, register, forecast + trust, early warni
   await cloud.ensurePlacementDriveExtraTables();
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
+  await cloud.ensurePlacementRecruiterTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','col-a',false)`);
 

@@ -9,6 +9,8 @@ import { companyAsked, decideNetwork, moderateDebrief, myDebriefs, networkQueue,
 import { accreditationCsv, accreditationReport, forecast, placementRegister, riskList } from '../placement/analytics';
 import { brochureData, listOffers, publicBadge, publicStats, publishStats, saveProfile, statsOverview, verifyOffers } from '../placement/proof';
 import { createProgramme, createVendor, listTraining, trainingRoi, updateMembers } from '../placement/vendors';
+import { driveRecruiters, recruiterDrive, recruiterDrives, recruiterFeedback, recruiterOffers, recruiterRound, recruiterSlots, setDriveRecruiter, studentBookSlot, studentConsent } from '../placement/recruiterPortal';
+import { createPool, listPools, poolInvites, respondPool, setPoolRecruiter } from '../placement/pools';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
@@ -347,3 +349,23 @@ placementCloudRouter.get('/public/stats/:slug', rateLimit(120), (req, res, next)
   res.setHeader('Cache-Control', 'public, max-age=300');
   next();
 }, handle((req) => publicStats(req.params.slug)));
+
+// ---------------------------------------------------------------------------
+// P6c: recruiter self-service (verified recruiters, consenting students) and
+// TiEEdu pool drives.
+// ---------------------------------------------------------------------------
+placementCloudRouter.get('/drive-room/:id/recruiters', requirePlacementAuth, requirePlacementScope('placement.drives.read'), rateLimit(60), handle((req) => driveRecruiters(req.placement!, req.params.id)));
+placementCloudRouter.post('/drive-room/:id/recruiters', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(20), handle((req) => setDriveRecruiter(req.placement!, req.params.id, req.body)));
+placementCloudRouter.post('/student/drives/:id/consent', requireAuth, rateLimit(20), handle((req) => studentConsent(req.user!.id, req.params.id, req.body?.allow)));
+placementCloudRouter.post('/student/drives/:id/slot', requireAuth, rateLimit(20), handle((req) => studentBookSlot(req.user!.id, req.params.id, req.body?.slot_id ?? null)));
+placementCloudRouter.get('/recruiter/drives', requireAuth, rateLimit(60), handle((req) => recruiterDrives(req.user!.id)));
+placementCloudRouter.get('/recruiter/drives/:id', requireAuth, rateLimit(60), handle((req) => recruiterDrive(req.user!.id, req.params.id)));
+placementCloudRouter.post('/recruiter/drives/:id/rounds', requireAuth, rateLimit(30), handle((req) => recruiterRound(req.user!.id, req.params.id, req.body)));
+placementCloudRouter.post('/recruiter/drives/:id/offers', requireAuth, rateLimit(20), handle((req) => recruiterOffers(req.user!.id, req.params.id, req.body)));
+placementCloudRouter.post('/recruiter/drives/:id/slots', requireAuth, rateLimit(30), handle((req) => recruiterSlots(req.user!.id, req.params.id, req.body)));
+placementCloudRouter.post('/recruiter/drives/:id/feedback', requireAuth, rateLimit(20), handle((req) => recruiterFeedback(req.user!.id, req.params.id, req.body)));
+placementCloudRouter.get('/pools', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => listPools(req.placement!)));
+placementCloudRouter.post('/pools', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(10), handle((req) => createPool(req.placement!, req.body)));
+placementCloudRouter.post('/pools/:id/recruiter', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(20), handle((req) => setPoolRecruiter(req.placement!, req.params.id, req.body)));
+placementCloudRouter.get('/pool-invites', requirePlacementAuth, requirePlacementScope('placement.drives.read'), rateLimit(30), handle((req) => poolInvites(req.placement!)));
+placementCloudRouter.post('/pool-invites/:id', requirePlacementAuth, requirePlacementScope('placement.drives.write'), rateLimit(10), handle((req) => respondPool(req.placement!, req.params.id, req.body)));

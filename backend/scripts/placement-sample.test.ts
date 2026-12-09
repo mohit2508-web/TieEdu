@@ -42,6 +42,7 @@ test('sample college: build, screens, sync skip, removal', async () => {
   await cloud.ensurePlacementDriveExtraTables();
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
+  await cloud.ensurePlacementRecruiterTables();
   await cloud.ensurePlacementCloudRls();
   await run(`INSERT INTO placement_college (college_id, slug, name) VALUES ('real','real-college','Real')`);
   await run(`INSERT INTO placement_student (college_id, roll_no, name) VALUES ('real','R1','Kept')`);

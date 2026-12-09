@@ -41,6 +41,7 @@ test('live: proof, published stats, brochure, vendor ROI', async () => {
   await cloud.ensurePlacementDriveExtraTables();
   await cloud.ensurePlacementVaultTables();
   await cloud.ensurePlacementProofTables();
+  await cloud.ensurePlacementRecruiterTables();
   await cloud.ensurePlacementCloudRls();
   await run(`SELECT set_config('app.college_id','*',false)`);
   await run(`INSERT INTO placement_college (college_id, slug, name) VALUES ('col-p','proof-college','Proof College')`);

@@ -36,6 +36,11 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'pc_debrief',
   'pc_stats_publish',
   'pc_college_profile',
+  'pc_drive_recruiter',
+  'pc_slot',
+  'pc_slot_booking',
+  'pc_recruiter_feedback',
+  'pc_pool_college',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -437,6 +442,102 @@ export async function ensurePlacementProofTables(): Promise<void> {
   `);
 }
 
+/**
+ * P6c: recruiter self-service and TiEEdu pool drives.
+ * - A college attaches a TiEEdu-verified recruiter (db.json recruiters, E4)
+ *   to a drive. Registered students are asked whether that company may see
+ *   their name, college email, branch, CGPA and verified skills; the
+ *   recruiter sees only students who said yes, enters round results and
+ *   offers for them, opens interview slots and leaves batch feedback.
+ * - A pool drive is run by TiEEdu across several colleges. Each college's
+ *   TPO joins (a normal pc_drive is created in their college) or declines.
+ */
+export async function ensurePlacementRecruiterTables(): Promise<void> {
+  await getPool().query(`ALTER TABLE pc_drive_candidate ADD COLUMN IF NOT EXISTS share_consent TEXT`);
+  await getPool().query(`ALTER TABLE pc_drive_candidate ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ`);
+  await getPool().query(`ALTER TABLE pc_drive ADD COLUMN IF NOT EXISTS pool_id TEXT`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_drive_recruiter (
+      college_id        TEXT NOT NULL,
+      drive_id          TEXT NOT NULL REFERENCES pc_drive(id) ON DELETE CASCADE,
+      recruiter_id      TEXT NOT NULL,
+      recruiter_user_id TEXT NOT NULL,
+      company           TEXT NOT NULL,
+      status            TEXT NOT NULL DEFAULT 'active',
+      added_by          TEXT NOT NULL,
+      added_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, drive_id, recruiter_id),
+      CONSTRAINT pc_dr_status CHECK (status IN ('active','removed'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_dr_user_idx ON pc_drive_recruiter(recruiter_user_id, status);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_slot (
+      id         TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      college_id TEXT NOT NULL,
+      drive_id   TEXT NOT NULL REFERENCES pc_drive(id) ON DELETE CASCADE,
+      starts_at  TIMESTAMPTZ NOT NULL,
+      minutes    INT NOT NULL DEFAULT 30,
+      capacity   INT NOT NULL DEFAULT 1,
+      place      TEXT NOT NULL DEFAULT '',
+      created_by TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_slot_ranges CHECK (minutes BETWEEN 5 AND 480 AND capacity BETWEEN 1 AND 500)
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS pc_slot_drive_idx ON pc_slot(college_id, drive_id, starts_at);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_slot_booking (
+      college_id TEXT NOT NULL,
+      drive_id   TEXT NOT NULL,
+      roll_no    TEXT NOT NULL,
+      slot_id    TEXT NOT NULL REFERENCES pc_slot(id) ON DELETE CASCADE,
+      booked_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, drive_id, roll_no)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_recruiter_feedback (
+      college_id   TEXT NOT NULL,
+      drive_id     TEXT NOT NULL REFERENCES pc_drive(id) ON DELETE CASCADE,
+      recruiter_id TEXT NOT NULL,
+      rating       INT NOT NULL,
+      gaps         JSONB NOT NULL DEFAULT '[]',
+      note         TEXT,
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, drive_id, recruiter_id),
+      CONSTRAINT pc_rf_rating CHECK (rating BETWEEN 1 AND 5)
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_pool (
+      id           TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+      title        TEXT NOT NULL,
+      dna_id       TEXT NOT NULL,
+      drive_date   DATE,
+      register_by  DATE,
+      notes        TEXT,
+      recruiter_id TEXT,
+      status       TEXT NOT NULL DEFAULT 'open',
+      created_by   TEXT NOT NULL,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CONSTRAINT pc_pool_status CHECK (status IN ('open','closed','cancelled'))
+    );
+  `);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS pc_pool_college (
+      pool_id    TEXT NOT NULL REFERENCES pc_pool(id) ON DELETE CASCADE,
+      college_id TEXT NOT NULL,
+      status     TEXT NOT NULL DEFAULT 'invited',
+      drive_id   TEXT,
+      decided_by TEXT,
+      decided_at TIMESTAMPTZ,
+      PRIMARY KEY (pool_id, college_id),
+      CONSTRAINT pc_pc_status CHECK (status IN ('invited','joined','declined'))
+    );
+  `);
+}
+
 /** Seeds or refreshes the library from code; rows a person has edited are left alone. */
 export async function seedCompanyDna(): Promise<number> {
   const { COMPANY_DNA } = await import('../data/companyDna2026');
@@ -495,6 +596,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementDriveExtraTables();
     await ensurePlacementVaultTables();
     await ensurePlacementProofTables();
+    await ensurePlacementRecruiterTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);
