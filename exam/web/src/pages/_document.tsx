@@ -5,7 +5,7 @@ export default function Document() {
     <Html lang="en">
       <Head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta name="theme-color" content="#0B4F4A" />
+        <meta name="theme-color" content="#0C1A2E" />
         <meta name="application-name" content="TiEEdu Exam" />
       </Head>
       <body className="bg-paper font-sans text-ink antialiased">

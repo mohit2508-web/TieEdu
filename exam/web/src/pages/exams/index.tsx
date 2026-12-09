@@ -3,7 +3,8 @@ import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import CandidateShell from '@/components/CandidateShell';
 import { ArrowRight, Briefcase, Building2, CalendarClock, Camera, Check, ClipboardCheck, Clock, Copy, Gauge, Lock, MonitorCheck, Search, Ticket, Timer, type LucideIcon } from 'lucide-react';
-import { Empty, Field, Notice, PageHead, Skeleton, Tag } from '@/components/ui';
+import { Segmented } from '@/components/NavTabs';
+import { Empty, Field, Notice, PageHead, Skeleton } from '@/components/ui';
 import { api, errText, fmtDate } from '@/lib/api';
 
 interface Row {
@@ -44,11 +45,14 @@ function MyExams({ examId }: { examId: string }) {
   };
   const order = (r: Row) => (r.attemptStatus === 'in_progress' ? 0 : r.attemptStatus === 'submitted' ? 3 : r.canEnter ? 1 : 2);
   const sorted = [...(rows || [])].sort((a, b) => order(a) - order(b) || +new Date(a.opensAt) - +new Date(b.opensAt));
-  const groups: [string, Row[]][] = [
-    ['Open now', sorted.filter((r) => order(r) <= 1)],
-    ['Coming up', sorted.filter((r) => order(r) === 2)],
-    ['Done', sorted.filter((r) => order(r) === 3)],
-  ];
+  const groups: Record<Tab, Row[]> = {
+    open: sorted.filter((r) => order(r) <= 1),
+    upcoming: sorted.filter((r) => order(r) === 2),
+    done: sorted.filter((r) => order(r) === 3),
+  };
+  const [pick, setPick] = useState<Tab | null>(null);
+  const tab: Tab = pick || (groups.open.length ? 'open' : groups.upcoming.length ? 'upcoming' : groups.done.length ? 'done' : 'open');
+  const list = groups[tab];
   const [copied, setCopied] = useState(false);
   const copyId = () => navigator.clipboard?.writeText(examId).then(() => {
     setCopied(true);
@@ -79,50 +83,68 @@ function MyExams({ examId }: { examId: string }) {
               No exams yet. When an organisation registers you, or you join with a code, the exam appears here.
             </Empty>
           )}
-          {groups.map(([label, list]) =>
-            list.length === 0 ? null : (
-              <section key={label} aria-label={label}>
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">{label}</h2>
-                <div className="space-y-3">
-                  {list.map((r) => {
+          {rows && rows.length > 0 && (
+            <div className="space-y-4">
+              <Segmented<Tab>
+                label="Show exams"
+                value={tab}
+                onChange={setPick}
+                options={[
+                  { value: 'open', label: <>Open now <span className="ml-1 text-[11.5px] text-ink-faint">{groups.open.length}</span></> },
+                  { value: 'upcoming', label: <>Coming up <span className="ml-1 text-[11.5px] text-ink-faint">{groups.upcoming.length}</span></> },
+                  { value: 'done', label: <>Completed <span className="ml-1 text-[11.5px] text-ink-faint">{groups.done.length}</span></> },
+                ]}
+              />
+              {list.length === 0 ? (
+                <Empty icon={CalendarClock}>{tab === 'open' ? 'Nothing is open right now.' : tab === 'upcoming' ? 'No exams coming up.' : 'No completed exams yet.'}</Empty>
+              ) : (
+                <div key={tab} className="overflow-hidden rounded-2xl border border-rule bg-card shadow-card">
+                  {list.map((r, k) => {
                     const d = new Date(r.opensAt);
                     const lv = LEVELS[r.level] || LEVELS.L0;
-                    const live = r.attemptStatus === 'in_progress' || r.canEnter;
                     return (
-                      <div key={r.sittingId} className={`flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card transition sm:flex-row sm:items-center ${r.attemptStatus === 'in_progress' ? 'border-signal/60' : 'border-rule/80'}`}>
-                        <div aria-hidden className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl ${live ? 'bg-teal text-white' : r.attemptStatus === 'submitted' ? 'bg-ok-soft text-ok' : 'bg-sand text-ink-soft'}`}>
-                          <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{d.toLocaleString('en-IN', { month: 'short' })}</span>
-                          <span className="font-display text-xl font-semibold leading-none">{d.getDate()}</span>
+                      <div key={r.sittingId} className="rise grid grid-cols-[3.5rem_1fr] items-center gap-x-4 gap-y-3 border-b border-rule/60 px-5 py-5 transition-colors last:border-b-0 hover:bg-[#FBFAF7] sm:grid-cols-[3.5rem_1fr_auto]" style={{ ['--d' as string]: k }}>
+                        <div aria-hidden className="flex h-[3.6rem] w-14 flex-col items-center justify-center rounded-xl border border-rule bg-card">
+                          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-danger">{d.toLocaleString('en-IN', { month: 'short' })}</span>
+                          <span className="font-display text-[22px] leading-none text-ink">{d.getDate()}</span>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-display text-[17px] font-semibold leading-snug text-ink">{r.title}</p>
-                          <p className="mt-0.5 text-sm text-ink-soft">{r.org}</p>
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-                            <Tag tone={r.level === 'L0' ? 'muted' : 'info'}>
-                              <lv.icon aria-hidden className="h-3 w-3" /> {lv.label}
-                            </Tag>
-                            <Tag>
-                              <Timer aria-hidden className="h-3 w-3" /> {r.minutes} minutes
-                            </Tag>
-                            {r.attemptStatus === 'in_progress' && <Tag tone="wait">In progress</Tag>}
-                            {r.attemptStatus === 'submitted' && <Tag tone="ok">Submitted</Tag>}
+                        <div className="min-w-0">
+                          <p className="text-[15.5px] font-semibold leading-snug text-ink">{r.title}</p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-soft">
+                            <span>{r.org}</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Timer aria-hidden className="h-3.5 w-3.5" /> {r.minutes} min
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <lv.icon aria-hidden className="h-3.5 w-3.5" /> {lv.label}
+                            </span>
                           </div>
-                          <p className="mt-2 text-xs text-ink-faint">
+                          <p className="mt-1.5 text-xs text-ink-faint">
                             {r.mode === 'scheduled' ? `Starts ${fmtDate(r.opensAt)} for everyone` : `Start any time between ${fmtDate(r.opensAt)} and ${fmtDate(r.closesAt)}`}
                           </p>
                         </div>
-                        <div className="shrink-0">
+                        <div className="col-span-2 flex flex-col items-stretch gap-2 sm:col-span-1 sm:items-end">
+                          {r.attemptStatus === 'in_progress' && (
+                            <span className="chip self-start bg-signal-soft text-signal-deep sm:self-end">
+                              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal" /> In progress
+                            </span>
+                          )}
+                          {r.attemptStatus !== 'in_progress' && r.canEnter && (
+                            <span className="chip self-start bg-danger-soft text-danger sm:self-end">
+                              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-danger" /> Lobby open
+                            </span>
+                          )}
                           {r.attemptStatus === 'submitted' ? (
-                            <Link href={`/exams/receipt/${r.attemptId}`} className="btn-ghost w-full sm:w-auto">
+                            <Link href={`/exams/receipt/${r.attemptId}`} className="btn-ghost">
                               Submitted: view receipt
                             </Link>
                           ) : r.canEnter ? (
-                            <Link href={`/exams/${r.sittingId}`} className="btn-primary w-full sm:w-auto">
+                            <Link href={`/exams/${r.sittingId}`} className="btn-primary">
                               {r.attemptStatus === 'in_progress' ? 'Continue' : 'Enter the lobby'}
                               <ArrowRight aria-hidden className="h-4 w-4" />
                             </Link>
                           ) : (
-                            <span className="flex items-center gap-1.5 rounded-xl bg-sand px-3 py-2 text-sm text-ink-soft">
+                            <span className="flex items-center gap-1.5 rounded-[10px] bg-sand px-3 py-2 text-sm text-ink-soft">
                               <Clock aria-hidden className="h-4 w-4" /> Lobby opens {fmtDate(r.lobbyOpensAt)}
                             </span>
                           )}
@@ -131,8 +153,8 @@ function MyExams({ examId }: { examId: string }) {
                     );
                   })}
                 </div>
-              </section>
-            )
+              )}
+            </div>
           )}
         </div>
         <aside className="space-y-4">
@@ -188,6 +210,8 @@ function MyExams({ examId }: { examId: string }) {
     </>
   );
 }
+
+type Tab = 'open' | 'upcoming' | 'done';
 
 const LEVELS: Record<string, { label: string; icon: LucideIcon }> = {
   L0: { label: 'Practice mode', icon: ClipboardCheck },

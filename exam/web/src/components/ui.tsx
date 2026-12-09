@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { cloneElement, useId, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from 'react';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Info, Inbox, XCircle, type LucideIcon } from 'lucide-react';
 
 /* ------------------------------------------------------------------ notices */
@@ -140,6 +140,25 @@ export function Empty({ children, icon: Icon = Inbox, title, action }: { childre
   );
 }
 
+/** A number that counts up from 0 when it first appears (respects reduced motion). */
+export function CountUp({ value, ms = 1000 }: { value: number; ms?: number }) {
+  const [n, setN] = useState(value);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || value === 0) return setN(value);
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / ms);
+      setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    setN(0);
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{n.toLocaleString('en-IN')}</>;
+}
+
 export function Stat({ label, value, hint, icon: Icon, tone = 'plain', href }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: 'plain' | 'attention' | 'good'; href?: string }) {
   const ring = tone === 'attention' ? 'border-signal/50 bg-signal-soft/40' : tone === 'good' ? 'border-ok/25' : 'border-rule/80';
   const body = (
@@ -148,7 +167,7 @@ export function Stat({ label, value, hint, icon: Icon, tone = 'plain', href }: {
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-soft">{label}</p>
         {Icon && <Icon aria-hidden className={`h-4 w-4 ${tone === 'attention' ? 'text-signal-deep' : 'text-ink-faint'}`} />}
       </div>
-      <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-ink">{value}</p>
+      <p className="mt-2 font-display text-[2rem] leading-none tabular-nums text-ink">{typeof value === 'string' && /^[\d,]+$/.test(value) ? <CountUp value={Number(value.replace(/,/g, ''))} /> : value}</p>
       {hint && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
     </>
   );
@@ -198,24 +217,29 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   );
 }
 
-/** The TiEEdu Exam mark: a teal tile with a tick inside a page corner. */
-export function LogoMark({ className = 'h-8 w-8', light = false }: { className?: string; light?: boolean }) {
+/** The TiEEdu Exam mark: a brass tile with a tick (the same on light and dark backgrounds). */
+export function LogoMark({ className = 'h-8 w-8' }: { className?: string; light?: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 32 32" className={className}>
-      <rect width="32" height="32" rx="9" fill={light ? '#FFF8EE' : '#0B4F4A'} />
-      <path d="M10 8.5h8.5l4 4V23a1.5 1.5 0 0 1-1.5 1.5H10A1.5 1.5 0 0 1 8.5 23V10A1.5 1.5 0 0 1 10 8.5Z" fill={light ? '#0B4F4A' : '#FFF8EE'} />
-      <path d="M18.5 8.5v4h4" fill="none" stroke="#0B4F4A" strokeWidth="1.2" strokeOpacity=".25" />
-      <path d="m12 17.2 2.6 2.6 5-5.2" fill="none" stroke="#FFA41B" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+      <defs>
+        <linearGradient id="tm-brass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E0B061" />
+          <stop offset="1" stopColor="#B07D26" />
+        </linearGradient>
+      </defs>
+      <rect width="32" height="32" rx="9" fill="url(#tm-brass)" />
+      <rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" strokeOpacity=".28" />
+      <path d="m9.5 16.6 4.4 4.4 8.6-9.2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Wordmark({ small = false, mark = true, light = false }: { small?: boolean; mark?: boolean; light?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2">
-      {mark && <LogoMark light={light} className={small ? 'h-7 w-7' : 'h-8 w-8'} />}
-      <span className={`font-display font-bold tracking-tight ${light ? 'text-white' : 'text-teal'} ${small ? 'text-base' : 'text-xl'}`}>
-        TiEEdu <span className={`font-semibold ${light ? 'text-white/80' : 'text-ink'}`}>Exam</span>
+    <span className="inline-flex items-center gap-2.5">
+      {mark && <LogoMark className={small ? 'h-7 w-7' : 'h-8 w-8'} />}
+      <span className={`font-sans font-bold tracking-[-0.01em] ${light ? 'text-white' : 'text-ink'} ${small ? 'text-[15px]' : 'text-[17px]'}`}>
+        TiEEdu <span className={`font-medium ${light ? 'text-white/60' : 'text-ink-faint'}`}>Exam</span>
       </span>
     </span>
   );

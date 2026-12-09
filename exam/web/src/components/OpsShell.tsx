@@ -115,7 +115,7 @@ export default function OpsShell({ title, children }: { title: string; children:
     <nav aria-label="Ops" className="space-y-5">
       {groups.map((g, gi) => (
         <div key={gi}>
-          {g.title && <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">{g.title}</p>}
+          {g.title && <p className="mb-1.5 px-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">{g.title}</p>}
           <div className="space-y-0.5">
             {g.items.map((n) => {
               const active = n.href === '/ops' ? router.pathname === '/ops' : n.href === '/org' ? false : router.pathname.startsWith(n.href);
@@ -124,9 +124,10 @@ export default function OpsShell({ title, children }: { title: string; children:
                   key={n.href}
                   href={n.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${active ? 'bg-teal text-white shadow-[0_1px_2px_rgba(8,61,57,0.35)]' : 'text-ink-soft hover:bg-sand hover:text-ink'}`}
+                  className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium transition ${active ? 'bg-white/[0.09] text-white' : 'text-[#B7C1D2] hover:bg-white/[0.05] hover:text-white'}`}
                 >
-                  <n.icon aria-hidden className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-ink-faint group-hover:text-ink-soft'}`} />
+                  {active && <span aria-hidden className="absolute -left-3 bottom-2 top-2 w-[3px] rounded-r-full bg-gradient-to-b from-brass-light to-brass" />}
+                  <n.icon aria-hidden className={`h-4 w-4 shrink-0 ${active ? 'text-brass-light' : 'text-[#7D8BA3] group-hover:text-[#C5CDDA]'}`} />
                   {n.label}
                 </Link>
               );
@@ -139,16 +140,16 @@ export default function OpsShell({ title, children }: { title: string; children:
 
   const brand = (
     <div>
-      <Wordmark small />
+      <Wordmark small light />
       {me?.org ? (
         <>
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Exam console</p>
-          <p className="text-sm font-semibold text-ink" data-testid="console-org">
+          <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">Exam console</p>
+          <p className="text-sm font-semibold text-white" data-testid="console-org">
             {me.org.name}
           </p>
         </>
       ) : (
-        <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Ops console</p>
+        <p className="mt-3 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#6F7D95]">Ops console</p>
       )}
     </div>
   );
@@ -157,9 +158,9 @@ export default function OpsShell({ title, children }: { title: string; children:
     <div className="flex items-center gap-3">
       <Avatar name={me.staff.name} />
       <div className="min-w-0 flex-1 text-xs">
-        <p className="truncate font-semibold text-ink">{me.staff.name}</p>
-        <p className="truncate text-ink-faint">{me.staff.email}</p>
-        <p className="mt-0.5 truncate text-ink-soft">{roleText}</p>
+        <p className="truncate font-semibold text-white">{me.staff.name}</p>
+        <p className="truncate text-[#7D8BA3]">{me.staff.email}</p>
+        <p className="mt-0.5 truncate text-brass-light">{roleText}</p>
       </div>
     </div>
   );
@@ -181,21 +182,21 @@ export default function OpsShell({ title, children }: { title: string; children:
         <MeContext.Provider value={me}>
           <div className="min-h-screen lg:flex">
             {/* Wide screens: fixed side menu */}
-            <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-rule/80 lg:bg-card">
+            <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:bg-navy-900">
               <div className="px-5 pb-4 pt-5">{brand}</div>
               <div className="flex-1 overflow-y-auto px-3 pb-4">{navList}</div>
-              <div className="border-t border-rule/80 p-4">
+              <div className="border-t border-white/[0.07] p-4">
                 {userCard}
-                <button onClick={logout} className="btn-ghost btn-sm mt-3 w-full">
+                <button onClick={logout} className="btn btn-sm mt-3 w-full border border-white/15 text-[#C5CDDA] hover:border-white/30 hover:text-white">
                   <LogOut aria-hidden className="h-3.5 w-3.5" />
                   Sign out
                 </button>
               </div>
             </aside>
             {/* Small screens: top bar + drawer */}
-            <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule/80 bg-card/95 px-4 backdrop-blur lg:hidden">
-              <Wordmark small />
-              <button type="button" className="btn-ghost btn-sm" aria-expanded={drawer} aria-controls="ops-drawer" onClick={() => setDrawer(true)}>
+            <div className="sticky top-0 z-30 flex h-14 items-center justify-between bg-navy-900 px-4 lg:hidden">
+              <Wordmark small light />
+              <button type="button" className="btn btn-sm border border-white/15 text-white" aria-expanded={drawer} aria-controls="ops-drawer" onClick={() => setDrawer(true)}>
                 <Menu aria-hidden className="h-4 w-4" />
                 Menu
               </button>
@@ -203,16 +204,16 @@ export default function OpsShell({ title, children }: { title: string; children:
             {drawer && (
               <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
                 <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/30 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
-                <div id="ops-drawer" className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] animate-fade-up flex-col bg-card shadow-lift">
+                <div id="ops-drawer" className="absolute inset-y-0 left-0 flex w-[17rem] max-w-[85vw] animate-fade-up flex-col bg-navy-900 shadow-lift">
                   <div className="flex items-start justify-between px-5 pb-4 pt-5">
                     {brand}
-                    <button type="button" className="btn-quiet btn-sm -mr-2" onClick={() => setDrawer(false)}>
+                    <button type="button" className="btn btn-sm -mr-2 text-white" onClick={() => setDrawer(false)}>
                       <X aria-hidden className="h-4 w-4" />
                       <span className="sr-only">Close menu</span>
                     </button>
                   </div>
                   <div className="flex-1 overflow-y-auto px-3 pb-4">{navList}</div>
-                  <div className="border-t border-rule/80 p-4">{userCard}</div>
+                  <div className="border-t border-white/[0.07] p-4">{userCard}</div>
                 </div>
               </div>
             )}

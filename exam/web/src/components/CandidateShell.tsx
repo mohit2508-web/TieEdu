@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Award, ChevronDown, ClipboardList, Gauge, LogOut, Settings, Trophy, UserRound, type LucideIcon } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
+import NavTabs from './NavTabs';
 import { Avatar, Skeleton, Wordmark } from './ui';
 
 export interface Candidate { examId: string; name: string; email: string; phone: string | null }
@@ -52,37 +53,25 @@ export default function CandidateShell({ title, children, width = 'max-w-5xl' }:
       <Head>
         <title>{`${title} · TiEEdu Exam`}</title>
       </Head>
-      <header className="sticky top-0 z-30 border-b border-rule/70 bg-paper/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
-          <div className="flex items-center gap-6">
+      <header className="sticky top-0 z-30 border-b border-white/[0.07] bg-navy-900/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-stretch justify-between gap-3 px-5">
+          <div className="flex h-full items-center gap-6">
             <Link href="/exams" aria-label="TiEEdu Exam: my exams">
-              <Wordmark small />
+              <Wordmark small light />
             </Link>
-            <nav className="hidden items-center gap-1 text-sm font-medium md:flex" aria-label="Main">
-              {NAV.map((n) => (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={here(n.href) ? 'page' : undefined}
-                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 transition ${here(n.href) ? 'bg-teal-soft text-teal' : 'text-ink-soft hover:bg-sand hover:text-ink'}`}
-                >
-                  <n.icon aria-hidden className="h-4 w-4" />
-                  {n.label}
-                </Link>
-              ))}
-            </nav>
+            <NavTabs tabs={NAV} className="hidden md:flex" />
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/system-check" className="btn-quiet hidden sm:inline-flex">
+            <Link href="/system-check" className="btn hidden px-3 text-[#C5CDDA] hover:text-white sm:inline-flex">
               <Gauge aria-hidden className="h-4 w-4" />
               System check
             </Link>
             {c && (
               <div className="relative" ref={menuRef}>
-                <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="menu" className="flex items-center gap-2 rounded-full border border-rule/80 bg-card py-1 pl-1 pr-2.5 shadow-card transition hover:border-[#dcc9ad]">
+                <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-haspopup="menu" className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] py-1 pl-1 pr-2.5 transition hover:border-white/30">
                   <Avatar name={c.name} size="sm" />
-                  <span className="hidden max-w-[9rem] truncate text-sm font-medium text-ink sm:inline">{c.name.split(' ')[0]}</span>
-                  <ChevronDown aria-hidden className={`h-4 w-4 text-ink-faint transition ${menu ? 'rotate-180' : ''}`} />
+                  <span className="hidden max-w-[9rem] truncate text-sm font-medium text-white sm:inline">{c.name.split(' ')[0]}</span>
+                  <ChevronDown aria-hidden className={`h-4 w-4 text-[#A9B3C4] transition ${menu ? 'rotate-180' : ''}`} />
                   <span className="sr-only">Account menu</span>
                 </button>
                 {menu && (

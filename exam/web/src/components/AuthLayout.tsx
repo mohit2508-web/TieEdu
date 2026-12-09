@@ -40,21 +40,21 @@ export default function AuthLayout({ audience, children, footer }: { audience: A
   const a = ASIDE[audience];
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <aside className="relative hidden overflow-hidden bg-teal-deep text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+      <aside className="relative hidden overflow-hidden bg-navy-950 text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
         <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)', backgroundSize: '22px 22px' }} />
-        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-teal-mid/50 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-signal/10 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-navy-700/60 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-brass/20 blur-3xl" />
         <Link href="/" className="relative w-fit">
           <Wordmark light />
         </Link>
         <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-signal">{a.kicker}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-brass-light">{a.kicker}</p>
           <p className="mt-3 font-display text-3xl font-semibold leading-tight xl:text-[2.1rem]">{a.title}</p>
           <div className="mt-10 space-y-6">
             {a.points.map(([Icon, t, d]) => (
               <div key={t} className="flex gap-4">
                 <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
-                  <Icon className="h-5 w-5 text-signal" />
+                  <Icon className="h-5 w-5 text-brass-light" />
                 </span>
                 <span>
                   <span className="block font-semibold">{t}</span>

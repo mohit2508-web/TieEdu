@@ -4,6 +4,7 @@ import {
   ArrowRight, BadgeCheck, Building2, Camera, CheckCircle2, ClipboardCheck, Cloud, FileCheck2, Fingerprint, GraduationCap, Lock, MonitorCheck, ScrollText, ShieldCheck, Sparkles, UserCheck, Users, Warehouse,
   type LucideIcon,
 } from 'lucide-react';
+import HeroScene from '@/components/HeroScene';
 import PublicHeader, { PublicFooter } from '@/components/PublicHeader';
 
 /**
@@ -57,53 +58,6 @@ const STEPS: [string, string][] = [
   ['Keep your receipt', 'A signed fingerprint of what you sent, and results when the organisation releases them.'],
 ];
 
-function ExamPreview() {
-  return (
-    <div aria-hidden className="relative mx-auto w-full max-w-[30rem] select-none">
-      <div className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-teal-soft via-paper to-signal-soft/70 blur-2xl" />
-      <div className="overflow-hidden rounded-3xl border border-rule/80 bg-card shadow-lift">
-        <div className="flex items-center justify-between border-b border-rule/70 bg-sand/40 px-5 py-3">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Graduate hiring · Round 1</p>
-            <p className="text-sm font-semibold text-ink">Aptitude and reasoning</p>
-          </div>
-          <span className="rounded-lg bg-teal-soft px-2.5 py-1 font-mono text-sm font-semibold text-teal">24:18</span>
-        </div>
-        <div className="space-y-3 px-5 py-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">Question 7 of 30</p>
-          <p className="text-[15px] font-medium leading-relaxed text-ink">A train covers 120 km in 2 hours. What is its average speed?</p>
-          {['40 km/h', '60 km/h', '80 km/h'].map((o, i) => (
-            <div key={o} className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${i === 1 ? 'border-teal bg-teal-tint font-medium text-teal-deep' : 'border-rule/80 text-ink-soft'}`}>
-              <span className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-semibold ${i === 1 ? 'bg-teal text-white' : 'bg-sand text-ink-soft'}`}>{'ABC'[i]}</span>
-              {o}
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center justify-between border-t border-rule/70 px-5 py-3 text-xs">
-          <span className="flex items-center gap-1.5 font-medium text-ok">
-            <CheckCircle2 className="h-3.5 w-3.5" /> All answers saved
-          </span>
-          <span className="flex items-center gap-1.5 text-ink-faint">
-            <ShieldCheck className="h-3.5 w-3.5" /> Secure mode
-          </span>
-        </div>
-      </div>
-      <div className="absolute -bottom-6 -left-4 hidden items-center gap-3 rounded-2xl border border-rule/80 bg-card px-4 py-3 shadow-lift sm:flex">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ok-soft text-ok">
-          <FileCheck2 className="h-5 w-5" />
-        </span>
-        <div className="text-xs">
-          <p className="font-semibold text-ink">Receipt issued</p>
-          <p className="font-mono text-ink-faint">43fd d079 4423 …</p>
-        </div>
-      </div>
-      <div className="absolute -right-3 -top-5 hidden items-center gap-2 rounded-full border border-rule/80 bg-card px-3 py-1.5 text-xs font-semibold text-ink shadow-card sm:flex">
-        <BadgeCheck className="h-4 w-4 text-teal" /> Verified organisation
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   return (
     <>
@@ -111,45 +65,68 @@ export default function Home() {
         <title>TiEEdu Exam: assessments and hiring drives by TiEEdu</title>
         <meta name="description" content="TiEEdu Exam runs hiring assessments, college exams and contests with the right level of checks and a full record of every attempt." />
       </Head>
-      <PublicHeader />
-      <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.5]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #EBDDC6 1px, transparent 0)', backgroundSize: '26px 26px', maskImage: 'linear-gradient(to bottom, black, transparent 85%)' }} />
-          <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 sm:pt-20 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:pb-28">
-            <div className="animate-fade-up">
-              <span className="inline-flex items-center gap-2 rounded-full border border-teal/15 bg-teal-tint px-3 py-1 text-xs font-semibold text-teal">
-                <Sparkles aria-hidden className="h-3.5 w-3.5" /> Exams by TiEEdu
-              </span>
-              <h1 className="mt-5 text-[2.35rem] font-semibold leading-[1.1] text-ink sm:text-5xl sm:leading-[1.08] lg:text-[3.4rem]">
-                Fair exams, <span className="text-teal">run well.</span>
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
-                One place for every TiEEdu assessment, company hiring drive, college exam and contest. Candidates use one Exam ID everywhere, and every attempt is recorded so any doubt can be checked.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href="/signup" className="btn-primary btn-lg">
-                  Get your Exam ID
-                  <ArrowRight aria-hidden className="h-4 w-4" />
-                </Link>
-                <Link href="/login?next=/exams" className="btn-ghost btn-lg">
-                  I have an exam code
-                </Link>
-              </div>
-              <p className="mt-6 flex items-center gap-2 text-sm text-ink-faint">
-                <Building2 aria-hidden className="h-4 w-4" />
-                A college or company?{' '}
-                <Link href="/org/login" className="link">
-                  Run your exams here
-                </Link>
-              </p>
+      <div className="relative isolate overflow-hidden bg-navy-950 text-white">
+        <div aria-hidden className="aurora">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div aria-hidden className="grid-fade" />
+        <PublicHeader transparent />
+        <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pb-20 pt-12 sm:pt-16 lg:grid-cols-[1fr_1.08fr] lg:gap-6 lg:pb-24">
+          <div>
+            <span className="inline-flex animate-fade-up items-center gap-2.5 rounded-full border border-brass/25 bg-brass/[0.08] py-1 pl-1 pr-3 text-[12.5px] font-semibold text-brass-light">
+              <span className="rounded-full bg-brass px-2 py-0.5 text-[11px] text-navy-950">Exams</span> For hiring, colleges and contests
+            </span>
+            <h1 className="mt-6 text-[2.6rem] leading-[1.04] text-white sm:text-6xl lg:text-[4rem]">
+              {['Fair', 'exams,'].map((w, i) => (
+                <span key={w} className="word-in mr-[0.25em]" style={{ animationDelay: `${200 + i * 90}ms` }}>
+                  {w}
+                </span>
+              ))}
+              <br />
+              {['run', 'properly.'].map((w, i) => (
+                <span key={w} className="gold-text shine word-in mr-[0.25em] italic" style={{ animationDelay: `${380 + i * 90}ms, 1.8s` }}>
+                  {w}
+                </span>
+              ))}
+            </h1>
+            <p className="mt-6 max-w-xl animate-fade-up text-lg leading-relaxed text-[#B9C4D6] [animation-delay:.75s]">
+              One place for every TiEEdu assessment, company hiring drive, college exam and contest. One Exam ID everywhere: the timer runs on our server, every answer is saved as you type, and every flag is checked by a person before anyone decides.
+            </p>
+            <div className="mt-9 flex animate-fade-up flex-wrap gap-3 [animation-delay:.9s]">
+              <Link href="/signup" className="btn-primary btn-lg">
+                Get your Exam ID
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </Link>
+              <Link href="/login?next=/exams" className="btn btn-lg border border-white/15 bg-white/[0.04] text-white backdrop-blur hover:border-white/30 hover:bg-white/10">
+                I have an exam code
+              </Link>
             </div>
-            <ExamPreview />
+            <div className="mt-11 flex animate-fade-up flex-wrap gap-x-8 gap-y-3 text-[13px] text-[#8D9BB3] [animation-delay:1.05s]">
+              {[['Five levels', 'practice to test centre'], ['Two people', 'for every key decision'], ['Signed receipt', 'for every submission']].map(([t, d]) => (
+                <div key={t}>
+                  <b className="block text-[14.5px] font-semibold text-white">{t}</b>
+                  {d}
+                </div>
+              ))}
+            </div>
+            <p className="mt-8 flex animate-fade-up items-center gap-2 text-sm text-[#8D9BB3] [animation-delay:1.15s]">
+              <Building2 aria-hidden className="h-4 w-4" />
+              A college or company?{' '}
+              <Link href="/org/login" className="font-semibold text-brass-light underline decoration-brass/40 underline-offset-[3px] hover:decoration-brass-light">
+                Run your exams here
+              </Link>
+            </p>
+          </div>
+          <div className="hidden animate-fade-up [animation-delay:.5s] sm:block">
+            <HeroScene />
           </div>
         </section>
-
+      </div>
+      <main>
         {/* Trust strip */}
-        <section aria-label="How we keep exams fair" className="border-y border-rule/70 bg-card">
+        <section aria-label="How we keep exams fair" className="border-b border-rule bg-card">
           <div className="mx-auto grid max-w-6xl gap-px bg-rule/60 sm:grid-cols-2 lg:grid-cols-4">
             {TRUST.map(([Icon, t, d]) => (
               <div key={t} className="flex gap-3.5 bg-card px-5 py-6">

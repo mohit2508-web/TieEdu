@@ -61,31 +61,31 @@ export default function OrgShell({ title, children }: { title: string; children:
         </div>
       ) : (
         <Ctx.Provider value={{ home, reload: () => void load() }}>
-          <header className="sticky top-0 z-30 border-b border-rule/70 bg-paper/90 backdrop-blur-md">
+          <header className="sticky top-0 z-30 bg-navy-900/95 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-3">
               <div className="flex items-center gap-3">
-                <Wordmark small />
-                <span aria-hidden className="hidden h-6 w-px bg-rule sm:block" />
+                <Wordmark small light />
+                <span aria-hidden className="hidden h-6 w-px bg-white/15 sm:block" />
                 <span className="flex items-center gap-2">
-                  <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal text-xs font-bold text-white">
+                  <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-brass-light ring-1 ring-white/15">
                     {home.org.name.slice(0, 1).toUpperCase()}
                   </span>
-                  <span className="max-w-[14rem] truncate text-sm font-semibold text-ink">{home.org.name}</span>
+                  <span className="max-w-[14rem] truncate text-sm font-semibold text-white">{home.org.name}</span>
                 </span>
               </div>
               <div className="flex items-center gap-3">
                 <div className="hidden text-right text-xs leading-tight sm:block">
-                  <p className="font-semibold text-ink">{home.me.name || home.me.email}</p>
-                  <p className="text-ink-faint">{home.me.roleLabel}</p>
+                  <p className="font-semibold text-white">{home.me.name || home.me.email}</p>
+                  <p className="text-brass-light">{home.me.roleLabel}</p>
                 </div>
                 <Avatar name={home.me.name || home.me.email} size="sm" />
-                <button onClick={logout} className="btn-ghost btn-sm">
+                <button onClick={logout} className="btn btn-sm border border-white/15 text-[#C5CDDA] hover:border-white/30 hover:text-white">
                   <LogOut aria-hidden className="h-3.5 w-3.5" />
                   Sign out
                 </button>
               </div>
             </div>
-            <nav aria-label="Organisation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2">
+            <nav aria-label="Organisation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4">
               {NAV.map((n) => {
                 const active = n.href === '/org' ? router.pathname === '/org' : router.pathname.startsWith(n.href);
                 return (
@@ -93,7 +93,7 @@ export default function OrgShell({ title, children }: { title: string; children:
                     key={n.href}
                     href={n.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition ${active ? 'bg-teal text-white' : 'text-ink-soft hover:bg-sand hover:text-ink'}`}
+                    className={`relative inline-flex shrink-0 items-center gap-2 px-3 pb-2.5 pt-1.5 text-sm font-medium transition ${active ? 'text-white after:absolute after:inset-x-3 after:bottom-0 after:h-[2px] after:rounded-full after:bg-brass' : 'text-[#A9B3C4] hover:text-white'}`}
                   >
                     <n.icon aria-hidden className="h-4 w-4" />
                     {n.label}

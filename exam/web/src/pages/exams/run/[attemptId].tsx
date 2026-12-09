@@ -298,17 +298,17 @@ function Runner() {
       <Head>
         <title>{`${paper.title} · TiEEdu Exam`}</title>
       </Head>
-      <header className="sticky top-0 z-20 border-b border-rule/80 bg-card/95 backdrop-blur">
+      <header className="sticky top-0 z-20 bg-navy-900 text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
             <LogoMark className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-ink">{paper.title}</p>
-              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-faint">TiEEdu Exam</p>
+              <p className="truncate text-sm font-semibold text-white">{paper.title}</p>
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#8D9BB3]">TiEEdu Exam</p>
             </div>
           </div>
           <p
-            className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium md:flex ${syncState === 'offline' ? 'bg-danger-soft text-danger' : syncState === 'saving' ? 'bg-sand text-ink-soft' : 'bg-ok-soft text-ok'}`}
+            className={`hidden items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold md:flex ${syncState === 'offline' ? 'bg-danger text-white' : syncState === 'saving' ? 'bg-white/10 text-[#B9C4D6]' : 'bg-ok-light/10 text-ok-light'}`}
             role="status"
           >
             <SyncIcon aria-hidden className={`h-3.5 w-3.5 shrink-0 ${syncState === 'saving' ? 'animate-spin' : ''}`} />
@@ -323,12 +323,12 @@ function Runner() {
                 <p className="font-mono text-base font-bold tabular-nums">{paused ? 'Paused' : fmtClock(sectionLeft)}</p>
               </div>
             )}
-            <div className={`flex items-center gap-2 rounded-xl px-3 py-1.5 font-mono text-xl font-bold tabular-nums ${low ? 'animate-pulse bg-danger-soft text-danger' : 'bg-teal-soft text-teal'}`} aria-label="Time left">
+            <div className={`flex items-center gap-2 rounded-[10px] border px-3 py-1.5 font-mono text-xl font-bold tabular-nums ${low ? 'animate-pulse border-danger bg-danger text-white' : 'border-white/15 bg-white/[0.05] text-white'}`} aria-label="Time left">
               <TimerIcon aria-hidden className="h-4 w-4" />
               {paused ? 'Paused' : fmtClock(remaining)}
             </div>
             {section && !section.last && (
-              <button className="btn-ghost" onClick={() => setConfirmNext(true)} disabled={!!finishing || moving}>
+              <button className="btn border border-white/15 text-white hover:bg-white/10" onClick={() => setConfirmNext(true)} disabled={!!finishing || moving}>
                 Finish this section
               </button>
             )}
@@ -338,11 +338,11 @@ function Runner() {
             </button>
           </div>
         </div>
-        <div className="h-1 w-full bg-sand" aria-hidden>
-          <div className="h-1 bg-teal transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-[3px] w-full bg-white/10" aria-hidden>
+          <div className="h-[3px] bg-gradient-to-r from-brass to-brass-pale shadow-[0_0_10px_rgba(243,210,142,0.7)] transition-all duration-700" style={{ width: `${pct}%` }} />
         </div>
         {/* Phones: the save status under the bar */}
-        <p className={`flex items-center justify-center gap-1.5 px-4 py-1 text-[11px] font-medium md:hidden ${syncState === 'offline' ? 'bg-danger-soft text-danger' : 'text-ink-faint'}`} aria-hidden>
+        <p className={`flex items-center justify-center gap-1.5 px-4 py-1 text-[11px] font-medium md:hidden ${syncState === 'offline' ? 'bg-danger text-white' : 'text-[#8D9BB3]'}`} aria-hidden>
           <SyncIcon className="h-3 w-3" /> {syncState === 'offline' ? 'Offline: answers kept on this device' : syncState === 'saving' ? 'Saving…' : 'Saved'}
         </p>
         {level !== 'L0' && strikes.n > 0 && (
