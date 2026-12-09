@@ -6,7 +6,7 @@ import { RequirePlacement } from '@/components/placement/RequirePlacement';
 import { TpoShell } from '@/components/tpo/TpoShell';
 import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
-import { getOverview, type Overview } from '@/lib/placementCloudApi';
+import { getOverview, getSkillSummary, type Overview, type SkillSummary } from '@/lib/placementCloudApi';
 
 /**
  * Command Center (TPO_PLACEMENT_CLOUD_PLAN.md §7.1). Real numbers from the
@@ -60,8 +60,12 @@ const Body: React.FC = () => {
   const { hasPermission } = usePlacement();
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [skills, setSkills] = useState<SkillSummary | null>(null);
 
   useEffect(() => {
+    getSkillSummary()
+      .then(setSkills)
+      .catch(() => undefined);
     getOverview()
       .then(setData)
       .catch((e) => setError(e?.message || 'Could not load the season numbers'));
@@ -259,6 +263,44 @@ const Body: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {skills && (
+              <div className={s.card}>
+                <div className={s.cardHead}>
+                  <h3>Skill Passport</h3>
+                  <Link href="/tpo/skills" className={s.note} style={{ textDecoration: 'none', color: 'var(--pc-t)' }}>
+                    Open Skills <ArrowUpRight size={13} style={{ verticalAlign: '-2px' }} />
+                  </Link>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,13em) minmax(0,1fr)', gap: 24, alignItems: 'center' }}>
+                  <div className={s.kpi}>
+                    <small>Students with a verified skill</small>
+                    <strong>
+                      <Count to={skills.coverage} decimals={1} suffix="%" />
+                    </strong>
+                    <em>
+                      {skills.tested.toLocaleString('en-IN')} of {skills.students.toLocaleString('en-IN')}
+                    </em>
+                  </div>
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {[...skills.skills]
+                      .sort((a, b) => b.good_or_better - a.good_or_better)
+                      .filter((x) => x.good_or_better > 0)
+                      .slice(0, 5)
+                      .map((x, _i, arr) => (
+                        <div key={x.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,10em) minmax(0,1fr) auto', gap: 12, alignItems: 'center', fontSize: 14 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
+                          <Bar pct={(x.good_or_better / Math.max(1, arr[0].good_or_better)) * 100} color="var(--pc-ok)" />
+                          <span className="num" style={{ minWidth: '6.5em', textAlign: 'right' }}>
+                            <b style={{ fontWeight: 600 }}>{x.good_or_better}</b> <span className={s.note}>Good+</span>
+                          </span>
+                        </div>
+                      ))}
+                    {!skills.skills.some((x) => x.good_or_better > 0) && <p className={s.note} style={{ margin: 0 }}>No student is at Good or better in any skill yet.</p>}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className={`${s.grid} ${s.g2}`}>
               {data.attention ? (

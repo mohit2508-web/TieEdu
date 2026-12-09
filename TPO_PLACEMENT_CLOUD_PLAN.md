@@ -229,7 +229,7 @@ They slot in as P4b (A + C, weeks 8–10) and P5b (B + D, weeks 10–13); the pi
 
 ## 3. Skill taxonomy v1 (D3)
 
-36 skills in 8 domains. Levels: 0 none · 1 basic · 2 working · 3 good (mass-recruiter ready) · 4 strong (product company ready) · 5 expert.
+34 skills in 8 domains. Levels: 0 none · 1 basic · 2 working · 3 good (mass-recruiter ready) · 4 strong (product company ready) · 5 expert.
 
 | Domain | Skills |
 |---|---|
@@ -370,7 +370,7 @@ Threats we design for: another college reading our data; a staff member mass-dow
 
 ## 10. Scale & load
 
-Sizing target: 100 colleges × average 8,000 students = 800k students; 36 skills → ~29M skill-level rows; 1,000 companies.
+Sizing target: 100 colleges × average 8,000 students = 800k students; 34 skills → ~27M skill-level rows; 1,000 companies.
 - **Precompute** `student_skill_level` (one row per student × skill) and `company_match` (student × company band) — recomputed by a job queue on events (new score, new academics import, DNA change), not on every page view.
 - Shortlist for a 20,000-student college = indexed read of `company_match`; target p95 < 300 ms.
 - Heavy reports/PDFs generated in background, cached, emailed link.
@@ -506,4 +506,6 @@ Branch feat/placement-cloud in worktree D:/New folder (3)/TieEdu-placement (off 
 - Tests: scripts/placement-cloud.test.ts (13, PGlite incl. RLS as a non-superuser role) in npm run test:placement (31+18+13 pass). Backend tsc clean.
 - **P1c (2026-12-09)** frontend: /tpo rebuilt as Placement Cloud (Geist vendored in src/styles/fonts/geist, OFL; components/pc/pc.module.css light+dark; grouped left rail, Ctrl+K student search, mobile strip). Pages: /tpo Command Center (real season numbers: rates, branch, company, CGPA bands, offers by month, "worth a call" names only for student-access roles, data health) via GET /api/placement/overview; /tpo/students workbench (URL = saved view, facets, sort, paging, side drawer); /tpo/students/[roll] Student 360 (semester chart, masked contacts with logged Reveal, offers, timeline); /tpo/imports (paste/CSV → check → load); /tpo/security (walls, viewers, alarms). 2FA: TwofaBoundary inside RequirePlacement (above page code, so no page fetches before 2FA), TwoFactorGate (QR, recovery codes, recovery login).
 - Visual check: local demo D:/New folder (3)/pc-demo/start.js (backend + PGlite on 5066, 160 sample students, FRESH=1 resets) + next dev 3066; Playwright flow D:/New folder (3)/exam-check/shot-tpo.mjs (UI login → 2FA enrol with real TOTP → all pages, phone 400px, dark) → 0 console errors, no sideways scroll.
+- **P2 Skills (2026-12-09)**: placement/skills.ts taxonomy (34 skills / 8 domains; the plan's "36" was a miscount), mapping from tieedu.in skill-test slugs and company-mock/DSA sections, level rules (proctored 1.0 vs practice 0.5, half-life 180 d, drop after 540 d, practice-only max Good, Expert needs 2 proctored, flagged held, one vote per skill per attempt). Tables placement_skill_evidence + placement_skill_level (RLS). placement/skillSync.ts: roster → account by placement_student_link then email, full rebuild per college in one transaction, every 30 min (PLACEMENT_SKILL_SYNC_MIN, 0 = off) + "Update now". APIs: /skills/taxonomy, /skills/summary, POST /skills/sync, /students?skill=&min_level=&sort=skill, Student 360 skills, /student/skills (student's own levels + next tests). UI: /tpo/skills (coverage, branch × domain heatmap, per-skill distribution with links to Good+ lists, rules), Student 360 Verified skills + evidence table, workbench skill filter/column, Command Center Skill Passport card, tieedu.in /skill-test/skill-passport "Placement levels" (also fixed that page showing "Sign in required" on a direct visit). Tests: scripts/placement-skills.test.ts (5). Demo sync: 110 linked, 566 attempts → 682 evidence → 508 levels in ~160 ms.
+- Known limit: TiEEdu Exam results do not carry their proctoring level (L1–L4); every Exam result counts as proctored (1.0). Add the level to the bridge payload in P3/P4 if L1 vs L3 should weigh differently.
 - Owner/server TODO before go-live: set PLACEMENT_PII_KEY (+ run backfill --apply), connect the app as a non-superuser DB role so RLS is effective, keep PLACEMENT_2FA unset (on).

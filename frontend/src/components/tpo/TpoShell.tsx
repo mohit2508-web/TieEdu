@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Search,
   ArrowLeft,
+  Sparkles,
 } from 'lucide-react';
 import s from '@/components/pc/pc.module.css';
 import { pcFont } from '@/styles/placementFonts';
@@ -47,6 +48,7 @@ export interface TpoNavItem {
 export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'dashboard', href: '/tpo', label: 'Command Center', icon: LayoutDashboard, permission: 'placement.dashboard.read', group: 'Overview' },
   { id: 'students', href: '/tpo/students', label: 'Students', icon: Users, permission: 'placement.students.read', group: 'Students' },
+  { id: 'skills', href: '/tpo/skills', label: 'Skills', icon: Sparkles, permission: 'placement.dashboard.read', group: 'Students' },
   { id: 'analytics', href: '/tpo/analytics', label: 'Readiness', icon: BarChart3, permission: 'placement.analytics.read', group: 'Students' },
   { id: 'alerts', href: '/tpo/alerts', label: 'Alerts', icon: BellRing, permission: 'placement.alerts.read', group: 'Students' },
   { id: 'drives', href: '/tpo/drives', label: 'Mock drives', icon: CalendarCheck, permission: 'placement.drives.read', group: 'Placements' },

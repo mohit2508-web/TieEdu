@@ -23,6 +23,8 @@ export const PLACEMENT_CLOUD_RLS_TABLES = [
   'placement_academic_term',
   'placement_student_extra',
   'placement_view_log',
+  'placement_skill_evidence',
+  'placement_skill_level',
 ] as const;
 
 /** One statement per query: some drivers (and PGlite) refuse multi-statement strings. */
@@ -134,6 +136,55 @@ export async function ensurePlacementStaff2faTable(): Promise<void> {
   `);
 }
 
+/**
+ * Skill Passport (plan §3, P2). Evidence = one scored test (or one section of
+ * it) for one skill; levels are derived from evidence by placement/skills.ts
+ * and stored so the workbench can filter "React level 3+" with one indexed read.
+ * Rebuilt per college by placement/skillSync.ts.
+ */
+export async function ensurePlacementSkillTables(): Promise<void> {
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS placement_skill_evidence (
+      college_id  TEXT NOT NULL,
+      roll_no     TEXT NOT NULL,
+      ref         TEXT NOT NULL,
+      skill_id    TEXT NOT NULL,
+      attempt_id  TEXT NOT NULL,
+      test_slug   TEXT NOT NULL,
+      test_name   TEXT NOT NULL,
+      part        TEXT,
+      score_pct   INT NOT NULL,
+      source      TEXT NOT NULL,
+      held        BOOLEAN NOT NULL DEFAULT FALSE,
+      taken_at    TIMESTAMPTZ NOT NULL,
+      synced_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, roll_no, ref),
+      CONSTRAINT placement_sev_score CHECK (score_pct BETWEEN 0 AND 100),
+      CONSTRAINT placement_sev_source CHECK (source IN ('exam','practice'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS placement_sev_skill_idx ON placement_skill_evidence(college_id, roll_no, skill_id);`);
+  await getPool().query(`
+    CREATE TABLE IF NOT EXISTS placement_skill_level (
+      college_id   TEXT NOT NULL,
+      roll_no      TEXT NOT NULL,
+      skill_id     TEXT NOT NULL,
+      level        INT NOT NULL,
+      score        INT NOT NULL,
+      confidence   TEXT NOT NULL,
+      evidence     INT NOT NULL,
+      proctored    INT NOT NULL,
+      last_at      TIMESTAMPTZ,
+      capped       BOOLEAN NOT NULL DEFAULT FALSE,
+      computed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (college_id, roll_no, skill_id),
+      CONSTRAINT placement_sl_level CHECK (level BETWEEN 0 AND 5),
+      CONSTRAINT placement_sl_conf CHECK (confidence IN ('low','medium','high'))
+    );
+  `);
+  await getPool().query(`CREATE INDEX IF NOT EXISTS placement_sl_filter_idx ON placement_skill_level(college_id, skill_id, level);`);
+}
+
 export async function ensurePlacementCloudRls(): Promise<void> {
   for (const t of PLACEMENT_CLOUD_RLS_TABLES) {
     for (const sql of policySql(t)) await getPool().query(sql);
@@ -164,6 +215,7 @@ export async function runPlacementCloudMigrations(): Promise<boolean> {
     await ensurePlacementStudentExtraTable();
     await ensurePlacementViewLogTable();
     await ensurePlacementStaff2faTable();
+    await ensurePlacementSkillTables();
     await ensurePlacementCloudRls();
     const rls = await placementRlsStatus().catch(() => null);
     if (rls && !rls.effective) console.log(`⚠️  [PlacementCloud] Second wall OFF: ${rls.reason}`);

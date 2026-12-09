@@ -2,6 +2,7 @@ import { placementCan } from './permissions';
 import type { PlacementAuthority } from './access';
 import { withCollege, type TenantQuery } from './tenant';
 import { decryptPii, isPiiField, maskedPii, PII_FIELDS, type PiiField } from './pii';
+import { SKILL_BY_ID } from './skills';
 
 /**
  * Students workbench + Student 360 (TPO_PLACEMENT_CLOUD_PLAN.md M1, §7.2, §9).
@@ -129,7 +130,10 @@ export interface StudentListQuery {
   max_backlogs?: number;
   placed?: 'yes' | 'no';
   opted_out?: 'yes' | 'no';
-  sort?: 'name' | 'roll' | 'cgpa' | 'backlogs' | 'offers';
+  /** Skill Passport filter: a taxonomy skill id and the minimum verified level (1–5). */
+  skill?: string;
+  min_level?: number;
+  sort?: 'name' | 'roll' | 'cgpa' | 'backlogs' | 'offers' | 'skill';
   dir?: 'asc' | 'desc';
   limit?: number;
   offset?: number;
@@ -154,7 +158,15 @@ export function cleanListQuery(raw: Record<string, unknown>): StudentListQuery {
     max_backlogs: num(raw.max_backlogs),
     placed: pick(s(raw.placed), ['yes', 'no'] as const),
     opted_out: pick(s(raw.opted_out), ['yes', 'no'] as const),
-    sort: pick(sort, ['name', 'roll', 'cgpa', 'backlogs', 'offers'] as const) || 'name',
+    skill: (() => {
+      const id = s(raw.skill, 40);
+      return id && SKILL_BY_ID.has(id) ? id : undefined;
+    })(),
+    min_level: (() => {
+      const n = num(raw.min_level);
+      return n !== undefined && n >= 1 && n <= 5 ? Math.floor(n) : undefined;
+    })(),
+    sort: pick(sort, ['name', 'roll', 'cgpa', 'backlogs', 'offers', 'skill'] as const) || 'name',
     dir: s(raw.dir) === 'desc' ? 'desc' : 'asc',
     limit: Math.min(100, Math.max(1, num(raw.limit) ?? 50)),
     offset: Math.max(0, Math.floor(num(raw.offset) ?? 0)),
@@ -168,6 +180,7 @@ const SORT_SQL: Record<string, string> = {
   cgpa: 'cgpa',
   backlogs: 'backlogs',
   offers: 'offers',
+  skill: 'skill_level',
 };
 
 export async function listStudents(auth: PlacementAuthority, query: StudentListQuery) {
@@ -190,6 +203,16 @@ export async function listStudents(auth: PlacementAuthority, query: StudentListQ
     if (query.batch) {
       params.push(query.batch);
       where.push(`s.admission_year = $${params.length}`);
+    }
+    let skillSel = 'NULL::int AS skill_level';
+    if (query.skill) {
+      params.push(query.skill);
+      const p = params.length;
+      skillSel = `(SELECT l.level FROM placement_skill_level l WHERE l.college_id = s.college_id AND l.roll_no = s.roll_no AND l.skill_id = $${p}) AS skill_level`;
+      if (query.min_level) {
+        params.push(query.min_level);
+        where.push(`EXISTS (SELECT 1 FROM placement_skill_level l WHERE l.college_id = s.college_id AND l.roll_no = s.roll_no AND l.skill_id = $${p} AND l.level >= $${params.length})`);
+      }
     }
     const having: string[] = [];
     if (query.cgpa_min !== undefined) {
@@ -229,7 +252,9 @@ export async function listStudents(auth: PlacementAuthority, query: StudentListQ
                  WHERE o.college_id = s.college_id AND o.roll_no = s.roll_no AND ($2::text IS NULL OR o.season_id = $2))::int AS offers,
                (SELECT MAX(o.ctc_lpa) FROM placement_offer o
                  WHERE o.college_id = s.college_id AND o.roll_no = s.roll_no AND ($2::text IS NULL OR o.season_id = $2))::float AS best_ctc,
-               COALESCE(x.opt_out, ss.opted_out) AS opted_out
+               COALESCE(x.opt_out, ss.opted_out) AS opted_out,
+               (SELECT COUNT(*) FROM placement_skill_level l WHERE l.college_id = s.college_id AND l.roll_no = s.roll_no AND l.level >= 3)::int AS strong_skills,
+               ${skillSel}
           FROM placement_student s
           LEFT JOIN placement_student_season ss
             ON ss.college_id = s.college_id AND ss.roll_no = s.roll_no AND ss.season_id = $2
@@ -301,6 +326,18 @@ export async function getStudent360(auth: PlacementAuthority, rollNo: string) {
     const s = await loadScopedStudent(q, auth, collegeId, roll);
     await logView(q, collegeId, auth.userId, 'profile', roll);
 
+    const [skillLevels, skillEvidence] = await Promise.all([
+      q(
+        `SELECT skill_id, level, score, confidence, evidence, proctored, last_at, capped
+           FROM placement_skill_level WHERE college_id = $1 AND roll_no = $2 ORDER BY level DESC, score DESC`,
+        [collegeId, roll]
+      ),
+      q(
+        `SELECT skill_id, test_name, part, score_pct, source, held, taken_at
+           FROM placement_skill_evidence WHERE college_id = $1 AND roll_no = $2 ORDER BY taken_at DESC LIMIT 40`,
+        [collegeId, roll]
+      ),
+    ]);
     const [seasons, terms, offers, programmes, views] = await Promise.all([
       q(
         `SELECT season_id, year_of_study, class10_pct::float, class12_pct::float, btech_pct::float, cpi::float,
@@ -392,6 +429,10 @@ export async function getStudent360(auth: PlacementAuthority, rollNo: string) {
         links: s.links || {},
         projects: s.projects || [],
         opt_out_reason: s.opt_out_reason || null,
+      },
+      skills: {
+        levels: skillLevels.rows.map((l: any) => ({ ...l, name: SKILL_BY_ID.get(l.skill_id)?.name || l.skill_id, domain: SKILL_BY_ID.get(l.skill_id)?.domain || null })),
+        evidence: skillEvidence.rows.map((e: any) => ({ ...e, skill_name: SKILL_BY_ID.get(e.skill_id)?.name || e.skill_id })),
       },
       timeline,
     };

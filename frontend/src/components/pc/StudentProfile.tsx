@@ -4,6 +4,90 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Eye, Phone, Mail } from 'lucide-react';
 import s from './pc.module.css';
 import { revealContact, type Student360 } from '@/lib/placementCloudApi';
+import { DOMAIN_NAMES, DOMAIN_ORDER, LEVEL_NAMES, SkillMeter } from './SkillMeter';
+
+const CONF: Record<string, string> = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+
+/** Verified skills, grouped by domain, plus the tests behind them. */
+const SkillsCard: React.FC<{ skills: Student360['skills']; compact?: boolean }> = ({ skills, compact }) => {
+  const [showTests, setShowTests] = useState(false);
+  if (!skills.levels.length) {
+    return (
+      <div className={s.empty} style={{ padding: 16 }}>
+        <b>No verified skills yet</b>
+        Levels appear after this student takes a TiEEdu skill test or company mock. Proctored tests on exam.tieedu.in count the most.
+      </div>
+    );
+  }
+  const byDomain = DOMAIN_ORDER.map((d) => ({ d, rows: skills.levels.filter((l) => l.domain === d) })).filter((g) => g.rows.length);
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: compact ? 'minmax(0,1fr)' : 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px 24px' }}>
+        {byDomain.map(({ d, rows }) => (
+          <div key={d}>
+            <div className={s.note} style={{ fontSize: 12, marginBottom: 4 }}>{DOMAIN_NAMES[d]}</div>
+            {rows.map((l) => (
+              <div
+                key={l.skill_id}
+                title={`Score ${l.score}% from ${l.evidence} result${l.evidence === 1 ? '' : 's'} (${l.proctored} proctored). ${CONF[l.confidence]}.${l.capped ? ' Capped: needs proctored tests to go higher.' : ''}`}
+                style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto auto', gap: 10, alignItems: 'center', padding: '5px 0', fontSize: 14 }}
+              >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {l.name}
+                  {l.proctored > 0 && <span className={`${s.pill} ${s.pOk}`} style={{ marginLeft: 6, fontSize: 11, padding: '0 6px' }}>proctored</span>}
+                </span>
+                <SkillMeter level={l.level} size="sm" />
+                <span className={s.note} style={{ fontSize: 12, minWidth: '4.6em', textAlign: 'right', color: l.confidence === 'low' ? 'var(--pc-mut)' : 'var(--pc-ink)' }}>
+                  {LEVEL_NAMES[l.level]}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <button type="button" className={`${s.btn} ${s.btnGhost} ${s.btnSm}`} style={{ justifySelf: 'start' }} onClick={() => setShowTests(!showTests)}>
+        {showTests ? 'Hide' : 'Show'} the {skills.evidence.length} test result{skills.evidence.length === 1 ? '' : 's'} behind these levels
+      </button>
+      {showTests && (
+        <div className={s.tableWrap} style={{ maxHeight: 280 }}>
+          <table className={s.table}>
+            <thead>
+              <tr>
+                <th>Test</th>
+                <th>Skill</th>
+                <th className={s.n}>Score</th>
+                <th>How</th>
+                <th className={s.hideSm}>When</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skills.evidence.map((e, i) => (
+                <tr key={i}>
+                  <td>
+                    {e.test_name}
+                    {e.part && <span className={s.sub}>{e.part}</span>}
+                  </td>
+                  <td>{e.skill_name}</td>
+                  <td className={s.n}>{e.score_pct}%</td>
+                  <td>
+                    {e.held ? (
+                      <span className={`${s.pill} ${s.pAmb}`}>Under review</span>
+                    ) : e.source === 'exam' ? (
+                      <span className={`${s.pill} ${s.pOk}`}>Proctored</span>
+                    ) : (
+                      <span className={s.pill}>Practice</span>
+                    )}
+                  </td>
+                  <td className={s.hideSm}>{fmtDate(e.taken_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const CONTACT_LABELS: Record<string, string> = {
   email: 'College email',
@@ -194,12 +278,9 @@ export const StudentProfile: React.FC<{ data: Student360; compact?: boolean }> =
       <div className={s.card}>
         <div className={s.cardHead}>
           <h3>Verified skills</h3>
-          <small>from proctored tests on exam.tieedu.in</small>
+          <small>from TiEEdu tests · proctored results count double</small>
         </div>
-        <div className={s.empty} style={{ padding: 16 }}>
-          <b>Skill Passport arrives with the Skill Census</b>
-          Levels appear here once this student sits a proctored test.
-        </div>
+        <SkillsCard skills={data.skills} compact={compact} />
       </div>
 
       <div className={compact ? s.grid : `${s.grid} ${s.g2}`}>

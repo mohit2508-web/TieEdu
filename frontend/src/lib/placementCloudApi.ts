@@ -59,6 +59,8 @@ export interface StudentRow {
   offers: number;
   best_ctc: number | null;
   opted_out: string | null;
+  strong_skills: number;
+  skill_level: number | null;
 }
 
 export interface StudentList {
@@ -79,7 +81,9 @@ export type StudentListParams = Partial<{
   max_backlogs: string;
   placed: 'yes' | 'no';
   opted_out: 'yes' | 'no';
-  sort: 'name' | 'roll' | 'cgpa' | 'backlogs' | 'offers';
+  skill: string;
+  min_level: string;
+  sort: 'name' | 'roll' | 'cgpa' | 'backlogs' | 'offers' | 'skill';
   dir: 'asc' | 'desc';
   limit: number;
   offset: number;
@@ -124,7 +128,24 @@ export interface Student360 {
   offers: { offer_id: string; season_id: string; company: string; ctc_lpa: number | null; offer_type: string; offer_date: string | null; accepted: string | null; source: string }[];
   programmes: { programme_id: string; name: string; joined_on: string | null; left_on: string | null }[];
   extra: { mentor_user_id: string | null; preferences: Record<string, unknown>; links: Record<string, string>; projects: any[]; opt_out_reason: string | null };
+  skills: {
+    levels: SkillLevelRow[];
+    evidence: { skill_id: string; skill_name: string; test_name: string; part: string | null; score_pct: number; source: 'exam' | 'practice'; held: boolean; taken_at: string }[];
+  };
   timeline: { at: string; kind: string; title: string }[];
+}
+
+export interface SkillLevelRow {
+  skill_id: string;
+  name: string;
+  domain: string | null;
+  level: number;
+  score: number;
+  confidence: 'low' | 'medium' | 'high';
+  evidence: number;
+  proctored: number;
+  last_at: string | null;
+  capped: boolean;
 }
 
 export const getStudent = (roll: string) => call<Student360>(`/students/${encodeURIComponent(roll)}`);
@@ -201,3 +222,34 @@ export interface Overview {
   attention: { roll_no: string; name: string; branch: string; cgpa: number | null; reason: string }[] | null;
 }
 export const getOverview = () => call<Overview>('/overview');
+
+// ---------- skill passport ----------
+
+export interface Taxonomy {
+  domains: { id: string; name: string; skills: { id: string; name: string; tests: string[] }[] }[];
+  levels: { level: number; name: string }[];
+  rules: {
+    half_life_days: number;
+    max_age_days: number;
+    weight_proctored: number;
+    weight_practice: number;
+    practice_only_max_level: number;
+    expert_needs_proctored: number;
+    bands: { level: number; min_score: number }[];
+  };
+}
+
+export interface SkillSummary {
+  students: number;
+  tested: number;
+  coverage: number;
+  last_sync: { at: string | null; linked: number | null };
+  skills: { id: string; name: string; domain: string; tested: number; good_or_better: number; proctored: number; levels: number[]; avg: number | null }[];
+  heatmap: { domains: { id: string; name: string }[]; rows: { branch: string; cells: ({ avg: number; students: number } | null)[] }[] };
+  taxonomy: Taxonomy;
+}
+
+export const getTaxonomy = () => call<Taxonomy>('/skills/taxonomy');
+export const getSkillSummary = () => call<SkillSummary>('/skills/summary');
+export const syncSkills = () =>
+  call<{ students: number; linked: number; attempts: number; evidence: number; levels: number; took_ms: number }>('/skills/sync', { method: 'POST', body: {} });

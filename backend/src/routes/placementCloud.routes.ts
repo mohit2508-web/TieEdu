@@ -1,9 +1,13 @@
 import { Router, Request, Response } from 'express';
-import { rateLimit } from '../middleware/auth';
+import { rateLimit, requireAuth } from '../middleware/auth';
+import { loadDb } from '../data/db';
 import { requirePlacementAuth, requirePlacementScope } from '../middleware/placementAuth';
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
+import { skillSummary } from '../placement/skillSummary';
+import { syncCollegeSkills } from '../placement/skillSync';
+import { studentPassport, taxonomy } from '../placement/skills';
 import { placementRlsStatus } from '../db/placementCloudMigrate';
 import { piiEncryptionOn } from '../placement/pii';
 import {
@@ -168,4 +172,54 @@ placementCloudRouter.get(
   requirePlacementScope('placement.dashboard.read'),
   rateLimit(60),
   handle((req) => placementOverview(req.placement!))
+);
+
+// ---------------------------------------------------------------------------
+// Skill Passport (P2)
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.get(
+  '/skills/taxonomy',
+  requirePlacementAuth,
+  requirePlacementScope('placement.dashboard.read'),
+  handle(async () => taxonomy())
+);
+
+placementCloudRouter.get(
+  '/skills/summary',
+  requirePlacementAuth,
+  requirePlacementScope('placement.dashboard.read'),
+  rateLimit(60),
+  handle((req) => skillSummary(req.placement!))
+);
+
+/** Rebuild the college's Skill Passport now (the background job also runs every 30 min). */
+placementCloudRouter.post(
+  '/skills/sync',
+  requirePlacementAuth,
+  requirePlacementScope('placement.imports.write'),
+  rateLimit(4),
+  handle((req) => syncCollegeSkills(req.placement!.collegeId!))
+);
+
+// ---------------------------------------------------------------------------
+// Student's own verified levels (tieedu.in Skill Passport page). Any signed-in
+// account; only ever their own attempts.
+// ---------------------------------------------------------------------------
+placementCloudRouter.get(
+  '/student/skills',
+  requireAuth,
+  rateLimit(30),
+  handle(async (req) => {
+    const db = loadDb();
+    const skillById = new Map<string, { slug: string; name: string }>();
+    const active = new Set<string>();
+    for (const s of (db as any).skills || []) {
+      if (!s?.id) continue;
+      skillById.set(s.id, { slug: String(s.slug || ''), name: String(s.name || '') });
+      if (s.status === 'active' && !s.company_slug) active.add(String(s.slug));
+    }
+    const mine = ((db as any).attempts || []).filter((a: any) => a?.userId === req.user!.id);
+    return studentPassport(mine, skillById, active);
+  })
 );

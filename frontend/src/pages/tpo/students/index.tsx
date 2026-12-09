@@ -6,7 +6,8 @@ import { RequirePlacement } from '@/components/placement/RequirePlacement';
 import { TpoShell } from '@/components/tpo/TpoShell';
 import s from '@/components/pc/pc.module.css';
 import { StudentProfile, initialsOf } from '@/components/pc/StudentProfile';
-import { getStudent, listStudents, type Student360, type StudentList, type StudentListParams } from '@/lib/placementCloudApi';
+import { getStudent, getTaxonomy, listStudents, type Student360, type StudentList, type StudentListParams, type Taxonomy } from '@/lib/placementCloudApi';
+import { LEVEL_NAMES, SkillMeter } from '@/components/pc/SkillMeter';
 
 /**
  * Students workbench (TPO_PLACEMENT_CLOUD_PLAN.md §7.2). Table first, a side
@@ -16,7 +17,7 @@ import { getStudent, listStudents, type Student360, type StudentList, type Stude
  */
 
 const PAGE = 50;
-const KEYS = ['q', 'branch', 'batch', 'cgpa_min', 'max_backlogs', 'placed', 'opted_out', 'sort', 'dir', 'offset'] as const;
+const KEYS = ['q', 'branch', 'batch', 'cgpa_min', 'max_backlogs', 'placed', 'opted_out', 'skill', 'min_level', 'sort', 'dir', 'offset'] as const;
 type Key = (typeof KEYS)[number];
 
 const CGPA_STEPS = ['', '6', '6.5', '7', '7.5', '8'];
@@ -45,6 +46,10 @@ const Body: React.FC = () => {
   const [profile, setProfile] = useState<Student360 | null>(null);
   const [profileErr, setProfileErr] = useState<string | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout>>();
+  const [tax, setTax] = useState<Taxonomy | null>(null);
+  useEffect(() => {
+    getTaxonomy().then(setTax).catch(() => undefined);
+  }, []);
 
   const setQuery = useCallback(
     (patch: Partial<Record<Key, string | undefined>>, resetPage = true) => {
@@ -95,7 +100,8 @@ const Body: React.FC = () => {
 
   const sortBy = (key: NonNullable<StudentListParams['sort']>) => {
     const same = (qp.sort || 'name') === key;
-    setQuery({ sort: key, dir: same && qp.dir !== 'desc' ? 'desc' : key === 'cgpa' || key === 'offers' ? (same ? 'asc' : 'desc') : 'asc' });
+    const desc = key === 'cgpa' || key === 'offers' || key === 'skill';
+    setQuery({ sort: key, dir: same && qp.dir !== 'desc' ? 'desc' : desc ? (same ? 'asc' : 'desc') : 'asc' });
   };
   const SortIcon: React.FC<{ k: string }> = ({ k }) =>
     (qp.sort || 'name') !== k ? <ArrowUpDown size={12} opacity={0.5} /> : qp.dir === 'desc' ? <ArrowDown size={12} /> : <ArrowUp size={12} />;
@@ -170,6 +176,41 @@ const Body: React.FC = () => {
               onKeyDown={(e) => e.key === 'Enter' && setQuery({ batch: (e.target as HTMLInputElement).value.trim() || undefined })}
               onBlur={(e) => e.target.value.trim() !== (qp.batch || '') && setQuery({ batch: e.target.value.trim() || undefined })}
             />
+            <label htmlFor="st-skill" className="sr-only">
+              Skill
+            </label>
+            <select
+              id="st-skill"
+              className={s.select}
+              value={qp.skill || ''}
+              onChange={(e) => setQuery({ skill: e.target.value || undefined, min_level: e.target.value ? qp.min_level || '3' : undefined, sort: e.target.value ? 'skill' : undefined, dir: e.target.value ? 'desc' : undefined })}
+            >
+              <option value="">Any skill</option>
+              {tax?.domains.map((d) => (
+                <optgroup key={d.id} label={d.name}>
+                  {d.skills.map((sk) => (
+                    <option key={sk.id} value={sk.id}>
+                      {sk.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            {qp.skill && (
+              <>
+                <label htmlFor="st-level" className="sr-only">
+                  Minimum level
+                </label>
+                <select id="st-level" className={s.select} value={qp.min_level || ''} onChange={(e) => setQuery({ min_level: e.target.value || undefined })}>
+                  <option value="">Any level (show level)</option>
+                  {[1, 2, 3, 4, 5].map((l) => (
+                    <option key={l} value={l}>
+                      {LEVEL_NAMES[l]} or better
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
             {filtersOn && (
               <button type="button" className={`${s.btn} ${s.btnGhost}`} onClick={() => router.replace({ pathname: router.pathname }, undefined, { shallow: true })}>
                 <RotateCcw size={15} /> Clear
@@ -222,6 +263,13 @@ const Body: React.FC = () => {
                       Offers <SortIcon k="offers" />
                     </button>
                   </th>
+                  {qp.skill && (
+                    <th>
+                      <button type="button" onClick={() => sortBy('skill')}>
+                        {tax?.domains.flatMap((d) => d.skills).find((x) => x.id === qp.skill)?.name || 'Skill'} <SortIcon k="skill" />
+                      </button>
+                    </th>
+                  )}
                   <th>Status</th>
                 </tr>
               </thead>
@@ -229,7 +277,7 @@ const Body: React.FC = () => {
                 {loading && !data
                   ? Array.from({ length: 8 }).map((_, i) => (
                       <tr key={i}>
-                        {Array.from({ length: 7 }).map((__, j) => (
+                        {Array.from({ length: qp.skill ? 8 : 7 }).map((__, j) => (
                           <td key={j}>
                             <div className={s.skel} />
                           </td>
@@ -259,6 +307,17 @@ const Body: React.FC = () => {
                           {st.offers}
                           {st.best_ctc ? <span className={s.sub}>{st.best_ctc} LPA</span> : null}
                         </td>
+                        {qp.skill && (
+                          <td style={{ whiteSpace: 'nowrap' }}>
+                            {st.skill_level != null ? (
+                              <>
+                                <SkillMeter level={st.skill_level} size="sm" /> <span className={s.note} style={{ marginLeft: 6 }}>{LEVEL_NAMES[st.skill_level]}</span>
+                              </>
+                            ) : (
+                              <span className={s.note}>Not tested</span>
+                            )}
+                          </td>
+                        )}
                         <td>
                           {st.opted_out ? (
                             <span className={`${s.pill} ${s.pAmb}`}>Opted out</span>
