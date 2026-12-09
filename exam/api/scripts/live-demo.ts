@@ -14,12 +14,13 @@ import * as sittings from '../src/services/sittings';
  * It goes through the normal rules (questions written by one admin and blind-solved and
  * approved by the other; publish requested by one and approved by the other), so the
  * audit log shows every step, with a note that this script did it. Everything is named
- * "DEMO" so it is never mistaken for a real test. Run once; a second run only lists what exists.
+ * "DEMO" so it is never mistaken for a real test. Safe to run again: it only adds what is missing.
  *
  * Creates: a bank (prefix DEMOX) with 8 easy questions, the assessment "DEMO: TiEEdu Exam trial"
- * (5 questions, 10 minutes), and two L0 exams:
- *   - on demand, open 90 days: link it to a tieedu.in skill test (its exam id is printed);
- *   - a window exam with the code TRIAL1, open 14 days: try it directly on exam.tieedu.in.
+ * (5 questions, 10 minutes), and exams to try each level (codes open 14 days):
+ *   - L0 on demand (90 days): link it to a tieedu.in skill test (its exam id is printed);
+ *   - TRIAL1 (L0, nothing watched), SECURE1 (L1 secure mode), LOCK1 (L3 Safe Exam Browser);
+ *   - PROC1 (L2 camera) only when object storage is set (EXAM_MEDIA_S3_*).
  */
 const NOTE = 'DEMO content created by scripts/live-demo.ts on the server at the owner\'s request (not a real test).';
 
@@ -28,30 +29,22 @@ const arg = (n: string) => {
   return i > 0 ? String(process.argv[i + 1] || '').trim().toLowerCase() : '';
 };
 
-export async function runDemo(db: Db, key: Buffer, author: string, reviewer: string, log: (s: string) => void = console.log) {
-  {
-    const existing = (await db.query<{ bank_id: string }>(`SELECT bank_id FROM ex_bank WHERE code_prefix = 'DEMOX'`)).rows[0];
-    if (existing) {
-      log('The demo was already created. Its exams:');
-      const s = await db.query<{ sitting_id: string; title: string; join_code: string | null; on_demand: boolean; closes_at: Date }>(
-        `SELECT s.sitting_id, s.title, s.join_code, s.on_demand, s.closes_at FROM ex_sitting s JOIN ex_assessment a ON a.assessment_id = s.assessment_id
-          WHERE a.title LIKE 'DEMO:%' AND s.template_id IS NULL ORDER BY s.created_at`
-      );
-      for (const r of s.rows) log(`   ${r.title}: exam id ${r.sitting_id}${r.join_code ? `, code ${r.join_code}` : ''}, open until ${r.closes_at.toISOString().slice(0, 10)}`);
-      return;
-    }
+export async function runDemo(db: Db, key: Buffer, author: string, reviewer: string, log: (s: string) => void = console.log, opts: { camera?: boolean } = {}) {
+  const now = new Date();
+  const ctxFor = async (email: string): Promise<StaffCtx> => {
+    const s = (await db.query<{ staff_id: string; email: string; status: string; totp_enabled: boolean }>('SELECT staff_id, email, status, totp_enabled FROM ex_staff WHERE lower(email) = $1', [email])).rows[0];
+    if (!s || s.status !== 'active' || !s.totp_enabled) throw new Error(`${email} is not an active staff member with two-factor.`);
+    const roles = (await db.query<{ role: StaffRole }>(`SELECT role FROM ex_staff_role WHERE staff_id = $1 AND status = 'active'`, [s.staff_id])).rows.map((r) => r.role);
+    if (!roles.includes('super_admin')) throw new Error(`${email} is not a super admin.`);
+    return { staffId: s.staff_id, email: s.email, roles, perms: permissionsFor(roles), ip: null, now };
+  };
+  const A = await ctxFor(author);
+  const B = await ctxFor(reviewer);
 
-    const now = new Date();
-    const ctxFor = async (email: string): Promise<StaffCtx> => {
-      const s = (await db.query<{ staff_id: string; email: string; status: string; totp_enabled: boolean }>('SELECT staff_id, email, status, totp_enabled FROM ex_staff WHERE lower(email) = $1', [email])).rows[0];
-      if (!s || s.status !== 'active' || !s.totp_enabled) throw new Error(`${email} is not an active staff member with two-factor.`);
-      const roles = (await db.query<{ role: StaffRole }>(`SELECT role FROM ex_staff_role WHERE staff_id = $1 AND status = 'active'`, [s.staff_id])).rows.map((r) => r.role);
-      if (!roles.includes('super_admin')) throw new Error(`${email} is not a super admin.`);
-      return { staffId: s.staff_id, email: s.email, roles, perms: permissionsFor(roles), ip: null, now };
-    };
-    const A = await ctxFor(author);
-    const B = await ctxFor(reviewer);
-
+  // 1. Questions and the published assessment (once).
+  let assessmentId = (await db.query<{ assessment_id: string }>(`SELECT assessment_id FROM ex_assessment WHERE title = 'DEMO: TiEEdu Exam trial' AND latest_version IS NOT NULL`)).rows[0]?.assessment_id;
+  if (!assessmentId) {
+    if ((await db.query(`SELECT 1 FROM ex_bank WHERE code_prefix = 'DEMOX'`)).rows.length) throw new Error('A DEMOX bank exists but its assessment was not published. Finish it in the console (Assessments).');
     const { bankId } = await content.createBank(db, A, {
       name: 'DEMO: TiEEdu Exam trial questions', codePrefix: 'DEMOX',
       description: NOTE, topics: [{ label: 'Aptitude' }, { label: 'Computers' }],
@@ -72,8 +65,7 @@ export async function runDemo(db: Db, key: Buffer, author: string, reviewer: str
       await content.reviewItem(db, B, r.itemId, { decision: 'approve', blindAnswer: [ans], comment: NOTE }, key);
     }
     log('   8 questions written, blind-solved and approved');
-
-    const { assessmentId } = await assessments.createAssessment(db, A, { title: 'DEMO: TiEEdu Exam trial', description: NOTE });
+    assessmentId = (await assessments.createAssessment(db, A, { title: 'DEMO: TiEEdu Exam trial', description: NOTE })).assessmentId;
     await assessments.updateAssessment(db, A, assessmentId, {
       spec: {
         variety: 'fixed', shuffle_options: true,
@@ -84,17 +76,32 @@ export async function runDemo(db: Db, key: Buffer, author: string, reviewer: str
     await assessments.requestPublish(db, A, assessmentId, { note: NOTE });
     await assessments.decidePublish(db, B, assessmentId, true, { note: NOTE });
     log('   assessment published (5 questions, 10 minutes, +4 / -1)');
-
-    const opens = new Date(now.getTime() + 60_000).toISOString();
-    const od = await sittings.createSitting(db, A, { assessmentId, title: 'DEMO: trial test (from tieedu.in)', onDemand: true, level: 'L0', opensAt: opens, closesAt: new Date(now.getTime() + 90 * 86400_000).toISOString() });
-    const win = await sittings.createSitting(db, A, { assessmentId, title: 'DEMO: trial test (code TRIAL1)', mode: 'window', level: 'L0', opensAt: opens, closesAt: new Date(now.getTime() + 14 * 86400_000).toISOString(), joinCode: 'TRIAL1' });
-
-    log('\nDemo ready (opens in 1 minute):');
-    log(`   For tieedu.in (on demand, 90 days): exam id ${od.sittingId}`);
-    log('      → tieedu.in admin: a skill test → TiEEdu Exam → paste this id → save.');
-    log(`   Direct try (14 days): exam id ${win.sittingId}, exam code TRIAL1`);
-    log('      → https://exam.tieedu.in : sign up as a candidate, enter the code TRIAL1.');
+  } else {
+    log('   questions and assessment already there');
   }
+
+  // 2. The exams: each is created only if it does not exist yet.
+  const opens = new Date(now.getTime() + 60_000).toISOString();
+  const days = (n: number) => new Date(now.getTime() + n * 86400_000).toISOString();
+  const exams: Array<{ code: string | null; level: 'L0' | 'L1' | 'L2' | 'L3'; title: string; what: string; input: Record<string, unknown> }> = [
+    { code: null, level: 'L0', title: 'DEMO: trial test (from tieedu.in)', what: 'for a tieedu.in skill test (on demand, 90 days): tieedu.in admin → skill test → TiEEdu Exam → paste the id', input: { onDemand: true, closesAt: days(90) } },
+    { code: 'TRIAL1', level: 'L0', title: 'DEMO: practice, no checks (TRIAL1)', what: 'plain exam, nothing watched', input: { mode: 'window', closesAt: days(14) } },
+    { code: 'SECURE1', level: 'L1', title: 'DEMO: secure mode (SECURE1)', what: 'full screen, tab/window switches, copy/paste, second screen; 3 strikes', input: { mode: 'window', closesAt: days(14), strikeLimit: 3 } },
+    { code: 'LOCK1', level: 'L3', title: 'DEMO: Safe Exam Browser (LOCK1)', what: 'needs the Safe Exam Browser app on Windows or Mac', input: { mode: 'window', closesAt: days(14) } },
+  ];
+  if (opts.camera) exams.push({ code: 'PROC1', level: 'L2', title: 'DEMO: camera proctored (PROC1)', what: 'camera, mic, screen share, ID + selfie, face/phone checks, pictures for review', input: { mode: 'window', closesAt: days(14), snapshotSeconds: 15 } });
+  log('');
+  for (const e of exams) {
+    const found = (await db.query<{ sitting_id: string }>(
+      e.code ? `SELECT sitting_id FROM ex_sitting WHERE join_code = $1 AND template_id IS NULL` : `SELECT sitting_id FROM ex_sitting WHERE title = $1 AND on_demand AND template_id IS NULL`,
+      [e.code || e.title]
+    )).rows[0];
+    const id = found ? found.sitting_id : (await sittings.createSitting(db, A, { assessmentId, title: e.title, level: e.level, opensAt: opens, ...e.input, ...(e.code ? { joinCode: e.code } : {}) })).sittingId;
+    log(`   ${e.level} ${e.code ? `code ${e.code.padEnd(8)}` : 'on demand    '} exam id ${id}${found ? '' : '  (new)'}\n        ${e.what}`);
+  }
+  if (!opts.camera) log('\n   L2 (camera) is not created: it needs object storage for the pictures (EXAM_MEDIA_S3_*). Run again after setting it.');
+  log('\nCandidates: https://exam.tieedu.in → sign up → enter the exam code. New exams open in 1 minute.');
+  log('Staff: Ops console → Exams → the exam → Live view (during) and Integrity review (after).');
 }
 
 if (require.main === module) (async () => {
@@ -106,7 +113,7 @@ if (require.main === module) (async () => {
   const c = loadConfig();
   const db = pgDb({ connectionString: c.databaseUrl, ssl: c.databaseSsl, max: 2 });
   try {
-    await runDemo(db, c.dataKey, author, reviewer);
+    await runDemo(db, c.dataKey, author, reviewer, console.log, { camera: !!c.mediaS3 });
   } finally {
     await db.close();
   }

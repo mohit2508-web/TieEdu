@@ -27,17 +27,22 @@ test('live demo: two admins, published test, on-demand + TRIAL1 exams, idempoten
   await assert.rejects(runDemo(db, key, 'a@t.in', 'c@t.in', () => {}), /two-factor/);
   const out: string[] = [];
   await runDemo(db, key, 'a@t.in', 'b@t.in', (s) => out.push(s));
-  const text = out.join('\n');
-  assert.match(text, /exam code TRIAL1/);
-  const s = (await db.query<{ on_demand: boolean; level: string; join_code: string | null; status: string }>(`SELECT on_demand, level, join_code, status FROM ex_sitting ORDER BY created_at`)).rows;
-  assert.deepEqual(s.map((r) => [r.on_demand, r.level, r.join_code]), [[true, 'L0', null], [false, 'L0', 'TRIAL1']]);
+  assert.match(out.join(' '), /code SECURE1/);
+  assert.match(out.join(' '), /L2 \(camera\) is not created/);
+  const rows = async () => (await db.query<{ on_demand: boolean; level: string; join_code: string | null }>(`SELECT on_demand, level, join_code FROM ex_sitting ORDER BY created_at`)).rows.map((r) => [r.on_demand, r.level, r.join_code]);
+  assert.deepEqual(await rows(), [[true, 'L0', null], [false, 'L0', 'TRIAL1'], [false, 'L1', 'SECURE1'], [false, 'L3', 'LOCK1']]);
   const items = (await db.query<{ status: string }>(`SELECT status FROM ex_item`)).rows;
   assert.equal(items.length, 8);
   assert.ok(items.every((i) => i.status === 'approved'));
+  // Again: nothing new. With object storage: only the L2 exam is added.
   const again: string[] = [];
   await runDemo(db, key, 'a@t.in', 'b@t.in', (x) => again.push(x));
-  assert.match(again.join('\n'), /already created[\s\S]*TRIAL1/);
-  assert.equal((await db.query(`SELECT 1 FROM ex_sitting`)).rows.length, 2);
+  assert.match(again.join(' '), /already there/);
+  assert.doesNotMatch(again.join(' '), /\(new\)/);
+  assert.equal((await rows()).length, 4);
+  await runDemo(db, key, 'a@t.in', 'b@t.in', () => {}, { camera: true });
+  assert.deepEqual((await rows())[4], [false, 'L2', 'PROC1']);
+  assert.equal((await db.query(`SELECT 1 FROM ex_item`)).rows.length, 8);
   const chain = await verifyAuditChain(db);
   assert.equal(chain.ok, true, 'audit chain still verifies');
   assert.ok(chain.count > 20, 'every step is in the audit log');
