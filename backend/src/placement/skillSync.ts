@@ -17,6 +17,9 @@ import { invalidateCompanyFacts } from './companies';
  * demand from the Skills page.
  */
 
+/** Colleges whose slug starts with this are sales demos with synthetic data. */
+export const DEMO_SLUG_PREFIX = 'sample-';
+
 export interface SyncResult {
   students: number;
   linked: number;
@@ -62,8 +65,14 @@ export async function syncCollegeSkills(collegeId: string, opts: { db?: any; now
   }
 
   return withCollege(collegeId, async (q) => {
-    const links = await rosterLinks(q, collegeId, db.users || []);
     const students = await q(`SELECT COUNT(*)::int AS n FROM placement_student WHERE college_id = $1`, [collegeId]);
+    // A sales demo college (scripts/placementDemoTenant.ts) has made-up skill
+    // levels and no real accounts; a rebuild would wipe them.
+    const col = await q(`SELECT slug FROM placement_college WHERE college_id = $1`, [collegeId]);
+    if (String(col.rows[0]?.slug || '').startsWith(DEMO_SLUG_PREFIX)) {
+      return { students: Number(students.rows[0]?.n || 0), linked: 0, attempts: 0, evidence: 0, levels: 0, took_ms: Date.now() - t0 };
+    }
+    const links = await rosterLinks(q, collegeId, db.users || []);
     const evRows: Array<[string, SkillEvidence]> = [];
     const lvRows: Array<[string, ReturnType<typeof levelsOf>[number]]> = [];
     let attempts = 0;

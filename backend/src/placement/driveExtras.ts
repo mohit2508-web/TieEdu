@@ -202,6 +202,9 @@ export async function listNotices(auth: PlacementAuthority, driveId: string) {
   const scope = studentScopeOf(auth);
   const named = placementCan(auth, 'placement.students.read') && scope.kind !== 'none';
   return withCollege(collegeId, async (q) => {
+    // Another college's drive id answers the same as a made-up one.
+    const d = await q(`SELECT 1 FROM pc_drive WHERE college_id = $1 AND id = $2`, [collegeId, String(driveId).slice(0, 80)]);
+    if (!d.rows[0]) throw new StudentsError(404, 'Drive not found');
     const ns = await q(`SELECT * FROM pc_notice WHERE college_id = $1 AND drive_id = $2 ORDER BY created_at DESC`, [collegeId, String(driveId).slice(0, 80)]);
     const facts = named ? new Map((await loadFacts(q, collegeId)).map((f) => [f.roll_no, f])) : null;
     const out = [];
