@@ -21,6 +21,8 @@ import {
   Sparkles,
   Building2,
   Route,
+  Siren,
+  Landmark,
 } from 'lucide-react';
 import s from '@/components/pc/pc.module.css';
 import { pcFont } from '@/styles/placementFonts';
@@ -52,12 +54,14 @@ export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'students', href: '/tpo/students', label: 'Students', icon: Users, permission: 'placement.students.read', group: 'Students' },
   { id: 'skills', href: '/tpo/skills', label: 'Skills', icon: Sparkles, permission: 'placement.dashboard.read', group: 'Students' },
   { id: 'analytics', href: '/tpo/analytics', label: 'Readiness', icon: BarChart3, permission: 'placement.analytics.read', group: 'Students' },
+  { id: 'risk', href: '/tpo/early-warning', label: 'Early warning', icon: Siren, permission: 'placement.dashboard.read', group: 'Students' },
   { id: 'alerts', href: '/tpo/alerts', label: 'Alerts', icon: BellRing, permission: 'placement.alerts.read', group: 'Students' },
   { id: 'companies', href: '/tpo/companies', label: 'Companies', icon: Building2, permission: 'placement.dashboard.read', group: 'Placements' },
   { id: 'driveroom', href: '/tpo/drive-room', label: 'Drive Room', icon: Route, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'drives', href: '/tpo/drives', label: 'Mock drives', icon: CalendarCheck, permission: 'placement.drives.read', group: 'Placements' },
   { id: 'intel', href: '/tpo/campus-intel', label: 'Campus intel', icon: History, permission: 'placement.dashboard.read', group: 'Placements' },
   { id: 'nudges', href: '/tpo/nudges', label: 'Nudges', icon: Megaphone, permission: 'placement.nudges.write', group: 'Placements' },
+  { id: 'accreditation', href: '/tpo/accreditation', label: 'Accreditation', icon: Landmark, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'reports', href: '/tpo/reports', label: 'Reports', icon: FileText, permission: 'placement.reports.read', group: 'Reports' },
   { id: 'imports', href: '/tpo/imports', label: 'Imports', icon: Upload, permission: 'placement.imports.write', group: 'Admin' },
   { id: 'security', href: '/tpo/security', label: 'Security', icon: ShieldCheck, permission: 'placement.audit.read', group: 'Admin' },

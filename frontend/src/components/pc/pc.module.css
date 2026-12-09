@@ -193,3 +193,12 @@
 @media (prefers-reduced-motion: reduce) {
   .drawer, .scrim, .skel { animation: none; }
 }
+
+/* ---------- print (accreditation sheets) ---------- */
+@media print {
+  .rail, .top, .mobileNav, .foot, .noPrint { display: none !important; }
+  .root { display: block; background: #fff; color: #000; }
+  .page { padding: 0; max-width: none; }
+  .card, .tableWrap { box-shadow: none; break-inside: avoid; border-color: #ccc; }
+  .tableWrap { overflow: visible; max-height: none !important; }
+}

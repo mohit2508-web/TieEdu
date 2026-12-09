@@ -5,6 +5,7 @@ import { requirePlacementAuth, requirePlacementScope } from '../middleware/place
 import { cleanListQuery, getStudent360, listStudents, revealContact, securityOverview, StudentsError } from '../placement/students';
 import { commitAcademics, previewAcademics } from '../placement/academics';
 import { placementOverview } from '../placement/overview';
+import { accreditationCsv, accreditationReport, forecast, placementRegister, riskList } from '../placement/analytics';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentDrives, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
 import { cleanWhatIf, companyDetail, listCompanies, setCampusRules, studentCompanyMatches } from '../placement/companies';
@@ -288,3 +289,14 @@ placementCloudRouter.post('/exports/:id/download', requirePlacementAuth, require
 placementCloudRouter.get('/student/drives', requireAuth, rateLimit(30), handle((req) => studentDrives(req.user!.id)));
 placementCloudRouter.post('/student/drives/:id/respond', requireAuth, rateLimit(20), handle((req) => studentRespond(req.user!.id, req.params.id, req.body?.interested)));
 placementCloudRouter.post('/student/notices/:id/read', requireAuth, rateLimit(60), handle((req) => studentNotice(req.user!.id, req.params.id, req.body?.ack === true)));
+
+// ---------------------------------------------------------------------------
+// Analytics (P5a): accreditation tables, register, forecast + trust, early warning.
+// ---------------------------------------------------------------------------
+
+placementCloudRouter.get('/analytics/accreditation', requirePlacementAuth, requirePlacementScope('placement.reports.read'), rateLimit(30), handle((req) => accreditationReport(req.placement!, typeof req.query.season === 'string' ? req.query.season : undefined)));
+placementCloudRouter.get('/analytics/accreditation/csv', requirePlacementAuth, requirePlacementScope('placement.reports.read'), rateLimit(30), handle((req) => accreditationCsv(req.placement!, typeof req.query.season === 'string' ? req.query.season : undefined, String(req.query.table || ''))));
+placementCloudRouter.get('/analytics/register', requirePlacementAuth, requirePlacementScope('placement.audit.read'), rateLimit(30), handle((req) => placementRegister(req.placement!, typeof req.query.season === 'string' ? req.query.season : undefined, false)));
+placementCloudRouter.post('/analytics/register/download', requirePlacementAuth, requirePlacementScope('placement.audit.read'), rateLimit(10), handle((req) => placementRegister(req.placement!, typeof req.body?.season === 'string' ? req.body.season : undefined, true)));
+placementCloudRouter.get('/analytics/forecast', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => forecast(req.placement!)));
+placementCloudRouter.get('/analytics/risk', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => riskList(req.placement!)));

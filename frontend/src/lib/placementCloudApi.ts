@@ -491,3 +491,68 @@ export interface StudentDrive {
 export const myDrives = () => call<{ linked: boolean; drives: StudentDrive[] }>('/student/drives');
 export const respondToDrive = (id: string, interested: boolean) => call<{ registration: string }>(`/student/drives/${encodeURIComponent(id)}/respond`, { method: 'POST', body: { interested } });
 export const readNotice = (id: string, ack: boolean) => call<{ ok: true }>(`/student/notices/${encodeURIComponent(id)}/read`, { method: 'POST', body: { ack } });
+
+// ---------- analytics (P5a) ----------
+
+export interface SeasonSummary {
+  students: number;
+  placed: number;
+  offers: number;
+  higher_studies: number;
+  entrepreneurship: number;
+  not_interested: number;
+  median_ctc: number | null;
+  average_ctc: number | null;
+  highest_ctc: number | null;
+  lowest_ctc: number | null;
+  salary_known: number;
+}
+export interface Accreditation {
+  season: string | null;
+  seasons: string[];
+  empty?: boolean;
+  summary: SeasonSummary & { placement_rate: number | null };
+  naac: { placed: number; higher_education: number; cohort: number; note: string };
+  nba: { N: number; X: number; Y: number; Z: number; placement_index: number | null; note: string };
+  nirf: { season: string; graduating: number | null; placed: number | null; higher_studies: number | null; median_ctc: number | null; not_recorded?: boolean }[];
+  aishe: { placed_by_gender: { gender: string; students: number; placed: number }[]; offers: number };
+  branches: ({ branch: string } & SeasonSummary)[];
+  recruiters: { company: string; offers: number; best: number | null }[];
+  sources: string;
+}
+export const getAccreditation = (season?: string) => call<Accreditation>(`/analytics/accreditation${season ? `?season=${encodeURIComponent(season)}` : ''}`);
+export const accreditationCsv = (table: string, season?: string) =>
+  call<{ filename: string; csv: string }>(`/analytics/accreditation/csv?table=${encodeURIComponent(table)}${season ? `&season=${encodeURIComponent(season)}` : ''}`);
+export interface RegisterRow { offer_id: string; roll_no: string; name: string; branch: string | null; company: string; ctc: number | null; offer_type: string; offer_date: string | null; accepted: string | null; source: string }
+export const getRegister = (season?: string) => call<{ season: string | null; rows: RegisterRow[] }>(`/analytics/register${season ? `?season=${encodeURIComponent(season)}` : ''}`);
+export const downloadRegister = (season?: string) => call<{ filename: string; csv: string }>('/analytics/register/download', { method: 'POST', body: { season } });
+
+export interface Forecast {
+  season: string | null;
+  pool: number;
+  placed_now: number;
+  placed_now_pct: number | null;
+  expected: number;
+  range: { low: number; high: number; low_pct: number | null; high_pct: number | null };
+  unplaced_by_band: Record<Band, number>;
+  basis: string;
+  trust: { band: Band; decided: number; selected: number; rate: number | null; used: number; from_history: boolean }[];
+  note: string;
+}
+export const getForecast = () => call<Forecast>('/analytics/forecast');
+
+export interface RiskStudent { roll_no: string; name: string; branch: string | null; cgpa: number | null; score: number; level: 'high' | 'medium' | 'low'; reasons: string[]; best_band: Band | null }
+export const getRisk = () =>
+  call<{ counts: { high: number; medium: number; low: number }; top_reasons: { reason: string; n: number }[]; students: RiskStudent[] | null }>('/analytics/risk');
+
+/** Saves a CSV the server built (blob download). */
+export function saveCsv(filename: string, csv: string): void {
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}

@@ -6,7 +6,50 @@ import { RequirePlacement } from '@/components/placement/RequirePlacement';
 import { TpoShell } from '@/components/tpo/TpoShell';
 import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
-import { getOverview, getSkillSummary, type Overview, type SkillSummary } from '@/lib/placementCloudApi';
+import { getForecast, getOverview, getRisk, getSkillSummary, type Forecast, type Overview, type SkillSummary } from '@/lib/placementCloudApi';
+import { BAND_META } from '@/components/pc/Band';
+
+/** Season forecast as a range on a 0–100% track, with today's position and the trust report. */
+const ForecastCard: React.FC<{ f: Forecast; risk: { high: number; medium: number } | null }> = ({ f, risk }) => {
+  if (!f.season || !f.pool) return null;
+  const pos = (n: number) => `${(n / f.pool) * 100}%`;
+  return (
+    <div className={s.card}>
+      <div className={s.cardHead}>
+        <h3>Season forecast</h3>
+        <small>a range, not a promise</small>
+      </div>
+      <p style={{ margin: '0 0 12px', fontSize: 15 }}>
+        Likely <b className="num">{f.range.low_pct}–{f.range.high_pct}%</b> placed by the end of {f.season}, from <b className="num">{f.placed_now_pct}%</b> today.
+      </p>
+      <div style={{ position: 'relative', height: 18, borderRadius: 9, background: 'var(--pc-soft)' }} role="img" aria-label={`Placed now ${f.placed_now_pct}%, likely ${f.range.low_pct} to ${f.range.high_pct}%`}>
+        <div style={{ position: 'absolute', left: 0, width: pos(f.placed_now), top: 0, bottom: 0, borderRadius: 9, background: 'var(--pc-t)' }} />
+        <div style={{ position: 'absolute', left: pos(f.range.low), width: `calc(${pos(f.range.high)} - ${pos(f.range.low)})`, top: 0, bottom: 0, borderRadius: 9, background: 'color-mix(in srgb, var(--pc-t) 28%, transparent)', outline: '2px dashed var(--pc-t)', outlineOffset: -2 }} />
+      </div>
+      <div className={s.note} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginTop: 4 }}>
+        <span>0</span>
+        <span className="num">{f.pool} students in the pool</span>
+      </div>
+      <div className={s.note} style={{ fontSize: 12, margin: '12px 0 4px' }}>
+        Trust report: of registered students in your past drives, how many were selected
+      </div>
+      {f.trust.filter((t) => t.band !== 'not_started').map((t) => (
+        <div key={t.band} className={s.kv} style={{ gridTemplateColumns: 'minmax(0,1fr) auto', padding: '5px 0' }}>
+          <span>{BAND_META[t.band].label}</span>
+          <span className="num" style={{ fontSize: 13 }}>
+            {t.from_history ? <b>{t.rate}%</b> : <span className={s.note}>{t.used}% (starting estimate)</span>}
+            {t.decided ? <span className={s.note}> · {t.selected}/{t.decided}</span> : null}
+          </span>
+        </div>
+      ))}
+      {risk && (risk.high || risk.medium) ? (
+        <Link href="/tpo/early-warning" className={`${s.btn} ${s.btnGhost} ${s.btnSm}`} style={{ marginTop: 10 }}>
+          {risk.high} high-risk, {risk.medium} medium-risk students <ArrowUpRight size={14} />
+        </Link>
+      ) : null}
+    </div>
+  );
+};
 
 /**
  * Command Center (TPO_PLACEMENT_CLOUD_PLAN.md §7.1). Real numbers from the
@@ -61,10 +104,18 @@ const Body: React.FC = () => {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [skills, setSkills] = useState<SkillSummary | null>(null);
+  const [fc, setFc] = useState<Forecast | null>(null);
+  const [risk, setRisk] = useState<{ high: number; medium: number } | null>(null);
 
   useEffect(() => {
     getSkillSummary()
       .then(setSkills)
+      .catch(() => undefined);
+    getForecast()
+      .then(setFc)
+      .catch(() => undefined);
+    getRisk()
+      .then((r) => setRisk(r.counts))
       .catch(() => undefined);
     getOverview()
       .then(setData)
@@ -263,6 +314,8 @@ const Body: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {fc && <ForecastCard f={fc} risk={risk} />}
 
             {skills && (
               <div className={s.card}>
