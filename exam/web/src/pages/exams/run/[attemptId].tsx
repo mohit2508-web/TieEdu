@@ -2,7 +2,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, CloudCheck, CloudOff, Eraser, Flag, Lock, Maximize, PauseCircle, RefreshCw, Send, SkipForward, Timer as TimerIcon, type LucideIcon,
+  AlertTriangle, Camera, CheckCircle2, LayoutGrid, ChevronLeft, ChevronRight, CloudCheck, CloudOff, Eraser, Flag, Lock, Maximize, PauseCircle, RefreshCw, Send, SkipForward, Timer as TimerIcon, type LucideIcon,
 } from 'lucide-react';
 import { CameraPreview } from '@/components/L2Setup';
 import ProctorMessages from '@/components/ProctorMessages';
@@ -354,7 +354,7 @@ function Runner() {
       </header>
 
       <div className="mx-auto grid max-w-6xl gap-5 px-4 py-5 md:grid-cols-[232px_1fr] md:py-6">
-        <nav aria-label="Questions" className="order-2 h-fit rounded-2xl border border-rule/80 bg-card p-4 shadow-card md:sticky md:top-28 md:order-1">
+        <nav id="palette" aria-label="Questions" className="order-2 h-fit scroll-mt-28 rounded-2xl border border-rule/80 bg-card p-4 shadow-card md:sticky md:top-28 md:order-1">
           {paper.sections.map((sec, si) => (
             <div key={sec.key} className="mb-4 last:mb-0">
               <p className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-faint">
@@ -408,6 +408,14 @@ function Runner() {
               <p className="mt-3 whitespace-pre-line leading-relaxed text-ink">{paper.passages[item.passage_id].body}</p>
             </details>
           )}
+          <a href="#palette" className="flex items-center justify-between rounded-xl border border-rule bg-card px-4 py-2.5 text-sm font-medium text-ink shadow-card md:hidden">
+            <span className="inline-flex items-center gap-2">
+              <LayoutGrid aria-hidden className="h-4 w-4 text-teal" /> All questions
+            </span>
+            <span className="text-xs text-ink-soft">
+              {counts.answered}/{counts.total} done · {counts.marked} marked
+            </span>
+          </a>
           <article className="rounded-2xl border border-rule/80 bg-card p-5 shadow-card sm:p-7" aria-labelledby="q-title">
             {/* The stem must stay the element right after #q-title (checks and screen readers rely on it). */}
             <p id="q-title" className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-faint">

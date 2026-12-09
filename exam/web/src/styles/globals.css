@@ -50,6 +50,11 @@
   /* Dark glass (navy sections) */
   .glass { @apply rounded-[18px] border border-white/[0.12] bg-gradient-to-br from-white/[0.10] to-white/[0.035] text-white shadow-glass backdrop-blur-xl; }
 
+  /* Underlined tabs inside a page (role="tablist" / role="tab" with aria-selected) */
+  .tabbar { @apply mb-5 flex gap-1 overflow-x-auto border-b border-rule; }
+  .tab { @apply relative -mb-px whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:text-ink; }
+  .tab[aria-selected='true'] { @apply border-brass text-ink; }
+
   /* Chips */
   .chip { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold; }
 

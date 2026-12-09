@@ -96,9 +96,9 @@ function BankView() {
           </Notice>
         )}
       </div>
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+      <div className="tabbar" role="tablist">
         {(['items', 'import', 'passages', 'topics'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'btn-primary' : 'btn-ghost'} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={tab === t} className="tab" onClick={() => setTab(t)}>
             {t === 'items' ? 'Questions' : t === 'import' ? 'Import' : t === 'passages' ? `Passages (${passages.length})` : 'Topics'}
           </button>
         ))}
