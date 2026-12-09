@@ -22,6 +22,7 @@ import { syncCollegeSkills } from '../src/placement/skillSync';
 import { placementOverview } from '../src/placement/overview';
 import { accreditationReport, forecast, riskList } from '../src/placement/analytics';
 import { listCompanies } from '../src/placement/companies';
+import { exportCollegeData } from '../src/placement/collegeData';
 import { expandPlacementGrant } from '../src/placement/permissions';
 
 test('slug guard', () => {
@@ -78,6 +79,15 @@ test('sample college: build, screens, sync skip, removal', async () => {
   assert.equal(sync.levels, 0);
   const afterSync = await run(`SELECT COUNT(*)::int AS n FROM placement_skill_level WHERE college_id = $1`, [r.college_id]);
   assert.equal(afterSync.rows[0].n, before.rows[0].n, 'sync left the sample levels alone');
+
+  // Offboarding export: every table, phones encrypted unless asked.
+  const ex: any = await exportCollegeData(r.college_id);
+  assert.equal(ex.counts.placement_student, 180);
+  assert.ok(ex.counts.placement_offer > 0 && ex.counts.pc_drive === 1);
+  assert.ok(String(ex.tables.placement_student[0].mobile).startsWith('enc:'));
+  const plain: any = await exportCollegeData(r.college_id, { decrypt: true });
+  assert.match(String(plain.tables.placement_student[0].mobile), /^00000\d{5}$/);
+  assert.ok(!JSON.stringify(ex).includes('"Kept"'), 'export holds only this college');
 
   await assert.rejects(removeSampleCollege('real-college'), /sample-/);
   const del = await removeSampleCollege('sample-institute');

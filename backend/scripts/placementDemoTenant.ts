@@ -26,6 +26,7 @@ import { DEMO_SLUG_PREFIX } from '../src/placement/skillSync';
 import { createDrive, updateCandidates } from '../src/placement/drives';
 import { createNotice } from '../src/placement/driveExtras';
 import { invalidateCompanyFacts } from '../src/placement/companies';
+import { deleteCollegeData, findCollege } from '../src/placement/collegeData';
 import { expandPlacementGrant } from '../src/placement/permissions';
 
 const FIRST = ['Aarav', 'Ananya', 'Vihaan', 'Diya', 'Arjun', 'Isha', 'Kabir', 'Meera', 'Reyansh', 'Saanvi', 'Ayaan', 'Kavya', 'Ishaan', 'Riya', 'Rohan', 'Tara', 'Dev', 'Nisha', 'Aditya', 'Pooja', 'Karan', 'Sneha', 'Yash', 'Aditi', 'Rahul', 'Neha', 'Manav', 'Priya', 'Siddharth', 'Simran'];
@@ -181,29 +182,10 @@ export async function seedSampleCollege(opts: SampleOptions): Promise<SampleSumm
 export async function removeSampleCollege(slug: string): Promise<{ removed: boolean; rows: number }> {
   const bad = checkSlug(slug);
   if (bad) throw new Error(bad);
-  const pool = getPool();
-  const c = await pool.query(`SELECT college_id FROM placement_college WHERE slug = $1`, [slug]);
-  const col = c.rows[0]?.college_id;
-  if (!col) return { removed: false, rows: 0 };
-  const tables = await pool.query(
-    `SELECT table_name FROM information_schema.columns
-      WHERE column_name = 'college_id' AND table_schema = current_schema()
-        AND (table_name LIKE 'placement\\_%' OR table_name LIKE 'pc\\_%') AND table_name <> 'placement_college'`
-  );
-  // Children before parents: offers point at companies.
-  const order = (t: string) => (t === 'placement_company' ? 2 : t === 'placement_offer' ? 0 : 1);
-  const names = tables.rows.map((r: any) => String(r.table_name)).sort((a: string, b: string) => order(a) - order(b) || a.localeCompare(b));
-  let rows = 0;
-  await withCollege(col, async (q) => {
-    for (const t of names) {
-      if (!/^[a-z_0-9]+$/.test(t)) continue;
-      const r = await q(`DELETE FROM ${t} WHERE college_id = $1`, [col]);
-      rows += r.rowCount || 0;
-    }
-  });
-  await pool.query(`DELETE FROM placement_college WHERE college_id = $1 AND slug = $2`, [col, slug]);
-  invalidateCompanyFacts(col);
-  return { removed: true, rows: rows + 1 };
+  const c = await findCollege(slug);
+  if (!c) return { removed: false, rows: 0 };
+  const r = await deleteCollegeData(c.college_id);
+  return { removed: true, rows: r.rows };
 }
 
 function arg(name: string): string | null {
