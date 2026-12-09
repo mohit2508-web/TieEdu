@@ -518,8 +518,10 @@ placementAdminRouter.post(
       reason: 'invite created',
     });
 
-    // Absolute URL so the admin can copy-paste. The frontend page that
-    // consumes the token lives at /tpo/invite/<token>.
+    // Absolute URL so the admin can copy-paste. The page lives at
+    // /tpo/invite/<token> on tieedu.in, or /invite/<token> on the portal host
+    // once PLACEMENT_PORTAL_URL (e.g. https://tpo.tieedu.in) is set.
+    const portal = (process.env.PLACEMENT_PORTAL_URL || '').replace(/\/+$/, '');
     const base = (process.env.NEXT_PUBLIC_SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
     res.status(201).json({
       status: 'created',
@@ -529,7 +531,7 @@ placementAdminRouter.post(
         role,
         role_label: PLACEMENT_ROLE_LABELS[role as PlacementRole] || role,
         expires_at: expiresAt,
-        invite_url: `${base}/tpo/invite/${token}`,
+        invite_url: portal ? `${portal}/invite/${token}` : `${base}/tpo/invite/${token}`,
       },
     });
   })
