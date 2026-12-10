@@ -9,6 +9,7 @@ import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
 import { BAND_META, BAND_ORDER, BandBar, BandPill } from '@/components/pc/Band';
 import { LEVEL_NAMES, SkillMeter } from '@/components/pc/SkillMeter';
+import { TPO_FULL } from '@/lib/tpoModules';
 import { companyAsked, getCompany, setCampusRules, type Asked, type Band, type BranchFamily, type CompanyDetail, type Eligibility } from '@/lib/placementCloudApi';
 
 /**
@@ -48,7 +49,7 @@ const Body: React.FC = () => {
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [asked, setAsked] = useState<Asked | null>(null);
   useEffect(() => {
-    if (id) companyAsked(id).then(setAsked).catch(() => setAsked(null));
+    if (id && TPO_FULL) companyAsked(id).then(setAsked).catch(() => setAsked(null));
   }, [id]);
 
   const load = useCallback(
@@ -352,7 +353,7 @@ const Body: React.FC = () => {
           </div>
         </div>
 
-        {asked && (
+        {TPO_FULL && asked && (
           <div className={s.card} style={{ marginTop: 14 }}>
             <div className={s.cardHead}>
               <h3>What {c.company} asked</h3>

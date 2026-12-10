@@ -8,6 +8,8 @@ import { usePlacement } from '@/context/PlacementContext';
 import s from '@/components/pc/pc.module.css';
 import { getForecast, getOverview, getRisk, getSkillSummary, type Forecast, type Overview, type SkillSummary } from '@/lib/placementCloudApi';
 import { BAND_META } from '@/components/pc/Band';
+import { ReadinessHome } from '@/components/pc/ReadinessHome';
+import { TPO_FULL } from '@/lib/tpoModules';
 
 /** Season forecast as a range on a 0–100% track, with today's position and the trust report. */
 const ForecastCard: React.FC<{ f: Forecast; risk: { high: number; medium: number } | null }> = ({ f, risk }) => {
@@ -420,10 +422,16 @@ const Body: React.FC = () => {
   );
 };
 
-const TpoDashboard: React.FC = () => (
-  <RequirePlacement>
-    <Body />
-  </RequirePlacement>
+const Readiness: React.FC = () => (
+  <TpoShell title="Company readiness">
+    <Head>
+      <title>Company readiness · Placement Cloud</title>
+      <meta name="robots" content="noindex, nofollow" />
+    </Head>
+    <ReadinessHome />
+  </TpoShell>
 );
+
+const TpoDashboard: React.FC = () => <RequirePlacement>{TPO_FULL ? <Body /> : <Readiness />}</RequirePlacement>;
 
 export default TpoDashboard;
