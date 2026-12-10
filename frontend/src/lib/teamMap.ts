@@ -20,17 +20,23 @@ export interface Portal {
   name: string;
   where: string;
   what: string;
+  /** TiEEdu team ids that run this portal day to day. */
+  runBy: string[];
+  /** Who can let a new person in. */
+  accessBy: string;
+  /** How people sign in here. */
+  signIn: string;
 }
 
 export const PORTALS: Portal[] = [
-  { id: 'admin', name: 'Admin console', where: 'tieedu.in/admin', what: 'The main website: students, courses, companies, sales, messaging, settings.' },
-  { id: 'exam', name: 'TiEEdu Exam', where: 'exam.tieedu.in', what: 'Proctored exams for companies, colleges and contests: question banks, live proctoring, marking, results.' },
-  { id: 'tpo', name: 'TPO Placement Cloud', where: 'tpo.tieedu.in', what: 'College placement cell: students, drives, readiness, reports. Network Control (/tpo/network) is TiEEdu’s view of every college.' },
-  { id: 'prep', name: 'Campus prep programme', where: 'prep.tieedu.in + tpo.tieedu.in', what: 'Season contracts with colleges (HackWithInfy first): 12-week training, weekly mocks, doubt support, TPO progress view.' },
-  { id: 'track', name: 'Campus Track', where: 'tieedu.in/track', what: 'Batches, trainers, attendance and marks for a college’s training programme.' },
-  { id: 'schools', name: 'Schools & Agent Lab', where: 'tieedu.in/schools + school platform', what: 'School sales leads, Agent Lab classes, principal / teacher / parent / student sign-ins.' },
-  { id: 'hq', name: 'Fellowship HQ', where: 'tieedu.in/hq', what: 'GLA Fellowship programme ops: colleges, sales, assessment items, tracks, mentors, tasks.' },
-  { id: 'console', name: 'Investor console', where: 'tieedu.in/console', what: 'Read-only business dashboard for investors.' },
+  { id: 'admin', name: 'Admin console', where: 'tieedu.in/admin', what: 'The main website: students, courses, companies, sales, messaging, settings.', runBy: ['owner', 'ops', 'content', 'finance', 'support', 'data'], accessBy: 'Owner only (super admin gives staff roles in Users & access)', signIn: 'Normal tieedu.in account that has the admin role and a staff grant.' },
+  { id: 'exam', name: 'TiEEdu Exam', where: 'exam.tieedu.in', what: 'Proctored exams for companies, colleges and contests: question banks, live proctoring, marking, results.', runBy: ['ops', 'assessment', 'support'], accessBy: 'Exam Super Admin adds staff; Org Onboarding approves a new company / college; each org owner adds their own people', signIn: 'Own accounts, separate from tieedu.in. Candidates use an Exam ID (TXM-XXXXXX). Super admins sign in only from allowed IPs / VPN.' },
+  { id: 'tpo', name: 'TPO Placement Cloud', where: 'tpo.tieedu.in', what: 'College placement cell: students, drives, readiness, reports. Network Control (/tpo/network) is TiEEdu’s view of every college.', runBy: ['sales', 'ops', 'training'], accessBy: 'TiEEdu admin only: admin → College access (TPO) sends the invite. The TPO Head cannot add people.', signIn: 'tieedu.in account + a TPO grant. TPO Head, T&P Officer and Data Officer must use an authenticator code (2FA).' },
+  { id: 'prep', name: 'Campus prep programme', where: 'prep.tieedu.in + tpo.tieedu.in', what: 'Season contracts with colleges (HackWithInfy first): 12-week training, weekly mocks, doubt support, TPO progress view.', runBy: ['training', 'ops', 'sales'], accessBy: 'TiEEdu makes every account: from the college’s student CSV, or automatically after an individual purchase. No public sign-up.', signIn: 'Own prep.tieedu.in account (separate from tieedu.in, max 2 devices). The college TPO follows progress on tpo.tieedu.in.' },
+  { id: 'track', name: 'Campus Track', where: 'tieedu.in/track', what: 'Batches, trainers, attendance and marks for a college’s training programme.', runBy: ['training', 'ops'], accessBy: 'College head adds trainers and students; TiEEdu admin can set up any college', signIn: 'Trainers and heads get a Track-only account (locked to Track). Students use their normal tieedu.in login.' },
+  { id: 'schools', name: 'Schools & Agent Lab', where: 'tieedu.in/schools + school platform', what: 'School sales leads, Agent Lab classes, principal / teacher / parent / student sign-ins.', runBy: ['sales', 'content', 'support'], accessBy: 'Principal makes the school and shares the invite code; teachers add classes; teachers print parent cards', signIn: 'Principal and teachers: tieedu.in account. Children: class code + name + picture (no email). Parents: secret parent code.' },
+  { id: 'hq', name: 'Fellowship HQ', where: 'tieedu.in/hq', what: 'GLA Fellowship programme ops: colleges, sales, assessment items, tracks, mentors, tasks.', runBy: ['owner', 'training', 'sales', 'assessment'], accessBy: 'HQ owner gives HQ grants', signIn: 'tieedu.in account + an HQ grant. A grant here opens nothing outside /hq.' },
+  { id: 'console', name: 'Investor console', where: 'tieedu.in/console', what: 'Read-only business dashboard for investors.', runBy: ['owner'], accessBy: 'Owner adds investors in the console’s Manage page', signIn: 'tieedu.in account that the owner added as an investor. Read-only.' },
 ];
 
 export interface RoleRef {
@@ -323,3 +329,201 @@ export const TEAMS: Team[] = [
 ];
 
 export const portalName = (id: PortalId) => PORTALS.find((p) => p.id === id)?.name || id;
+
+/* -------------------------------------------------------------------------- */
+/* Logins: how many accounts each kind of person has, and where.              */
+/* -------------------------------------------------------------------------- */
+
+export type LoginKind = 'own' | 'sso' | 'none' | 'planned';
+
+export interface LoginRow {
+  portal: PortalId | 'tieedu';
+  kind: LoginKind;
+  how: string;
+}
+
+export interface Person {
+  id: string;
+  group: 'Students' | 'College staff' | 'School' | 'TiEEdu staff' | 'Partners';
+  name: string;
+  /** Plain answer to "how many logins does this person need?" */
+  count: string;
+  logins: LoginRow[];
+  note?: string;
+}
+
+export const LOGIN_KIND_LABEL: Record<LoginKind, string> = {
+  own: 'Own login',
+  sso: 'Opens from another login (no new password)',
+  none: 'No login here, others see their data',
+  planned: 'Planned, not built yet',
+};
+
+export const PEOPLE: Person[] = [
+  {
+    id: 'learner',
+    group: 'Students',
+    name: 'Normal learner on tieedu.in',
+    count: '1 login (tieedu.in). Exam ID is made for them automatically.',
+    logins: [
+      { portal: 'tieedu', kind: 'own', how: 'Signs up on tieedu.in (max 2 devices).' },
+      { portal: 'exam', kind: 'sso', how: 'Presses Start on a mock drive → lands on exam.tieedu.in signed in. An Exam ID is created the first time.' },
+    ],
+    note: 'If they open exam.tieedu.in directly, they need an Exam ID sign-up there too. If their email already has an Exam account, the two are not linked automatically.',
+  },
+  {
+    id: 'prep-student',
+    group: 'Students',
+    name: 'College student in a campus prep season',
+    count: '1 login (prep.tieedu.in, made by TiEEdu). For exams, an Exam ID until prep → exam sign-in is built.',
+    logins: [
+      { portal: 'prep', kind: 'own', how: 'TiEEdu creates it from the college’s student CSV. No public sign-up; only Sign in + Forgot password.' },
+      { portal: 'exam', kind: 'planned', how: 'Plan: prep login opens exam.tieedu.in directly (SSO). Not built yet, so today they need an Exam ID.' },
+      { portal: 'tpo', kind: 'none', how: 'Student never signs in to tpo.tieedu.in. The TPO sees their progress there.' },
+      { portal: 'tieedu', kind: 'own', how: 'Optional. A tieedu.in account is a separate account, even with the same email.' },
+    ],
+  },
+  {
+    id: 'prep-buyer',
+    group: 'Students',
+    name: 'Individual who buys the prep programme',
+    count: '1 login (prep.tieedu.in, made after payment).',
+    logins: [
+      { portal: 'prep', kind: 'own', how: 'Account is created automatically after payment; they get a set-password link.' },
+      { portal: 'tieedu', kind: 'own', how: 'The tieedu.in account they bought from stays separate.' },
+    ],
+    note: 'Every individual purchase shows in Network Control.',
+  },
+  {
+    id: 'track-student',
+    group: 'Students',
+    name: 'College student in a Campus Track batch',
+    count: '1 login (tieedu.in). The same login opens Track.',
+    logins: [
+      { portal: 'tieedu', kind: 'own', how: 'Normal tieedu.in account.' },
+      { portal: 'track', kind: 'sso', how: 'Same login; sees their own attendance and marks.' },
+    ],
+  },
+  {
+    id: 'exam-candidate',
+    group: 'Students',
+    name: 'Candidate for a company / contest exam',
+    count: '1 login (Exam ID on exam.tieedu.in).',
+    logins: [
+      { portal: 'exam', kind: 'own', how: 'Signs up with an Exam ID (TXM-XXXXXX), or is added by email by the company’s recruiter.' },
+    ],
+  },
+  {
+    id: 'child',
+    group: 'School',
+    name: 'School child (Agent Lab)',
+    count: 'No email, no password: class code + name + picture.',
+    logins: [{ portal: 'schools', kind: 'own', how: 'Types the 6-character class code, picks their name and picture.' }],
+  },
+  {
+    id: 'parent',
+    group: 'School',
+    name: 'Parent',
+    count: 'No account: a secret parent code per child.',
+    logins: [{ portal: 'schools', kind: 'own', how: 'Code from the parent card the teacher prints. Sees own child’s progress and gives AI consent. No email or phone stored.' }],
+  },
+  {
+    id: 'teacher',
+    group: 'School',
+    name: 'Teacher',
+    count: '1 login (tieedu.in).',
+    logins: [{ portal: 'schools', kind: 'own', how: 'tieedu.in account; joins the school with the principal’s invite code.' }],
+  },
+  {
+    id: 'principal',
+    group: 'School',
+    name: 'Principal',
+    count: '1 login (tieedu.in).',
+    logins: [{ portal: 'schools', kind: 'own', how: 'tieedu.in account; creates the school and shares the invite code. Sees totals only, no child names.' }],
+  },
+  {
+    id: 'tpo-head',
+    group: 'College staff',
+    name: 'TPO Head / T&P Officer / Data Officer',
+    count: '1 login (tieedu.in account) + authenticator app code.',
+    logins: [
+      { portal: 'tpo', kind: 'own', how: 'Invite from TiEEdu admin (College access tab) → sets password → tpo.tieedu.in. 2FA required; asked again after 30 min idle or 12 hours.' },
+    ],
+  },
+  {
+    id: 'college-other',
+    group: 'College staff',
+    name: 'Management, HoD, Faculty Mentor',
+    count: '1 login (tieedu.in account). No 2FA needed.',
+    logins: [
+      { portal: 'tpo', kind: 'own', how: 'Invite from TiEEdu admin. Management: totals only. HoD: own branches. Mentor: own mentees.' },
+    ],
+  },
+  {
+    id: 'track-staff',
+    group: 'College staff',
+    name: 'Campus Track head / trainer',
+    count: '1 login, locked to Track only.',
+    logins: [
+      { portal: 'track', kind: 'own', how: 'Account made by the Track portal; it cannot open the rest of TiEEdu (unless they already had a TiEEdu account).' },
+    ],
+  },
+  {
+    id: 'admin-staff',
+    group: 'TiEEdu staff',
+    name: 'Admin console staff (ops, content, finance, support, analyst)',
+    count: '1 login (tieedu.in account with a staff grant).',
+    logins: [{ portal: 'admin', kind: 'own', how: 'Owner gives the staff role in Users & access.' }],
+  },
+  {
+    id: 'exam-staff',
+    group: 'TiEEdu staff',
+    name: 'Exam team (proctors, markers, question editors…)',
+    count: '1 separate login on exam.tieedu.in. Not a tieedu.in account.',
+    logins: [{ portal: 'exam', kind: 'own', how: 'Exam Super Admin creates it. Super admins: allowed IPs / VPN only.' }],
+  },
+  {
+    id: 'trainer',
+    group: 'TiEEdu staff',
+    name: 'TiEEdu trainer (master / vendor trainer)',
+    count: '1 login (tieedu.in account), given access per college.',
+    logins: [
+      { portal: 'tpo', kind: 'own', how: 'Granted per college by TiEEdu admin as Master Trainer or Vendor Trainer.' },
+      { portal: 'track', kind: 'own', how: 'Added as a trainer by the college’s Track head, if the college uses Track.' },
+    ],
+  },
+  {
+    id: 'hq-staff',
+    group: 'TiEEdu staff',
+    name: 'Fellowship HQ staff',
+    count: '1 login (tieedu.in account + HQ grant).',
+    logins: [{ portal: 'hq', kind: 'own', how: 'HQ owner gives the grant. Opens /hq only.' }],
+  },
+  {
+    id: 'owner-login',
+    group: 'TiEEdu staff',
+    name: 'Owner',
+    count: '2 logins: tieedu.in (admin, TPO Network Control, HQ, console) + exam.tieedu.in super admin.',
+    logins: [
+      { portal: 'admin', kind: 'own', how: 'Super admin.' },
+      { portal: 'tpo', kind: 'sso', how: 'Same account opens Network Control (/tpo/network) after the authenticator code.' },
+      { portal: 'exam', kind: 'own', how: 'Separate exam super admin login, VPN / allowed IP only.' },
+    ],
+  },
+  {
+    id: 'org-staff',
+    group: 'Partners',
+    name: 'Company / college running its own exams',
+    count: '1 login on exam.tieedu.in.',
+    logins: [{ portal: 'exam', kind: 'own', how: 'Org owner adds recruiters, authors, reviewers and proctors after TiEEdu onboarding approves the org.' }],
+  },
+  {
+    id: 'investor',
+    group: 'Partners',
+    name: 'Investor',
+    count: '1 login (tieedu.in account), read-only.',
+    logins: [{ portal: 'console', kind: 'own', how: 'Owner adds them in the console’s Manage page.' }],
+  },
+];
+
+export const loginPlace = (p: PortalId | 'tieedu') => (p === 'tieedu' ? 'tieedu.in (main site)' : `${portalName(p)} · ${PORTALS.find((x) => x.id === p)?.where}`);
