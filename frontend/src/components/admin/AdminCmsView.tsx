@@ -24,6 +24,7 @@ import { StudioLabsTab } from '@/components/admin/StudioLabsTab';
 import { GalleryReviewTab } from '@/components/admin/GalleryReviewTab';
 import { AgentStoreAdminTab } from '@/components/admin/AgentStoreAdminTab';
 import { SchoolLeadsTab } from '@/components/admin/SchoolLeadsTab';
+import { CollegeAccessTab } from '@/components/admin/CollegeAccessTab';
 import { EventsAdminTab } from '@/components/admin/EventsAdminTab';
 import { FestivalTab } from '@/components/admin/FestivalTab';
 import { AiqTab } from '@/components/admin/AiqTab';
@@ -50,7 +51,7 @@ import { NotificationBell } from '@/components/layout/NotificationBell';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads' | 'events';
+type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads' | 'collegeaccess' | 'events';
 type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messaging' | 'settings';
 
 /**
@@ -77,6 +78,7 @@ const NAV: { id: TabId; label: string; icon: any; section: SectionId }[] = [
   { id: 'xp', label: 'XP ledger', icon: Zap, section: 'students' },
   { id: 'guarantee', label: 'Guarantee claims', icon: ShieldCheck, section: 'students' },
   { id: 'schoolleads', label: 'School leads', icon: GraduationCap, section: 'sales' },
+  { id: 'collegeaccess', label: 'College access (TPO)', icon: Building2, section: 'sales' },
   { id: 'orders', label: 'Orders', icon: ShoppingBag, section: 'sales' },
   { id: 'payments', label: 'Payment verify', icon: Wallet, section: 'sales' },
   { id: 'coupons', label: 'Coupons & pricing', icon: Ticket, section: 'sales' },
@@ -457,6 +459,7 @@ export const AdminCmsView: React.FC = () => {
             {activeTab === 'gallery' && <GalleryReviewTab />}
             {activeTab === 'agentstore' && <AgentStoreAdminTab />}
             {activeTab === 'schoolleads' && <SchoolLeadsTab />}
+            {activeTab === 'collegeaccess' && <CollegeAccessTab />}
             {activeTab === 'events' && <EventsAdminTab />}
             {activeTab === 'store' && <StoreAdminTab />}
             {activeTab === 'festival' && <FestivalTab />}

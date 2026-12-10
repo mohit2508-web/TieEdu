@@ -268,7 +268,7 @@ placementAdminRouter.post(
     // ledger does not have resolves nowhere and looks like a silent revoke.
     const { loadDb } = await import('../data/db');
     const db = loadDb();
-    const user = (db.users || []).find((u: any) => u.email === email && !u.disabled);
+    const user = (db.users || []).find((u: any) => String(u.email || '').toLowerCase() === email && !u.disabled);
     if (!user) {
       res.status(404).json({
         error: `No TiEEdu account exists for ${email} — send an invite instead`,
