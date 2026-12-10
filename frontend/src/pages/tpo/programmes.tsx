@@ -28,7 +28,7 @@ function Inner() {
       <p className="mb-4 text-sm text-[#5c6e66]">Your students&apos; progress in each company programme, updated after every class, practice session and mock test.</p>
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
       {cohorts && cohorts.length === 0 && (
-        <div className="rounded-[22px] bg-white p-6 text-center shadow-[0_1px_2px_rgba(16,32,26,.06),0_12px_32px_-18px_rgba(16,32,26,.2)] dark:bg-[#12201a]">
+        <div className="rounded-[22px] bg-white p-6 text-center shadow-[0_1px_2px_rgba(16,32,26,.06),0_12px_32px_-18px_rgba(16,32,26,.2)]">
           <p className="font-medium">No programme yet</p>
           <p className="mt-1 text-sm text-[#5c6e66]">Talk to the TiEEdu team to start a programme such as HackWithInfy readiness for your batch.</p>
         </div>
@@ -36,7 +36,7 @@ function Inner() {
       {cohorts && cohorts.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2">
           {cohorts.map((c) => (
-            <button key={c.id} onClick={() => setOpen(c.id)} className={`rounded-full px-3 py-1.5 text-sm ${open === c.id ? 'bg-[#0e5e45] text-white' : 'border border-[#cfd8d3] dark:border-[#23362d]'}`}>{c.programme_name} · {c.name}</button>
+            <button key={c.id} onClick={() => setOpen(c.id)} className={`rounded-full px-3 py-1.5 text-sm ${open === c.id ? 'bg-[#0e5e45] text-white' : 'border border-[#cfd8d3]'}`}>{c.programme_name} · {c.name}</button>
           ))}
         </div>
       )}

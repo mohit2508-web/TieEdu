@@ -14,10 +14,10 @@ import { inviteLink, ppStaff, rupees } from '@/lib/ppStaffApi';
 const TABS = ['Overview', 'Programmes', 'Batches', 'Content', 'Tests', 'Pricing', 'Sales', 'Leads', 'Security', 'Doubts'] as const;
 type Tab = (typeof TABS)[number];
 
-const box = 'rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(16,32,26,.06),0_12px_32px_-18px_rgba(16,32,26,.2)] dark:bg-[#12201a]';
+const box = 'rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(16,32,26,.06),0_12px_32px_-18px_rgba(16,32,26,.2)]';
 const btn = 'min-h-[40px] rounded-xl bg-[#0e5e45] px-4 py-2 text-sm font-bold text-white disabled:opacity-50';
-const btn2 = 'min-h-[40px] rounded-xl border border-[#cfd8d3] bg-white px-3.5 py-2 text-sm font-semibold text-[#10201a] hover:border-[#0e5e45] dark:bg-transparent dark:text-[#e8f2ec]';
-const inp = 'min-h-[40px] rounded-xl border border-[#cfd8d3] bg-white px-3 py-2 text-sm focus:border-[#0e5e45] focus:outline-none dark:bg-[#0b1511]';
+const btn2 = 'min-h-[40px] rounded-xl border border-[#cfd8d3] bg-white px-3.5 py-2 text-sm font-semibold text-[#10201a] hover:border-[#0e5e45]';
+const inp = 'min-h-[40px] rounded-xl border border-[#cfd8d3] bg-white px-3 py-2 text-sm focus:border-[#0e5e45] focus:outline-none';
 const th = 'bg-[#e3efe8] px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[#0e5e45] first:rounded-l-xl last:rounded-r-xl';
 const td = 'px-3 py-2.5 text-sm';
 
@@ -33,7 +33,7 @@ function useLoad<T>(path: string | null, deps: any[] = []) {
 }
 
 function Msg({ text }: { text: string }) {
-  return text ? <p className="text-sm text-[#5c6e66] dark:text-slate-300" role="status">{text}</p> : null;
+  return text ? <p className="text-sm text-[#5c6e66]" role="status">{text}</p> : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +105,7 @@ function Programmes({ onPick }: { onPick: (id: string) => void }) {
           <thead><tr><th className={th}>Programme</th><th className={th}>Company</th><th className={th}>Status</th><th className={th}>Slug</th><th className={th} /></tr></thead>
           <tbody>
             {(data || []).map((p) => (
-              <tr key={p.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={p.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{p.name}</td><td className={td}>{p.company}</td>
                 <td className={td}><span className={`rounded px-1.5 py-0.5 text-xs ${p.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-[#eef1ec] text-slate-700'}`}>{p.status}</span></td>
                 <td className={`${td} font-mono text-xs`}>{p.slug}</td>
@@ -232,7 +232,7 @@ function Batches({ programmeId }: { programmeId: string }) {
           <thead><tr><th className={th}>Batch</th><th className={th}>Kind</th><th className={th}>Students</th><th className={th}>Dates</th><th className={th}>Fee / paid</th><th className={th}>Status</th><th className={th} /></tr></thead>
           <tbody>
             {(data || []).map((c) => (
-              <tr key={c.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={c.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{c.name}</td><td className={td}>{c.kind}</td><td className={td}>{c.members}{c.seats ? ` / ${c.seats}` : ''}</td>
                 <td className={td}>{c.starts_on} → {c.ends_on}</td><td className={td}>{rupees(c.fee_paise)} / {rupees(c.paid_paise)}</td>
                 <td className={td}>
@@ -303,7 +303,7 @@ function Content({ programmeId }: { programmeId: string }) {
           <thead><tr><th className={th}>Week</th><th className={th}>Kind</th><th className={th}>Title</th><th className={th}>Tier</th><th className={th}>Section</th><th className={th} /></tr></thead>
           <tbody>
             {(data?.syllabus || []).map((s: any) => (
-              <tr key={s.item_id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={s.item_id} className="border-t border-[#eef1ed]">
                 <td className={td}>{s.week}</td><td className={td}>{s.kind}</td><td className={td}>{s.title}</td><td className={td}>{s.tier}</td><td className={td}>{s.addon || 'core'}</td>
                 <td className={td}><a className="text-xs text-[#0e5e45]" href={`/tpo/network/preview?item=${s.item_id}`} target="_blank" rel="noreferrer">Preview</a></td>
               </tr>
@@ -353,7 +353,7 @@ function Tests({ programmeId }: { programmeId: string }) {
           <thead><tr><th className={th}>Test</th><th className={th}>Kind</th><th className={th}>Week</th><th className={th}>Exam id</th><th className={th}>Window</th></tr></thead>
           <tbody>
             {(data?.tests || []).map((t: any) => (
-              <tr key={t.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={t.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{t.title}</td><td className={td}>{t.kind}</td><td className={td}>{t.week}</td><td className={`${td} font-mono text-xs`}>{t.exam_ref || '—'}</td>
                 <td className={td}>{t.opens_at ? new Date(t.opens_at).toLocaleString('en-IN') : 'any time'}{t.closes_at ? ` → ${new Date(t.closes_at).toLocaleString('en-IN')}` : ''}</td>
               </tr>
@@ -393,7 +393,7 @@ function Pricing({ programmeId }: { programmeId: string }) {
             <thead><tr><th className={th}>Name</th><th className={th}>Kind</th><th className={th}>Price ₹</th>{g === 'university' && <><th className={th}>Min seats</th><th className={th}>Volume steps (JSON)</th><th className={th}>Public price</th></>}{g === 'individual' && <th className={th}>Validity days (0 = till exam + 30)</th>}<th className={th}>On sale</th><th className={th} /></tr></thead>
             <tbody>
               {(data || []).filter((p) => p.audience === g).map((p) => (
-                <tr key={p.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+                <tr key={p.id} className="border-t border-[#eef1ed]">
                   <td className={td}><input className={`${inp} w-40`} value={val(p, 'name')} onChange={(e) => set(p, 'name', e.target.value)} /></td>
                   <td className={td}>{p.kind === 'addon' ? 'Add-on' : 'Plan'}</td>
                   <td className={td}><input type="number" min={0} className={`${inp} w-28`} value={val(p, 'price_rupees') ?? p.price_paise / 100} onChange={(e) => set(p, 'price_rupees', e.target.value)} /></td>
@@ -441,7 +441,7 @@ function Sales() {
           <thead><tr><th className={th}>Date</th><th className={th}>Name</th><th className={th}>Email</th><th className={th}>Programme</th><th className={th}>Plan</th><th className={th}>Add-ons</th><th className={th}>Amount</th><th className={th}>Status</th><th className={th}>Payment</th><th className={th} /></tr></thead>
           <tbody>
             {(data || []).map((p) => (
-              <tr key={p.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={p.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{new Date(p.created_at).toLocaleDateString('en-IN')}</td><td className={td}>{p.name}</td><td className={td}>{p.email}</td>
                 <td className={td}>{p.programme_name}</td><td className={td}>{p.plan_name}</td><td className={td}>{p.addons.join(', ') || '—'}</td>
                 <td className={td}>{rupees(p.amount_paise)}</td><td className={td}>{p.status}</td><td className={`${td} font-mono text-xs`}>{p.payment_id || '—'}</td>
@@ -463,7 +463,7 @@ function Leads() {
         <thead><tr><th className={th}>Date</th><th className={th}>College</th><th className={th}>Contact</th><th className={th}>Email / phone</th><th className={th}>City</th><th className={th}>Students</th><th className={th}>Message</th><th className={th}>Stage</th></tr></thead>
         <tbody>
           {(data || []).map((l) => (
-            <tr key={l.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+            <tr key={l.id} className="border-t border-[#eef1ed]">
               <td className={td}>{new Date(l.created_at).toLocaleDateString('en-IN')}</td><td className={td}>{l.college}</td><td className={td}>{l.contact_name}</td>
               <td className={td}>{l.email}<br /><span className="text-xs text-[#5c6e66]">{l.phone}</span></td><td className={td}>{l.city}</td><td className={td}>{l.students || '—'}</td>
               <td className={`${td} max-w-xs truncate`} title={l.message}>{l.message}</td>
@@ -526,7 +526,7 @@ function Security() {
           <thead><tr><th className={th}>When</th><th className={th}>Student</th><th className={th}>Kind</th><th className={th}>Detail</th><th className={th} /></tr></thead>
           <tbody>
             {(flags || []).map((f) => (
-              <tr key={f.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={f.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{new Date(f.at).toLocaleString('en-IN')}</td><td className={td}>{f.name}<br /><span className="text-xs text-[#5c6e66]">{f.email}</span></td>
                 <td className={td}>{f.kind}</td><td className={`${td} font-mono text-xs`}>{JSON.stringify(f.detail)}</td>
                 <td className={td}><button className={btn2} onClick={() => void ppStaff(`/admin/flags/${f.id}/resolve`, { method: 'POST' }).then(reload)}>Resolve</button></td>
@@ -542,7 +542,7 @@ function Security() {
         <table className="mt-2 w-full">
           <tbody>
             {accounts.map((a) => (
-              <tr key={a.id} className="border-t border-[#eef1ed] dark:border-[#23362d]">
+              <tr key={a.id} className="border-t border-[#eef1ed]">
                 <td className={td}>{a.name}<br /><span className="text-xs text-[#5c6e66]">{a.email} · {a.roll_no}</span></td><td className={td}>{a.status}</td>
                 <td className={`${td} space-x-1`}>
                   <button className={btn2} onClick={() => void act(a.id, 'signout')}>Sign out everywhere</button>
@@ -598,10 +598,10 @@ export default function NetworkControl() {
             </div>
             {needsProgramme && <div className="ml-auto"><ProgrammePicker value={programmeId} onChange={setProgrammeId} /></div>}
           </div>
-          <div className="mb-5 flex flex-wrap gap-1 border-b border-[#e3e8e4] dark:border-[#23362d]" role="tablist">
+          <div className="mb-5 flex flex-wrap gap-1 border-b border-[#e3e8e4]" role="tablist">
             {TABS.map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setEditing(''); }}
-                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === t ? 'border-[#0e5e45] text-[#0e5e45] dark:border-[#5cc79a] dark:text-[#5cc79a]' : 'border-transparent text-[#5c6e66]'}`}>{t}</button>
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === t ? 'border-[#0e5e45] text-[#0e5e45]' : 'border-transparent text-[#5c6e66]'}`}>{t}</button>
             ))}
           </div>
           {tab === 'Overview' && <Overview />}
