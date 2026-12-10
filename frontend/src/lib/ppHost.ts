@@ -44,3 +44,19 @@ export function installPrepHostRouting(router: NextRouter): void {
 
 /** The address students see for a portal path. */
 export const ppHref = (path: string): string => (onPrepHost() ? stripPpPrefix(path) : path);
+
+/**
+ * Programmatic navigation inside the portal. On the prep host a router.replace
+ * to a dynamic page leaves "?slug=…" in the address bar, so there it is a plain
+ * page load of the clean address (only used for sign-in redirects and the
+ * programme switcher, which are rare).
+ */
+export function ppGo(router: NextRouter, path: string, replace = true): void {
+  if (onPrepHost()) {
+    const url = stripPpPrefix(path);
+    if (replace) window.location.replace(url);
+    else window.location.assign(url);
+    return;
+  }
+  void (replace ? router.replace(path) : router.push(path));
+}

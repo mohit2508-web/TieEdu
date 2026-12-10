@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { pp, PpApiError } from '@/lib/ppApi';
+import { ppGo } from '@/lib/ppHost';
 
 /**
  * prep.tieedu.in sign-in. Separate accounts (plan §17.1): a tieedu.in login
@@ -22,7 +23,7 @@ export default function PpLogin() {
     try {
       await pp('/auth/login', { body: { email, password, replace_session: replace } });
       const next = typeof router.query.next === 'string' && router.query.next.startsWith('/') ? router.query.next : '/pp';
-      void router.replace(next.startsWith('/pp') ? next : `/pp${next === '/' ? '' : next}`);
+      ppGo(router, next.startsWith('/pp') ? next : `/pp${next === '/' ? '' : next}`);
     } catch (e: any) {
       if (e instanceof PpApiError && e.code === 'device_limit') setDevices(e.body?.sessions || []);
       setError(e?.message || 'Could not sign in.');

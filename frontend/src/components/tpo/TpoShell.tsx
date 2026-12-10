@@ -173,17 +173,21 @@ export const TpoShell: React.FC<{ children: React.ReactNode; title?: string; bac
   const [q, setQ] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // A TiEEdu platform admin: '*' for the active college, or the college-less
+  // super_admin grant (its permission list is empty until a college is picked,
+  // but Network Control does not belong to any one college).
+  const isPlatform = hasPermission('*') || !!me?.grants?.some((g) => !g.college_id && g.role === 'super_admin');
   const items = useMemo(
     () =>
-      TPO_NAV_ITEMS.filter((i) => (TPO_FULL || (hasPermission('*') ? READINESS_NAV_TIEEDU : READINESS_NAV).has(i.id)) && (!i.permission || hasPermission(i.permission))).map((i) =>
+      TPO_NAV_ITEMS.filter((i) => (TPO_FULL || (isPlatform ? READINESS_NAV_TIEEDU : READINESS_NAV).has(i.id)) && (!i.permission || hasPermission(i.permission) || (i.id === 'network' && isPlatform))).map((i) =>
         !TPO_FULL && i.id === 'dashboard' ? { ...i, label: 'Company readiness' } : i
       ),
-    [hasPermission]
+    [hasPermission, isPlatform]
   );
   // Readiness mode: pages outside the launch scope send the user home.
   useEffect(() => {
-    if (router.isReady && me && !tpoPathAllowed(router.pathname, hasPermission('*'))) void router.replace('/tpo');
-  }, [router, router.isReady, router.pathname, me, hasPermission]);
+    if (router.isReady && me && !tpoPathAllowed(router.pathname, isPlatform)) void router.replace('/tpo');
+  }, [router, router.isReady, router.pathname, me, isPlatform]);
   const activeRole = me?.grants?.find((g) => g.college_id === activeCollegeId)?.role_label || me?.grants?.[0]?.role_label || '';
   const canSearch = hasPermission('placement.students.read');
 
@@ -314,7 +318,7 @@ export const TpoShell: React.FC<{ children: React.ReactNode; title?: string; bac
           {items.map((item) => navButton(item))}
         </nav>
 
-        {!activeCollegeId && (me?.colleges?.length || 0) > 0 ? (
+        {!activeCollegeId && (me?.colleges?.length || 0) > 0 && !router.pathname.startsWith('/tpo/network') ? (
           <CollegePicker />
         ) : (
           <main style={{ flex: 1 }}>{children}</main>

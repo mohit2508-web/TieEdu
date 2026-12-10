@@ -619,7 +619,7 @@ Branch `feat/prep-portal` (worktree `D:/New folder (3)/TieEdu-prep`), off local 
 | Tests: `npm run test:pp` (128 checks: rules, full flow on PGlite, HTTP cookie flow) | `backend/scripts/pp.test.ts` |
 
 ### Not done / honest gaps
-- **No browser check yet** (the local dev server is heavy on this machine). Next: run backend + `next dev`, click through prep.localhost and /tpo/network.
+- **Browser check DONE (2026-12-10).** Local demo `D:/New folder (3)/pp-demo/start.js` (real backend + PGlite, 40-student batch) + `next dev -p 3077`; Playwright `exam-check/shot-pp.mjs` covers the student (desktop + phone), the selling page, the TPO page and every Network Control tab: no console errors, no failed API calls. Bugs found and fixed: `?slug=` left in the address bar after sign-in, links built before the slug was known (`/pp//train`), the mock chart showed no bars, the site cookie banner over portal content, Network Control sent super admins home / to the college picker, batch turnout counted other batches (3400%), and a late joiner was told they "missed" an earlier mock.
 - **Content:** only 2 orientation lessons. The owner's team uploads the rest (Network Control → Content, JSON format shown there).
 - **Prices:** all ₹0 and off. Set them in Network Control → Pricing, then publish the programme.
 - **Video protection:** the video URL is handed out only after the access check, but there is no DRM host yet (D17). YouTube unlisted links can still be shared.

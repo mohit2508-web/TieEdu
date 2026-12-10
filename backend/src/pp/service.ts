@@ -737,7 +737,7 @@ export async function cohortProgress(cohortId: string) {
   const p = (await getProgramme(c.programme_id))!;
   const today = istToday();
   const members = (await q(
-    `SELECT m.account_id, m.tier, m.role_key, m.registered_ext, a.name, a.email, a.roll_no, a.branch, a.last_login_at
+    `SELECT m.account_id, m.tier, m.role_key, m.registered_ext, m.joined_at, a.name, a.email, a.roll_no, a.branch, a.last_login_at
        FROM pp_member m JOIN pp_account a ON a.id=m.account_id WHERE m.cohort_id=$1 AND m.removed_at='' ORDER BY a.name`,
     [c.id]
   )).rows;
@@ -746,7 +746,9 @@ export async function cohortProgress(cohortId: string) {
   const tests = (await listTests(p.id)).filter((t: any) => (!t.cohort_id || t.cohort_id === c.id) && ['weekly', 'mock', 'grand'].includes(t.kind));
   const closedMocks = tests.filter((t: any) => t.closes_at && t.closes_at < nowIso()).sort((a: any, b: any) => (a.closes_at < b.closes_at ? -1 : 1));
   const lastMock = closedMocks[closedMocks.length - 1] || null;
-  const tookLast = lastMock ? new Set((await q(`SELECT account_id FROM pp_result WHERE test_id=$1`, [lastMock.id])).rows.map((r) => r.account_id)) : null;
+  // Only this batch's members count (a programme-wide mock has results from every batch).
+  const memberIds = new Set(ids);
+  const tookLast = lastMock ? new Set((await q(`SELECT account_id FROM pp_result WHERE test_id=$1`, [lastMock.id])).rows.map((r) => r.account_id).filter((id) => memberIds.has(id))) : null;
   const reg = p.config.dates.find((d) => d.key === 'registration');
   const rows = members.map((m) => {
     const inp = inputs.get(m.account_id);
@@ -763,7 +765,7 @@ export async function cohortProgress(cohortId: string) {
       account_id: m.account_id, name: m.name, email: m.email, roll_no: m.roll_no, branch: m.branch, tier: m.tier, role: m.role_key,
       score: r.score, band: r.band, parts: r.parts.map((x) => ({ key: x.key, value: x.value })),
       last_active: lastActive, registered: !!m.registered_ext, last_login: m.last_login_at,
-      alerts: alertsFor({ lastActiveDay: lastActive, today, missedLastMock: !!tookLast && !tookLast.has(m.account_id), scoreDrop: drop, registeredExt: !!m.registered_ext, registrationDue: reg?.date || null }),
+      alerts: alertsFor({ lastActiveDay: lastActive, today, missedLastMock: !!tookLast && !tookLast.has(m.account_id) && (!m.joined_at || m.joined_at < lastMock.closes_at), scoreDrop: drop, registeredExt: !!m.registered_ext, registrationDue: reg?.date || null }),
     };
   });
   const bands = p.config.readiness.bands.map((b) => ({ ...b, count: rows.filter((r) => r.band?.key === b.key).length }));

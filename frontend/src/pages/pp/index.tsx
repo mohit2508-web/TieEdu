@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { Card, Loading, PpLink, usePpMe } from '@/components/pp/PpShell';
+import { ppGo } from '@/lib/ppHost';
 
 /** Home: straight to the student's programme, or a picker when there are several. */
 export default function PpHome() {
@@ -10,7 +11,7 @@ export default function PpHome() {
   const active = (me?.programmes || []).filter((p) => p.active);
 
   useEffect(() => {
-    if (active.length === 1) void router.replace(`/pp/${active[0].slug}`);
+    if (active.length === 1) ppGo(router, `/pp/${active[0].slug}`);
   }, [active.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

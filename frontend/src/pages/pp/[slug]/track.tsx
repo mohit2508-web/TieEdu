@@ -74,10 +74,10 @@ export default function PpTrack() {
               {tests.length === 0 ? <p className="mt-2 text-sm text-slate-500">No mocks yet.</p> : (
                 <div className="mt-4 flex h-40 items-end gap-2" role="img" aria-label="Mock scores over time">
                   {tests.slice(-12).map((t, i) => (
-                    <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                    <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                       <span className="text-[10px] tabular-nums text-slate-500">{t.pct}</span>
-                      <div className="w-full rounded-t bg-indigo-500/80" style={{ height: `${Math.max(4, t.pct)}%` }} />
-                      <span className="text-[9px] text-slate-400">{KIND[t.kind]?.slice(0, 4)}</span>
+                      <div className="w-full max-w-[3rem] rounded-t bg-indigo-500/80" style={{ height: `${Math.max(4, t.pct) * 0.8}%` }} />
+                      <span className="text-[10px] text-slate-400">{KIND[t.kind] || t.kind}</span>
                     </div>
                   ))}
                 </div>

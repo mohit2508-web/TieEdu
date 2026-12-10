@@ -188,7 +188,8 @@ export default function App({ Component, pageProps }: AppProps) {
           </AppShell>
           <TrackScopeGuard />
           {/* Outside AppShell so it also shows on shell-less pages (login, welcome). */}
-          {!isTrackRoute && <CookieConsent />}
+          {/* The prep portal sets only its essential sign-in cookie: no consent banner over the content. */}
+          {!isTrackRoute && !isPrepRoute && <CookieConsent />}
           <DeviceLimitSheet />
           {!isTrackRoute && !isPrepRoute && <FestivalLayer />}
         </ShellProvider>

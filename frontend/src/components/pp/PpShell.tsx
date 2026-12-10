@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { pp, PpApiError } from '@/lib/ppApi';
-import { ppHref } from '@/lib/ppHost';
+import { ppGo, ppHref } from '@/lib/ppHost';
 
 /**
  * The prep portal frame (plan §16.2): the programme name, and only four tabs
@@ -33,7 +33,7 @@ export function usePpMe(): { me: PpMe | null; loading: boolean; reload: () => vo
     pp<PpMe>('/auth/me')
       .then((m) => live && setMe(m))
       .catch((e) => {
-        if (e instanceof PpApiError && e.status === 401) void router.replace(`/pp/login?next=${encodeURIComponent(router.asPath)}`);
+        if (e instanceof PpApiError && e.status === 401) ppGo(router, `/pp/login?next=${encodeURIComponent(router.asPath)}`);
       })
       .finally(() => live && setLoading(false));
     return () => {
@@ -58,9 +58,12 @@ export const PpShell: React.FC<React.PropsWithChildren<{ slug: string; tab: stri
   const tabs = [...TABS, ...extra];
   const others = (me?.programmes || []).filter((p) => p.active && p.slug !== slug);
 
+  // Before the router is ready the slug is empty; render no links until it is.
+  if (!slug) return <div className="min-h-screen bg-[#f7f6f2] dark:bg-slate-950"><Loading /></div>;
+
   const signOut = async () => {
     await pp('/auth/logout', { method: 'POST' }).catch(() => undefined);
-    void router.replace('/pp/login');
+    ppGo(router, '/pp/login');
   };
 
   return (
@@ -90,7 +93,7 @@ export const PpShell: React.FC<React.PropsWithChildren<{ slug: string; tab: stri
           <div className="ml-auto flex items-center gap-2">
             {others.length > 0 && (
               <select aria-label="Switch programme" className="max-w-[9rem] rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
-                value={slug} onChange={(e) => void router.push(`/pp/${e.target.value}`)}>
+                value={slug} onChange={(e) => ppGo(router, `/pp/${e.target.value}`, false)}>
                 <option value={slug}>{programme?.name || slug}</option>
                 {others.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
               </select>

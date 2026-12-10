@@ -255,6 +255,13 @@ async function flow() {
   check('sprint-only: sprint open', (await S.sectionView(dctx, 'interview')).locked, false);
   await rejects('sprint-only: core test locked', S.prepareLaunch(dctx, wk.id), 403, 'addon');
 
+  // Turnout counts only this batch, and a buyer who joined after the mock did not "miss" it.
+  await pg.query(`UPDATE pp_test SET closes_at=$2 WHERE id=$1`, [wk.id, new Date(Date.now() - 3600_000).toISOString()]);
+  const directId = chetanCtx.cohort.id;
+  const dprog = await S.cohortProgress(directId);
+  ok('turnout is per batch (≤ 100%)', dprog.totals.last_mock_turnout === null || dprog.totals.last_mock_turnout <= 100);
+  ok('late joiner did not miss the mock', !dprog.students[0].alerts.includes('Missed the last mock'));
+
   const ov = await S.networkOverview();
   check('network sees purchases', [ov.individual.count, ov.individual.revenue_paise], [2, 99900 + 49900 + 49900]);
   check('network sees colleges', ov.colleges, 1);
