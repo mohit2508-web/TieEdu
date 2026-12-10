@@ -101,7 +101,7 @@ const CollegeBlock: React.FC = () => {
   const canSwitch = colleges.length > 1 || hasPermission('*');
   return (
     <div className={s.college}>
-      <i style={{ background: active?.theme_color || 'var(--pc-hero)' }}>{(active?.short_name || active?.name || '··').slice(0, 2).toUpperCase()}</i>
+      <i style={{ background: active?.theme_color || 'var(--pc-hero)' }}>{(active?.short_name || active?.name || 'All').slice(0, 2).toUpperCase()}</i>
       <div style={{ minWidth: 0, flex: 1 }}>
         {canSwitch ? (
           <>
@@ -120,7 +120,7 @@ const CollegeBlock: React.FC = () => {
             </select>
           </>
         ) : (
-          <span>{active?.name || '—'}</span>
+          <span>{active?.name || 'All colleges'}</span>
         )}
         <small>Training &amp; placement</small>
       </div>
@@ -145,8 +145,8 @@ const CollegePicker: React.FC = () => {
               key={c.college_id}
               type="button"
               onClick={() => setActiveCollegeId(c.college_id)}
-              className={s.college}
-              style={{ cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit', margin: 0 }}
+              className={`${s.college} ${s.collegePick}`}
+              style={{ cursor: 'pointer', textAlign: 'left', font: 'inherit', margin: 0 }}
             >
               <i style={{ background: c.theme_color }}>{(c.short_name || c.name).slice(0, 2).toUpperCase()}</i>
               <div>

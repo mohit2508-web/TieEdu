@@ -6,6 +6,8 @@ import { TieEduLogo } from '@/components/common/TieEduLogo';
 import { placementMe, setStoredCollegeId } from '@/lib/placementApi';
 import { mainSiteUrl } from '@/lib/tpoHost';
 import { Mail, Lock, ArrowRight, Briefcase, Loader2, ExternalLink, LogOut } from 'lucide-react';
+import { LoginArt } from '@/components/pp/PpAuthFrame';
+import pcs from '@/components/pc/pc.module.css';
 
 /**
  * Campus TPO Portal sign-in.
@@ -107,20 +109,39 @@ export default function TpoLoginPage() {
       <Head>
         <title>Campus TPO Portal — TiEEdu</title>
         <meta name="robots" content="noindex, nofollow" />
+        <link rel="preload" href="/fonts/jakarta/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </Head>
 
-      <div className="min-h-screen hero-mesh flex flex-col items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[420px]">
-          <div className="flex justify-center mb-8">
+      {/* Ivory & Emerald, the same look as the student portal (owner's choice, 2026-12-10). */}
+      <div className={`${pcs.root} !block`} style={{ display: 'block' }}>
+      <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+        <div className="relative hidden overflow-hidden bg-[#0e3b2e] p-12 text-[#e8f2ec] lg:flex lg:flex-col">
+          <LoginArt className="absolute inset-0 h-full w-full object-cover object-top" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#0e3b2e] via-[#0e3b2e]/85 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#0e3b2e]/70 to-transparent" />
+          <div className="relative text-lg font-extrabold">TiEEdu Placement Cloud</div>
+          <div className="relative mt-auto max-w-md">
+            <h2 className="text-[38px] font-extrabold leading-[1.08] tracking-[-1px]" style={{ color: '#ffffff' }}>Every student&apos;s readiness, company by company.</h2>
+            <p className="mt-4 text-lg text-[#cfe3d9]">Live training progress, mock results and who needs attention, for your college only.</p>
+            <div className="mt-8 grid grid-cols-3 gap-3 text-sm">
+              <div className="rounded-2xl bg-[#134a3a]/85 p-4 backdrop-blur-sm"><div className="text-lg font-extrabold text-[#d9c36a]">Ready</div>by company</div>
+              <div className="rounded-2xl bg-[#134a3a]/85 p-4 backdrop-blur-sm"><div className="text-lg font-extrabold text-[#d9c36a]">Live</div>training</div>
+              <div className="rounded-2xl bg-[#134a3a]/85 p-4 backdrop-blur-sm"><div className="text-lg font-extrabold text-[#d9c36a]">Logged</div>every view</div>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col justify-center bg-[#f4f5f1] px-5 py-10 sm:px-10">
+        <div className="mx-auto w-full max-w-[420px]">
+          <div className="mb-8 flex">
             <TieEduLogo size="sm" />
           </div>
 
-          <div className="vault-card p-8 shadow-float border-money/40">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-ink text-white text-chip capitalize font-semibold mb-4">
-              <Briefcase className="w-3.5 h-3.5 text-amber-deep" /> Campus TPO
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[#0e5e45] px-3 py-1 text-xs font-bold text-white">
+              <Briefcase className="h-3.5 w-3.5 text-[#d9c36a]" /> Campus TPO
             </div>
-            <h1 className="display-2 mb-1.5">Placement portal</h1>
-            <p className="text-base text-[--text-muted] mb-7">
+            <h1 className="mb-1.5 text-[32px] font-extrabold leading-tight tracking-[-0.5px] text-[#10201a]">Placement portal</h1>
+            <p className="mb-7 text-[15px] text-[#5c6e66]">
               For Training &amp; Placement cells, data officers and campus leadership. Your regular TiEEdu
               account works here — if your college has given you placement access.
             </p>
@@ -152,7 +173,7 @@ export default function TpoLoginPage() {
             {!notice && (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="tpo-email" className="block text-xs font-bold text-body mb-1.5 tracking-wide uppercase">
+                  <label htmlFor="tpo-email" className="mb-1.5 block text-[13px] font-bold text-[#33463e]">
                     Email
                   </label>
                   <div className="relative">
@@ -165,13 +186,13 @@ export default function TpoLoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="tpo@college.edu"
-                      className="w-full pl-10 pr-4 py-3 bg-white/90 border border-line rounded-xl text-sm text-heading placeholder:text-text-light focus:outline-none focus:border-signal focus:ring-4 focus:ring-signal/10 transition-shadow"
+                      className="h-12 w-full rounded-xl border border-[#cfd8d3] bg-white pl-10 pr-4 text-[15px] text-[#10201a] placeholder:text-[#8a9a92] focus:border-[#0e5e45] focus:outline-none focus:ring-2 focus:ring-[#cfe3d9]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="tpo-password" className="block text-xs font-bold text-body mb-1.5 tracking-wide uppercase">
+                  <label htmlFor="tpo-password" className="mb-1.5 block text-[13px] font-bold text-[#33463e]">
                     Password
                   </label>
                   <div className="relative">
@@ -183,7 +204,7 @@ export default function TpoLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-4 py-3 bg-white/90 border border-line rounded-xl text-sm text-heading placeholder:text-text-light focus:outline-none focus:border-signal focus:ring-4 focus:ring-signal/10 transition-shadow"
+                      className="h-12 w-full rounded-xl border border-[#cfd8d3] bg-white pl-10 pr-4 text-[15px] text-[#10201a] placeholder:text-[#8a9a92] focus:border-[#0e5e45] focus:outline-none focus:ring-2 focus:ring-[#cfe3d9]"
                     />
                   </div>
                 </div>
@@ -191,7 +212,7 @@ export default function TpoLoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn btn-primary w-full py-3.5 text-sm focus-ring disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#0e5e45] text-[15px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -204,14 +225,16 @@ export default function TpoLoginPage() {
               </form>
             )}
 
-            <p className="mt-6 text-center text-sm text-body">
+            <p className="mt-6 text-sm text-[#5c6e66]">
               Are you a student?{' '}
-              <a href={mainSiteUrl('/login')} suppressHydrationWarning className="font-bold text-link hover:text-link">
+              <a href={mainSiteUrl('/login')} suppressHydrationWarning className="font-bold text-[#0e5e45] hover:underline">
                 Sign in to TiEEdu
               </a>
             </p>
           </div>
         </div>
+        </div>
+      </div>
       </div>
     </>
   );

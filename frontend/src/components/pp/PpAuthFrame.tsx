@@ -9,6 +9,7 @@ export const PpAuthFrame: React.FC<React.PropsWithChildren<{ title: string; head
       <title>{`${title} · TiEEdu Prep`}</title>
       <meta name="robots" content="noindex, nofollow" />
       <meta name="theme-color" content="#0e3b2e" />
+      <link rel="preload" href="/fonts/jakarta/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
     </Head>
     <div className="relative hidden overflow-hidden bg-[#0e3b2e] p-12 text-[#e8f2ec] lg:flex lg:flex-col">
       <LoginArt className="absolute inset-0 h-full w-full object-cover object-top" />
@@ -48,7 +49,7 @@ export const PpAuthFrame: React.FC<React.PropsWithChildren<{ title: string; head
 );
 
 /** The paper-cut journey artwork (owner-supplied, 2026-12-10): WebP with a JPEG fallback. */
-const LoginArt: React.FC<{ className?: string }> = ({ className }) => (
+export const LoginArt: React.FC<{ className?: string }> = ({ className }) => (
   <picture>
     <source srcSet="/pp/login-art.webp" type="image/webp" />
     {/* eslint-disable-next-line @next/next/no-img-element -- static decorative art, already sized for the panel */}
