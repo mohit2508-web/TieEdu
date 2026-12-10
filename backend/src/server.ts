@@ -23,6 +23,7 @@ import { offersRouter, offersAdminRouter } from './routes/offers.routes';
 import { publicStatsRouter } from './routes/publicStats.routes';
 import { coversRouter } from './routes/covers.routes';
 import { prepRouter } from './routes/prep.routes';
+import { ppRouter } from './routes/pp.routes';
 import { codeRouter } from './routes/code.routes';
 import { practiceRouter } from './routes/practice.routes';
 import { adminPracticeRouter } from './routes/adminPractice.routes';
@@ -134,6 +135,8 @@ import { pulseRouter } from './routes/pulse.routes';
 import { trackRouter } from './routes/track.routes';
 import { syncTrackAccounts, trackScopeLock } from './middleware/trackAuth';
 import { runTrackMigrations } from './track/db';
+import { runPpMigrations } from './pp/db';
+import { seedPpProgrammes } from './pp/seed';
 import { startPulseScheduler } from './lib/pulse/sync';
 import { runSchoolBoot } from './school/seed';
 import { backfillDevicesFromJson } from './store/devices';
@@ -226,6 +229,7 @@ app.use('/api/pricing', pricingRouter);
 app.use('/api/public', publicStatsRouter);
 app.use('/api/covers', coversRouter);
 app.use('/api/prep', prepRouter);
+app.use('/api/pp', ppRouter);
 app.use('/api/code', codeRouter);
 app.use('/api/practice', practiceRouter);
 app.use('/api/client-errors', clientErrorsRouter);
@@ -682,6 +686,15 @@ export const httpServer = app.listen(PORT, async () => {
     await initSql();
   } catch (e: any) {
     console.log('💡 [Playground] Boot skipped: ' + (e?.message || e));
+  }
+
+  // Company Readiness Programme (prep.tieedu.in) — PostgreSQL-only pp_* tables.
+  try {
+    await runPpMigrations();
+    const seeded = await seedPpProgrammes();
+    console.log(`✅ [Prep] Programme tables ready${seeded ? ` (seeded ${seeded})` : ''}.`);
+  } catch (e: any) {
+    console.log('💡 [Prep] Boot skipped: ' + (e?.message || e));
   }
 
   // Campus Track — PostgreSQL-only, own trk_* tables; reports its own failures.

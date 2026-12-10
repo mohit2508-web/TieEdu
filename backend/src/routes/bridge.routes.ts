@@ -2,6 +2,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { getPool } from '../db/client';
 import { loadDb, saveDb } from '../data/db';
 import { recordPortalResult, SKILL_TEST_DRIVE } from '../lib/skillExamPortal';
+import { PP_DRIVE, recordResult as recordPpResult } from '../pp/service';
+import { ppClaims } from '../pp/bridge';
 import { COURSE_READINESS_DRIVE, recordPortalReadiness } from '../lib/readinessExamPortal';
 import { FELLOWSHIP_DRIVE, applyFellowshipEvent, fellowshipClaims } from '../fellowship/examPortal';
 import { events as msgEvents, sendToUser } from '../lib/messaging';
@@ -128,6 +130,13 @@ router.post('/introspect', bridgeAuth('introspect', (s) => s.introspect), async 
     if (launch.drive_id === FELLOWSHIP_DRIVE) {
       const claims = await fellowshipClaims(launch);
       if (!claims) return res.status(409).json({ error: 'drive_config_changed', message: 'The slot or registration this token pointed at no longer exists.' });
+      return res.json(claims);
+    }
+
+    // Company Readiness Programme (prep.tieedu.in) test (pp/bridge).
+    if (launch.drive_id === PP_DRIVE) {
+      const claims = await ppClaims(launch);
+      if (!claims) return res.status(409).json({ error: 'drive_config_changed', message: 'The test this token pointed at no longer exists.' });
       return res.json(claims);
     }
 
@@ -392,6 +401,8 @@ async function applyEvent(provider: DriveProviderRow, body: any): Promise<EventR
 
   // E8b: a skill test / company mock taken on TiEEdu Exam.
   if (driveId === SKILL_TEST_DRIVE) return applySkillEvent(type, userId, testId, pAttempt, body);
+  // Company Readiness Programme test (prep.tieedu.in); user ids there are "pp:<account>".
+  if (driveId === PP_DRIVE) return applyPpEvent(type, userId, testId, pAttempt, body);
   // E8c: a course readiness test taken on TiEEdu Exam.
   if (driveId === COURSE_READINESS_DRIVE) return applyReadinessEvent(type, userId, testId, pAttempt, body);
   // E8d-2: the Fellowship entry test taken on TiEEdu Exam.
@@ -511,6 +522,17 @@ async function applySkillEvent(type: string, userId: string, assessmentId: strin
     weakTopics: out.weakTopics.map((t) => t.topicName),
   }));
   return { status: 'processed' };
+}
+
+async function applyPpEvent(type: string, userId: string, testId: string, pAttempt: string | null, body: any): Promise<EventResult> {
+  if (type !== 'attempt.completed') return { status: 'ignored' };
+  if (!userId.startsWith('pp:')) return { status: 'unmatched', error: 'not a prep account' };
+  const out = await recordPpResult(userId.slice(3), testId, {
+    provider_attempt_id: pAttempt || '',
+    score: numOrNull(body.score), max_score: numOrNull(body.max_score), pct: numOrNull(body.percentage),
+    flagged: !!body.violations?.flagged,
+  });
+  return out.status === 'processed' ? { status: 'processed' } : { status: 'failed', error: (out as any).error };
 }
 
 async function applyReadinessEvent(type: string, userId: string, courseId: string, pAttempt: string | null, body: any): Promise<EventResult> {
