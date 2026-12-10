@@ -84,6 +84,10 @@ export const apiFetch = async (url: string, options: RequestInit = {}): Promise<
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     return fetch(url, {
       ...options,
+      // Cookies go with every API call, also cross-origin: on tpo.tieedu.in the
+      // API is on tieedu.in, and the placement step-up cookie (2FA) must travel.
+      // On tieedu.in itself this is the same as the browser default.
+      credentials: options.credentials ?? 'include',
       headers: {
         ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...authHeaders(),
