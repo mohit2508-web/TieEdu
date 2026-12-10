@@ -281,6 +281,49 @@ async function flow() {
   check('copy is draft', next.status, 'draft');
   check('copy keeps plans', (await S.listPlans(next.id)).length, plans.length);
 
+  // HTTP: cookie login, /me routes, public page, no tieedu.in token, logout.
+  {
+    const express = require('express');
+    const cookieParser = require('cookie-parser');
+    const { ppRouter } = require('../src/routes/pp.routes');
+    const app = express();
+    app.use(express.json());
+    app.use(cookieParser());
+    app.use('/api/pp', ppRouter);
+    const server = app.listen(0);
+    const base = `http://127.0.0.1:${server.address().port}/api/pp`;
+    try {
+      const r0 = await fetch(`${base}/me/hackwithinfy-2027/today`);
+      check('http: no cookie → 401', r0.status, 401);
+      const r1 = await fetch(`${base}/me/hackwithinfy-2027/today`, { headers: { cookie: `pp_session=${mainToken}` } });
+      check('http: tieedu.in token → 401', r1.status, 401);
+      const pub = await fetch(`${base}/public/programmes/hackwithinfy-2027`);
+      check('http: public page', pub.status, 200);
+      const lead = await fetch(`${base}/public/leads`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ college: 'X', contact_name: 'Y', email: 'bad' }) });
+      check('http: bad lead 400', lead.status, 400);
+      // Chetan bought; set his password via the purchase invite, then sign in over HTTP.
+      await S.setPasswordWithInvite(ful.invite, 'chetan123');
+      const login = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'Chrome/1 Android' }, body: JSON.stringify({ email: 'chetan@y.in', password: 'chetan123' }) });
+      check('http: login 200', login.status, 200);
+      const setCookie = login.headers.get('set-cookie') || '';
+      ok('http: cookie is httpOnly + scoped', /HttpOnly/i.test(setCookie) && /Path=\/api\/pp/i.test(setCookie));
+      const cookie = setCookie.split(';')[0];
+      const today = await fetch(`${base}/me/hackwithinfy-2027/today`, { headers: { cookie } });
+      const tj = await today.json();
+      check('http: today', [today.status, tj.programme?.slug], [200, 'hackwithinfy-2027']);
+      const other = await fetch(`${base}/me/tcs-nqt-2027/today`, { headers: { cookie } });
+      check('http: not bought → 403', other.status, 403);
+      const adminTry = await fetch(`${base}/admin/overview`, { headers: { cookie } });
+      ok('http: prep cookie is not admin', adminTry.status === 401 || adminTry.status === 403);
+      const out = await fetch(`${base}/auth/logout`, { method: 'POST', headers: { cookie } });
+      check('http: logout', out.status, 200);
+      const after = await fetch(`${base}/me/hackwithinfy-2027/today`, { headers: { cookie } });
+      check('http: session ended after logout', after.status, 401);
+    } finally {
+      server.close();
+    }
+  }
+
   // Disabling an account ends its sessions.
   await S.setAccountStatus('t', asha, 'disabled');
   res = mkRes();

@@ -59,6 +59,7 @@ export interface TpoNavItem {
 
 export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'dashboard', href: '/tpo', label: 'Command Center', icon: LayoutDashboard, permission: 'placement.dashboard.read', group: 'Overview' },
+  { id: 'programmes', href: '/tpo/programmes', label: 'Training programmes', icon: GraduationCap, permission: 'placement.students.read', group: 'Overview' },
   { id: 'students', href: '/tpo/students', label: 'Students', icon: Users, permission: 'placement.students.read', group: 'Students' },
   { id: 'skills', href: '/tpo/skills', label: 'Skills', icon: Sparkles, permission: 'placement.dashboard.read', group: 'Students' },
   { id: 'analytics', href: '/tpo/analytics', label: 'Readiness', icon: BarChart3, permission: 'placement.analytics.read', group: 'Students' },
@@ -80,6 +81,7 @@ export const TPO_NAV_ITEMS: TpoNavItem[] = [
   { id: 'imports', href: '/tpo/imports', label: 'Imports', icon: Upload, permission: 'placement.imports.write', group: 'Admin' },
   { id: 'datarights', href: '/tpo/data-rights', label: 'Data requests', icon: FileCheck2, permission: 'placement.students.read', group: 'Admin' },
   { id: 'security', href: '/tpo/security', label: 'Security', icon: ShieldCheck, permission: 'placement.audit.read', group: 'Admin' },
+  { id: 'network', href: '/tpo/network', label: 'Network Control', icon: Network, permission: '*', group: 'Admin' },
 ];
 
 const GROUPS: TpoNavItem['group'][] = ['Overview', 'Students', 'Placements', 'Reports', 'Admin'];

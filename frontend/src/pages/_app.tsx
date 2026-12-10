@@ -31,6 +31,7 @@ import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { TrackScopeGuard, isTrackPath } from '@/components/track/TrackScopeGuard';
 import { installTpoHostRouting, onTpoHost } from '@/lib/tpoHost';
+import { installPrepHostRouting } from '@/lib/ppHost';
 
 // Diwali Utsav 2026: its own chunk, renders nothing outside the sale window.
 const FestivalLayer = dynamic(() => import('@/components/festival/FestivalLayer').then((m) => m.FestivalLayer), { ssr: false });
@@ -40,6 +41,7 @@ export default function App({ Component, pageProps }: AppProps) {
   // tpo.tieedu.in: keep "/tpo" out of the address bar. During render, so it is
   // in place before any page effect redirects (lib/tpoHost.ts).
   if (typeof window !== 'undefined') installTpoHostRouting(router);
+  if (typeof window !== 'undefined') installPrepHostRouting(router);
 
   // The school segment is a separate PWA identity (its own manifest, icon and
   // "app" on the home screen). There is exactly one manifest <link> on the
@@ -53,6 +55,8 @@ export default function App({ Component, pageProps }: AppProps) {
     router.pathname === '/school' || router.pathname.startsWith('/school/');
   // Campus Track is its own portal: own manifest, none of the site's overlays.
   const isTrackRoute = isTrackPath(router.pathname);
+  // The prep portal (prep.tieedu.in) is distraction-free: none of the site's overlays.
+  const isPrepRoute = router.pathname === '/pp' || router.pathname.startsWith('/pp/');
 
   // Email identity + page-view beacons (EMAIL_MARKETING_PLAN.md Phase 3).
   // Server decides what is actually recorded — no cookie, no tracking.
@@ -180,13 +184,13 @@ export default function App({ Component, pageProps }: AppProps) {
                 <Component {...pageProps} />
               </ErrorBoundary>
             </RouteTransition>
-            {!isTrackRoute && <PWAInstallPrompt />}
+            {!isTrackRoute && !isPrepRoute && <PWAInstallPrompt />}
           </AppShell>
           <TrackScopeGuard />
           {/* Outside AppShell so it also shows on shell-less pages (login, welcome). */}
           {!isTrackRoute && <CookieConsent />}
           <DeviceLimitSheet />
-          {!isTrackRoute && <FestivalLayer />}
+          {!isTrackRoute && !isPrepRoute && <FestivalLayer />}
         </ShellProvider>
       </CartProvider>
     </AuthProvider>

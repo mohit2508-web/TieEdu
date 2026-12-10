@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { isTpoHostName, stripTpoPrefix } from '@/lib/tpoHost';
+import { isPrepHostName, stripPpPrefix } from '@/lib/ppHost';
 
 /**
  * tpo.tieedu.in — TiEEdu Placement Cloud on its own host (TPO_PLACEMENT_CLOUD_PLAN.md).
@@ -31,12 +32,33 @@ function mainSiteOrigin(req: NextRequest, host: string): string {
   const configured = (process.env.NEXT_PUBLIC_MAIN_SITE_URL || '').replace(/\/+$/, '');
   if (configured) return configured;
   const proto = req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '') || 'https';
-  return `${proto}://${host.replace(/^tpo\./i, '')}`;
+  return `${proto}://${host.replace(/^(tpo|prep)\./i, '')}`;
 }
 
 export function middleware(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
   const { pathname, search } = req.nextUrl;
+
+  // prep.tieedu.in — the student prep portal (plan §16.1). Same pattern as the
+  // tpo host: only portal pages, never the main site, never indexed.
+  if (isPrepHostName(host)) {
+    if (pathname === '/robots.txt') {
+      return new NextResponse('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    if (pathname === '/pp' || pathname.startsWith('/pp/')) {
+      const url = req.nextUrl.clone();
+      url.pathname = stripPpPrefix(pathname);
+      return NextResponse.redirect(url, 308);
+    }
+    if (MAIN_SITE_PAGES.has(pathname) && pathname !== '/forgot-password' && pathname !== '/reset-password' && pathname !== '/signup') {
+      return new NextResponse(null, { status: 307, headers: { Location: `${mainSiteOrigin(req, host)}${pathname}${search}` } });
+    }
+    const url = req.nextUrl.clone();
+    url.pathname = pathname === '/' ? '/pp' : `/pp${pathname}`;
+    const res = NextResponse.rewrite(url);
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return res;
+  }
 
   if (isTpoHostName(host)) {
     if (pathname === '/robots.txt') {
