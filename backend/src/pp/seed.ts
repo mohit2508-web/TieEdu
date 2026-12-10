@@ -56,6 +56,12 @@ export async function seedPpProgrammes(): Promise<number> {
       ],
     },
     addons: [{ key: 'interview', label: 'Interview Sprint' }],
+    week_titles: [
+      'Onboarding and the diagnostic', 'Complexity, arrays, prefix sums and hashing', 'Sorting, two pointers and binary search',
+      'Strings, recursion and backtracking', 'Greedy, intervals and heaps', 'Dynamic programming 1', 'Dynamic programming 2',
+      'Graphs: BFS, DFS, topological sort, DSU', 'Shortest paths, MST and trees', 'Number theory and bits',
+      'Segment trees, or the greedy and DP clinic', 'Full mocks and partial-score strategy', 'Grand mock and the test-day plan',
+    ],
   };
   const landing = {
     headline: 'Get your whole batch ready for HackWithInfy',

@@ -214,6 +214,44 @@ async function flow() {
   ok('bhanu needs attention', prog.students.find((s: any) => s.email === 'bhanu@x.in').alerts.length > 0);
   check('band counts add up', prog.bands.reduce((n: number, b: any) => n + b.count, 0), prog.totals.scored);
 
+  // Redesign additions: week titles, position/next, rank, target, result parts, profile + photo.
+  {
+    const tr = await S.trainView(ctx3);
+    check('week title shown', tr.weeks.find((w: any) => w.week === 1)?.title, 'Complexity, arrays, prefix sums and hashing');
+    ok('locked week has an opening date', !!tr.weeks.find((w: any) => w.week === 5)?.opens_on);
+    ok('open totals', tr.total >= tr.done && tr.total > 0);
+    const op = await S.openItem(ctx3, prob.id, { name: 'Asha', roll_no: 'R1', email: 'a' });
+    check('position in week', [op.position.index > 0, op.position.total >= 2], [true, true]);
+    ok('next item given', op.next === null || typeof op.next.title === 'string');
+    const rk = await S.batchRank(ctx3);
+    check('rank of asha', [rk?.rank, rk?.total], [1, 2]);
+    const trk = await S.trackView(ctx3);
+    ok('target band computed', trk.target === null || (typeof trk.target.band === 'string' && typeof trk.target.min === 'number'));
+    const td = await S.todayView(ctx3);
+    check('today week title', td.week_title, 'Complexity, arrays, prefix sums and hashing');
+    check('today last mock', td.last_mock, 80);
+    // Parts from exam sections
+    const t2 = await S.createTest('t', { programme_id: hwi.id, title: 'Parts mock', kind: 'mock', exam_ref: 'EXAMREF0009' });
+    await S.recordResult(asha, t2.id, { score: 150, max_score: 300, pct: null, sections: [{ title: 'P1', score: 100, max: 100 }, { title: 'P2', score: 50, max: 100 }, { title: 'P3', score: 0, max: 100 }] });
+    const tv = (await S.testsView(ctx3)).find((t: any) => t.id === t2.id);
+    check('result parts', tv.result.parts.map((x: any) => x.state), ['full', 'partial', 'none']);
+    // Profile
+    const pr = await S.updateProfile(asha, { phone: '98765 43210', linkedin: 'https://www.linkedin.com/in/asha', github: '', code_lang: 'Java' });
+    check('profile saved', [pr.phone, pr.linkedin, pr.code_lang], ['98765 43210', 'linkedin.com/in/asha', 'Java']);
+    await rejects('wrong linkedin host', S.updateProfile(asha, { linkedin: 'evil.com/x' }), 400);
+    // Photo
+    const png = 'data:image/png;base64,' + Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]).toString('base64');
+    await S.setPhoto(asha, png);
+    const ph = await S.photoOf(asha);
+    check('photo stored', [ph?.type, ph?.body[1]], ['image/png', 0x50]);
+    await rejects('svg refused', S.setPhoto(asha, 'data:image/svg+xml;base64,PHN2Zz4='), 400);
+    await rejects('too large refused', S.setPhoto(asha, 'data:image/jpeg;base64,' + 'A'.repeat(500_000)), 400);
+    check('college may see photo', await S.accountInCollege(asha, 'col-gla'), true);
+    check('other college may not', await S.accountInCollege(asha, 'col-other'), false);
+    await S.removePhoto(asha);
+    check('photo removed', await S.photoOf(asha), null);
+  }
+
   // Removal ends access at once (§17.2).
   const bhanu = (await pg.query(`SELECT id FROM pp_account WHERE email='bhanu@x.in'`)).rows[0].id;
   ok('bhanu has access', !!(await S.studentCtx(bhanu, 'hackwithinfy-2027')));

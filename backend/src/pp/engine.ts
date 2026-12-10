@@ -34,6 +34,8 @@ export interface ProgrammeConfig {
   readiness: { parts: { key: PartKey; weight: number }[]; bands: { key: string; label: string; min: number }[] };
   /** Add-ons that open extra content (e.g. 'interview'). */
   addons: { key: string; label: string }[];
+  /** Optional topic per week, index = week number (e.g. "Binary search and two pointers"). */
+  week_titles?: string[];
 }
 
 export type ConfigTemplate = 'coding_contest' | 'aptitude_mass' | 'mixed';
@@ -172,10 +174,11 @@ export function cleanConfig(raw: any): { value: ProgrammeConfig } | { errors: st
   else if (bands[bands.length - 1].min !== 0) errors.push('The lowest band must start at 0.');
   const addons = (Array.isArray(r.addons) ? r.addons : []).slice(0, 6).map((a: any) => ({ key: slugKey(a?.key), label: str(a?.label, 60) })).filter((a: any) => a.key && a.label);
   const weeks = num(r.weeks, 1, 52, 12);
+  const week_titles = (Array.isArray(r.week_titles) ? r.week_titles : []).slice(0, 53).map((t: unknown) => str(t, 80));
   const primary = slugKey(r.primary_date) || (dates[0]?.key ?? '');
   if (dates.length && !dates.some((d: any) => d.key === primary)) errors.push('The countdown date must be one of the programme dates.');
   if (errors.length) return { errors };
-  return { value: { dates, primary_date: primary, roles, rounds, tiers, weeks, readiness: { parts, bands }, addons } };
+  return { value: { dates, primary_date: primary, roles, rounds, tiers, weeks, readiness: { parts, bands }, addons, week_titles } };
 }
 
 // ---------------------------------------------------------------------------

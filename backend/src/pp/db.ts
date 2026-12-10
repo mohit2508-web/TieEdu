@@ -266,6 +266,13 @@ const STATEMENTS: string[] = [
     at          TEXT NOT NULL,
     answered_at TEXT NOT NULL DEFAULT ''
   )`,
+  // Redesign (2026-12-10): student profile + photo, problem-wise test detail.
+  `ALTER TABLE pp_account ADD COLUMN IF NOT EXISTS photo TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE pp_account ADD COLUMN IF NOT EXISTS photo_updated_at TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE pp_account ADD COLUMN IF NOT EXISTS linkedin TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE pp_account ADD COLUMN IF NOT EXISTS github TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE pp_account ADD COLUMN IF NOT EXISTS code_lang TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE pp_result ADD COLUMN IF NOT EXISTS detail JSONB NOT NULL DEFAULT '{}'`,
   `CREATE TABLE IF NOT EXISTS pp_audit (
     id         TEXT PRIMARY KEY,
     actor      TEXT NOT NULL,

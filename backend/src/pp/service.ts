@@ -201,7 +201,7 @@ export async function setSyllabus(actor: string, programmeId: string, rows: any[
 
 export async function getSyllabus(programmeId: string) {
   return (await q(
-    `SELECT s.*, i.kind, i.title, i.minutes FROM pp_syllabus s JOIN pp_item i ON i.id=s.item_id WHERE s.programme_id=$1 ORDER BY s.week, s.position`,
+    `SELECT s.*, i.kind, i.title, i.minutes, i.data->>'summary' AS summary FROM pp_syllabus s JOIN pp_item i ON i.id=s.item_id WHERE s.programme_id=$1 ORDER BY s.week, s.position`,
     [programmeId]
   )).rows;
 }
@@ -497,14 +497,17 @@ export async function trainView(ctx: StudentCtx) {
     const open = w <= ctx.week;
     weeks.push({
       week: w,
+      title: ctx.programme.config.week_titles?.[w] || '',
+      opens_on: !open && ctx.cohort ? new Date(Date.parse(ctx.cohort.starts_on + 'T00:00:00Z') + w * 7 * 86_400_000).toISOString().slice(0, 10) : null,
       open,
       total: items.length,
       done: items.filter((i: any) => done.has(i.item_id)).length,
       // A locked week shows only counts, never titles (no bulk preview of content).
-      items: open ? items.map((i: any) => ({ id: i.item_id, kind: i.kind, title: i.title, minutes: i.minutes, done: done.has(i.item_id), score: done.get(i.item_id) ?? null })) : [],
+      items: open ? items.map((i: any) => ({ id: i.item_id, kind: i.kind, title: i.title, minutes: i.minutes, tier: i.tier, summary: i.summary || '', done: done.has(i.item_id), score: done.get(i.item_id) ?? null })) : [],
     });
   }
-  return { week: ctx.week, tier: ctx.tier, weeks };
+  const open = weeks.filter((w) => w.open);
+  return { week: ctx.week, weeks_total: ctx.programme.config.weeks, tier: ctx.tier, weeks, done: open.reduce((n, w) => n + w.done, 0), total: open.reduce((n, w) => n + w.total, 0) };
 }
 
 /** One lesson/problem/quiz with watermark + scraping guard (§17.4). */
@@ -539,7 +542,17 @@ export async function openItem(ctx: StudentCtx, itemId: string, viewer: { name: 
     data,
     done: !!prog, score: prog?.score ?? null,
     watermark: { name: viewer.name, roll: viewer.roll_no || viewer.email, code: wm, day: ctx.today },
+    week_title: row.addon ? '' : ctx.programme.config.week_titles?.[row.week] || '',
+    section: row.addon || '',
+    ...positionOf(rows, row),
   };
+}
+
+function positionOf(rows: any[], row: any) {
+  const same = rows.filter((r: any) => r.open && (r.addon || '') === (row.addon || '') && (row.addon ? true : r.week === row.week));
+  const i = same.findIndex((r: any) => r.item_id === row.item_id);
+  const nx = same[i + 1] || null;
+  return { position: { index: i + 1, total: same.length }, next: nx ? { id: nx.item_id, kind: nx.kind, title: nx.title, minutes: nx.minutes } : null };
 }
 
 export async function markItem(ctx: StudentCtx, itemId: string, body: any) {
@@ -599,8 +612,17 @@ export async function testsView(ctx: StudentCtx) {
     return {
       id: t.id, title: t.title, kind: t.kind, week: t.week, opens_at: t.opens_at, closes_at: t.closes_at,
       state: locked ? 'locked' : state, addon: t.addon || null, on_exam_portal: !!t.exam_ref,
-      result: res ? { pct: res.pct, at: res.at, flagged: res.flagged } : null,
+      result: res ? { pct: res.pct, at: res.at, flagged: res.flagged, parts: (j(res.detail, {}).parts || []) as { title: string; state: 'full' | 'partial' | 'none' }[] } : null,
     };
+  });
+}
+
+/** Exam sections → per-problem state for the Test tab (full / partial / none). */
+function cleanParts(sections: any[] | null | undefined) {
+  return (Array.isArray(sections) ? sections : []).slice(0, 20).map((x: any, i: number) => {
+    const score = Number(x?.score) || 0;
+    const max = Number(x?.max) || 0;
+    return { title: String(x?.title || `Part ${i + 1}`).slice(0, 80), state: max > 0 && score >= max ? 'full' : score > 0 ? 'partial' : 'none' };
   });
 }
 
@@ -620,7 +642,7 @@ export async function prepareLaunch(ctx: StudentCtx, testId: string) {
 }
 
 /** Result from the exam bridge (idempotent on the test + account). */
-export async function recordResult(accountId: string, testId: string, r: { provider_attempt_id?: string; score: number | null; max_score: number | null; pct: number | null; flagged?: boolean; source?: string }) {
+export async function recordResult(accountId: string, testId: string, r: { provider_attempt_id?: string; score: number | null; max_score: number | null; pct: number | null; flagged?: boolean; source?: string; sections?: any[] | null }) {
   const t = (await q(`SELECT * FROM pp_test WHERE id=$1`, [testId])).rows[0];
   if (!t) return { status: 'failed', error: 'unknown test' };
   let pct = r.pct;
@@ -628,9 +650,9 @@ export async function recordResult(accountId: string, testId: string, r: { provi
   if (pct === null || !Number.isFinite(pct)) return { status: 'failed', error: 'no score' };
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const ins = await q(
-    `INSERT INTO pp_result (test_id, account_id, provider_attempt_id, score, max_score, pct, flagged, source, at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+    `INSERT INTO pp_result (test_id, account_id, provider_attempt_id, score, max_score, pct, flagged, source, at, detail) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
      ON CONFLICT (test_id, account_id) DO NOTHING RETURNING test_id`,
-    [testId, accountId, r.provider_attempt_id || '', r.score, r.max_score, p, !!r.flagged, r.source || 'exam', nowIso()]
+    [testId, accountId, r.provider_attempt_id || '', r.score, r.max_score, p, !!r.flagged, r.source || 'exam', nowIso(), JSON.stringify({ parts: cleanParts(r.sections) })]
   );
   if (!ins.rows.length) return { status: 'processed', duplicate: true };
   // The diagnostic sets the tier (§5.1).
@@ -645,13 +667,14 @@ export async function recordResult(accountId: string, testId: string, r: { provi
 // Readiness for one student or a whole cohort (§5.4)
 // ===========================================================================
 
-async function readinessInputs(programme: Programme, accountIds: string[], startsOn: string, today: string, tierOf: Map<string, string>, roleOf: Map<string, string>) {
+async function readinessInputs(programme: Programme, accountIds: string[], startsOn: string, today: string, tierOf: Map<string, string>, roleOf: Map<string, string>, cutoffIso?: string) {
   if (!accountIds.length) return new Map<string, any>();
   const syl = await getSyllabus(programme.id);
   const week = Math.min(programme.config.weeks, currentWeek(startsOn, today));
   const ids = accountIds;
-  const prog = (await q(`SELECT account_id, item_id, score, at FROM pp_progress WHERE programme_id=$1 AND account_id = ANY($2)`, [programme.id, ids])).rows;
-  const res = (await q(`SELECT r.account_id, r.pct, r.at, t.kind FROM pp_result r JOIN pp_test t ON t.id=r.test_id WHERE t.programme_id=$1 AND r.account_id = ANY($2) ORDER BY r.at`, [programme.id, ids])).rows;
+  const before = (r: any) => !cutoffIso || r.at < cutoffIso;
+  const prog = (await q(`SELECT account_id, item_id, score, at FROM pp_progress WHERE programme_id=$1 AND account_id = ANY($2)`, [programme.id, ids])).rows.filter(before);
+  const res = (await q(`SELECT r.account_id, r.pct, r.at, t.kind FROM pp_result r JOIN pp_test t ON t.id=r.test_id WHERE t.programme_id=$1 AND r.account_id = ANY($2) ORDER BY r.at`, [programme.id, ids])).rows.filter(before);
   const out = new Map<string, any>();
   for (const id of ids) {
     const tier = tierOf.get(id) || tierFor(programme.config, null);
@@ -684,12 +707,114 @@ export async function trackView(ctx: StudentCtx) {
   const tests = await testsView(ctx);
   return {
     readiness: r,
+    target: nextBandTarget(ctx.programme.config, input, r.score),
+    rank: await batchRank(ctx),
     bands: ctx.programme.config.readiness.bands,
     tier: ctx.tier ? ctx.programme.config.tiers.find((t) => t.key === ctx.tier) || null : null,
     history: input.results,
     tests: tests.filter((t: any) => t.result),
     active_days: input.activeDays.sort(),
   };
+}
+
+/**
+ * The next band up and the mock score that would reach it, if one mock can
+ * (plan §5.4: "what raises your score fastest", made concrete).
+ */
+export function nextBandTarget(config: ProgrammeConfig, input: any, score: number | null) {
+  const bands = [...config.readiness.bands].sort((a, b) => a.min - b.min);
+  const next = bands.find((b) => score !== null && b.min > score) || (score === null ? bands.find((b) => b.min > 0) : null);
+  if (!next) return null;
+  const hasMockPart = config.readiness.parts.some((p) => p.key === 'tests');
+  let mockPct: number | null = null;
+  if (hasMockPart) {
+    for (let pct = 0; pct <= 100; pct += 5) {
+      const r = computeReadiness(config, { ...input, results: [...input.results, { kind: 'weekly', pct, at: '9999' }] });
+      if (r.score !== null && r.score >= next.min) { mockPct = pct; break; }
+    }
+  }
+  return { band: next.label, min: next.min, points: score === null ? null : next.min - score, mock_pct: mockPct };
+}
+
+/**
+ * The student's rank in their own batch by readiness (names of others never
+ * leave the server), and how it moved over the last 7 days.
+ */
+export async function batchRank(ctx: StudentCtx): Promise<{ rank: number; total: number; change: number | null } | null> {
+  if (!ctx.cohort) return null;
+  const members = (await q(`SELECT account_id, tier, role_key FROM pp_member WHERE cohort_id=$1 AND removed_at=''`, [ctx.cohort.id])).rows;
+  if (members.length < 2) return null;
+  const ids = members.map((m) => m.account_id);
+  const tierOf = new Map(members.map((m) => [m.account_id, m.tier]));
+  const roleOf = new Map(members.map((m) => [m.account_id, m.role_key]));
+  const rankAt = async (today: string, cutoff?: string) => {
+    const inputs = await readinessInputs(ctx.programme, ids, ctx.cohort.starts_on, today, tierOf, roleOf, cutoff);
+    const scores = ids.map((id) => ({ id, s: computeReadiness(ctx.programme.config, inputs.get(id)).score }));
+    const mine = scores.find((x) => x.id === ctx.accountId)?.s ?? null;
+    if (mine === null) return null;
+    return 1 + scores.filter((x) => x.s !== null && (x.s as number) > mine).length;
+  };
+  const now = await rankAt(ctx.today);
+  if (now === null) return null;
+  const weekAgo = new Date(Date.parse(ctx.today + 'T00:00:00Z') - 7 * 86_400_000);
+  const then = await rankAt(weekAgo.toISOString().slice(0, 10), weekAgo.toISOString());
+  return { rank: now, total: members.length, change: then === null ? null : then - now };
+}
+
+// ===========================================================================
+// Profile and photo (redesign, 2026-12-10)
+// ===========================================================================
+
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+export const PHOTO_MAX_BYTES = 350_000;
+
+export async function getProfile(accountId: string) {
+  const a = (await q(`SELECT id, email, name, roll_no, branch, phone, college_id, linkedin, github, code_lang, photo_updated_at FROM pp_account WHERE id=$1`, [accountId])).rows[0];
+  if (!a) throw new PpError(404, 'Account not found.');
+  const college = a.college_id ? (await q(`SELECT name FROM pp_cohort WHERE college_id=$1 AND kind='college' ORDER BY created_at DESC LIMIT 1`, [a.college_id])).rows[0]?.name || '' : '';
+  return { ...a, college_label: college.split(' · ')[0] || '', has_photo: !!a.photo_updated_at };
+}
+
+const cleanUrl = (v: unknown, host: string) => {
+  const s = String(v ?? '').trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').slice(0, 120);
+  if (!s) return '';
+  if (!s.toLowerCase().startsWith(host)) throw new PpError(400, `Use a ${host} link.`);
+  return s;
+};
+
+export async function updateProfile(accountId: string, body: any) {
+  const phone = String(body?.phone ?? '').replace(/[^0-9+ ]/g, '').trim().slice(0, 16);
+  const lang = ['', 'C++', 'Java', 'Python'].includes(body?.code_lang) ? body.code_lang : '';
+  await q(`UPDATE pp_account SET phone=$2, linkedin=$3, github=$4, code_lang=$5 WHERE id=$1`, [
+    accountId, phone, cleanUrl(body?.linkedin, 'linkedin.com'), cleanUrl(body?.github, 'github.com'), lang,
+  ]);
+  return getProfile(accountId);
+}
+
+/** The browser resizes and crops; the server only checks type and size. */
+export async function setPhoto(accountId: string, dataUrl: unknown) {
+  const m = PHOTO_RE.exec(String(dataUrl || ''));
+  if (!m) throw new PpError(400, 'Use a JPG, PNG or WebP picture.');
+  const bytes = Math.floor((m[2].length * 3) / 4);
+  if (bytes > PHOTO_MAX_BYTES) throw new PpError(400, 'That picture is too large. Try a smaller one.');
+  await q(`UPDATE pp_account SET photo=$2, photo_updated_at=$3 WHERE id=$1`, [accountId, String(dataUrl), nowIso()]);
+  return { ok: true, updated_at: nowIso() };
+}
+
+export async function removePhoto(accountId: string) {
+  await q(`UPDATE pp_account SET photo='', photo_updated_at='' WHERE id=$1`, [accountId]);
+  return { ok: true };
+}
+
+export async function photoOf(accountId: string): Promise<{ type: string; body: Buffer } | null> {
+  const a = (await q(`SELECT photo FROM pp_account WHERE id=$1`, [accountId])).rows[0];
+  const m = a && PHOTO_RE.exec(a.photo || '');
+  return m ? { type: `image/${m[1]}`, body: Buffer.from(m[2], 'base64') } : null;
+}
+
+/** May this college see this student's photo? Only if the student is in one of its batches. */
+export async function accountInCollege(accountId: string, collegeId: string) {
+  return (await q(`SELECT 1 FROM pp_member m JOIN pp_cohort c ON c.id=m.cohort_id WHERE m.account_id=$1 AND c.college_id=$2 AND c.kind='college' AND m.removed_at=''`, [accountId, collegeId])).rows.length > 0;
 }
 
 export async function todayView(ctx: StudentCtx) {
@@ -718,6 +843,10 @@ export async function todayView(ctx: StudentCtx) {
     this_week: thisWeek ? { done: thisWeek.done, total: thisWeek.total } : null,
     todo, next_test: nextTest, streak,
     readiness: track.readiness,
+    target: track.target,
+    rank: track.rank,
+    week_title: ctx.programme.config.week_titles?.[Math.max(0, ctx.week)] || '',
+    last_mock: [...track.history].reverse().find((h: any) => ['weekly', 'mock', 'grand'].includes(h.kind))?.pct ?? null,
     registration: reg ? { label: reg.label, date: reg.date, done: !!ctx.member?.registered_ext } : null,
     addons: ctx.addons,
     sections: ctx.programme.config.addons.map((a) => ({ key: a.key, label: a.label, unlocked: ctx.addons.includes(a.key) })),

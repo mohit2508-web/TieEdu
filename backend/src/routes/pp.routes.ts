@@ -95,7 +95,34 @@ ppRouter.post('/auth/set-password', rateLimit(10), handle(async (req) => {
   return S.setPasswordWithInvite(req.body?.token, req.body?.password);
 }));
 
-ppRouter.get('/auth/me', requirePp as any, handle(async (req: PpRequest) => ({ account: req.pp!.account, programmes: await S.myProgrammes(req.pp!.account.id) })));
+ppRouter.get('/auth/me', requirePp as any, handle(async (req: PpRequest) => {
+  const p = await S.getProfile(req.pp!.account.id);
+  return { account: { ...req.pp!.account, photo_v: p.photo_updated_at || null, college_label: p.college_label }, programmes: await S.myProgrammes(req.pp!.account.id) };
+}));
+
+ppRouter.post('/auth/sessions/:id/revoke', requirePp as any, handle(async (req: PpRequest) => {
+  if (req.params.id === req.pp!.sid) throw new S.PpError(400, 'Use Sign out for this device.');
+  await q(`UPDATE pp_session SET revoked_at=$3 WHERE id=$1 AND account_id=$2 AND revoked_at=''`, [req.params.id, req.pp!.account.id, new Date().toISOString()]);
+  return { ok: true };
+}));
+
+// Profile and photo. The photo is private: served only to the student, their college's TPO and TiEEdu admins.
+const sendPhoto = async (res: Response, accountId: string) => {
+  const ph = await S.photoOf(accountId);
+  if (!ph) {
+    res.status(404).json({ error: 'No photo.' });
+    return;
+  }
+  res.setHeader('Content-Type', ph.type);
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(ph.body);
+};
+ppRouter.get('/profile', requirePp as any, handle((req: PpRequest) => S.getProfile(req.pp!.account.id)));
+ppRouter.put('/profile', requirePp as any, rateLimit(30), handle((req: PpRequest) => S.updateProfile(req.pp!.account.id, req.body)));
+ppRouter.get('/photo', requirePp as any, handle(async (req: PpRequest, res) => sendPhoto(res, req.pp!.account.id)));
+ppRouter.put('/photo', requirePp as any, rateLimit(10), handle((req: PpRequest) => S.setPhoto(req.pp!.account.id, req.body?.data_url)));
+ppRouter.delete('/photo', requirePp as any, handle((req: PpRequest) => S.removePhoto(req.pp!.account.id)));
 
 ppRouter.post('/auth/accept-terms', requirePp as any, handle(async (req: PpRequest) => {
   await q(`UPDATE pp_account SET terms_accepted_at=$2 WHERE id=$1 AND terms_accepted_at=''`, [req.pp!.account.id, new Date().toISOString()]);
@@ -206,6 +233,7 @@ admin.get('/accounts', handle((req) => S.findAccounts(String(req.query.search ||
 admin.post('/accounts/:id/signout', handle((req) => S.revokeSessions(actorOf(req), req.params.id)));
 admin.post('/accounts/:id/status', handle((req) => S.setAccountStatus(actorOf(req), req.params.id, String(req.body?.status || ''))));
 admin.post('/accounts/:id/invite', handle(async (req) => ({ token: await S.issueInvite(req.params.id) })));
+admin.get('/photo/:accountId', handle(async (req, res) => sendPhoto(res, req.params.accountId)));
 admin.get('/doubts', handle((req) => S.doubtQueue(req.query.programme_id as string)));
 admin.post('/doubts/:id/answer', handle((req) => S.answerDoubt(actorOf(req), req.params.id, req.body?.answer)));
 ppRouter.use('/admin', admin);
@@ -234,5 +262,9 @@ tpo.get('/cohorts/:id', handle(async (req) => {
 tpo.post('/cohorts/:id/addon', requirePlacementScope('placement.imports.write') as any, handle(async (req) => {
   await ownCohort(req);
   return S.grantAddon(`tpo:${req.placement.userId}`, req.params.id, Array.isArray(req.body?.account_ids) ? req.body.account_ids : [], String(req.body?.addon || 'interview'));
+}));
+tpo.get('/photo/:accountId', handle(async (req, res) => {
+  if (!(await S.accountInCollege(req.params.accountId, collegeOf(req)))) throw new S.PpError(404, 'Not found.');
+  return sendPhoto(res, req.params.accountId);
 }));
 ppRouter.use('/tpo', tpo);

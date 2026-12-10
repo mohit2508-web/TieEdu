@@ -531,6 +531,7 @@ async function applyPpEvent(type: string, userId: string, testId: string, pAttem
     provider_attempt_id: pAttempt || '',
     score: numOrNull(body.score), max_score: numOrNull(body.max_score), pct: numOrNull(body.percentage),
     flagged: !!body.violations?.flagged,
+    sections: Array.isArray(body.sections) ? body.sections : null,
   });
   return out.status === 'processed' ? { status: 'processed' } : { status: 'failed', error: (out as any).error };
 }
