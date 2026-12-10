@@ -39,10 +39,11 @@ import { EmailTab } from '@/components/admin/EmailTab';
 import { DrivesTab } from '@/components/admin/DrivesTab';
 import { SupportInboxTab } from '@/components/admin/SupportInboxTab';
 import { MessageLogTab } from '@/components/admin/MessageLogTab';
+import { TeamsTab } from '@/components/admin/TeamsTab';
 import {
   BookOpen, Building2, BarChart3, ClipboardList, FileText, Layers, LayoutDashboard,
   LogOut, Mail, RefreshCw, Settings2, ShoppingBag, Ticket, Users, ExternalLink, Wallet,
-GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot, LibraryBig, CalendarDays } from 'lucide-react';
+GraduationCap, Award, Zap, BellRing, Send, BrainCircuit, Newspaper, BadgeCheck, Briefcase, FlaskConical, ShieldCheck, ListChecks, Inbox, ScrollText, Sparkles, Code2, Bug, Gift, Coins, Trophy, Bot, LibraryBig, CalendarDays, Network } from 'lucide-react';
 import { AdminCoursesTab } from '@/components/admin/course/AdminCoursesTab';
 import { AdminLibraryTab } from '@/components/admin/library/AdminLibraryTab';
 import { AdminCertificatesTab } from '@/components/admin/course/AdminCertificatesTab';
@@ -51,7 +52,7 @@ import { NotificationBell } from '@/components/layout/NotificationBell';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
-type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads' | 'collegeaccess' | 'events';
+type TabId = 'overview' | 'orders' | 'payments' | 'users' | 'analytics' | 'hub' | 'content' | 'pack' | 'drops' | 'coupons' | 'courses' | 'library' | 'certificates' | 'xp' | 'skilltest' | 'drives' | 'reports' | 'offers' | 'guarantee' | 'recruiters' | 'experiments' | 'threet' | 'festival' | 'aiq' | 'emails' | 'notifications' | 'broadcast' | 'settings' | 'support' | 'messagelog' | 'coding' | 'errors' | 'store' | 'coins' | 'studiolabs' | 'gallery' | 'agentstore' | 'schoolleads' | 'collegeaccess' | 'events' | 'teams';
 type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messaging' | 'settings';
 
 /**
@@ -61,7 +62,7 @@ type SectionId = 'home' | 'students' | 'sales' | 'content' | 'practice' | 'messa
  * and the old Study Plan (replaced by the Train · Test · Track prep plan).
  */
 const SECTIONS: { id: SectionId; label: string; icon: any; hint: string }[] = [
-  { id: 'home', label: 'Home', icon: LayoutDashboard, hint: 'Today’s numbers and what needs you' },
+  { id: 'home', label: 'Home', icon: LayoutDashboard, hint: 'Today’s numbers, what needs you, who does what' },
   { id: 'students', label: 'Students', icon: Users, hint: 'Accounts, certificates, XP, claims' },
   { id: 'sales', label: 'Sales', icon: Wallet, hint: 'Orders, payments, coupons' },
   { id: 'content', label: 'Content', icon: BookOpen, hint: 'Companies, courses, tests, feed, events' },
@@ -73,6 +74,7 @@ const SECTIONS: { id: SectionId; label: string; icon: any; hint: string }[] = [
 const NAV: { id: TabId; label: string; icon: any; section: SectionId }[] = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, section: 'home' },
   { id: 'analytics', label: 'Analytics', icon: BarChart3, section: 'home' },
+  { id: 'teams', label: 'Teams: who does what', icon: Network, section: 'home' },
   { id: 'users', label: 'Users & access', icon: Users, section: 'students' },
   { id: 'certificates', label: 'Certificates', icon: Award, section: 'students' },
   { id: 'xp', label: 'XP ledger', icon: Zap, section: 'students' },
@@ -464,6 +466,7 @@ export const AdminCmsView: React.FC = () => {
             {activeTab === 'store' && <StoreAdminTab />}
             {activeTab === 'festival' && <FestivalTab />}
             {activeTab === 'aiq' && <AiqTab />}
+            {activeTab === 'teams' && <TeamsTab />}
 
             {/* TAB: EMAIL MARKETING — leads, campaigns, templates */}
             {activeTab === 'emails' && <EmailTab />}

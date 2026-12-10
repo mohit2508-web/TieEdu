@@ -63,12 +63,16 @@ export function setStepUpCookie(res: Response, userId: string, since: number = D
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    path: '/api/placement',
+    // '/api', not '/api/placement': the college view of prep programmes
+    // (/api/pp/tpo) sits behind the same placement 2FA gate and must see it.
+    path: '/api',
     maxAge: IDLE_MS,
   });
 }
 
 export function clearStepUpCookie(res: Response): void {
+  res.clearCookie(P2FA_COOKIE, { path: '/api' });
+  // Cookies set before the path widened.
   res.clearCookie(P2FA_COOKIE, { path: '/api/placement' });
 }
 
