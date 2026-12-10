@@ -276,6 +276,20 @@ test('input: SQL and junk in query strings do no harm', async () => {
   assert.ok(refused(weird.status));
 });
 
+test('readiness mode: only TiEEdu sets companies and loads data', async () => {
+  delete process.env.PLACEMENT_MODULES;
+  const camp = await call('head-a', 'PUT', '/api/placement/companies/infosys-hackwithinfy/campus', { visits: true });
+  assert.equal(camp.status, 403);
+  assert.equal(camp.json?.code, 'tieedu_managed');
+  const imp = await call('head-a', 'POST', '/api/placement/academics/preview', { text: 'roll_no,term_no,sgpa A1,1,7' });
+  assert.equal(imp.json?.code, 'tieedu_managed');
+  const prog = await call('head-a', 'GET', '/api/placement/companies/infosys-hackwithinfy/progress');
+  assert.equal(prog.status, 200, 'the college still sees progress');
+  process.env.PLACEMENT_MODULES = 'all';
+  assert.notEqual((await call('head-a', 'PUT', '/api/placement/companies/infosys-hackwithinfy/campus', { visits: true })).json?.code, 'tieedu_managed', 'full mode lets the college edit');
+  delete process.env.PLACEMENT_MODULES;
+});
+
 test('teardown', () => {
   for (const f of after) f();
   try { fs.unlinkSync(dbFile); } catch { /* gone */ }

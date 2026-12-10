@@ -711,3 +711,15 @@ export interface RetentionView { retention_years: number | null; can_set: boolea
 export const getRetention = () => call<RetentionView>('/retention');
 export const setRetention = (years: number | null) => call<{ retention_years: number | null }>('/retention', { method: 'PUT', body: { years } });
 export const anonymiseBatch = (season: string, confirm: string) => call<{ students: number }>('/retention/anonymise', { method: 'POST', body: { season, confirm } });
+
+// ---------- training progress (readiness mode) ----------
+
+export interface ProgressWeek { week_end: string; counts: Record<Band, number>; eligible: number; tested: number; tests: number; active_students: number }
+export interface CompanyProgress {
+  company: { id: string; company: string; programme: string };
+  started_at: string | null;
+  weeks: ProgressWeek[];
+  skills: { skill: string; name: string; need: number; must: boolean; start: number; start_of: number; now: number; now_of: number }[];
+  note: string | null;
+}
+export const getCompanyProgress = (id: string, weeks = 12) => call<CompanyProgress>(`/companies/${encodeURIComponent(id)}/progress?weeks=${weeks}`);

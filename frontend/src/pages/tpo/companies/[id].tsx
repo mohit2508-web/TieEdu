@@ -37,7 +37,8 @@ const Body: React.FC = () => {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';
   const { hasPermission } = usePlacement();
-  const canEdit = hasPermission('placement.companies.write');
+  // Readiness mode: TiEEdu sets the companies and cut-offs; the college views.
+  const canEdit = TPO_FULL ? hasPermission('placement.companies.write') : hasPermission('*');
   const [data, setData] = useState<CompanyDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cg, setCg] = useState<number | null>(null);

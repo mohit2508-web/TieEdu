@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { rateLimit, requireAuth } from '../middleware/auth';
 import { loadDb } from '../data/db';
 import { requirePlacementAuth, requirePlacementScope } from '../middleware/placementAuth';
@@ -11,6 +11,7 @@ import { brochureData, listOffers, publicBadge, publicStats, publishStats, saveP
 import { createProgramme, createVendor, listTraining, trainingRoi, updateMembers } from '../placement/vendors';
 import { driveRecruiters, recruiterDrive, recruiterDrives, recruiterFeedback, recruiterOffers, recruiterRound, recruiterSlots, setDriveRecruiter, studentBookSlot, studentConsent } from '../placement/recruiterPortal';
 import { createPool, listPools, poolInvites, respondPool, setPoolRecruiter } from '../placement/pools';
+import { companyProgress } from '../placement/progress';
 import { anonymiseBatch, decideCorrection, listCorrections, myPlacementData, requestCorrection, retentionView, setRetention } from '../placement/dataRights';
 import { createNotice, decideExport, downloadExport, exportTemplate, listNotices, pendingExports, requestExport, studentNotice, studentRespond } from '../placement/driveExtras';
 import { createDrive, driveDetail, getPolicy, listDrives, recordOffers, recordRound, setDriveStatus, setPolicy, updateCandidates } from '../placement/drives';
@@ -40,6 +41,18 @@ import {
  * row scope (branch / mentees) is applied inside placement/students.ts.
  */
 export const placementCloudRouter = Router();
+
+/**
+ * Readiness mode (the launch scope; PLACEMENT_MODULES unset or not "all"):
+ * TiEEdu sets which companies a college tracks and loads the student list and
+ * results; the college's own staff only view. A TiEEdu platform admin ('*')
+ * passes; everyone else gets a plain explanation.
+ */
+const readinessMode = () => (process.env.PLACEMENT_MODULES || '').trim().toLowerCase() !== 'all';
+const tieeduOnlyInReadiness = (req: Request, res: Response, next: NextFunction) => {
+  if (!readinessMode() || req.placement?.permissions.has('*')) return next();
+  return res.status(403).json({ error: 'Your TiEEdu team manages this for your college. Contact them to change it.', code: 'tieedu_managed' });
+};
 
 const fail = (res: Response, err: any) => {
   if (err instanceof StudentsError) return res.status(err.status).json({ error: err.message });
@@ -91,6 +104,7 @@ placementCloudRouter.post(
 placementCloudRouter.post(
   '/academics/preview',
   requirePlacementAuth,
+  tieeduOnlyInReadiness,
   requirePlacementScope('placement.imports.write'),
   rateLimit(20),
   handle((req) => previewAcademics(req.placement!, req.body))
@@ -99,6 +113,7 @@ placementCloudRouter.post(
 placementCloudRouter.post(
   '/academics/commit',
   requirePlacementAuth,
+  tieeduOnlyInReadiness,
   requirePlacementScope('placement.imports.write'),
   rateLimit(10),
   handle((req) => commitAcademics(req.placement!, req.body))
@@ -261,6 +276,7 @@ placementCloudRouter.get(
 placementCloudRouter.put(
   '/companies/:id/campus',
   requirePlacementAuth,
+  tieeduOnlyInReadiness,
   requirePlacementScope('placement.companies.write'),
   rateLimit(30),
   handle((req) => setCampusRules(req.placement!, req.params.id, req.body))
@@ -381,3 +397,6 @@ placementCloudRouter.post('/corrections/:id', requirePlacementAuth, requirePlace
 placementCloudRouter.get('/retention', requirePlacementAuth, requirePlacementScope('placement.audit.read'), rateLimit(30), handle((req) => retentionView(req.placement!)));
 placementCloudRouter.put('/retention', requirePlacementAuth, requirePlacementScope('placement.settings.write'), rateLimit(10), handle((req) => setRetention(req.placement!, req.body)));
 placementCloudRouter.post('/retention/anonymise', requirePlacementAuth, requirePlacementScope('placement.nudges.approve'), rateLimit(5), handle((req) => anonymiseBatch(req.placement!, req.body)));
+
+// Training progress for one company (readiness mode home): readiness week by week, tests taken, skill movement.
+placementCloudRouter.get('/companies/:id/progress', requirePlacementAuth, requirePlacementScope('placement.dashboard.read'), rateLimit(30), handle((req) => companyProgress(req.placement!, req.params.id, req.query.weeks)));

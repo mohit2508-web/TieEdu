@@ -21,8 +21,9 @@ import { seedSampleCollege, removeSampleCollege, checkSlug, grantSampleAccess } 
 import { syncCollegeSkills } from '../src/placement/skillSync';
 import { placementOverview } from '../src/placement/overview';
 import { accreditationReport, forecast, riskList } from '../src/placement/analytics';
-import { listCompanies } from '../src/placement/companies';
+import { listCompanies, companyDetail } from '../src/placement/companies';
 import { exportCollegeData } from '../src/placement/collegeData';
+import { companyProgress } from '../src/placement/progress';
 import { expandPlacementGrant } from '../src/placement/permissions';
 
 test('slug guard', () => {
@@ -80,6 +81,23 @@ test('sample college: build, screens, sync skip, removal', async () => {
   assert.equal(sync.levels, 0);
   const afterSync = await run(`SELECT COUNT(*)::int AS n FROM placement_skill_level WHERE college_id = $1`, [r.college_id]);
   assert.equal(afterSync.rows[0].n, before.rows[0].n, 'sync left the sample levels alone');
+
+  // Training progress: weeks of 3T tests, readiness rising over time.
+  const prog: any = await companyProgress(head, 'infosys-hackwithinfy', 12);
+  assert.ok(prog.started_at, 'progress has a start');
+  assert.ok(prog.weeks.length >= 8 && prog.weeks.length <= 12, `weeks ${prog.weeks.length}`);
+  const firstW = prog.weeks[0];
+  const lastW = prog.weeks[prog.weeks.length - 1];
+  assert.ok(lastW.tested > firstW.tested, 'more students tested by now');
+  assert.ok(lastW.counts.ready + lastW.counts.almost >= firstW.counts.ready + firstW.counts.almost, 'readiness does not fall with training');
+  assert.ok(prog.weeks.some((w: any) => w.tests > 0 && w.active_students > 0));
+  assert.ok(prog.skills.every((k: any) => k.now >= k.start), 'every skill holds or improves');
+  const sum = (c: any) => Object.values(c).reduce((a: number, b: any) => a + Number(b), 0);
+  const det: any = await companyDetail(head, 'infosys-hackwithinfy', null);
+  assert.equal(sum(lastW.counts), sum(det.counts), 'same students as the company page (opted-out excluded)');
+  assert.deepEqual(lastW.counts, det.counts, 'this week matches today');
+  const emptyProg: any = await companyProgress({ ...head, collegeId: 'real' }, 'infosys-hackwithinfy', 12);
+  assert.equal(emptyProg.weeks.length, 0);
 
   // Owner access to the demo: existing account only, sample colleges only.
   const fakeDb = { users: [{ id: 'u-owner', email: 'owner@tieedu.test', name: 'Owner' }] };

@@ -28,6 +28,7 @@ import { DEMO_SLUG_PREFIX } from '../src/placement/skillSync';
 import { createDrive, updateCandidates } from '../src/placement/drives';
 import { createNotice } from '../src/placement/driveExtras';
 import { invalidateCompanyFacts } from '../src/placement/companies';
+import { levelsOf, type SkillEvidence } from '../src/placement/skills';
 import { deleteCollegeData, findCollege } from '../src/placement/collegeData';
 import { expandPlacementGrant, isPlacementRole, assignablePlacementRoles, type PlacementRole } from '../src/placement/permissions';
 import { loadDb } from '../src/data/db';
@@ -35,7 +36,7 @@ import { loadDb } from '../src/data/db';
 const FIRST = ['Aarav', 'Ananya', 'Vihaan', 'Diya', 'Arjun', 'Isha', 'Kabir', 'Meera', 'Reyansh', 'Saanvi', 'Ayaan', 'Kavya', 'Ishaan', 'Riya', 'Rohan', 'Tara', 'Dev', 'Nisha', 'Aditya', 'Pooja', 'Karan', 'Sneha', 'Yash', 'Aditi', 'Rahul', 'Neha', 'Manav', 'Priya', 'Siddharth', 'Simran'];
 const LAST = ['Sharma', 'Verma', 'Gupta', 'Singh', 'Yadav', 'Mishra', 'Agarwal', 'Chauhan', 'Tiwari', 'Pandey', 'Saxena', 'Jain', 'Rawat', 'Kumar', 'Bansal', 'Mehta', 'Joshi', 'Arora'];
 const BRANCHES = ['CSE', 'CSE', 'CSE', 'CSE-AI', 'IT', 'IT', 'ECE', 'EEE', 'ME', 'CE'];
-const SKILLS_CS = ['quant', 'logical', 'verbal', 'data_interp', 'c', 'java', 'python', 'dsa_arrays', 'dsa_problem', 'oop', 'dbms', 'os', 'networks', 'html_css', 'frontend', 'git', 'spoken'];
+const SKILLS_CS = ['quant', 'logical', 'verbal', 'data_interp', 'c', 'java', 'python', 'dsa_arrays', 'dsa_trees', 'dsa_dp', 'dsa_problem', 'oop', 'dbms', 'os', 'networks', 'html_css', 'frontend', 'git', 'spoken'];
 const SKILLS_CORE = ['quant', 'logical', 'verbal', 'data_interp', 'c', 'python', 'spoken'];
 const COMPANIES: [string, number, number][] = [
   // name, CTC LPA, minimum ability to land it
@@ -102,6 +103,7 @@ export async function seedSampleCollege(opts: SampleOptions): Promise<SampleSumm
       const tm: any[][] = [[], [], [], [], []];
       const ss: any[][] = [[], [], [], [], [], []];
       const sl: any[][] = [[], [], [], [], [], []];
+      const se: any[][] = [[], [], [], [], [], [], [], []];
       const of: any[][] = [[], [], [], [], []];
       const ex: any[][] = [[], [], []];
       for (let i = 0; i < opts.perBatch; i++) {
@@ -129,11 +131,33 @@ export async function seedSampleCollege(opts: SampleOptions): Promise<SampleSumm
         const cs = ['CSE', 'CSE-AI', 'IT'].includes(branch);
         const tested = rnd() < (season === '2025-26' ? 0.35 : 0.85);
         if (tested) {
+          // Ten weeks of 3T training: 2–4 tests per skill, scores rising as the
+          // student trains. Levels come from these tests with the real rules,
+          // so the progress view and today's levels agree.
+          const ev: SkillEvidence[] = [];
+          const gain = 8 + rnd() * 22;
           for (const k of cs ? SKILLS_CS : SKILLS_CORE) {
-            if (rnd() > 0.7) continue;
-            const lv = Math.max(0, Math.min(5, Math.round(ability * 4.2 + (rnd() - 0.4) * 1.8)));
-            const pr = rnd() < 0.4 ? 1 : 0;
-            sl[0].push(roll); sl[1].push(k); sl[2].push(pr ? lv : Math.min(3, lv)); sl[3].push(Math.round(35 + ability * 55)); sl[4].push(pr ? 2 : 1); sl[5].push(pr);
+            if (rnd() > 0.75) continue;
+            const base = Math.max(12, Math.min(88, 22 + ability * 52 + (rnd() - 0.5) * 16));
+            const n = 2 + Math.floor(rnd() * 3);
+            const proctoredLast = rnd() < 0.45;
+            for (let i = 0; i < n; i++) {
+              const frac = n === 1 ? 1 : i / (n - 1);
+              const daysAgo = Math.round(70 - frac * 66 + rnd() * 3);
+              const score = Math.max(5, Math.min(98, Math.round(base + gain * frac + (rnd() - 0.5) * 8)));
+              const id = `sample-${roll}-${k}-${i}`;
+              ev.push({
+                skill_id: k, ref: id, attempt_id: id, test_slug: `3t-${k}`, test_name: 'TiEEdu 3T test', part: null,
+                score_pct: score, source: proctoredLast && i === n - 1 ? 'exam' : 'practice', held: false,
+                taken_at: new Date(Date.now() - daysAgo * 86400000).toISOString(),
+              });
+            }
+          }
+          for (const e of ev) {
+            se[0].push(roll); se[1].push(e.ref); se[2].push(e.skill_id); se[3].push(e.attempt_id); se[4].push(e.test_slug); se[5].push(e.score_pct); se[6].push(e.source); se[7].push(e.taken_at);
+          }
+          for (const l of levelsOf(ev)) {
+            sl[0].push(roll); sl[1].push(l.skill_id); sl[2].push(l.level); sl[3].push(l.score); sl[4].push(l.evidence); sl[5].push(l.proctored);
           }
         }
         if (!season) continue;
@@ -156,6 +180,13 @@ export async function seedSampleCollege(opts: SampleOptions): Promise<SampleSumm
       );
       await q(`INSERT INTO placement_academic_term (college_id, roll_no, term_no, sgpa, cgpa, backlogs_live, source) SELECT $1, *, 'sample' FROM unnest($2::text[], $3::int[], $4::float[], $5::float[], $6::int[])`, [col, ...tm]);
       if (ss[0].length) await q(`INSERT INTO placement_student_season (college_id, roll_no, season_id, year_of_study, class10_pct, class12_pct, cpi, backlogs) SELECT $1, r, se, '4', c10, c12, c, b FROM unnest($2::text[], $3::text[], $4::float[], $5::float[], $6::float[], $7::int[]) AS t(r, se, c10, c12, c, b)`, [col, ...ss]);
+      if (se[0].length) {
+        await q(
+          `INSERT INTO placement_skill_evidence (college_id, roll_no, ref, skill_id, attempt_id, test_slug, test_name, score_pct, source, held, taken_at)
+           SELECT $1, r, rf, k, a, ts, 'TiEEdu 3T test', sc, src, false, t::timestamptz FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::int[], $8::text[], $9::text[]) AS x(r, rf, k, a, ts, sc, src, t)`,
+          [col, ...se]
+        );
+      }
       if (sl[0].length) await q(`INSERT INTO placement_skill_level (college_id, roll_no, skill_id, level, score, confidence, evidence, proctored, last_at) SELECT $1, r, k, l, sc, 'medium', e, p, NOW() - (random() * INTERVAL '90 days') FROM unnest($2::text[], $3::text[], $4::int[], $5::int[], $6::int[], $7::int[]) AS t(r, k, l, sc, e, p)`, [col, ...sl]);
       if (of[0].length) await q(`INSERT INTO placement_offer (college_id, roll_no, season_id, company_id, ctc_lpa, offer_date, verified_at, verified_by, proof)
          SELECT $1, r, se, c, ctc, d::date, v, CASE WHEN v IS NULL THEN NULL ELSE 'sample-script' END, CASE WHEN v IS NULL THEN NULL ELSE 'Offer letter seen (sample data)' END

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import { usePlacement } from '@/context/PlacementContext';
-import { READINESS_NAV, TPO_FULL, tpoPathAllowed } from '@/lib/tpoModules';
+import { READINESS_NAV, READINESS_NAV_TIEEDU, TPO_FULL, tpoPathAllowed } from '@/lib/tpoModules';
 import {
   LayoutDashboard,
   Users,
@@ -173,15 +173,15 @@ export const TpoShell: React.FC<{ children: React.ReactNode; title?: string; bac
 
   const items = useMemo(
     () =>
-      TPO_NAV_ITEMS.filter((i) => (TPO_FULL || READINESS_NAV.has(i.id)) && (!i.permission || hasPermission(i.permission))).map((i) =>
+      TPO_NAV_ITEMS.filter((i) => (TPO_FULL || (hasPermission('*') ? READINESS_NAV_TIEEDU : READINESS_NAV).has(i.id)) && (!i.permission || hasPermission(i.permission))).map((i) =>
         !TPO_FULL && i.id === 'dashboard' ? { ...i, label: 'Company readiness' } : i
       ),
     [hasPermission]
   );
   // Readiness mode: pages outside the launch scope send the user home.
   useEffect(() => {
-    if (router.isReady && !tpoPathAllowed(router.pathname)) void router.replace('/tpo');
-  }, [router, router.isReady, router.pathname]);
+    if (router.isReady && me && !tpoPathAllowed(router.pathname, hasPermission('*'))) void router.replace('/tpo');
+  }, [router, router.isReady, router.pathname, me, hasPermission]);
   const activeRole = me?.grants?.find((g) => g.college_id === activeCollegeId)?.role_label || me?.grants?.[0]?.role_label || '';
   const canSearch = hasPermission('placement.students.read');
 

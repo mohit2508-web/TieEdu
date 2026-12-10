@@ -12,15 +12,17 @@
 
 export const TPO_FULL = (process.env.NEXT_PUBLIC_TPO_MODULES || '').trim().toLowerCase() === 'all';
 
-/** Menu items shown in readiness mode (ids from TPO_NAV_ITEMS). */
-export const READINESS_NAV = new Set(['dashboard', 'companies', 'students', 'imports', 'security']);
+/** Menu items shown in readiness mode (ids from TPO_NAV_ITEMS). Imports is TiEEdu's job. */
+export const READINESS_NAV = new Set(['dashboard', 'companies', 'students', 'security']);
+export const READINESS_NAV_TIEEDU = new Set([...READINESS_NAV, 'imports']);
 
 /** Pages reachable in readiness mode (with their sub-pages). */
-const READINESS_PATHS = ['/tpo/companies', '/tpo/students', '/tpo/imports', '/tpo/security', '/tpo/login', '/tpo/invite'];
+const READINESS_PATHS = ['/tpo/companies', '/tpo/students', '/tpo/security', '/tpo/login', '/tpo/invite'];
 
-export function tpoPathAllowed(pathname: string): boolean {
+export function tpoPathAllowed(pathname: string, isTieedu = false): boolean {
   if (TPO_FULL || pathname === '/tpo') return true;
-  return READINESS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  const paths = isTieedu ? [...READINESS_PATHS, '/tpo/imports'] : READINESS_PATHS;
+  return paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 /** The company the readiness home opens on until the TPO picks another. */

@@ -6,6 +6,7 @@ import { BAND_META, BAND_ORDER, BandBar } from '@/components/pc/Band';
 import { usePlacement } from '@/context/PlacementContext';
 import { getCompany, listCompanies, setCampusRules, type Band, type CompanyCard, type CompanyDetail } from '@/lib/placementCloudApi';
 import { DEFAULT_FOCUS_COMPANY } from '@/lib/tpoModules';
+import { TrainingProgress } from '@/components/pc/TrainingProgress';
 
 /**
  * Company readiness (the portal's home in readiness mode).
@@ -35,7 +36,9 @@ const Kpi: React.FC<{ band: Band; n: number; of: number }> = ({ band, n, of }) =
 export const ReadinessHome: React.FC = () => {
   const { hasPermission } = usePlacement();
   const canNames = hasPermission('placement.students.read');
-  const canTrack = hasPermission('placement.companies.write');
+  // TiEEdu picks the companies and loads students; the college's staff view.
+  const isTieedu = hasPermission('*');
+  const canTrack = isTieedu;
   const [cards, setCards] = useState<CompanyCard[] | null>(null);
   const [pool, setPool] = useState(0);
   const [focus, setFocus] = useState<string>(DEFAULT_FOCUS_COMPANY);
@@ -129,7 +132,7 @@ export const ReadinessHome: React.FC = () => {
           <h1>Company readiness</h1>
           <p>How ready your students are for each company, from the tests they take on TiEEdu. Pick a company to see who is ready, who is close, and what to train next.</p>
         </div>
-        {canNames && (
+        {isTieedu && (
           <Link href="/tpo/imports" className={`${s.btn} ${s.btnGhost}`}>
             <Upload size={15} /> Add students
           </Link>
@@ -139,7 +142,7 @@ export const ReadinessHome: React.FC = () => {
       {cards && pool === 0 && (
         <div className={s.card} style={{ marginBottom: 14 }}>
           <div className={s.empty}>
-            <b>No students yet</b>Load your student list in Imports. Students then link their TiEEdu account with their roll number and take the tests.
+            <b>No students yet</b>Your TiEEdu team loads the student list. Students then link their TiEEdu account with their roll number and take the 3T tests.
           </div>
         </div>
       )}
@@ -215,6 +218,8 @@ export const ReadinessHome: React.FC = () => {
               </p>
             )}
           </div>
+
+          <TrainingProgress companyId={detail.company.id} label={detail.company.kind === 'contest' && detail.company.company === 'Infosys' ? 'HackWithInfy' : detail.company.company} />
 
           <div className={`${s.grid} ${s.g2}`} style={{ marginTop: 14, alignItems: 'start' }}>
             <div className={s.card}>
