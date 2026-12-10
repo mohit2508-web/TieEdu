@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { pp } from '@/lib/ppApi';
 import { PpLink } from '@/components/pp/PpShell';
+import { PpAuthFrame, authButton, authInput } from '@/components/pp/PpAuthFrame';
 
 /** One-time link from the invite or purchase email: choose a password. */
 export default function PpSetPassword() {
@@ -30,30 +30,20 @@ export default function PpSetPassword() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#f7f6f2] px-4 dark:bg-slate-950">
-      <Head>
-        <title>Set your password · TiEEdu Prep</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Head>
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-lg font-semibold">Set your password</h1>
-        {done ? (
-          <>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Your password is set. Sign in to start.</p>
-            <PpLink href="/pp/login" className="mt-4 block rounded-lg bg-slate-900 py-2.5 text-center text-sm font-semibold text-white dark:bg-white dark:text-slate-900">Go to sign in</PpLink>
-          </>
-        ) : !token ? (
-          <p className="mt-2 text-sm text-slate-600">This link is incomplete. Open the link from your email again.</p>
-        ) : (
-          <form onSubmit={submit} className="mt-4 space-y-3">
-            <input type="password" autoComplete="new-password" placeholder="New password" required value={pw} onChange={(e) => setPw(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
-            <input type="password" autoComplete="new-password" placeholder="Type it again" required value={pw2} onChange={(e) => setPw2(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
-            <p className="text-xs text-slate-500">At least 8 characters, with letters and a number.</p>
-            {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-            <button disabled={busy} className="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900">{busy ? 'Saving…' : 'Set password'}</button>
-          </form>
-        )}
-      </div>
-    </div>
+    <PpAuthFrame title="Set your password" heading={done ? 'You are all set' : 'Set your password'} sub={done ? 'Your password is saved. Sign in to start.' : 'Choose a password for your TiEEdu Prep account.'}>
+      {done ? (
+        <PpLink href="/pp/login" className={`${authButton} flex items-center justify-center`}>Go to sign in</PpLink>
+      ) : !token ? (
+        <p className="rounded-xl bg-[#fbe9e3] p-4 text-sm text-[#7a2a12]">This link is incomplete. Open the link from your email again.</p>
+      ) : (
+        <form onSubmit={(e) => void submit(e)} className="space-y-4">
+          <label className="block text-[13px] font-bold text-[#33463e]">New password<input type="password" autoComplete="new-password" required value={pw} onChange={(e) => setPw(e.target.value)} className={authInput} /></label>
+          <label className="block text-[13px] font-bold text-[#33463e]">Type it again<input type="password" autoComplete="new-password" required value={pw2} onChange={(e) => setPw2(e.target.value)} className={authInput} /></label>
+          <p className="text-[13px] text-[#5c6e66]">At least 8 characters, with letters and a number.</p>
+          {error && <p role="alert" className="rounded-xl bg-[#fbe9e3] px-3.5 py-2.5 text-sm text-[#7a2a12]">{error}</p>}
+          <button type="submit" disabled={busy} className={authButton}>{busy ? 'Saving…' : 'Set password'}</button>
+        </form>
+      )}
+    </PpAuthFrame>
   );
 }

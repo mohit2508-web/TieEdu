@@ -22,6 +22,16 @@ export async function ppStaff<T = any>(path: string, init: { method?: string; bo
   return data as T;
 }
 
+/** A private image (student photo) as an object URL; null when there is none. */
+export async function ppStaffImage(path: string): Promise<string | null> {
+  const h: Record<string, string> = {};
+  const college = getStoredCollegeId();
+  if (college) h['x-college-id'] = college;
+  const res = await apiFetch(`${API_BASE_URL}/pp${path}`, { headers: h, credentials: 'include' });
+  if (!res.ok) return null;
+  return URL.createObjectURL(await res.blob());
+}
+
 export const PREP_PORTAL_URL = (process.env.NEXT_PUBLIC_PREP_PORTAL_URL || 'https://prep.tieedu.in').replace(/\/+$/, '');
 export const inviteLink = (token: string) => `${PREP_PORTAL_URL}/set-password?token=${encodeURIComponent(token)}`;
 export const rupees = (paise: number | null | undefined) => (paise == null ? '—' : `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`);

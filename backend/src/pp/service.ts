@@ -821,7 +821,9 @@ export async function todayView(ctx: StudentCtx) {
   const train = await trainView(ctx);
   const thisWeek = train.weeks.find((w: any) => w.week === ctx.week) || null;
   const tests = await testsView(ctx);
-  const nextTest = tests.find((t: any) => t.state === 'open') || tests.find((t: any) => t.state === 'upcoming') || null;
+  // Core tests first: an open mock beats an open mock interview.
+  const core = tests.filter((t: any) => t.kind !== 'interview');
+  const nextTest = core.find((t: any) => t.state === 'open') || core.find((t: any) => t.state === 'upcoming') || tests.find((t: any) => t.state === 'open') || null;
   const track = await trackView(ctx);
   const tier = ctx.programme.config.tiers.find((t) => t.key === ctx.tier) || null;
   const dl = daysLeft(ctx.programme.config, ctx.today);
@@ -866,7 +868,7 @@ export async function cohortProgress(cohortId: string) {
   const p = (await getProgramme(c.programme_id))!;
   const today = istToday();
   const members = (await q(
-    `SELECT m.account_id, m.tier, m.role_key, m.registered_ext, m.joined_at, a.name, a.email, a.roll_no, a.branch, a.last_login_at
+    `SELECT m.account_id, m.tier, m.role_key, m.registered_ext, m.joined_at, a.photo_updated_at, a.name, a.email, a.roll_no, a.branch, a.last_login_at
        FROM pp_member m JOIN pp_account a ON a.id=m.account_id WHERE m.cohort_id=$1 AND m.removed_at='' ORDER BY a.name`,
     [c.id]
   )).rows;
@@ -891,7 +893,7 @@ export async function cohortProgress(cohortId: string) {
     }
     const lastActive = inp.activeDays.sort().pop() || null;
     return {
-      account_id: m.account_id, name: m.name, email: m.email, roll_no: m.roll_no, branch: m.branch, tier: m.tier, role: m.role_key,
+      account_id: m.account_id, name: m.name, email: m.email, roll_no: m.roll_no, branch: m.branch, tier: m.tier, role: m.role_key, photo_v: m.photo_updated_at || null,
       score: r.score, band: r.band, parts: r.parts.map((x) => ({ key: x.key, value: x.value })),
       last_active: lastActive, registered: !!m.registered_ext, last_login: m.last_login_at,
       alerts: alertsFor({ lastActiveDay: lastActive, today, missedLastMock: !!tookLast && !tookLast.has(m.account_id) && (!m.joined_at || m.joined_at < lastMock.closes_at), scoreDrop: drop, registeredExt: !!m.registered_ext, registrationDue: reg?.date || null }),

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ppStaff } from '@/lib/ppStaffApi';
+import { ppStaff, ppStaffImage } from '@/lib/ppStaffApi';
 
 /**
  * One batch's progress (plan §6): countdown, band funnel, tiers, needs-attention
@@ -14,13 +14,28 @@ interface Progress {
   totals: { students: number; scored: number; avg: number | null; registered: number; attention: number; last_mock_turnout: number | null };
   bands: { key: string; label: string; min: number; count: number }[];
   tiers: { key: string; label: string; count: number }[];
-  students: { account_id: string; name: string; email: string; roll_no: string; branch: string; tier: string; score: number | null; band: { label: string } | null; last_active: string | null; registered: boolean; alerts: string[] }[];
+  students: { account_id: string; photo_v: string | null; name: string; email: string; roll_no: string; branch: string; tier: string; score: number | null; band: { label: string } | null; last_active: string | null; registered: boolean; alerts: string[] }[];
 }
+
+/** Student photo for staff (fetched with the staff login, only when the student has one). */
+const StaffPhoto: React.FC<{ base: string; id: string; v: string | null; name: string }> = ({ base, id, v, name }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let u: string | null = null;
+    if (v) void ppStaffImage(`${base}/${encodeURIComponent(id)}?v=${encodeURIComponent(v)}`).then((x) => { u = x; setUrl(x); });
+    return () => { if (u) URL.revokeObjectURL(u); };
+  }, [base, id, v]);
+  const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('');
+  // eslint-disable-next-line @next/next/no-img-element -- private blob URL
+  return url ? <img src={url} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-200 text-[11px] font-bold text-slate-600">{initials}</span>;
+};
 
 const card = 'rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900';
 const BAND_COLORS = ['bg-emerald-500', 'bg-sky-500', 'bg-amber-400', 'bg-slate-300'];
 
 export const CohortProgressView: React.FC<{ path: string; addonPath?: string }> = ({ path, addonPath }) => {
+  // The same login that reads the batch reads its photos: TPO → /tpo/photo, TiEEdu → /admin/photo.
+  const photoBase = path.startsWith('/admin/') ? '/admin/photo' : '/tpo/photo';
   const [data, setData] = useState<Progress | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('');
@@ -118,7 +133,7 @@ export const CohortProgressView: React.FC<{ path: string; addonPath?: string }> 
               {rows.map((r) => (
                 <tr key={r.account_id} className="border-t border-slate-100 dark:border-slate-800">
                   {canGrant && <td className="px-2 py-1.5"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.account_id)} onChange={(e) => { const n = new Set(picked); if (e.target.checked) n.add(r.account_id); else n.delete(r.account_id); setPicked(n); }} /></td>}
-                  <td className="px-2 py-1.5"><span className="font-medium">{r.name}</span><br /><span className="text-xs text-slate-500">{r.roll_no}</span></td>
+                  <td className="px-2 py-1.5"><span className="flex items-center gap-2.5"><StaffPhoto base={photoBase} id={r.account_id} v={r.photo_v} name={r.name} /><span><span className="font-medium">{r.name}</span><br /><span className="text-xs text-slate-500">{r.roll_no}</span></span></span></td>
                   <td className="px-2 py-1.5">{r.branch}</td>
                   <td className="px-2 py-1.5">{data.programme.tiers.find((x) => x.key === r.tier)?.label || '—'}</td>
                   <td className="px-2 py-1.5 font-semibold tabular-nums">{r.score ?? '—'}</td>

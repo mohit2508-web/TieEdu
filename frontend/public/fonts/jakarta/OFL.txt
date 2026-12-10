@@ -1,0 +1,4 @@
+Plus Jakarta Sans (variable, weights 400-800, Latin subset)
+Copyright 2020 The Plus Jakarta Sans Project Authors.
+Licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Source: Google Fonts.

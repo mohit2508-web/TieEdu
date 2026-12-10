@@ -1,0 +1,56 @@
+/* TiEEdu Prep: Ivory & Emerald (approved design, 2026-12-10). */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/jakarta/plus-jakarta-sans-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.root {
+  font-family: 'Plus Jakarta Sans', var(--font-body, system-ui), sans-serif;
+  background: #f4f5f1;
+  color: #10201a;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The site's global heading colour must not win inside the portal: headings take their card's colour. */
+.root :global(h1),
+.root :global(h2),
+.root :global(h3) {
+  color: inherit;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 1px 2px rgba(16, 32, 26, 0.06), 0 12px 32px -16px rgba(16, 32, 26, 0.18);
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace), monospace;
+}
+
+/* Lesson typography inside the reader */
+.prose :global(h1),
+.prose :global(h2),
+.prose :global(h3) {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 800;
+  color: #10201a;
+  letter-spacing: -0.01em;
+}
+.prose :global(h2) { font-size: 24px; margin: 32px 0 12px; }
+.prose :global(h3) { font-size: 19px; margin: 24px 0 10px; }
+.prose :global(p),
+.prose :global(li) { font-size: 17px; line-height: 1.75; color: #33463e; }
+.prose :global(pre) { border-radius: 18px; background: #0e2a21 !important; padding: 18px; overflow-x: auto; }
+.prose :global(pre code) { color: #e8f2ec; font-size: 14px; line-height: 1.7; }
+.prose :global(:not(pre) > code) { background: #eef3ef; color: #0e3b2e; padding: 2px 6px; border-radius: 6px; font-size: 0.9em; }
+.prose :global(blockquote) { margin: 20px 0; padding: 16px 20px; border-radius: 18px; background: #fbf3d6; color: #4d3e0c; border: 0; font-style: normal; }
+.prose :global(blockquote p) { color: #4d3e0c; margin: 0; }
+.prose :global(table) { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+.prose :global(th) { background: #e3efe8; color: #0e3b2e; text-align: left; padding: 10px 12px; font-weight: 700; }
+.prose :global(td) { padding: 10px 12px; border-top: 1px solid #eef1ed; }
+.prose :global(a) { color: #0e5e45; font-weight: 600; }

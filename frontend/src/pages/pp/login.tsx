@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { pp, PpApiError } from '@/lib/ppApi';
 import { ppGo } from '@/lib/ppHost';
+import { PpAuthFrame, authButton, authInput } from '@/components/pp/PpAuthFrame';
 
 /**
  * prep.tieedu.in sign-in. Separate accounts (plan §17.1): a tieedu.in login
@@ -33,54 +33,36 @@ export default function PpLogin() {
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#f7f6f2] px-4 dark:bg-slate-950">
-      <Head>
-        <title>Sign in · TiEEdu Prep</title>
-        <meta name="robots" content="noindex, nofollow" />
-      </Head>
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-slate-900 font-bold text-white dark:bg-white dark:text-slate-900">T</div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">TiEEdu Prep</h1>
-          <p className="mt-1 text-sm text-slate-500">Sign in with the account your college or TiEEdu gave you.</p>
-        </div>
-        <form
-          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void go();
-          }}
-        >
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Email</span>
-            <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Password</span>
-            <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950" />
-          </label>
-          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          {devices && devices.length > 0 && (
-            <div className="rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
-              <p className="mb-2 font-medium">Sign out of one device to continue:</p>
-              {devices.map((d) => (
-                <button key={d.id} type="button" disabled={busy} onClick={() => void go(d.id)}
-                  className="mb-1 flex w-full justify-between rounded-md border border-amber-200 bg-white px-3 py-2 text-left dark:border-amber-900 dark:bg-slate-900">
-                  <span>{d.device}</span><span className="text-xs text-slate-500">Sign out</span>
-                </button>
-              ))}
-            </div>
-          )}
-          <button type="submit" disabled={busy} className="w-full rounded-lg bg-slate-900 py-2.5 text-sm font-semibold text-white disabled:opacity-60 dark:bg-white dark:text-slate-900">
-            {busy ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-xs text-slate-500">
-          First time here? Use the &quot;Set your password&quot; link in your invite email. Lost it? Ask your TPO or the TiEEdu team for a new one.
-        </p>
-      </div>
-    </div>
+    <PpAuthFrame title="Sign in" heading="Welcome back" sub="Sign in with the account your college or TiEEdu gave you.">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void go();
+        }}
+      >
+        <label className="block text-[13px] font-bold text-[#33463e]">Email
+          <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} />
+        </label>
+        <label className="block text-[13px] font-bold text-[#33463e]">Password
+          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} />
+        </label>
+        {error && <p role="alert" className="rounded-xl bg-[#fbe9e3] px-3.5 py-2.5 text-sm text-[#7a2a12]">{error}</p>}
+        {devices && devices.length > 0 && (
+          <div className="rounded-2xl bg-[#f6ecc8] p-4 text-sm">
+            <p className="mb-2 font-bold text-[#5c4a10]">Sign out of one device to continue:</p>
+            {devices.map((d) => (
+              <button key={d.id} type="button" disabled={busy} onClick={() => void go(d.id)} className="mb-1.5 flex min-h-[44px] w-full items-center justify-between rounded-xl bg-white px-3.5 text-left">
+                <span>{d.device}</span><span className="text-xs font-bold text-[#b3261e]">Sign out</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="submit" disabled={busy} className={authButton}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+      <p className="mt-6 text-[13px] leading-relaxed text-[#5c6e66]">
+        First time here? Use the &quot;Set your password&quot; link in your invite email. Lost it? Ask your TPO or the TiEEdu team for a new one.
+      </p>
+    </PpAuthFrame>
   );
 }

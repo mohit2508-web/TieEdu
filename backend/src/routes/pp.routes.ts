@@ -143,6 +143,17 @@ me.use(requirePp as any);
 const ctxOf = (req: PpRequest) => S.studentCtx(req.pp!.account.id, req.params.slug);
 
 me.get('/programmes', handle(async (req: PpRequest) => S.myProgrammes(req.pp!.account.id)));
+// Light data for the portal frame on every page: menu sections, track and week.
+me.get('/:slug/shell', handle(async (req) => {
+  const ctx = await ctxOf(req);
+  const c = ctx.programme.config;
+  return {
+    programme: { slug: ctx.programme.slug, name: ctx.programme.name, company: ctx.programme.company },
+    week: ctx.week, weeks: c.weeks,
+    tier: c.tiers.find((t) => t.key === ctx.tier) || null,
+    sections: c.addons.map((x) => ({ key: x.key, label: x.label, unlocked: ctx.addons.includes(x.key) })),
+  };
+}));
 me.get('/:slug/today', handle(async (req) => S.todayView(await ctxOf(req))));
 me.get('/:slug/train', handle(async (req) => S.trainView(await ctxOf(req))));
 me.get('/:slug/items/:id', rateLimit(120), handle(async (req: PpRequest) => S.openItem(await ctxOf(req), req.params.id, req.pp!.account)));

@@ -41,7 +41,7 @@ export const ProtectedReader: React.FC<React.PropsWithChildren<{ watermark: { na
 
   const label = `${watermark.name} · ${watermark.roll} · ${watermark.code}`;
   const svg = encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="10" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="13" fill="rgba(100,116,139,0.13)">${label.replace(/[<&>]/g, '')}</text></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="200"><text x="10" y="110" transform="rotate(-24 180 100)" font-family="sans-serif" font-size="13" fill="rgba(14,94,69,0.08)">${label.replace(/[<&>]/g, '')}</text></svg>`
   );
 
   return (
@@ -49,7 +49,7 @@ export const ProtectedReader: React.FC<React.PropsWithChildren<{ watermark: { na
       <style>{`@media print { .pp-protected { display: none !important; } }`}</style>
       <div className={`transition ${hidden ? 'blur-md' : ''}`}>{children}</div>
       <div aria-hidden className="pointer-events-none absolute inset-0 z-10" style={{ backgroundImage: `url("data:image/svg+xml,${svg}")` }} />
-      <p className="mt-6 text-center text-[11px] text-slate-400">Licensed to {watermark.name} ({watermark.roll}) · {watermark.code} · {watermark.day}. Sharing this content ends your access.</p>
+      <p className="mt-4 text-center text-[11px] text-[#8a9a92]">Licensed to {watermark.name} ({watermark.roll}) · {watermark.code} · {watermark.day}. Sharing this content ends your access.</p>
     </div>
   );
 };
