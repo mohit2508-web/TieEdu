@@ -34,7 +34,7 @@ export default function PpTrain() {
             <Card key={w.week} className={w.open ? '' : 'opacity-70'}>
               <div className="flex items-center gap-3">
                 <h2 className="font-semibold">Week {w.week}{w.week === data.week && <span className="ml-2 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-white dark:bg-white dark:text-slate-900">This week</span>}</h2>
-                <span className="ml-auto text-xs text-slate-500">{w.open ? `${w.done}/${w.total} done` : `${w.total} items · opens later`}</span>
+                <span className="ml-auto text-xs text-slate-500">{w.open ? `${w.done}/${w.total} done` : `${w.total} ${w.total === 1 ? 'item' : 'items'} · opens later`}</span>
               </div>
               {w.open && (
                 <>
