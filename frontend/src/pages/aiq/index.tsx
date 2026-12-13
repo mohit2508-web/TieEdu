@@ -428,7 +428,7 @@ export default function AiqLanding({ invite }: Props) {
               <div className="p-7 pb-14 sm:p-12">
                 <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#6EE7B7]">/Try one now</p>
                 <h2 className="aiq-serif mt-4 text-[52px] leading-[0.95] text-white sm:text-[76px]"><i>Three questions.</i><br />No sign-in.</h2>
-                <p className="mt-5 max-w-md text-lg text-white/70">One from each track, so you know exactly what the real test feels like.</p>
+                <p className="mt-5 max-w-md text-lg text-white/70">One from each track, against AIQ Bot. Every question hides a trap, and the options shuffle each time you play.</p>
               </div>
               <AsciiField word="?" color="rgba(110,231,183,0.85)" className="hidden h-80 sm:block lg:h-auto" cell={11} contrast={0.9} label="An animated question mark drawn in text characters" />
             </div>
