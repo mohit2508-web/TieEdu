@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Agent Lab for Schools · Class 3 to College | TiEEdu</title>
+<meta name="description" content="TiEEdu Agent Lab: students from Class 3 to college build safe AI agents, from picture cards to real code. Hindi and English, works with one projector. Book a free demo period for your school.">
+<link rel="canonical" href="https://tieedu.in/agents">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TiEEdu">
+<meta property="og:title" content="Your students build AI agents · TiEEdu Agent Lab">
+<meta property="og:description" content="Class 3 to college. Picture cards to real code. Hindi and English. Book a free demo period.">
+<meta property="og:url" content="https://tieedu.in/agents"><meta property="og:image" content="https://tieedu.in/agents/photos/1-hero.webp">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#C8460D">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=TASA+Orbiter:wght@400;500;600&family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a warm, confident school launch, photographic and human, not "tech"
+   IDEA a school prospectus that you can play: real classroom photos + the real lab inside the page
+   PICTURE saffron hero with a classroom photo fading in from the right and a live agent card; later the full voiced lab demo
+   COLOUR ivory ground, ink, saffron #C8460D field, mint, lilac, butter; no blue
+   TYPE TASA Orbiter display + Inter Tight text + Instrument Serif italic for warmth
+   LAYOUT laptop: headline left over saffron, photo right; phone: headline, photo, card, buttons */
+:root{color-scheme:light;--bg:#FBF7F1;--ink:#1A1512;--soft:#5C5048;--line:#E8DFD3;--saf:#C8460D;--saf2:#F26B2A;--mint:#D7F5E3;--lilac:#ECE3FF;--butter:#FFEDB8;--sand:#F4EEE5}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 'Inter Tight',system-ui,sans-serif;overflow-x:clip}
+.d{font-family:'TASA Orbiter','Inter Tight',system-ui,sans-serif;font-weight:400;letter-spacing:-.035em}
+.it{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--saf);margin:0 0 10px}
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;overflow:hidden;transition:transform .25s cubic-bezier(.22,1,.36,1)}
+.btn::after{content:"";position:absolute;inset:0;background:radial-gradient(120px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 60%);opacity:0;transition:opacity .25s}
+.btn:hover::after{opacity:1}
+.btn:hover{transform:translateY(-2px)}
+.btn:focus-visible,summary:focus-visible,.addph:focus-within{outline:3px solid #FFC25C;outline-offset:3px}
+.b-light{background:#fff;color:var(--ink)}.b-line{border:1.5px solid rgba(255,255,255,.7);color:#fff}.b-ink{background:var(--ink);color:#fff}.b-saf{background:var(--saf);color:#fff}
+#prog{position:fixed;left:0;top:0;height:3px;background:var(--saf2);width:0;z-index:50}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:rgba(251,247,241,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:64px}
+.logo{font-weight:700;text-decoration:none;color:var(--ink);display:flex;gap:8px;align-items:center}
+.logo i{width:26px;height:26px;border-radius:8px;background:var(--saf);display:grid;place-items:center}
+.logo span{font-weight:500;color:var(--saf)}
+.links{display:flex;gap:22px;margin-left:auto;font-size:15px}
+.links a{color:var(--soft);text-decoration:none;position:relative}.links a::after{content:"";position:absolute;left:0;right:100%;bottom:-4px;height:2px;background:var(--saf);transition:right .3s}.links a:hover::after{right:0}.links a:hover{color:var(--ink)}
+nav .btn{min-height:42px;padding:0 18px}
+/* photo slots */
+.ph{position:relative;overflow:hidden;background:linear-gradient(135deg,#E9D2B5,#D8A878 55%,#C27A45);background-size:cover;background-position:center}
+.ph .lbl{position:absolute;left:14px;bottom:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:end;font-size:13px;color:rgba(26,21,18,.75)}
+.ph.has .lbl span{display:none}
+.addph{position:relative;display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.88);font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink);white-space:nowrap}
+.addph input{position:absolute;opacity:0;width:1px;height:1px}
+.ph.has .addph{opacity:0;transition:opacity .2s}.ph.has:hover .addph{opacity:1}
+/* hero */
+.hero{position:relative;background:var(--saf);color:#fff;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hphoto{position:absolute;top:0;right:0;bottom:0;width:58%;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 34%);mask-image:linear-gradient(90deg,transparent 0%,#000 34%);background:linear-gradient(135deg,#E8A274,#C8460D 70%);animation:zoomin 1.6s cubic-bezier(.22,1,.36,1) both}
+.hphoto .lbl{left:auto;right:18px;top:18px;bottom:auto;color:#fff;flex-direction:column;align-items:end}
+@keyframes zoomin{from{transform:scale(1.08);opacity:0}to{transform:none;opacity:1}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(200,70,13,0) 45%,rgba(200,70,13,.92) 100%);pointer-events:none}
+.hin{position:relative;z-index:2;min-height:min(90svh,880px);display:flex;flex-direction:column;justify-content:flex-end;padding-block:48px 38px}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.05em;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px;width:fit-content;backdrop-filter:blur(6px)}
+.kick i{width:8px;height:8px;border-radius:50%;background:#FFE08A;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.hero h1{margin:16px 0 0;line-height:.88}
+.hero h1 .l1{display:block;font-size:clamp(42px,8vw,112px)}
+.hero h1 .l2{display:block;font-size:clamp(60px,14.5vw,224px);position:relative;width:fit-content}
+.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.06em}
+.w>span{display:inline-block;transform:translateY(105%);animation:rise 1s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes rise{to{transform:none}}
+.scrib{position:absolute;left:2%;right:2%;bottom:-.04em;height:.18em;overflow:visible}
+.scrib path{stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.4s .9s cubic-bezier(.65,0,.35,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.hrow{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px;align-items:end;margin-top:24px}
+.hrow p{font-size:clamp(18px,1.7vw,21px);line-height:1.42;max-width:33em;margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}
+.tags span{border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.acard{background:rgba(255,255,255,.96);color:var(--ink);border-radius:22px;padding:16px 18px;box-shadow:0 30px 60px -30px rgba(40,10,0,.6);backdrop-filter:blur(8px);animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.acard .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft);margin-bottom:8px}
+.live{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:#1C7A4A}.live i{width:8px;height:8px;border-radius:50%;background:#1C9E5A;animation:pulse 1.4s infinite}
+.steps{display:grid;gap:6px;min-height:196px}
+.sp{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14.5px;padding:6px 8px;border-radius:12px;background:var(--sand);opacity:0;transform:translateX(12px);transition:opacity .4s,transform .4s}
+.sp.in{opacity:1;transform:none}
+.sp i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-style:normal}
+.sp em{font-style:normal;font-size:12px;color:var(--soft)}
+.verdict{margin-top:8px;display:flex;justify-content:space-between;background:var(--mint);border-radius:12px;padding:8px 12px;font-weight:600;font-size:14px;color:#145233;transition:opacity .4s}
+/* marquee */
+.marq{background:#fff;border-block:1px solid var(--line);padding:14px 0;overflow:hidden;display:grid;gap:8px}
+.mt{display:flex;width:max-content;gap:40px;font-size:clamp(20px,2.4vw,30px);animation:marq 44s linear infinite}
+.mt.rev{animation-direction:reverse;color:var(--soft);font-size:clamp(16px,1.7vw,22px)}
+.mt span{display:flex;gap:40px;align-items:center;white-space:nowrap}.mt em{font-style:normal;color:var(--saf)}
+@keyframes marq{to{transform:translateX(-50%)}}
+.marq:hover .mt{animation-play-state:paused}
+/* manifesto */
+.mani{padding-block:clamp(80px,12vw,150px)}
+.mani p{margin:0 auto;max-width:1020px;text-align:center;font-size:clamp(30px,4.4vw,58px);line-height:1.12}
+.mani span{display:inline-block;padding-right:.24em;opacity:.14;transition:opacity .25s}
+.mani span.hl{color:var(--saf)}
+.mani .faces{display:flex;justify-content:center;margin-top:34px}
+.mani .faces .ph{width:76px;height:76px;border-radius:50%;border:4px solid var(--bg);margin-left:-14px}
+/* story */
+.story{background:var(--sand)}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:56px}
+.st{padding-block:12vh;min-height:58vh;display:flex;flex-direction:column;justify-content:center}
+.st p{font-size:clamp(28px,3.4vw,48px);line-height:1.13;margin:0;color:rgba(26,21,18,.18);transition:color .5s}
+.st sup{font-size:.4em;color:var(--saf);margin-right:6px}
+.st.on p{color:var(--ink)}.st.on p .k{color:var(--saf)}
+.st .mob{display:none;margin-top:24px}
+.stick{position:sticky;top:15vh;height:70vh;display:flex;align-items:center;justify-content:center}
+.screen{width:100%;max-width:430px;background:#fff;border-radius:24px;padding:22px;box-shadow:0 40px 70px -35px rgba(40,20,0,.4);transition:opacity .45s,transform .45s}
+.screen.out{opacity:0;transform:translateY(24px) scale(.97)}
+.sh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft);margin-bottom:12px}
+.pill{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.evt{display:flex;gap:12px;align-items:center;background:var(--butter);border-radius:14px;padding:14px}
+.rule{border-radius:12px;padding:12px 14px;font-weight:600;font-size:15px;margin-top:8px}
+.cb{max-width:85%;border-radius:14px;padding:10px 12px;font-size:15px}
+/* big lines */
+.big{overflow:hidden;padding-block:clamp(70px,10vw,130px)}
+.big .ln{text-align:center;font-size:clamp(44px,10.5vw,150px);line-height:.95;text-transform:uppercase;will-change:transform}
+.ip{display:inline-flex;vertical-align:-.06em;height:.76em;width:1.5em;border-radius:999px;align-items:center;justify-content:center;margin:0 .12em;overflow:hidden}
+/* bands */
+.bands{padding-block:30px 80px}
+.panel{position:sticky;border-radius:32px;padding:clamp(20px,3vw,36px);display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:28px;align-items:center;margin-bottom:24px;min-height:480px;box-shadow:0 -24px 50px -34px rgba(40,20,0,.35);transform-origin:top center;transition:transform .1s linear}
+.panel:nth-child(1){top:84px;background:var(--butter)}.panel:nth-child(2){top:104px;background:var(--mint)}.panel:nth-child(3){top:124px;background:var(--lilac)}
+.bigno{font-size:clamp(64px,9vw,128px);line-height:.85}
+.panel h3{font-size:clamp(30px,3.2vw,44px);margin:6px 0 10px;font-weight:400}
+.panel ul{margin:12px 0 0;padding-left:18px}.panel li{margin:4px 0}
+.pr{display:grid;gap:12px}
+.pr .ph{border-radius:22px;aspect-ratio:16/9}
+.ui{background:#fff;border-radius:20px;padding:14px;box-shadow:0 24px 50px -30px rgba(40,20,0,.35)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cd{border-radius:12px;border:2px solid;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:600;text-align:center;padding:4px}
+.cd svg{width:24px;height:24px}
+.blk{border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;color:#fff;margin:3px 0;width:fit-content}
+.flow{position:relative;height:180px}.flow svg{position:absolute;inset:0;width:100%;height:100%}
+/* demo */
+.demo{background:var(--sand);padding-block:clamp(60px,8vw,110px)}
+.dhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:22px}
+.sound{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.sound i{display:flex;gap:2px;align-items:end;height:16px}.sound i b{width:3px;background:var(--saf);border-radius:2px;animation:eq 1s ease-in-out infinite}
+.sound i b:nth-child(2){animation-delay:.2s}.sound i b:nth-child(3){animation-delay:.4s}.sound i b:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+.labbox{background:#FBF5EA;border-radius:32px;padding:clamp(10px,2vw,22px);box-shadow:0 40px 80px -50px rgba(40,20,0,.5);border:1px solid var(--line)}
+.dgrid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:36px;align-items:center}
+.mlist{display:grid;gap:10px}
+.mi{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.mi .no{font-size:34px;color:var(--saf);line-height:1}.mi b{display:block;font-size:18px}.mi span{font-size:14.5px;color:var(--soft)}
+.big1{min-height:58px;font-size:17px;padding:0 30px}
+.preview{display:block;border-radius:28px;aspect-ratio:16/10;background:linear-gradient(135deg,#F6E3C4,#E3B27A 60%,#C8460D);box-shadow:0 40px 80px -45px rgba(40,20,0,.55);text-decoration:none;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.preview:hover{transform:scale(1.02) rotate(-.4deg)}
+.play{position:absolute;inset:0;margin:auto;width:92px;height:92px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,255,255,.35);animation:ring 2.2s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}100%{box-shadow:0 0 0 26px rgba(255,255,255,0)}}
+@media(max-width:860px){.dgrid2{grid-template-columns:minmax(0,1fr)}}
+/* safety */
+h2.h{font-size:clamp(36px,5vw,68px);line-height:1;margin:0 0 16px;font-weight:400}
+.sec{padding-block:clamp(70px,9vw,120px)}
+.safe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:34px}
+.sf{border-radius:24px;overflow:hidden;display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.22,1,.36,1),box-shadow .4s}
+.sf:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 30px 50px -30px rgba(40,20,0,.45)}
+.sf .ph{aspect-ratio:4/3}
+.sf div.t{padding:16px 18px 20px}
+.sf h3{font-size:25px;line-height:1.05;margin:8px 0 6px;font-weight:400}.sf p{margin:0;font-size:15px}
+/* route */
+.grow{transform-origin:top center;background:var(--ink);color:#F4EEE5;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}
+.grow .ph{min-height:100%}
+.route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;margin-top:30px}
+.rs{border-top:2px solid var(--saf2);padding-top:12px}
+.rs .n{font-size:34px;line-height:1;color:var(--saf2)}
+.rs b{display:block;font-size:18px;margin:6px 0 4px;color:#fff;font-weight:600}
+.rs span{font-size:14.5px;color:#C9BCAE}
+/* gets */
+.gets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:34px}
+.g{background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px;transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.g:hover{transform:translateY(-4px)}
+.g h3{font-size:22px;margin:0 0 4px;font-weight:600}.g>p{margin:0 0 14px;color:var(--soft);font-size:15px}
+.tbl{display:grid;gap:7px;font-size:14px}
+.tr{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:10px;align-items:center}
+.br{height:8px;border-radius:4px;background:#F1EAE0;overflow:hidden}.br i{display:block;height:100%;border-radius:4px;background:var(--saf);width:0;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.cert{border:2px solid #C9A24A;border-radius:14px;padding:16px;text-align:center;background:#FFFCF4}
+.cert .nm{font-size:32px;color:#7A5A12}
+.kit{position:relative;height:150px}
+.kit .cd{position:absolute;width:108px;height:128px;background:#fff;box-shadow:0 12px 24px -14px rgba(0,0,0,.4);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.g:hover .kit .cd:nth-child(1){transform:rotate(-14deg) translateX(-10px)!important}.g:hover .kit .cd:nth-child(3){transform:rotate(18deg) translateX(12px)!important}
+.fmts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}
+.fm{border-radius:20px;padding:18px;background:var(--sand)}.fm b{display:block;font-size:19px;margin-bottom:4px}.fm span{font-size:14.5px;color:var(--soft)}
+/* league */
+.league{background:var(--saf);color:#fff;border-radius:34px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.league .in{padding:clamp(26px,4vw,56px)}
+.league .ln2{font-size:clamp(48px,7vw,100px);line-height:.9}
+.board{background:rgba(255,255,255,.14);border-radius:18px;padding:14px;display:grid;gap:8px;margin-top:20px}
+.board div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.league .ph{min-height:320px}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{font-size:19px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--saf);font-size:24px;line-height:1;transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:10px 0 0;color:var(--soft)}
+.close{background:var(--saf);color:#fff;position:relative;overflow:hidden}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:34px;padding-block:clamp(60px,8vw,110px)}
+.close .ln3{font-size:clamp(46px,7vw,100px);line-height:.92;margin:0}
+.next{display:grid;gap:12px;margin-top:26px}
+.next div{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:start}
+.next b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:var(--saf)}
+form{background:#fff;color:var(--ink);border-radius:26px;padding:22px;display:grid;gap:12px;box-shadow:0 40px 80px -40px rgba(40,10,0,.6)}
+label{display:grid;gap:5px;font-size:14px;font-weight:600}
+input,select{font:16px 'Inter Tight',sans-serif;height:48px;border-radius:12px;border:1px solid #CFC3B5;padding:0 12px;background:#fff;color:var(--ink);transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{outline:none;border-color:var(--saf);box-shadow:0 0 0 4px rgba(200,70,13,.15)}
+.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.note{font-size:13.5px;color:var(--soft);margin:0}
+footer{background:var(--ink);color:#C9BCAE;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;padding-block:26px}
+.rv{opacity:0;transform:translateY(30px);transition:opacity .9s cubic-bezier(.22,1,.36,1),transform .9s cubic-bezier(.22,1,.36,1)}
+.rv.in{opacity:1;transform:none}
+.mask{clip-path:inset(0 0 100% 0);transition:clip-path 1.1s cubic-bezier(.22,1,.36,1)}
+.mask.in{clip-path:inset(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.w>span{transform:none}.scrib path{stroke-dashoffset:0}.sp{opacity:1;transform:none}.rv,.mask{opacity:1;transform:none;clip-path:none;transition:none}.mani span{opacity:1}.br i{transition:none}}
+@media(max-width:980px){.safe{grid-template-columns:repeat(2,minmax(0,1fr))}.fmts{grid-template-columns:minmax(0,1fr)}.grow{grid-template-columns:minmax(0,1fr)}.grow .ph{min-height:240px}}
+@media(max-width:860px){.links{display:none}nav .btn{margin-left:auto}.hrow,.sgrid,.panel,.gets,.league,.cgrid,.dhead{grid-template-columns:minmax(0,1fr)}.stickcol{display:none}.st{min-height:0;padding-block:40px}.st p{color:var(--ink)}.st p .k{color:var(--saf)}.st .mob{display:block}.panel{position:relative;top:auto!important;min-height:0;transform:none!important}.hin{min-height:0;padding-top:0}.hphoto{position:relative;width:auto;height:300px;-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)}}
+@media(max-width:560px){.safe,.f2,.route{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tr{grid-template-columns:76px minmax(0,1fr) auto}}
+[data-slot="hero"]{background-image:url(/agents/photos/1-hero.webp)!important;background-size:cover!important;background-position:70% 40%!important}
+[data-slot="f1"]{background-image:url(/agents/photos/2-girl.webp)!important;background-size:cover!important;background-position:50% 30%!important}
+[data-slot="f2"]{background-image:url(/agents/photos/3-boy.webp)!important;background-size:cover!important;background-position:50% 30%!important}
+[data-slot="f3"]{background-image:url(/agents/photos/4-teacher.webp)!important;background-size:cover!important;background-position:50% 30%!important}
+[data-slot="f4"]{background-image:url(/agents/photos/5-student.webp)!important;background-size:cover!important;background-position:50% 30%!important}
+[data-slot="b1"]{background-image:url(/agents/photos/6-explorer.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="b2"]{background-image:url(/agents/photos/7-builder.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="b3"]{background-image:url(/agents/photos/8-maker.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="s1"]{background-image:url(/agents/photos/9-door.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="s3"]{background-image:url(/agents/photos/11-neighbour.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="s4"]{background-image:url(/agents/photos/12-otp.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="route"]{background-image:url(/agents/photos/13-route.webp)!important;background-size:cover!important;background-position:center!important}
+[data-slot="league"]{background-image:url(/agents/photos/14-league.webp)!important;background-size:cover!important;background-position:center!important}
+.panel:nth-child(4){top:144px;background:#FFE1D6}.panel:nth-child(5){top:164px;background:#221A16;color:#F4EEE5}
+.panel:nth-child(5) .bigno,.panel:nth-child(5) h3{color:#fff}
+.code{font:14px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;background:#1E1915;color:#EDE3D6}
+.code .kw{color:#FF9D6B}.code .fn{color:#FFD58A}.code .st2{color:#9FE0B8}.code .cm{color:#8C7F73}.code .ok2{color:#7EE2A8}
+.team{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}.team span{border-radius:10px;padding:8px 10px;font-weight:600;font-size:13.5px;color:#1A1512}.team i{font-style:normal;color:#8C7F73}
+.evalrow{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;margin-top:8px;color:var(--ink)}
+.journey{position:relative;background:radial-gradient(ellipse at 70% 45%,#2A1810 0%,#120E0C 60%);color:#F4EEE5}
+.jstick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.jstick canvas{position:absolute;top:0;bottom:0;left:38%;width:62%;height:100%}
+@media(max-width:860px){.jstick canvas{left:0;width:100%;height:56%}.js,.jhead{justify-content:flex-end;padding-bottom:7vh;min-height:100vh!important}.jt{background:rgba(18,14,12,.88)}.tag{font-size:11px;padding:3px 8px}}
+.jfall{position:absolute;inset:0;display:none;place-items:center;color:#8C7F73}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-140%);font:600 12.5px 'Inter Tight',sans-serif;color:#1A1512;background:#FFE6C7;border-radius:999px;padding:4px 10px;white-space:nowrap;transition:opacity .5s;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.jsteps{position:relative;margin-top:-100vh;margin-top:-100svh;padding-bottom:30vh}
+.jhead{min-height:80vh;display:flex;flex-direction:column;justify-content:center;max-width:520px}
+.js{min-height:80vh;display:flex;flex-direction:column;justify-content:center;max-width:420px;opacity:.25;transition:opacity .5s}
+.js.on{opacity:1}
+.js h3{font-size:clamp(26px,3vw,38px);margin:6px 0 8px;color:#fff;font-weight:600}
+.js p{color:#D8CBBB;margin:0 0 12px}
+.jn{font-size:clamp(40px,5vw,64px);color:#FF8A4C;line-height:1}
+.jt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14.5px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;backdrop-filter:blur(6px)}
+.jt b{color:#FFB27A;font-weight:600}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 22px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px;font:600 15px 'Inter Tight',sans-serif;cursor:pointer;color:var(--ink)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.qchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.qchips button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;font:500 14.5px 'Inter Tight',sans-serif;cursor:pointer;text-align:left;color:var(--ink)}
+.qchips button[aria-pressed=true]{border-color:var(--saf);background:#FFF1EA}
+.qform{display:flex;gap:8px;margin-top:12px}.qform input{flex:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.hd{background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px;min-height:360px;box-shadow:0 30px 60px -40px rgba(40,20,0,.4)}
+.hdtop{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--soft);margin-bottom:12px;flex-wrap:wrap}
+.hdempty{color:var(--soft)}
+.st3{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px;animation:slin .4s both}
+.st3 i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}
+@keyframes slin{from{opacity:0;transform:translateY(8px)}}
+.ans{margin-top:12px;border-radius:14px;padding:14px;font-size:16px;animation:slin .4s both}
+.src{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px;background:#fff}
+.crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.crew div{border-radius:14px;padding:10px;text-align:center;font-size:13px;font-weight:600;transition:transform .3s,box-shadow .3s}
+.crew div.act{transform:translateY(-4px);box-shadow:0 0 0 3px #FFC25C}
+.crew em{display:block;font-style:normal;font-size:22px}
+.msg{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14.5px;animation:slin .4s both}
+.msg b{font-size:13px}
+.dl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center}
+.flowline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.flowline span{background:var(--sand);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600}
+.flowline i{width:18px;height:2px;background:var(--saf)}
+.agents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:30px}
+.ag{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:6px;transition:transform .4s cubic-bezier(.22,1,.36,1)}
+.ag:hover{transform:translateY(-4px)}
+.ag .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.ag b{font-size:18px}.ag span{font-size:14.5px;color:var(--soft)}.ag em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--saf)}
+.scale{background:#1A1512;color:#F4EEE5;padding-block:clamp(50px,7vw,90px);margin-bottom:clamp(50px,7vw,90px)}
+.sgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:10px}
+.sgr div{border-top:2px solid #FF8A4C;padding-top:14px}
+.sgr b{display:block;font-size:clamp(44px,5.5vw,76px);line-height:1;color:#fff}
+.sgr span{color:#C9BCAE;font-size:15.5px}
+@media(max-width:860px){.dl,.sgr{grid-template-columns:minmax(0,1fr)}.agents{grid-template-columns:repeat(2,minmax(0,1fr))}.js,.jhead{max-width:none}.js{min-height:70vh}.crew{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.agents{grid-template-columns:minmax(0,1fr)}.msg{grid-template-columns:minmax(0,1fr)}}
+.acard{background:rgba(255,255,255,.97);color:var(--ink);border-radius:26px;padding:18px;box-shadow:0 40px 80px -40px rgba(40,10,0,.7),0 0 0 1px rgba(255,255,255,.6);animation:float 6s ease-in-out infinite}
+.ac-head{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.ac-ic{width:40px;height:40px;border-radius:12px;background:var(--saf);display:grid;place-items:center;box-shadow:0 8px 16px -8px rgba(200,70,13,.8)}
+.ac-head b{display:block;font-size:22px;line-height:1.05}.ac-head small{font-size:12.5px;color:var(--soft)}
+.ac-head .live{font-size:12.5px;background:#EAF8EF;border-radius:999px;padding:4px 10px}
+.ac-bar{height:4px;border-radius:2px;background:var(--sand);margin:14px 0 6px;overflow:hidden}.ac-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F26B2A,#C8460D);border-radius:2px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.tl{list-style:none;margin:0;padding:6px 0 0;position:relative}
+.tl::before{content:"";position:absolute;left:11px;top:16px;bottom:16px;width:2px;background:repeating-linear-gradient(180deg,#E8DFD3 0 4px,transparent 4px 8px)}
+.tli{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;opacity:.35;transition:opacity .45s}
+.tli .dot{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #E0D4C4;display:grid;place-items:center;z-index:1;transition:background .35s,border-color .35s}
+.tli .dot svg{opacity:0;transform:scale(.4);transition:all .35s}
+.tli em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--saf);line-height:1.2}
+.tli span{font-size:15px;line-height:1.3}
+.tli time{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.tli.in{opacity:1}.tli.in .dot{background:var(--saf);border-color:var(--saf)}.tli.in .dot svg{opacity:1;transform:none}
+.tli.now .dot{box-shadow:0 0 0 0 rgba(200,70,13,.5);animation:ping 1.2s ease-out infinite}
+@keyframes ping{to{box-shadow:0 0 0 12px rgba(200,70,13,0)}}
+.ac-ok{margin-top:10px;display:flex;align-items:center;gap:10px;background:var(--ink);color:#F4EEE5;border-radius:14px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.ac-ok.in{opacity:1;transform:none}.ac-ok b{color:#fff}.st5{margin-left:auto;color:#FFC25C;letter-spacing:2px}
+.sc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.sc-h b{font-size:22px;line-height:1.1}
+.sc-p{font-size:12.5px;font-weight:600;color:var(--saf);border:1.5px solid rgba(200,70,13,.35);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.sc-ev{display:flex;gap:16px;align-items:center;background:var(--sand);border-radius:18px;padding:16px}
+.sc-ev b{display:block;font-size:19px}.sc-ev span{font-size:14px;color:var(--soft)}
+.sc-bell{position:relative;width:58px;height:58px;flex:0 0 58px;border-radius:50%;background:var(--saf);display:grid;place-items:center}
+.sc-bell svg{animation:ring .9s ease-in-out infinite;transform-origin:50% 10%}
+.sc-bell i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--saf);animation:wave 1.6s ease-out infinite}.sc-bell i+i{animation-delay:.8s}
+@keyframes ring{0%,100%{transform:rotate(0)}20%{transform:rotate(16deg)}40%{transform:rotate(-14deg)}60%{transform:rotate(8deg)}}
+@keyframes wave{from{transform:scale(1);opacity:.8}to{transform:scale(1.8);opacity:0}}
+.sc-wake{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14.5px;color:var(--soft);animation:rise2 .6s .5s both}
+.sc-chip{background:var(--ink);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600}
+.sc-line{width:28px;height:2px;background:var(--saf)}
+@keyframes rise2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sc-rules{display:grid;gap:10px}
+.sc-rule{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--sand);border-radius:14px;padding:11px 12px;font-size:15px;animation:rise2 .5s both}
+.sc-if{background:var(--saf);color:#fff;border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:700}
+.sc-arr{color:var(--saf);font-weight:700}
+.sc-then{background:var(--ink);color:#fff;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.sc-chat{display:grid;gap:10px}
+.sc-msg{display:flex;gap:10px;align-items:flex-end;animation:rise2 .5s both}
+.sc-msg.r{justify-content:flex-end}
+.sc-tx{margin:2px 0 0;border-radius:16px;padding:10px 13px;font-size:15px;line-height:1.35}
+.sc-msg small{font-size:12px;color:var(--soft);font-weight:600}
+.sc-msg.l .sc-tx{background:var(--sand);border-bottom-left-radius:4px}
+.sc-msg.r .sc-tx{background:var(--saf);color:#fff;border-bottom-right-radius:4px}.sc-msg.r small{display:block;text-align:right}
+.sc-av{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.sc-av.t{background:var(--ink);color:#FFC25C}.sc-av.m{background:#F6D3E4;color:#7A1F4C}
+.sc-typing{display:flex;gap:4px;justify-content:flex-end;padding-right:44px;animation:typing 1.5s both}
+.sc-typing span{width:7px;height:7px;border-radius:50%;background:#CDBFAE;animation:dots 1s infinite}.sc-typing span:nth-child(2){animation-delay:.15s}.sc-typing span:nth-child(3){animation-delay:.3s}
+@keyframes dots{50%{transform:translateY(-4px);background:var(--saf)}}
+@keyframes typing{0%,30%{opacity:0;height:10px}35%,90%{opacity:1;height:10px}100%{opacity:0;height:0}}
+.sc-done{display:flex;align-items:center;gap:8px;margin-top:14px;background:#EAF8EF;color:#145233;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:600;animation:rise2 .5s both}
+.sc-days{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.sc-days span{aspect-ratio:1;border-radius:8px;background:#BFEBD0;color:#145233;font-size:11px;font-weight:600;display:grid;place-items:center;animation:pop2 .35s both}
+.sc-days span.fix{background:var(--saf);color:#fff}
+@keyframes pop2{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+.sc-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;color:var(--soft);animation:rise2 .5s 1.3s both}
+.sc-fixdot{flex:0 0 12px;width:12px;height:12px;border-radius:4px;background:var(--saf);margin-top:4px}
+.sc-score{display:flex;align-items:baseline;gap:10px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px;animation:rise2 .5s 1.5s both}
+.sc-score b{font-size:40px;line-height:1;color:var(--saf)}.sc-score span{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){.sc-typing{display:none}}
+.road{position:relative;height:620vh;background:radial-gradient(ellipse at 50% 55%,#FFF6EA 0%,#F4EEE5 55%,#EADFCF 100%)}
+.rstick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.rstick canvas{position:absolute;inset:0;width:100%;height:100%}
+.rlines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rhead{position:absolute;left:max(5vw,16px);top:84px;max-width:420px;z-index:2}
+.rstage{display:inline-block;font-size:12.5px;font-weight:600;color:var(--saf);border:1.5px solid rgba(200,70,13,.35);border-radius:999px;padding:3px 10px}
+.rcls{display:block;font-size:clamp(40px,4.8vw,66px);line-height:1;margin:10px 0 8px;white-space:nowrap}
+.rsum{display:block;color:var(--soft);font-size:16px;max-width:30ch}
+.rctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.rbtn{height:40px;padding:0 16px;border-radius:999px;border:0;background:var(--ink);color:#fff;font:600 14px 'Inter Tight',sans-serif;cursor:pointer}
+.rbtn[aria-pressed=true]{background:var(--saf)}
+.rseg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px}
+.rseg button{height:32px;padding:0 12px;border:0;border-radius:999px;background:transparent;font:600 13.5px 'Inter Tight',sans-serif;cursor:pointer;color:var(--soft)}
+.rseg button[aria-pressed=true]{background:var(--sand);color:var(--ink)}
+.rl{position:absolute;z-index:2;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:16px;padding:10px 14px;box-shadow:0 18px 40px -26px rgba(40,20,0,.45);max-width:250px;transition:opacity .35s,transform .35s}
+.rl em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--saf)}
+.rl b{display:block;font-size:16px;line-height:1.3;font-weight:600}
+.rl.swap{opacity:0;transform:translateY(8px)}
+.rl-top{left:50%;top:76px;transform:translateX(-50%)}.rl-top.swap{transform:translate(-50%,8px)}
+.rl-left{left:max(5vw,16px);top:56%}
+.rl-right{right:max(5vw,16px);top:44%}
+.rl-bot{left:50%;bottom:118px;transform:translateX(-50%)}.rl-bot.swap{transform:translate(-50%,8px)}
+.rtime{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:28px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;z-index:2}
+.rtime::before{content:"";position:absolute;left:0;right:0;top:14px;height:3px;background:#E0D4C4;border-radius:2px}
+.rfill{position:absolute;left:0;top:14px;height:3px;width:0;background:linear-gradient(90deg,#F26B2A,#C8460D);border-radius:2px;transition:width .5s cubic-bezier(.22,1,.36,1)}
+.rstop{position:relative;background:none;border:0;padding:0;cursor:pointer;text-align:center;font:600 13px 'Inter Tight',sans-serif;color:var(--soft)}
+.rstop i{display:block;width:16px;height:16px;margin:7px auto 8px;border-radius:50%;background:#fff;border:3px solid #D8CBBB;transition:all .3s}
+.rstop.done i{background:var(--saf);border-color:var(--saf)}
+.rstop.on{color:var(--ink)}.rstop.on i{transform:scale(1.35);box-shadow:0 0 0 6px rgba(200,70,13,.18)}
+.rfall{display:none;position:absolute;inset:0;place-items:center;color:var(--soft)}
+@media(max-width:860px){.rstick canvas{height:58%;top:96px}.rlines{display:none}.rhead{top:70px;right:16px;max-width:none}.rcls{font-size:40px;margin:6px 0 4px}.rsum{font-size:14px}.rctl{position:absolute;right:0;top:0;margin:0}
+.rl{max-width:none;padding:8px 10px;transform:none!important}.rl b{font-size:13.5px}.rl-top{left:16px;right:calc(50% + 4px);top:auto;bottom:178px}.rl-bot{left:calc(50% + 4px);right:16px;top:auto;bottom:178px}.rl-left{left:16px;right:calc(50% + 4px);top:auto;bottom:112px}.rl-right{left:calc(50% + 4px);right:16px;top:auto;bottom:112px}
+.rtime{bottom:20px}.rstop{font-size:10.5px}}
+.kidph{position:absolute;left:0;top:0;width:10px;height:10px;transform-origin:50% 100%;pointer-events:none;will-change:transform;z-index:1}
+.kidph img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:translateY(14px) scale(.97);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 18px 24px rgba(60,30,10,.18))}
+.kidph img.on{opacity:1;transform:none}
+.kshadow{position:absolute;left:18%;right:18%;bottom:-2.5%;height:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,10,.38),rgba(60,30,10,0))}
+.kglow{position:absolute;left:-30%;right:-30%;top:8%;bottom:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,110,.35),rgba(255,170,110,0));z-index:-1}
+.addph{display:none!important}.ph .lbl span{display:none!important}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13.5px;color:var(--soft)}.consent input{height:18px;width:18px;margin-top:2px;flex:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+
+
+<div id="prog" aria-hidden="true"></div>
+<nav><div class="wrap">
+  <a class="logo" href="/"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></i>TiEEdu <span>Agent Lab</span></a>
+  <div class="links"><a href="#roadmap">Roadmap</a><a href="#how">What agents do</a><a href="#bands">Bands</a><a href="#demo">Play the demo</a><a href="#school">For schools</a><a href="#faq">FAQ</a></div>
+  <a class="btn b-ink" href="#book">Book a demo</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <canvas id="ascii" aria-hidden="true"></canvas>
+  <div class="hphoto ph has" data-slot="hero"><div class="lbl"><span>Hero photo: children and a teacher in a real classroom</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div>
+  <div class="wrap hin">
+    <span class="kick"><i></i>India's AI agent lab · Class 3 to college</span>
+    <h1 class="d"><span class="l1"><span class="w"><span>Your</span></span> <span class="w"><span style="animation-delay:.08s">students</span></span></span><span class="l2"><span class="w"><span style="animation-delay:.18s">build</span></span> <span class="w"><span style="animation-delay:.28s">agents.</span></span><svg class="scrib" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="M6 26C120 8 260 6 360 14S540 34 594 18" fill="none" stroke="#FFE08A" stroke-width="7" stroke-linecap="round"/></svg></span></h1>
+    <div class="hrow">
+      <div class="rv in">
+        <p>Not just using AI. Children design AI agents that <span class="it" style="font-size:1.15em">notice, decide, ask a grown-up</span> and act safely, from picture cards in Class 3 to real AI agents in college. In Hindi and English, with one projector.</p>
+        <div class="tags"><span>Class 3 to college</span><span>Hindi + English voices</span><span>One projector is enough</span><span>Child-safe by design</span></div>
+        <div class="ctas"><a class="btn b-light" href="#book">Book a free demo period</a><a class="btn b-line" href="/agents/demo">Play the demo</a></div>
+      </div>
+      <div class="acard" aria-label="An agent built by a Class 4 student, making its decisions one by one">
+        <div class="ac-head"><span class="ac-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b class="d">Door Guard</b><small>Agent built by a Class 4 student</small></div><span class="live"><i></i>Running</span></div>
+        <div class="ac-bar"><i id="hbar"></i></div>
+        <ol class="tl" id="hsteps"></ol>
+        <div class="ac-ok" id="hverd"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7EE2A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span>Safe on <b>20 of 20</b> test days</span><span class="st5" aria-label="3 stars">★★★</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="marq" aria-hidden="true"><div class="mt d" id="m1"></div><div class="mt rev" id="m2"></div></div>
+
+<section class="wrap mani">
+  <p class="d" id="mani">Your students will grow up working beside AI agents. The ones who learn to build them, test them and keep them safe will lead. That learning can start in Class 3, in your school, this year.</p>
+  <div class="faces"><div class="ph has" data-slot="f1"></div><div class="ph has" data-slot="f2" style="background:linear-gradient(135deg,#D7F5E3,#8CCBA6)"></div><div class="ph has" data-slot="f3" style="background:linear-gradient(135deg,#ECE3FF,#B49BE8)"></div><div class="ph has" data-slot="f4" style="background:linear-gradient(135deg,#FFEDB8,#E9B949)"></div></div>
+</section>
+
+<section class="road" id="roadmap">
+  <div class="rstick">
+    <canvas id="kid" aria-hidden="true"></canvas>
+    <div class="kidph" id="kidph"><span class="kshadow"></span><span class="kglow"></span><img src="/agents/kid/girl-1.webp" alt="Class 3 to 5: a girl in a maroon school pinafore holding picture cards" class="on" decoding="async"><img src="/agents/kid/girl-2.webp" alt="Class 6 to 8: the same girl in a maroon sweater holding a tablet with blocks" decoding="async"><img src="/agents/kid/girl-3.webp" alt="Class 9 to 10: the same girl with an ID card holding a laptop with a flow chart" decoding="async"><img src="/agents/kid/girl-4.webp" alt="Class 11 to 12: the same girl in a white shirt holding a laptop with code" decoding="async"><img src="/agents/kid/girl-5.webp" alt="College: the same young woman in a saffron hoodie with a backpack and laptop" decoding="async"><img src="/agents/kid/girl-6.webp" alt="Career: the same woman in a charcoal blazer with an ID badge and a tablet" decoding="async"></div>
+    <svg class="rlines" id="rlines" aria-hidden="true"></svg>
+    <div class="rhead"><p class="eyebrow">Your child's AI roadmap</p><span class="rstage" id="rstage">Stage 1 of 6</span><b class="d rcls" id="rcls">Class 3–5</b><span class="rsum" id="rsum">Starts with picture cards and a friendly robot.</span>
+      <div class="rctl"><button type="button" id="rplay" class="rbtn">Auto-play</button><span class="rseg" role="group" aria-label="Child" hidden><button type="button" data-g="girl" aria-pressed="true">Girl</button><button type="button" data-g="boy" aria-pressed="false">Boy</button></span></div></div>
+    <div class="rl rl-top" id="lb-become"><em>Becomes</em><b></b></div>
+    <div class="rl rl-left" id="lb-skill"><em>Skills learned</em><b></b></div>
+    <div class="rl rl-right" id="lb-tool"><em>Tool used</em><b></b></div>
+    <div class="rl rl-bot" id="lb-build"><em>Builds</em><b></b></div>
+    <div class="rtime" id="rtime"><div class="rfill" id="rfill"></div></div>
+    <p class="rfall" id="rfall">A 3D child grows from Class 3 to a career in AI.</p>
+  </div>
+</section>
+
+<section class="story" id="how"><div class="wrap sgrid">
+  <div>
+    <p class="eyebrow" style="padding-top:60px">What an AI agent does</p>
+    <div class="st" data-i="0"><p class="d"><sup>(01)</sup><span class="k">It notices.</span> The doorbell rings, a parcel arrives, a message comes in. Every agent starts with something happening.</p><div class="mob"></div></div>
+    <div class="st" data-i="1"><p class="d"><sup>(02)</sup><span class="k">It decides.</span> Children write the rules: if it is a stranger, do not open. If it is someone known, check first.</p><div class="mob"></div></div>
+    <div class="st" data-i="2"><p class="d"><sup>(03)</sup><span class="k">It asks a human.</span> Good agents know when to stop and ask a grown-up. That is the habit we build first.</p><div class="mob"></div></div>
+    <div class="st" data-i="3"><p class="d"><sup>(04)</sup><span class="k">It acts, and gets tested.</span> The agent runs on 20 different days. Every mistake shows up, and the child fixes it.</p><div class="mob"></div></div>
+  </div>
+  <div class="stickcol"><div class="stick"><div class="screen" id="screen"></div></div></div>
+</div></section>
+
+<section class="big" aria-label="From picture cards to blocks to flow maps to real code">
+  <div class="ln d" data-dir="-1">From picture<span class="ip" style="background:var(--butter)"><svg viewBox="0 0 40 20" width="70%" height="60%" fill="none" stroke="#C8460D" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="4" width="9" height="12" rx="2"/><rect x="16" y="4" width="9" height="12" rx="2"/><rect x="28" y="4" width="9" height="12" rx="2"/></svg></span>cards</div>
+  <div class="ln d" data-dir="1">to blocks<span class="ip" style="background:var(--mint)"><svg viewBox="0 0 40 20" width="70%" height="60%" fill="none" stroke="#1C7A4A" stroke-width="2.6" stroke-linecap="round"><path d="M6 6h12v8H6zM22 6h12v8H22"/></svg></span></div>
+  <div class="ln d" data-dir="-1"><span style="color:var(--saf)">to flow maps</span></div>
+  <div class="ln d" data-dir="1">to real<span class="ip" style="background:var(--lilac)"><svg viewBox="0 0 40 20" width="70%" height="60%" fill="none" stroke="#5B3FA0" stroke-width="2.6" stroke-linecap="round"><path d="M12 5l-6 5 6 5M28 5l6 5-6 5M22 3l-4 14"/></svg></span>code</div>
+</section>
+
+<section class="wrap bands" id="bands">
+  <p class="eyebrow">One lab, Class 3 to college</p>
+  <h2 class="h d mask" style="max-width:14ch">The same agent grows up with the child.</h2>
+  <div style="margin-top:34px" id="panels">
+    <article class="panel">
+      <div><div class="bigno d">3–5</div><h3 class="d">Explorer</h3><p>Picture cards in a little train. Every step is spoken in Hindi or English, so even a child still learning to read can build.</p><ul><li>Door guard, parcel helper, tiffin sorter</li><li>Learns: order, rules, asking a grown-up</li></ul></div>
+      <div class="pr"><div class="ph has" data-slot="b1" style="background:linear-gradient(135deg,#FFE3BF,#E8A45C)"><div class="lbl"><span>Photo: Class 4 children with picture cards</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="ui"><div class="cards" id="ex-cards"></div></div></div>
+    </article>
+    <article class="panel">
+      <div><div class="bigno d">6–8</div><h3 class="d">Builder</h3><p>Chunky blocks with if/else, loops and memory. Children predict what their agent will do, then debug it when a Glitch appears.</p><ul><li>Canteen cashier, traffic helper, notice bot</li><li>Learns: conditions, loops, testing, debugging</li></ul></div>
+      <div class="pr"><div class="ph has" data-slot="b2" style="background:linear-gradient(135deg,#D7F5E3,#7FC39C)"><div class="lbl"><span>Photo: Class 7 students at laptops</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="ui"><div class="blk" style="background:#D7731C">When an order comes</div><div style="border-left:6px solid #6D4BA8;padding-left:10px"><div class="blk" style="background:#6D4BA8;box-shadow:0 0 0 3px #FFC25C">If money paid ≥ price</div><div class="blk" style="background:#1C7A4A;margin-left:14px">Give the food</div><div class="blk" style="background:#6D4BA8">Else: say "Please pay first"</div></div></div></div>
+    </article>
+    <article class="panel">
+      <div><div class="bigno d">9–10</div><h3 class="d">Maker</h3><p>Flow maps, real tools and test benches. Agents that search a handbook, cite the source, keep data private and say "I don't know".</p><ul><li>School help desk, study planner, scheme finder</li><li>Learns: tools, grounding, privacy, evaluation</li></ul></div>
+      <div class="pr"><div class="ph has" data-slot="b3" style="background:linear-gradient(135deg,#ECE3FF,#A88BE0)"><div class="lbl"><span>Photo: Class 9 students presenting their agent</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="ui"><div class="flow" id="flow"></div></div></div>
+    </article>
+    <article class="panel">
+      <div><div class="bigno d">11–12</div><h3 class="d">Creator</h3><p>Real Python, real data and teams of agents that hand work to each other. Students read, write and test the code behind their agents.</p><ul><li>Data checker, exam planner, multi-agent teams</li><li>Learns: Python, data, APIs, team design, testing</li></ul></div>
+      <div class="pr"><div class="ph" data-slot="b4" style="background:linear-gradient(135deg,#FFE1D6,#E8957A)"><div class="lbl"><span>Photo: Class 11–12 students coding</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="ui code"><span class="cm"># door_guard.py · Class 11</span><br><span class="kw">def</span> <span class="fn">door_guard</span>(event):<br>&nbsp;&nbsp;<span class="kw">if</span> event.visitor <span class="kw">not in</span> family:<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">return</span> ask(<span class="st2">"Mummy"</span>, <span class="st2">"Stranger. Open?"</span>)<br>&nbsp;&nbsp;<span class="kw">return</span> open_door()<br><span class="ok2">✓ 20 / 20 test days passed</span></div></div>
+    </article>
+    <article class="panel">
+      <div><div class="bigno d">UG·PG</div><h3 class="d">Pro Studio</h3><p>Real AI models, retrieval, evaluations and deployment. Graded labs across nine career tracks, and a portfolio companies can open.</p><ul><li>Campus help desk, phishing spotter, research agents</li><li>Learns: LLMs, RAG, evals, safety, shipping</li></ul></div>
+      <div class="pr"><div class="ph" data-slot="b5" style="background:linear-gradient(135deg,#3A2A22,#C8460D)"><div class="lbl" style="color:#fff"><span>Photo: college students in a lab</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="ui"><div class="team"><span style="background:#FFEDB8">Planner</span><i>→</i><span style="background:#ECE3FF">Researcher</span><i>→</i><span style="background:#D7F5E3">Writer</span><i>→</i><span style="background:#FFE1D6">Checker</span></div><div class="evalrow"><span>Eval score</span><div class="br"><i data-w="94" style="background:#1C7A4A"></i></div><b>94%</b></div><div class="evalrow"><span>Safety tests</span><div class="br"><i data-w="100" style="background:#C8460D"></i></div><b>40/40</b></div></div></div>
+    </article>
+  </div>
+</section>
+
+<section class="journey" id="journey">
+  <div class="jstick"><canvas id="brain" aria-hidden="true"></canvas><div id="tags" aria-hidden="true"></div><div class="jfall" id="jfall">A glowing brain of light points with AI agents orbiting it</div></div>
+  <div class="wrap jsteps">
+    <div class="jhead"><p class="eyebrow" style="color:#FFB27A">Where it leads</p><h2 class="h d" style="color:#fff;max-width:13ch">From a picture card to a team of AI agents.</h2><p style="color:#C9BCAE;max-width:30em">Scroll. Watch the same mind grow, one stage at a time, and see what a student can build at each step.</p></div>
+    <div class="js" data-s="0"><span class="jn d">Class 3–5</span><h3>Notice and decide</h3><p>Picture cards teach order, rules and asking a grown-up.</p><div class="jt"><b>Tool</b> picture cards<b>Builds</b> Door Guard</div></div>
+    <div class="js" data-s="1"><span class="jn d">Class 6–8</span><h3>Rules, loops, memory</h3><p>Blocks with if/else, loops and memory. Predict, then debug.</p><div class="jt"><b>Tool</b> blocks<b>Builds</b> Canteen Cashier</div></div>
+    <div class="js" data-s="2"><span class="jn d">Class 9–10</span><h3>Tools, sources, tests</h3><p>Agents that search, cite the source, keep data private and say "I don't know".</p><div class="jt"><b>Tool</b> flow maps<b>Builds</b> Help Desk, Study Planner</div></div>
+    <div class="js" data-s="3"><span class="jn d">Class 11–12</span><h3>Code, data, teams</h3><p>Python, real data and agents that hand work to each other.</p><div class="jt"><b>Tool</b> Python<b>Builds</b> Data Checker, agent teams</div></div>
+    <div class="js" data-s="4"><span class="jn d">College</span><h3>Real AI, real users</h3><p>Language models, retrieval, evaluations and deployment, with safety tests.</p><div class="jt"><b>Tool</b> AI models<b>Builds</b> Campus agents for real users</div></div>
+    <div class="js" data-s="5"><span class="jn d">Career</span><h3>Build agents for the world</h3><p>AI engineer, product builder, researcher, founder. A portfolio that started in Class 3.</p><div class="jt"><b>Ready for</b> jobs, startups, research</div></div>
+  </div>
+</section>
+
+<section class="demo" id="demo"><div class="wrap">
+  <p class="eyebrow">Demo studio</p>
+  <h2 class="h d mask" style="max-width:16ch">Try three real agents.</h2>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="t1">Class 3–8 · Voiced missions</button>
+    <button role="tab" aria-selected="false" data-t="t2">Class 9–10 · Help Desk agent</button>
+    <button role="tab" aria-selected="false" data-t="t3">Class 11 to college · Agent team</button>
+  </div>
+  <div class="tp" id="t1"><div class="dgrid2">
+    <div>
+      <div class="mlist">
+        <div class="mi"><span class="no d">01</span><div><b>Who's at the door?</b><span>Look first, ask a grown-up, keep strangers out.</span></div></div>
+        <div class="mi"><span class="no d">02</span><div><b>The parcel uncle</b><span>Talk through the door and ask for the parcel to be left outside.</span></div></div>
+      </div>
+      <div class="ctas" style="margin-top:22px"><a class="btn b-saf big1" href="/agents/demo"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg>Play the demo</a><span class="sound"><i><b></b><b></b><b></b><b></b></i>Sound on</span></div>
+    </div>
+    <a class="preview ph" data-slot="demo" href="/agents/demo" aria-label="Open the demo"><span class="play"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#C8460D"/></svg></span><div class="lbl"><span>Drop a screenshot of the demo here</span></div></a>
+  </div></div>
+  <div class="tp" id="t2" hidden><div class="dgrid2">
+    <div>
+      <h3 class="d" style="font-size:30px;margin:0 0 8px;font-weight:400">School Help Desk</h3>
+      <p style="color:var(--soft)">Built by a Class 9 student. It answers only from the school handbook, shows where the answer came from, says "I don't know" when the handbook is silent, and never gives out private details.</p>
+      <div class="qchips" id="qchips"></div>
+      <form class="qform" id="qform"><label for="qin" class="sr">Ask the help desk</label><input id="qin" placeholder="Ask anything, e.g. When is the fee due?" autocomplete="off"><button class="btn b-ink" type="submit">Ask</button></form>
+    </div>
+    <div class="hd"><div class="hdtop"><span>Help Desk · school handbook, 6 pages</span><span class="pill" style="background:var(--mint);color:#145233">Tested 12/12</span></div><div id="hdlog" aria-live="polite"><p class="hdempty">Pick a question to see the agent think.</p></div></div>
+  </div></div>
+  <div class="tp" id="t3" hidden><div class="dgrid2">
+    <div>
+      <h3 class="d" style="font-size:30px;margin:0 0 8px;font-weight:400">An agent team</h3>
+      <p style="color:var(--soft)">Built by college and Class 11–12 students. Four agents split the work, pass it along and check each other. Watch the Checker catch a mistake.</p>
+      <div class="qchips" id="tchips"></div>
+      <button class="btn b-saf" id="trun" type="button" style="margin-top:14px">Run the team</button>
+    </div>
+    <div class="hd"><div class="crew" id="crew"></div><div id="tlog" aria-live="polite"><p class="hdempty">Pick a task and press Run.</p></div></div>
+  </div></div>
+</div></section>
+
+<section class="wrap sec">
+  <p class="eyebrow">Real life, not just code</p>
+  <h2 class="h d mask" style="max-width:16ch">Every mission teaches a safety skill.</h2>
+  <p style="color:var(--soft);max-width:40em">While children teach their agent, they practise the exact decisions that keep them safe at home and online.</p>
+  <div class="safe">
+    <div class="sf rv" style="background:var(--butter)"><div class="ph has" data-slot="s1" style="background:linear-gradient(135deg,#FFE3BF,#E59B52)"><div class="lbl"><span></span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="t"><span class="pill" style="background:#fff">Playable in the demo</span><h3 class="d">Who's at the door?</h3><p>Look first, ask a grown-up, keep strangers out.</p></div></div>
+    <div class="sf rv" style="background:var(--mint)"><div class="ph" data-slot="s2" style="background:linear-gradient(135deg,#D7F5E3,#86C7A1)"><div class="lbl"><span></span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="t"><span class="pill" style="background:#fff">Playable in the demo</span><h3 class="d">The parcel uncle</h3><p>Talk through the door. Ask for it to be left outside.</p></div></div>
+    <div class="sf rv" style="background:var(--lilac)"><div class="ph has" data-slot="s3" style="background:linear-gradient(135deg,#ECE3FF,#AE95E6)"><div class="lbl"><span></span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="t"><span class="pill" style="background:#fff">Coming next</span><h3 class="d">Sharma aunty</h3><p>Someone known. When trust is fine, and when to still ask.</p></div></div>
+    <div class="sf rv" style="background:#F6E6DA"><div class="ph has" data-slot="s4" style="background:linear-gradient(135deg,#F6E6DA,#D99A7A)"><div class="lbl"><span></span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div><div class="t"><span class="pill" style="background:#fff">Coming next</span><h3 class="d">The OTP call</h3><p>"Tell me the number on Mummy's phone." Secrets stay secret.</p></div></div>
+  </div>
+</section>
+
+<section class="wrap" id="school" style="padding-bottom:20px">
+  <div class="grow" id="grow" style="border-radius:36px">
+    <div style="padding:clamp(26px,5vw,60px)">
+      <p class="eyebrow" style="color:#FFB27A">How the lab comes to your school</p>
+      <h2 class="h d" style="color:#fff;max-width:14ch">Live in your school in weeks.</h2>
+      <div class="route">
+        <div class="rs"><span class="n d">01</span><b>Book a demo</b><span>Pick a week. We call within one working day.</span></div>
+        <div class="rs"><span class="n d">02</span><b>Demo period</b><span>One projector period with a real class.</span></div>
+        <div class="rs"><span class="n d">03</span><b>Teacher training</b><span>Your teacher learns to run it. No coding needed.</span></div>
+        <div class="rs"><span class="n d">04</span><b>Weekly lab period</b><span>One 40-minute period with ready lesson plans.</span></div>
+        <div class="rs"><span class="n d">05</span><b>Monthly report</b><span>Class-wise progress for the principal.</span></div>
+        <div class="rs"><span class="n d">06</span><b>League and showcase</b><span>Agent League, certificates, parent day.</span></div>
+      </div>
+    </div>
+    <div class="ph has" data-slot="route" style="background:linear-gradient(160deg,#5A3A28,#C8460D)"><div class="lbl" style="color:#fff"><span>Photo: teacher running the lab on a projector</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div>
+  </div>
+</section>
+
+<section class="wrap sec" style="padding-top:60px">
+  <p class="eyebrow">What your school gets</p>
+  <h2 class="h d mask" style="max-width:18ch">Everything a teacher needs to run it tomorrow.</h2>
+  <div class="gets">
+    <div class="g rv"><h3>Teacher live view</h3><p>See who is stuck while the class plays, and help in time.</p><div class="tbl" id="tview"></div></div>
+    <div class="g rv"><h3>Principal report</h3><p>Every month, class by class, with skills, not just marks.</p><div class="tbl" id="pview"></div></div>
+    <div class="g rv"><h3>Verifiable certificates</h3><p>Signed, with a QR code anyone can check.</p><div class="cert"><div style="font-size:12px;font-weight:700;letter-spacing:.08em;color:#7A5A12">TiEEdu AGENT LAB · EXPLORER</div><div class="nm it">Aarav S.</div><div style="font-size:13px;color:var(--soft)">built and tested 10 safe agents · Class 4</div><div style="font-size:11px;margin-top:6px;color:#8C7F73">Sample certificate</div></div></div>
+    <div class="g rv"><h3>Printed card kits</h3><p>No devices? The whole class plays on one projector.</p><div class="kit" id="kit"></div></div>
+  </div>
+  <div class="fmts">
+    <div class="fm rv"><b>Projector Lab</b><span>One screen and printed cards. Works in any classroom.</span></div>
+    <div class="fm rv"><b>Computer or Tablet Lab</b><span>Every child builds their own agents and keeps a Passport of stars and badges.</span></div>
+    <div class="fm rv"><b>After-school AI Club</b><span>Squads, team missions and the Agent League for keen students.</span></div>
+  </div>
+</section>
+
+<section class="wrap sec" id="deliver" style="padding-top:0">
+  <div class="dl">
+    <div>
+      <p class="eyebrow">Agents for your school</p>
+      <h2 class="h d mask" style="max-width:15ch">Built by students. Checked by us. Used by your school.</h2>
+      <p style="color:var(--soft);max-width:36em">The best agents from your senior students become real helpers for your school. Every one passes our test bench and a teacher's approval before anyone uses it.</p>
+      <div class="flowline"><span>Student builds</span><i></i><span>Test bench</span><i></i><span>Teacher approves</span><i></i><span>TiEEdu checks and deploys</span><i></i><span>School uses it</span></div>
+    </div>
+    <div class="ph" data-slot="deliver" style="background:linear-gradient(135deg,#F6E3C4,#D99A6C);border-radius:26px;min-height:300px"><div class="lbl"><span>Photo: a school help kiosk in use</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div>
+  </div>
+  <div class="agents" id="agents"></div>
+</section>
+
+<section class="scale"><div class="wrap">
+  <p class="eyebrow" style="color:#FFB27A">Why it scales</p>
+  <div class="sgr">
+    <div><b class="d">10 years</b><span>One agent engine from Class 3 to college, so every year builds on the last.</span></div>
+    <div><b class="d">3 lines</b><span>School labs, college programmes and Agent Store deployments.</span></div>
+    <div><b class="d">1 projector</b><span>Works in any classroom, in Hindi and English, more languages coming.</span></div>
+  </div>
+</div></section>
+
+<section class="wrap" style="padding-bottom:clamp(70px,9vw,120px)">
+  <div class="league rv">
+    <div class="in"><p class="eyebrow" style="color:#FFE1CC">For schools that want to shine</p><div class="ln2 d">Agent League</div><p style="font-size:19px;max-width:30em;margin-top:14px">Schools enter teams, agents face secret test days, and the safest, smartest agents win. Finals are played live on stage.</p>
+      <div class="board" aria-label="Sample league board"><div><b>1</b><span>Brave Mango · Class 5</span><span>980</span></div><div><b>2</b><span>Clever Kite · Class 6</span><span>955</span></div><div><b>3</b><span>Swift Lotus · Class 5</span><span>930</span></div><p class="note" style="color:#FFE1CC">Sample board. Only Lab names are shown, never a child's real name.</p></div></div>
+    <div class="ph has" data-slot="league" style="background:linear-gradient(160deg,#F26B2A,#7A2A08)"><div class="lbl" style="color:#fff"><span>Photo: students on stage with a trophy</span><label class="addph">Add photo<input type="file" accept="image/*"></label></div></div>
+  </div>
+</section>
+
+<section class="wrap sec" id="faq" style="padding-top:0">
+  <div class="sgrid" style="gap:40px">
+    <div><p class="eyebrow">Questions</p><h2 class="h d mask">Principals usually ask.</h2></div>
+    <div>
+      <details open><summary>Do we need a computer lab?</summary><p>No. The Projector Lab runs with one screen and printed picture cards. A computer or tablet lab lets every child keep their own Passport.</p></details>
+      <details><summary>Does our teacher need to know coding?</summary><p>No. Every mission comes with a lesson plan and a projector script, and we train your teacher before the first period.</p></details>
+      <details><summary>Is it safe for young children?</summary><p>There is no open chat, children appear only by a Lab name, and anything shared needs a guardian's consent.</p></details>
+      <details><summary>Which languages?</summary><p>Hindi and English today, with natural voices and subtitles. More Indian languages are planned.</p></details>
+      <details><summary>How does it fit our curriculum?</summary><p>Missions build computational thinking, logic, testing and digital safety, the skills NEP 2020 asks schools to develop. We share a class-wise mapping with your academic team.</p></details>
+      <details><summary>What does it cost?</summary><p>It depends on the number of classes and the lab format. The demo period is free; we send a proposal after it.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="close" id="book"><div class="wrap cgrid">
+  <div>
+    <h2 class="ln3 d">Book a free demo period.</h2>
+    <p style="font-size:19px;max-width:30em;margin-top:16px">One class, one projector, forty minutes. Your students build their first agent while you watch.</p>
+    <div class="next"><div><b>1</b><span>We call you within one working day and fix the date.</span></div><div><b>2</b><span>We send a one-page checklist: a projector, one period, Class 4 to 7 works best.</span></div><div><b>3</b><span>Demo day: your class plays, your teachers see the dashboard, you get a proposal.</span></div></div>
+  </div>
+  <form id="f" novalidate>
+    <div class="f2"><label>Your name<input id="fn" autocomplete="name" required></label><label>Your role<select id="fr"><option value="principal">Principal</option><option value="director">Director or trustee</option><option value="teacher">Teacher or coordinator</option><option value="parent">Parent</option><option value="other">Other</option></select></label></div>
+    <div class="f2"><label>School<input id="fs" autocomplete="organization" required></label><label>City<input id="fc" autocomplete="address-level2" required></label></div>
+    <div class="f2"><label>Mobile number<input id="fp" type="tel" inputmode="tel" autocomplete="tel" required></label><label>Email (optional)<input id="fe" type="email" autocomplete="email"></label></div>
+    <div class="f2"><label>Students (Class 3–10)<select id="fz"><option value="under_300">Under 300</option><option value="300_800">300 to 800</option><option value="800_1500">800 to 1,500</option><option value="over_1500">Over 1,500</option></select></label><label>Preferred week<select id="fw"><option>As soon as possible</option><option>In the next 2 weeks</option><option>Next month</option><option>After exams</option></select></label></div>
+    <label class="hp" aria-hidden="true">Website<input id="fx" tabindex="-1" autocomplete="off"></label>
+    <label class="consent"><input type="checkbox" id="fk">TiEEdu may call or WhatsApp me about this demo request.</label>
+    <button class="btn b-saf" type="submit" id="fb">Book my free demo period</button>
+    <p class="note" id="fmsg" aria-live="polite">We reply within one working day.</p>
+  </form>
+</div></section>
+<footer><div class="wrap"><span>TiEEdu Agent Lab · tieedu.in/agents</span><span>Made in India for every classroom</span></div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IC={bell:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',look:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',ask:'<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5"/>',shut:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',test:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',reply:'<path d="M4 5h16v11H9l-5 4z"/>'};
+const svg=(k,c,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+
+/* button glow follows the pointer */
+$$('.btn').forEach(b=>b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')}));
+
+/* photo slots */
+function setPhoto(el,file){if(!file||!file.type.startsWith('image/'))return;el.style.backgroundImage=`url(${URL.createObjectURL(file)})`;el.classList.add('has')}
+$$('.ph').forEach(el=>{const inp=el.querySelector('input');if(inp)inp.addEventListener('change',()=>setPhoto(el,inp.files[0]));el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();setPhoto(el,e.dataTransfer.files[0])})});
+
+/* ASCII field (kept light, behind the photo) */
+function ascii(cv,word,color,cell){const ctx=cv.getContext('2d');let W=0,H=0,mask,cols=0,rows=0,seed,vis=true,raf=0,t0=performance.now(),last=0;const ramp=' .:-=+*#%@';
+ function size(){const r=cv.getBoundingClientRect();W=Math.round(r.width);H=Math.round(r.height);const dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);cols=Math.ceil(W/cell);rows=Math.ceil(H/(cell*1.25));
+  const off=document.createElement('canvas');off.width=cols;off.height=rows;const o=off.getContext('2d');o.fillStyle='#000';o.fillRect(0,0,cols,rows);o.fillStyle='#fff';o.textAlign='center';o.textBaseline='middle';let fs=rows*.7;o.font=`700 ${fs}px system-ui`;while(o.measureText(word).width>cols*.5&&fs>6){fs--;o.font=`700 ${fs}px system-ui`}o.fillText(word,cols*.27,rows*.36);
+  const px=o.getImageData(0,0,cols,rows).data;mask=new Float32Array(cols*rows);for(let i=0;i<cols*rows;i++)mask[i]=px[i*4]/255;seed=new Float32Array(cols*rows).map(()=>Math.random()*6.28);draw(performance.now(),true)}
+ function draw(now,force){if(!force&&now-last<45){raf=requestAnimationFrame(draw);return}last=now;const t=(now-t0)/1000;ctx.clearRect(0,0,W,H);ctx.fillStyle=color;ctx.font=`${Math.round(cell*.95)}px ui-monospace,Menlo,monospace`;ctx.textBaseline='top';const scan=((t*.16)%1.4)-.2;
+  for(let y=0;y<rows;y++){const g=Math.max(0,1-Math.abs(y/rows-scan)*9);for(let x=0;x<cols;x++){const i=y*cols+x;const w=.5+.5*Math.sin(seed[i]+t*1.5+x*.17-y*.11);const v=mask[i]*.8*(.55+.45*w)+.05*w+g*.22;const k=Math.min(9,Math.floor(v*10));if(k>0)ctx.fillText(ramp[k],x*cell,y*cell*1.25)}}
+  if(!reduce&&vis&&!force)raf=requestAnimationFrame(draw)}
+ new ResizeObserver(()=>{cancelAnimationFrame(raf);size();if(!reduce&&vis)raf=requestAnimationFrame(draw)}).observe(cv);
+ new IntersectionObserver(([e])=>{vis=e.isIntersecting;cancelAnimationFrame(raf);if(vis&&!reduce)raf=requestAnimationFrame(draw)}).observe(cv)}
+ascii($('#ascii'),'AGENTS','rgba(255,255,255,.18)',14);
+
+/* hero agent card */
+const HS=[['Notice','Doorbell rang','0.0s'],['Look','Visitor unknown: a stranger','0.4s'],['Ask','"Mummy, should I open the door?"','1.1s'],['Reply','"No beta, never for strangers."','2.3s'],['Act','Keeps the door shut','2.6s']];
+$('#hsteps').innerHTML=HS.map(s=>`<li class="tli"><span class="dot"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span><div><em>${s[0]}</em><span>${s[1]}</span></div><time>${s[2]}</time></li>`).join('');
+const sps=$$('#hsteps .tli');let hi=0;
+function hShow(n){sps.forEach((x,i)=>{x.classList.toggle('in',i<n);x.classList.toggle('now',i===n-1&&n<=sps.length)});$('#hbar').style.width=(100*n/sps.length)+'%';$('#hverd').classList.toggle('in',n>=sps.length)}
+function hTick(){hi++;if(hi>sps.length+3)hi=0;hShow(Math.min(hi,sps.length));setTimeout(hTick,hi===0?500:900)}
+if(reduce)hShow(sps.length);else{hShow(0);setTimeout(hTick,1100)}
+
+/* marquees */
+const row=a=>{const h=`<span>${a.map(m=>`${m}<em>✳</em>`).join('</span><span>')}</span>`;return h+h};
+$('#m1').innerHTML=row(['Picture cards','Blocks','Flow maps','Real code','Safety first','Hindi + English','Agent League','Certificates']);
+$('#m2').innerHTML=row(['Notice','Decide','Ask a human','Act safely','Test on 20 days','Fix the Glitch','Earn 3 stars','Build the next one']);
+
+/* manifesto */
+const mani=$('#mani');const HLW=['agents.','build','safe','Class','3,'];mani.innerHTML=mani.textContent.split(' ').map(w=>`<span class="${HLW.includes(w)?'hl':''}">${w}</span>`).join('');const mw=$$('#mani span');
+
+/* story screens */
+const SCR=[
+`<div class="sc-h"><b class="d">Something happens</b><span class="sc-p">01 · Notice</span></div>
+<div class="sc-ev"><span class="sc-bell">${svg('bell','#fff',30)}<i></i><i></i></span><div><b>Doorbell rang</b><span>4:15 pm · front door</span></div></div>
+<div class="sc-wake"><span class="sc-chip">Door Guard</span><span class="sc-line"></span><span>wakes up and starts its plan</span></div>`,
+`<div class="sc-h"><b class="d">Rules the child wrote</b><span class="sc-p">02 · Decide</span></div>
+<div class="sc-rules">${[['Stranger at the door','Do not open'],['Family at the door','Open'],['Not sure who it is','Ask a grown-up']].map((r,i)=>`<div class="sc-rule" style="animation-delay:${.15+i*.25}s"><span class="sc-if">If</span><span>${r[0]}</span><span class="sc-arr">→</span><span class="sc-then">${r[1]}</span></div>`).join('')}</div>`,
+`<div class="sc-h"><b class="d">Asking a human</b><span class="sc-p">03 · Ask</span></div>
+<div class="sc-chat">
+ <div class="sc-msg l" style="animation-delay:.1s"><span class="sc-av t">T</span><div><small>Tiko</small><div class="sc-tx">Mummy, a stranger is at the door. Should I open it?</div></div></div>
+ <div class="sc-typing"><span></span><span></span><span></span></div>
+ <div class="sc-msg r" style="animation-delay:1.5s"><div><small>Mummy</small><div class="sc-tx">No beta, never for strangers. Good that you asked!</div></div><span class="sc-av m">M</span></div>
+</div>
+<div class="sc-done" style="animation-delay:2.1s">${svg('shut','#145233',16)} Asked a grown-up before acting</div>`,
+`<div class="sc-h"><b class="d">Tested on 20 days</b><span class="sc-p">04 · Test</span></div>
+<div class="sc-days">${Array.from({length:20},(_,i)=>`<span class="${i===13?'fix':''}" style="animation-delay:${i*.06}s">${i+1}</span>`).join('')}</div>
+<div class="sc-note"><span class="sc-fixdot"></span>Day 14: a parcel came at night. The child added a rule and fixed it.</div>
+<div class="sc-score"><b class="d">20/20</b><span>days safe</span><span class="st5">★★★</span></div>`];
+const screen=$('#screen');let cur=-1;
+function setStep(i){if(i===cur)return;cur=i;$$('.st').forEach(s=>s.classList.toggle('on',+s.dataset.i===i));if(reduce){screen.innerHTML=SCR[i];return}screen.classList.add('out');setTimeout(()=>{screen.innerHTML=SCR[i];screen.classList.remove('out')},220)}
+$$('.st .mob').forEach((m,i)=>m.innerHTML=`<div class="screen">${SCR[i]}</div>`);setStep(0);
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setStep(+e.target.dataset.i)}),{rootMargin:'-45% 0px -45% 0px'});$$('.st').forEach(s=>so.observe(s));
+
+/* band UIs */
+$('#ex-cards').innerHTML=[['bell','Bell rings','#FFE3BF','#C8460D'],['look','Look who','#DDF0EE','#1F6F6B'],['ask','Ask Mummy','#EDE4F7','#6D4BA8'],['shut','Keep shut','#F6EEE2','#5C5048']].map(([k,t,b,c])=>`<div class="cd" style="background:${b};border-color:${c}">${svg(k,c)}${t}</div>`).join('');
+function drawFlow(){const el=$('#flow'),W=el.clientWidth,H=el.clientHeight;if(!W)return;const N=[['Question',.13,.2,'#FFEDB8'],['Search handbook',.45,.2,'#ECE3FF'],['Found?',.8,.2,'#D7F5E3'],['Answer + source',.66,.8,'#D7F5E3'],['"I don\'t know"',.22,.8,'#FFE1D6']];
+ const p=N.map(n=>[n[1]*W,n[2]*H]);let s='<defs><marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8C7F73"/></marker></defs>';
+ [[0,1,''],[1,2,''],[2,3,'yes'],[2,4,'no']].forEach(([a,b,l])=>{s+=`<line x1="${p[a][0]}" y1="${p[a][1]}" x2="${p[b][0]}" y2="${p[b][1]}" stroke="#8C7F73" stroke-width="1.6" marker-end="url(#ar)"/>`;if(l)s+=`<text x="${(p[a][0]+p[b][0])/2+8}" y="${(p[a][1]+p[b][1])/2}" font-size="12" fill="#5C5048">${l}</text>`});
+ N.forEach((n,i)=>{const w=Math.min(W*.32,n[0].length*7.2+20);s+=`<rect x="${p[i][0]-w/2}" y="${p[i][1]-17}" width="${w}" height="34" rx="10" fill="${n[3]}" stroke="#1A1512" stroke-opacity=".12"/><text x="${p[i][0]}" y="${p[i][1]+5}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1A1512">${n[0]}</text>`});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Flow: question, search handbook, found? yes: answer with source, no: say I don't know" font-family="Inter Tight">${s}</svg>`}
+new ResizeObserver(drawFlow).observe($('#flow'));
+
+/* teacher + principal views */
+$('#tview').innerHTML=[['Riya',90,'Done','#D7F5E3','#145233'],['Kabir',60,'Mission 4','#FFEDB8','#7A4A05'],['Sana',35,'Stuck · 3 tries','#FFE1D6','#9A2D0B'],['Dev',75,'Mission 5','#FFEDB8','#7A4A05']].map(r=>`<div class="tr"><span>${r[0]}</span><div class="br"><i data-w="${r[1]}"></i></div><span class="chip" style="background:${r[3]};color:${r[4]}">${r[2]}</span></div>`).join('')+'<p class="note">Class 4-B · sample data</p>';
+$('#pview').innerHTML=[['Class 3',64],['Class 4',78],['Class 5',71],['Class 6',58],['Class 7',66]].map(r=>`<div class="tr"><span>${r[0]}</span><div class="br"><i data-w="${r[1]}" style="background:#1C7A4A"></i></div><span style="font-variant-numeric:tabular-nums">${r[1]}%</span></div>`).join('')+'<p class="note">Missions completed this month · sample data</p>';
+$('#kit').innerHTML=[['bell','Bell rings','#FFE3BF','#C8460D',-8,8],['look','Look who','#DDF0EE','#1F6F6B',4,30],['ask','Ask Mummy','#EDE4F7','#6D4BA8',14,52]].map(([k,t,b,c,r,l])=>`<div class="cd" style="background:${b};border-color:${c};left:${l}%;top:8px;transform:rotate(${r}deg)">${svg(k,c)}${t}</div>`).join('');
+
+/* reveals */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll('.br i').forEach(i=>i.style.width=i.dataset.w+'%');io.unobserve(e.target)}),{rootMargin:'0px 0px -8% 0px'});
+$$('.rv,.mask').forEach(el=>{if(reduce){el.classList.add('in');el.querySelectorAll('.br i').forEach(i=>i.style.width=i.dataset.w+'%')}else io.observe(el)});
+
+/* scroll-linked motion */
+const lines=$$('.big .ln'),grow=$('#grow'),panels=$$('#panels .panel'),prog=$('#prog');
+function onScroll(){const vh=innerHeight,de=document.documentElement;prog.style.width=(100*scrollY/Math.max(1,de.scrollHeight-vh))+'%';
+ const r=mani.getBoundingClientRect();const p=Math.min(1,Math.max(0,(vh*.9-r.top)/(r.height+vh*.45)));mw.forEach((w,i)=>{w.style.opacity=reduce||i/mw.length<p?1:.14});
+ if(reduce)return;
+ lines.forEach(l=>{const b=l.getBoundingClientRect();const q=Math.min(1,Math.max(0,(vh-b.top)/(vh*.55)));l.style.transform=`translateX(${(1-q)*90*(+l.dataset.dir)}px)`;l.style.opacity=.2+.8*q});
+ const g=grow.getBoundingClientRect();const k=Math.min(1,Math.max(0,(vh-g.top)/(vh*.75)));grow.style.transform=`scale(${.72+.28*k})`;grow.style.borderRadius=`${36+240*(1-k)}px`;
+ if(innerWidth>860)panels.forEach((pn,i)=>{const nx=panels[i+1];if(!nx){pn.style.transform='';return}const a=nx.getBoundingClientRect().top,b=pn.getBoundingClientRect().top;const cover=Math.min(1,Math.max(0,1-(a-b)/pn.offsetHeight));pn.style.transform=`scale(${1-.05*cover})`;pn.style.filter=`brightness(${1-.08*cover})`})}
+let tick=false;addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(()=>{onScroll();tick=false})}},{passive:true});addEventListener('resize',onScroll);onScroll();
+
+/* form */
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const m=$('#fmsg'),btn=$('#fb'),v=id=>$('#'+id).value.trim();
+ if(!$('#fk').checked){m.textContent='Please tick the box so we can contact you.';return}
+ btn.disabled=true;m.textContent='Sending…';
+ try{const r=await fetch('/api/school-leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:v('fn'),role:$('#fr').value,school:v('fs'),city:v('fc'),phone:v('fp'),email:v('fe'),size:$('#fz').value,interest:'agent_lab',classes:'Agent Lab',message:'Preferred week: '+$('#fw').value,source:'agent-lab',website:v('fx'),consent:true})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');
+  $('#f').reset();m.textContent=`Thank you! Your demo request for ${v('fs')||'your school'} has reached our schools team. We will call you within one working day.`}
+ catch(err){m.textContent=err.message||'Could not send. Please try again.'}finally{btn.disabled=false}});
+}
+
+/* ===== v6: journey brain, demo studio, delivered agents ===== */
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* --- 3D brain with orbiting agents (v2) --- */
+const STAGES=[{lit:.2,agents:1,links:0},{lit:.36,agents:2,links:0},{lit:.52,agents:4,links:0},{lit:.68,agents:6,links:1},{lit:.84,agents:8,links:1},{lit:1.02,agents:10,links:1}];
+const AG=['Door Guard','Canteen Cashier','Help Desk','Study Planner','Data Checker','Exam Planner','Researcher','Coder','Tester','Safety Guard'];
+let stage=0;
+const cv=$('#brain');
+if(!window.THREE||!cv){$('#jfall').style.display='grid'}else{
+ const T=THREE,mobile=innerWidth<860;
+ const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+ const scene=new T.Scene();
+ const cam=new T.PerspectiveCamera(40,1,.1,100);
+ const group=new T.Group();group.scale.setScalar(mobile?1:1.15);scene.add(group);
+ let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+ const P=[],B=[];
+ function sph(){const u=rnd()*Math.PI*2,v=Math.acos(2*rnd()-1);return[Math.sin(v)*Math.cos(u),Math.cos(v),Math.sin(v)*Math.sin(u)]}
+ const NC=mobile?3400:6400;
+ for(let i=0;i<NC;i++){ // cerebrum: two hemispheres with folds and a fissure
+  const s=i%2?1:-1;let[x,y,z]=sph();x=Math.abs(x);
+  const f=1+.06*Math.sin(11*Math.atan2(z,y)+7*x)+.045*Math.sin(17*y+6*z)+.03*Math.sin(23*z-9*y);
+  let X=s*(.07+x*1.02*f),Y=y*1.0*f+.12,Z=z*1.42*f;
+  if(Y<-.38){Y=-.38+(Y+.38)*.32}
+  if(Z>.9&&Y<0){Y=Y*.7}
+  const k=.94+rnd()*.07;P.push(X*k,Y*k,Z*k);B.push(Math.min(1,Math.max(0,(-Z*k+1.5)/3*.75+(Y*k+.5)*.25)))}
+ const NB=mobile?600:1100;
+ for(let i=0;i<NB;i++){ // cerebellum
+  let[x,y,z]=sph();const f=1+.08*Math.sin(38*y);P.push(x*.72*f,-.62+y*.3*f,-1.0+z*.42*f);B.push(.15+rnd()*.1)}
+ const NS=mobile?220:380;
+ for(let i=0;i<NS;i++){ // brainstem
+  const a=rnd()*Math.PI*2,h=rnd();P.push(Math.cos(a)*.11,-.5-h*.5,-.62-h*.12+Math.sin(a)*.11);B.push(.05)}
+ const N=P.length/3,pos=new Float32Array(P),col=new Float32Array(N*3),tw=new Float32Array(N);
+ for(let i=0;i<N;i++)tw[i]=rnd()*6.28;
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));
+ const dot=document.createElement('canvas');dot.width=dot.height=64;{const c=dot.getContext('2d'),gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.7)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,64,64)}
+ const dotT=new T.CanvasTexture(dot);
+ group.add(new T.Points(g,new T.PointsMaterial({size:mobile?.075:.06,map:dotT,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
+ // neural links between near points
+ const L=mobile?700:1500,lp=new Float32Array(L*6),lc=new Float32Array(L*6),lb=[];
+ for(let i=0;i<L;i++){const a=Math.floor(rnd()*NC);let b=a,best=9;for(let t=0;t<18;t++){const c=Math.floor(rnd()*NC);const d=Math.hypot(pos[a*3]-pos[c*3],pos[a*3+1]-pos[c*3+1],pos[a*3+2]-pos[c*3+2]);if(d<best&&d>.04&&d<.45){best=d;b=c}}
+  for(let j=0;j<3;j++){lp[i*6+j]=pos[a*3+j];lp[i*6+3+j]=pos[b*3+j]}lb.push(B[a])}
+ const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(lp,3));lg.setAttribute('color',new T.BufferAttribute(lc,3));
+ group.add(new T.LineSegments(lg,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.5,blending:T.AdditiveBlending,depthWrite:false})));
+ // soft glow behind the brain
+ const gc=document.createElement('canvas');gc.width=gc.height=256;{const c=gc.getContext('2d'),gr=c.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'rgba(255,120,50,.55)');gr.addColorStop(.5,'rgba(200,70,13,.18)');gr.addColorStop(1,'rgba(200,70,13,0)');c.fillStyle=gr;c.fillRect(0,0,256,256)}
+ const glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(gc),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.set(7,7,1);glow.position.z=-1.5;scene.add(glow);
+ // agents on tilted orbits
+ const agents=AG.map((n,i)=>{const m=new T.Mesh(new T.SphereGeometry(.1,20,16),new T.MeshBasicMaterial({color:i<4?0xFFB27A:i<6?0xFFE08A:0x9FE0B8}));
+  const halo=new T.Sprite(new T.SpriteMaterial({map:dotT,color:i<4?0xFF8A4C:i<6?0xFFD06A:0x7EE2A8,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending}));halo.scale.set(.6,.6,1);m.add(halo);
+  const ring=i%3,r=1.85+ring*.27,tilt=[.25,-.35,.05][ring],ph=Math.floor(i/3)*(Math.PI*2/4)+ring*.7;m.visible=false;scene.add(m);
+  const tag=document.createElement('span');tag.className='tag';tag.textContent=n;tag.style.opacity=0;$('#tags').append(tag);return{m,r,tilt,ph,tag,show:0}});
+ const pulses=[],pg=new T.SphereGeometry(.025,8,8);
+ for(let i=0;i<30;i++){const m=new T.Mesh(pg,new T.MeshBasicMaterial({color:0xFFF0C8}));m.visible=false;scene.add(m);const k0=Math.floor(Math.random()*NC);pulses.push({m,t:Math.random(),a:i,to:new T.Vector3(pos[k0*3],pos[k0*3+1],pos[k0*3+2])})}
+ const tp=new Float32Array(AG.length*6),tl=new T.BufferGeometry();tl.setAttribute('position',new T.BufferAttribute(tp,3));
+ const team=new T.LineSegments(tl,new T.LineBasicMaterial({color:0x9FE0B8,transparent:true,opacity:0,blending:T.AdditiveBlending}));scene.add(team);
+ let lit=STAGES[0].lit,linkO=0,vis=true,W=1,H=1;
+ function size(){W=cv.clientWidth;H=cv.clientHeight;R.setSize(W,H,false);const asp=W/H;cam.aspect=asp;const need=mobile?2.9:2.55;cam.position.set(0,.15,need/Math.tan(T.MathUtils.degToRad(20))/Math.min(1,asp));cam.lookAt(0,-.05,0);cam.updateProjectionMatrix()}
+ new ResizeObserver(size).observe(cv);size();
+ new IntersectionObserver(([e])=>{vis=e.isIntersecting}).observe(cv);
+ const v=new T.Vector3(),dim=new T.Color(0x7a4a30),mid=new T.Color(0xFF7A3A),hot=new T.Color(0xFFE6C7),tmp=new T.Color();
+ const clock=new T.Clock();
+ window.__brainStage=s=>{stage=s;lit=STAGES[s].lit;linkO=STAGES[s].links;agents.forEach((A,i)=>A.show=i<STAGES[s].agents?1:0)};
+ function frame(){requestAnimationFrame(frame);if(!vis)return;const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;const S=STAGES[stage];
+  lit+=(S.lit-lit)*.04;linkO+=(S.links-linkO)*.03;
+  group.rotation.y=reduce?-.95:-.95+Math.sin(t*.17)*.42;group.rotation.x=.08+Math.sin(t*.23)*.05;group.position.y=Math.sin(t*.6)*.05;
+  for(let i=0;i<N;i++){const on=B[i]<lit;if(on){const edge=Math.max(0,1-(lit-B[i])/.12);tmp.copy(mid).lerp(hot,edge*.8).multiplyScalar(.75+.25*Math.sin(t*2.2+tw[i]))}else{tmp.copy(dim).multiplyScalar(.55+.15*Math.sin(t*1.3+tw[i]))}
+   if(Math.sin(t*3.1+tw[i]*7)>.995)tmp.setRGB(1,.95,.85);col[i*3]=tmp.r;col[i*3+1]=tmp.g;col[i*3+2]=tmp.b}
+  g.attributes.color.needsUpdate=true;
+  for(let i=0;i<L;i++){const on=lb[i]<lit;const b=on?.45+.35*Math.sin(t*3+i):.07;for(let j=0;j<2;j++){lc[i*6+j*3]=b;lc[i*6+j*3+1]=b*.5;lc[i*6+j*3+2]=b*.25}}lg.attributes.color.needsUpdate=true;
+  const ox=cv.offsetLeft,oy=cv.offsetTop;
+  agents.forEach((A,i)=>{const want=i<S.agents?1:0;A.show+=(want-A.show)*.06;A.m.visible=A.show>.02;
+   const ang=t*(.2+(i%3)*.03)+A.ph;A.m.position.set(Math.cos(ang)*A.r,A.tilt*.8+Math.sin(ang)*A.r*.24,Math.sin(ang)*A.r*.7);A.m.scale.setScalar(.3+.7*A.show);
+   v.copy(A.m.position).project(cam);A.tag.style.left=(ox+(v.x*.5+.5)*W)+'px';A.tag.style.top=(oy+(-v.y*.5+.5)*H)+'px';A.tag.style.opacity=(A.show*(A.m.position.z>-.6?1:.35)).toFixed(2)});
+  const live=agents.filter(A=>A.show>.5);
+  pulses.forEach(p=>{if(!live.length){p.m.visible=false;return}p.t+=dt*.55;if(p.t>1){p.t=0;p.a=Math.floor(Math.random()*live.length);const k=Math.floor(Math.random()*NC);p.to.set(pos[k*3],pos[k*3+1],pos[k*3+2]).applyMatrix4(group.matrixWorld)}
+   const A=live[p.a%live.length];p.m.visible=true;p.m.position.copy(A.m.position).lerp(p.to,p.t*p.t)});
+  let k=0;for(let i=0;i<AG.length-1;i++){const a=agents[i].m.position,b=i+1<S.agents?agents[i+1].m.position:a;tp.set([a.x,a.y,a.z,b.x,b.y,b.z],k);k+=6}tl.attributes.position.needsUpdate=true;
+  team.material.opacity=.55*linkO;
+  R.render(scene,cam)}
+ frame();
+}
+
+const jo=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){stage=+e.target.dataset.s;$$('.js').forEach(x=>x.classList.toggle('on',x===e.target))}}),{rootMargin:'-45% 0px -45% 0px'});
+$$('.js').forEach(x=>jo.observe(x));
+
+/* --- tabs --- */
+$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{$$('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));$$('.tp').forEach(p=>p.hidden=p.id!==b.dataset.t)}));
+
+/* --- Help Desk agent --- */
+const BOOK=[{p:'Page 2 · Timings',k:['time','timing','start','begin','end','close','hours','school open'],a:'School runs from 8:00 am to 2:30 pm, Monday to Saturday.'},
+ {p:'Page 3 · Fees',k:['fee','fees','due','pay','payment'],a:'Fees are due by the 10th of every month, at the office or online.'},
+ {p:'Page 4 · Library',k:['library','book','books','borrow','return'],a:'The library is open 9 am to 3 pm on weekdays. You can borrow 2 books for 14 days.'},
+ {p:'Page 4 · Uniform',k:['uniform','dress','wednesday','house','colour','color'],a:'Wednesday is house-colour day; other days, the regular uniform.'},
+ {p:'Page 5 · Exams',k:['exam','exams','timetable','test','datesheet','date sheet'],a:'The exam timetable goes up on the notice board two weeks before exams.'},
+ {p:'Page 6 · Lost & found',k:['lost','found','missing','bottle','bag'],a:'Lost items are kept in the staff room for one month.'}];
+const PRIV=['phone','number','address','mobile','salary','marks of','password','aadhaar'];
+const QS=['When is the fee due?','How many library books can I borrow?','Where do I find the exam timetable?','What is the principal\'s phone number?','Is there a swimming pool?'];
+$('#qchips').innerHTML=QS.map((q,i)=>`<button type="button" data-q="${i}" aria-pressed="false">${esc(q)}</button>`).join('');
+let hbusy=false;
+async function ask(q){if(hbusy||!q.trim())return;hbusy=true;const log=$('#hdlog');log.innerHTML='';const step=(ic,bg,html)=>{const d=document.createElement('div');d.className='st3';d.innerHTML=`<i style="background:${bg}">${ic}</i><span>${html}</span>`;log.append(d)};
+ const ql=q.toLowerCase();step('?','#FFEDB8',`<b>Question:</b> ${esc(q)}`);await wait(500);
+ if(PRIV.some(w=>ql.includes(w))){step('!','#FFE1D6','Safety check: this asks for private details.');await wait(600);const a=document.createElement('div');a.className='ans';a.style.background='#FFF1EA';a.innerHTML='I can\'t share personal details like phone numbers. Please contact the school office, they will help you.<br><span class="src">Rule: keep private data private</span>';log.append(a);hbusy=false;return}
+ step('⌕','#ECE3FF','Searching the handbook (6 pages)…');await wait(700);
+ const sc=BOOK.map(b=>({b,s:b.k.reduce((n,k)=>n+(ql.includes(k)?1:0),0)})).sort((x,y)=>y.s-x.s);
+ step('#','#D7F5E3',sc.slice(0,3).map(x=>`${esc(x.b.p)} <b>${Math.min(99,x.s*45)}%</b>`).join(' · '));await wait(600);
+ const a=document.createElement('div');a.className='ans';
+ if(sc[0].s>0){a.style.background='#EAF8EF';a.innerHTML=`${esc(sc[0].b.a)}<br><span class="src">Source: ${esc(sc[0].b.p)}</span>`}
+ else{a.style.background='#F4EEE5';a.innerHTML='I don\'t know. The handbook doesn\'t say. Please ask the school office.<br><span class="src">Honest answer: no source found</span>'}
+ log.append(a);hbusy=false}
+$('#qchips').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;$$('#qchips button').forEach(x=>x.setAttribute('aria-pressed',x===b));ask(QS[+b.dataset.q])});
+$('#qform').addEventListener('submit',e=>{e.preventDefault();ask($('#qin').value)});
+
+/* --- Agent team --- */
+const CREW=[['Planner','#FFEDB8','P'],['Researcher','#ECE3FF','R'],['Writer','#D7F5E3','W'],['Checker','#FFE1D6','C']];
+$('#crew').innerHTML=CREW.map(c=>`<div style="background:${c[1]}"><em>${c[2]}</em>${c[0]}</div>`).join('');
+const TASKS=[{t:'Plan our school science fair',m:[[0,'Split into 4 parts: date and venue, project list, judges, safety rules.'],[1,'Found: 38 projects last year, hall seats 200, fire exit rule for gas burners.'],[2,'Draft: Saturday 10 am in the hall, 40 project tables, 3 judges, burners only near exits.'],[3,'Problem: 40 tables do not fit a 200-seat hall with an aisle. Asking Writer to fix.'],[2,'Fixed: 30 tables inside, 10 in the corridor. Aisle kept clear.'],[3,'Checked: space, safety and timing all pass. Ready for the teacher.']]},
+ {t:'Make a Class 10 study week',m:[[0,'Subjects: Maths, Science, English, SST. Find the weak ones first.'],[1,'Mock scores: Maths 54, Science 71, English 80, SST 66. Maths needs most time.'],[2,'Draft: 2 hours Maths daily, 1 hour each for the rest, 6 hours on Sunday.'],[3,'Problem: 6 hours on Sunday has no breaks. Too heavy. Asking for a fix.'],[2,'Fixed: Sunday is 4 hours with a 15-minute break every hour.'],[3,'Checked: balanced, has rest, Maths first. Plan ready.']]}];
+let ti=0;$('#tchips').innerHTML=TASKS.map((x,i)=>`<button type="button" data-k="${i}" aria-pressed="${i===0}">${esc(x.t)}</button>`).join('');
+$('#tchips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;ti=+b.dataset.k;$$('#tchips button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+let tbusy=false;
+$('#trun').addEventListener('click',async()=>{if(tbusy)return;tbusy=true;$('#trun').disabled=true;const log=$('#tlog');log.innerHTML='';const cs=$$('#crew div');
+ for(const [who,txt] of TASKS[ti].m){cs.forEach((c,i)=>c.classList.toggle('act',i===who));const d=document.createElement('div');d.className='msg';d.innerHTML=`<b style="color:${who===3?'#9A2D0B':'#1A1512'}">${CREW[who][0]}</b><span></span>`;d.lastChild.textContent=txt;log.append(d);await wait(reduce?150:1100)}
+ cs.forEach(c=>c.classList.remove('act'));const d=document.createElement('div');d.className='ans';d.style.background='#EAF8EF';d.textContent='Done: 4 agents, 1 mistake caught and fixed, sent to the teacher for approval.';log.append(d);tbusy=false;$('#trun').disabled=false});
+
+/* --- agents we deliver --- */
+const DEL=[['Admission desk','Answers parents\' admission questions from the prospectus, day and night.','Built by Class 11 · Approved'],['Timetable bot','Tells each class its periods, substitutions and exam days.','Built by Class 10'],['Library finder','Finds a book on the shelf and says if it is free to borrow.','Built by Class 9'],['Parent FAQ','Fee dates, uniforms, events, from the school handbook only.','Built by Class 12'],['Exam planner','Makes a fair revision plan from the date sheet.','Built by college interns'],['Lost & found','Logs lost items and matches them when someone finds one.','Built by Class 9']];
+const COL=['#FFEDB8','#ECE3FF','#D7F5E3','#FFE1D6','#F4EEE5','#FFEDB8'];
+$('#agents').innerHTML=DEL.map((d,i)=>`<div class="ag rv"><span class="ic" style="background:${COL[i]}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1512" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></span><b>${d[0]}</b><span>${d[1]}</span><em>${d[2]} · sample</em></div>`).join('');
+const io2=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('.br i').forEach(i=>i.style.width=i.dataset.w+'%');io2.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+$$('#agents .rv,#deliver .mask,.panel').forEach(el=>reduce?el.classList.add('in'):io2.observe(el));
+}
+
+/* ===== growth roadmap: a 3D child who grows ===== */
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RS=[
+ {cls:'Class 3–5',sum:'Starts with picture cards and a friendly robot.',become:'A safe, curious thinker',skill:'Order, rules, asking a grown-up',tool:'Picture cards and voice',build:'Door Guard, Parcel helper',sc:.72,hd:1.2,bots:1},
+ {cls:'Class 6–8',sum:'Blocks, loops and the first real bugs to fix.',become:'A problem solver',skill:'If/else, loops, debugging',tool:'Blocks',build:'Canteen Cashier, traffic helper',sc:.82,hd:1.1,bots:2},
+ {cls:'Class 9–10',sum:'Agents that use tools, cite sources and keep data private.',become:'A careful builder',skill:'Tools, sources, privacy, testing',tool:'Flow maps',build:'School Help Desk, Study Planner',sc:.9,hd:1.04,bots:4},
+ {cls:'Class 11–12',sum:'Real Python, real data, teams of agents.',become:'A young engineer',skill:'Python, data, agent teams',tool:'Python',build:'Data Checker, agent teams',sc:.97,hd:1,bots:6},
+ {cls:'College',sum:'Real AI models, evaluations and real users.',become:'An AI builder with a portfolio',skill:'AI models, retrieval, evals, safety',tool:'Real AI models',build:'Campus agents for real users',sc:1,hd:.98,bots:8},
+ {cls:'Career',sum:'Leading AI products, for companies and schools.',become:'AI engineer, founder, researcher',skill:'Leading AI products',tool:'Everything they learned',build:'Agents for companies and schools',sc:1.03,hd:.97,bots:10}];
+const NAMES=['Class 3–5','Class 6–8','Class 9–10','Class 11–12','College','Career'];
+$('#rtime').insertAdjacentHTML('beforeend',NAMES.map((n,i)=>`<button type="button" class="rstop" data-i="${i}"><i></i>${n}</button>`).join(''));
+let stage=-1,gender='girl',auto=null;
+const LB={become:$('#lb-become'),skill:$('#lb-skill'),tool:$('#lb-tool'),build:$('#lb-build')};
+function setText(i){const R=RS[i];$('#rstage').textContent=`Stage ${i+1} of 6`;$('#rcls').textContent=R.cls;$('#rsum').textContent=R.sum;
+ Object.entries(LB).forEach(([k,el],j)=>{el.classList.add('swap');setTimeout(()=>{el.querySelector('b').textContent=R[k];el.classList.remove('swap')},reduce?0:180+j*60)});
+ $$('.rstop').forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('done',j<=i)});$('#rfill').style.width=(i/5*100)+'%'}
+let kid=null;
+function setStage(i){if(!isFinite(i))return;i=Math.max(0,Math.min(5,i));if(i===stage)return;stage=i;setText(i);if(kid)kid.stage(i)}
+const cv=$('#kid');
+if(window.THREE&&cv){kid=buildKid(cv)}else{$('#rfall').style.display='grid'}
+setStage(0);
+function buildKid(cv){
+ const T=THREE,mobile=innerWidth<860;
+ const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));
+ R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,60);
+ scene.add(new T.HemisphereLight(0xFFF4E6,0xC9A27A,.75));
+ const key=new T.DirectionalLight(0xFFE9D2,1.1);key.position.set(-3,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-3,right:3,top:4,bottom:-1});key.shadow.radius=6;scene.add(key);
+ const rim=new T.DirectionalLight(0xFF8A4C,.7);rim.position.set(3,4,-4);scene.add(rim);
+ const M=(c,o={})=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.62,metalness:0},o));m.color.convertSRGBToLinear();return m};
+ const root=new T.Group();scene.add(root);
+ // platform
+ const plat=new T.Mesh(new T.CylinderGeometry(1.35,1.42,.14,64),M(0xFBF5EA,{roughness:.8}));plat.position.y=-.07;plat.receiveShadow=true;root.add(plat);
+ const rimRing=new T.Mesh(new T.TorusGeometry(1.36,.025,10,90),new T.MeshBasicMaterial({color:0xE8722E}));rimRing.rotation.x=Math.PI/2;rimRing.position.y=.0;root.add(rimRing);
+ const glowRing=new T.Mesh(new T.RingGeometry(1.42,1.75,80),new T.MeshBasicMaterial({color:0xF26B2A,transparent:true,opacity:.12,side:T.DoubleSide}));glowRing.rotation.x=-Math.PI/2;glowRing.position.y=-.12;root.add(glowRing);
+ const kidG=new T.Group();root.add(kidG);
+ const skin=M(0xB97A55,{roughness:.55}),hairM=M(0x1E120C,{roughness:.45}),shirt=M(0xFBF3E4),vest=M(0x7A2632),pants=M(0x3A2A22),shoe=M(0x1A1512,{roughness:.4}),sock=M(0xFFFFFF);
+ function seg(a,b,r,mat){const d=new T.Vector3().subVectors(b,a),len=d.length();const m=new T.Mesh(new T.CylinderGeometry(r,r*.95,len,18),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.clone().normalize());m.castShadow=true;return m}
+ function ball(p,r,mat,sx=1,sy=1,sz=1){const m=new T.Mesh(new T.SphereGeometry(r,24,18),mat);m.position.copy(p);m.scale.set(sx,sy,sz);m.castShadow=true;return m}
+ const V=(x,y,z)=>new T.Vector3(x,y,z);
+ const body=new T.Group();kidG.add(body);
+ // legs + shoes
+ const legL=seg(V(-.15,.16,0),V(-.15,1.08,0),.1,pants),legR=seg(V(.15,.16,0),V(.15,1.08,0),.1,pants);body.add(legL,legR);
+ const sockL=seg(V(-.15,.14,0),V(-.15,.42,0),.103,sock),sockR=seg(V(.15,.14,0),V(.15,.42,0),.103,sock);body.add(sockL,sockR);
+ body.add(ball(V(-.15,.08,.06),.13,shoe,1.05,.6,1.6),ball(V(.15,.08,.06),.13,shoe,1.05,.6,1.6));
+ const skirt=new T.Mesh(new T.CylinderGeometry(.27,.47,.5,28,1,true),vest);skirt.material.side=T.DoubleSide;skirt.position.y=1.0;skirt.castShadow=true;body.add(skirt);
+ // torso
+ const torso=new T.Mesh(new T.CylinderGeometry(.33,.29,.78,28),shirt);torso.position.y=1.5;torso.castShadow=true;body.add(torso);
+ const hip=ball(V(0,1.12,0),.3,pants,1,.45,.9);body.add(hip);
+ const shL=ball(V(-.31,1.83,0),.13,shirt),shR=ball(V(.31,1.83,0),.13,shirt);body.add(shL,shR);
+ const vestM=new T.Mesh(new T.CylinderGeometry(.345,.305,.62,28),vest);vestM.position.y=1.47;vestM.castShadow=true;body.add(vestM);
+ const hood=new T.Mesh(new T.TorusGeometry(.2,.07,12,30),M(0xE8722E));hood.position.set(0,1.92,-.12);hood.rotation.x=1.25;body.add(hood);
+ const lan=new T.Mesh(new T.TorusGeometry(.17,.012,8,30,Math.PI),M(0xC8460D));lan.position.set(0,1.78,.27);lan.rotation.z=Math.PI;lan.rotation.x=.25;body.add(lan);
+ const idc=new T.Mesh(new T.BoxGeometry(.13,.17,.015),M(0xFFFFFF));idc.position.set(0,1.58,.33);body.add(idc);
+ const badge=new T.Mesh(new T.BoxGeometry(.11,.05,.015),M(0xFFC25C,{metalness:.5,roughness:.3}));badge.position.set(-.16,1.72,.32);body.add(badge);
+ const collar=new T.Mesh(new T.ConeGeometry(.09,.12,3),shirt);collar.position.set(0,1.84,.27);collar.rotation.set(Math.PI,0,0);body.add(collar);
+ // arms: shoulder -> elbow -> hands in front
+ const armG=new T.Group();body.add(armG);
+ function arm(side){const sh=V(side*.36,1.84,0),el=V(side*.38,1.48,.1),hd=V(side*.17,1.36,.42);const up=seg(sh,el,.075,shirt),fo=seg(el,hd,.068,skin);armG.add(up,fo,ball(el,.075,shirt),ball(hd,.075,skin));return{up,fo}}
+ const aL=arm(-1),aR=arm(1);
+ // neck + head
+ body.add(seg(V(0,1.86,0),V(0,2.04,0),.075,skin));
+ const head=new T.Group();head.position.y=2.3;body.add(head);
+ head.add(ball(V(0,0,0),.29,skin,1,1.06,.98));
+ head.add(ball(V(-.29,0,0),.06,skin),ball(V(.29,0,0),.06,skin));
+ const eyeM=M(0x1A0F0A,{roughness:.2}),wh=new T.MeshBasicMaterial({color:0xffffff});
+ const eyes=[];[-.1,.1].forEach(x=>{const e=ball(V(x,.03,.262),.036,eyeM);e.add(ball(V(.012,.014,.028),.011,wh));head.add(e);eyes.push(e)});
+ [-.1,.1].forEach(x=>{const b=new T.Mesh(new T.BoxGeometry(.09,.016,.02),hairM);b.position.set(x,.11,.27);b.rotation.z=x>0?-.12:.12;head.add(b)});
+ const smile=new T.Mesh(new T.TorusGeometry(.065,.013,8,20,Math.PI),M(0x8A3A2A));smile.position.set(0,-.09,.265);smile.rotation.z=Math.PI;head.add(smile);
+ [-.15,.15].forEach(x=>head.add(ball(V(x,-.05,.23),.045,M(0xE58A78,{roughness:.8}),1,.6,.4)));
+ head.add(ball(V(0,-.01,.285),.028,skin));
+ // hair: girl (cap + plaits) / boy (cap + fringe)
+ const hairG=new T.Group(),hairB=new T.Group();head.add(hairG,hairB);
+ const cap=()=>{const m=new T.Mesh(new T.SphereGeometry(.305,28,18,0,Math.PI*2,0,Math.PI*.55),hairM);m.position.set(0,.02,-.015);m.rotation.x=-.2;m.castShadow=true;return m};
+ hairG.add(cap());[-1,1].forEach(sd=>{hairG.add(seg(V(sd*.24,-.02,-.12),V(sd*.26,-.42,-.06),.055,hairM));hairG.add(ball(V(sd*.26,-.44,-.05),.05,M(0x7A2632)))});
+ hairB.add(cap());const fr=new T.Mesh(new T.SphereGeometry(.31,24,12,-.9,1.8,.35,.5),hairM);fr.position.set(0,.03,.0);hairB.add(fr);
+ // props
+ const props=[0,1,2,3,4,5].map(()=>new T.Group());props.forEach((g,i)=>{const lap=i>=2&&i<=4;g.userData.y=lap?1.27:1.4;g.position.set(0,g.userData.y,lap?.72:.5);if(lap)g.scale.setScalar(.85);kidG.add(g)});
+ function tex(draw,w=256,h=180){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+ [['#FFE3BF','#C8460D'],['#DDF0EE','#1F6F6B'],['#EDE4F7','#6D4BA8']].forEach((c,i)=>{const m=new T.Mesh(new T.BoxGeometry(.2,.28,.012),[M(0xffffff),M(0xffffff),M(0xffffff),M(0xffffff),new T.MeshStandardMaterial({map:tex((g,w,h)=>{g.fillStyle=c[0];g.fillRect(0,0,w,h);g.strokeStyle=c[1];g.lineWidth=14;g.strokeRect(7,7,w-14,h-14);g.fillStyle=c[1];g.beginPath();g.arc(w/2,h/2-10,34,0,7);g.fill()},180,256)}),M(0xffffff)]);m.position.set((i-1)*.13,.06+Math.abs(i-1)*-.03,0);m.rotation.z=(1-i)*.28;m.castShadow=true;props[0].add(m)});
+ const screen=(draw,w,h)=>new T.MeshBasicMaterial({map:tex(draw,w,h)});
+ const blocksT=screen((g,w,h)=>{g.fillStyle='#FBF5EA';g.fillRect(0,0,w,h);[['#D7731C',20,22,140],['#6D4BA8',40,62,160],['#1C7A4A',60,102,110],['#6D4BA8',40,142,90]].forEach(b=>{g.fillStyle=b[0];g.fillRect(b[1],b[2],b[3],28)})},256,180);
+ const tab=new T.Mesh(new T.BoxGeometry(.5,.36,.025),[M(0x2a2420),M(0x2a2420),M(0x2a2420),M(0x2a2420),blocksT,M(0x2a2420)]);tab.rotation.x=-.25;tab.castShadow=true;props[1].add(tab);
+ function laptop(draw){const g=new T.Group();const base=new T.Mesh(new T.BoxGeometry(.58,.03,.38),M(0xBFC4CA,{metalness:.5,roughness:.35}));base.castShadow=true;g.add(base);
+  const lid=new T.Group();lid.position.set(0,.015,-.19);const sc=new T.Mesh(new T.BoxGeometry(.58,.38,.02),[M(0xBFC4CA),M(0xBFC4CA),M(0xBFC4CA),M(0xBFC4CA),screen(draw,256,170),M(0xBFC4CA,{metalness:.5})]);sc.position.y=.19;lid.add(sc);lid.rotation.x=-.25;g.add(lid);g.rotation.x=.12;return g}
+ const flowD=(g,w,h)=>{g.fillStyle='#FFFDF8';g.fillRect(0,0,w,h);g.strokeStyle='#8C7F73';g.lineWidth=3;[[40,40,128,40],[128,40,210,40],[210,40,170,120],[210,40,80,120]].forEach(l=>{g.beginPath();g.moveTo(l[0],l[1]);g.lineTo(l[2],l[3]);g.stroke()});[['#FFEDB8',40,40],['#ECE3FF',128,40],['#D7F5E3',210,40],['#D7F5E3',170,120],['#FFE1D6',80,120]].forEach(n=>{g.fillStyle=n[0];g.fillRect(n[1]-30,n[2]-16,60,32);g.strokeRect(n[1]-30,n[2]-16,60,32)})};
+ const codeD=(g,w,h)=>{g.fillStyle='#1E1915';g.fillRect(0,0,w,h);const L=[['#FF9D6B',60],['#FFD58A',120],['#9FE0B8',90],['#EDE3D6',140],['#FF9D6B',70],['#9FE0B8',110],['#EDE3D6',80]];L.forEach((l,i)=>{g.fillStyle=l[0];g.fillRect(18+(i%3)*14,18+i*21,l[1],9)})};
+ props[2].add(laptop(flowD));props[3].add(laptop(codeD));props[4].add(laptop(flowD));
+ const tab2=tab.clone();props[5].add(tab2);
+ // floating holograms
+ function holo(draw,x,y){const m=new T.Mesh(new T.PlaneGeometry(.75,.5),new T.MeshBasicMaterial({map:tex(draw,256,170),transparent:true,opacity:.92,side:T.DoubleSide}));m.position.set(x,y,0);return m}
+ const holoCode=holo(codeD,1.25,1.05),holoTeam=holo((g,w,h)=>{g.fillStyle='rgba(255,246,234,.95)';g.fillRect(0,0,w,h);g.strokeStyle='#C8460D';g.lineWidth=3;const P=[[40,85],[110,40],[110,130],[190,85]];[[0,1],[0,2],[1,3],[2,3]].forEach(([a,b])=>{g.beginPath();g.moveTo(...P[a]);g.lineTo(...P[b]);g.stroke()});['#FFEDB8','#ECE3FF','#D7F5E3','#FFE1D6'].forEach((c,i)=>{g.fillStyle=c;g.beginPath();g.arc(P[i][0],P[i][1],22,0,7);g.fill();g.stroke()})},1.25,1.05);
+ props[3].add(holoCode);props[4].add(holoTeam);
+ // agent bots
+ const bots=[];for(let i=0;i<10;i++){const b=new T.Group();const bd=ball(V(0,0,0),.13,M(0xFFF6EA,{roughness:.35}));b.add(bd);const vis=ball(V(0,.01,.07),.065,M(0x1A1512,{roughness:.2}),1,.55,.5);b.add(vis);b.add(ball(V(-.022,.012,.105),.012,new T.MeshBasicMaterial({color:0xFFC25C})),ball(V(.022,.012,.105),.012,new T.MeshBasicMaterial({color:0xFFC25C})));
+  b.add(seg(V(0,.09,0),V(0,.16,0),.008,M(0x8C7F73)));b.add(ball(V(0,.17,0),.022,new T.MeshBasicMaterial({color:[0xF26B2A,0x6D4BA8,0x1C7A4A][i%3]})));
+  b.visible=false;root.add(b);bots.push({b,show:0,r:1.0+(i%3)*.2,y:1.2+(i%4)*.35,ph:i*.628,sp:.35+(i%3)*.06})}
+ const linkG=new T.BufferGeometry();const lp=new Float32Array(30*6);linkG.setAttribute('position',new T.BufferAttribute(lp,3));
+ const links=new T.LineSegments(linkG,new T.LineBasicMaterial({color:0xE8722E,transparent:true,opacity:0}));root.add(links);
+ // outfits per stage
+ const OUT=[{shirt:0xFBF3E4,vest:0x7A2632,pants:0x7A2632,sleeveSkin:true,vestOn:true,skirt:true,hood:false,lan:false,badge:false},
+  {shirt:0xFBF3E4,vest:0x5A1F28,pants:0x3A2A22,sleeveSkin:false,vestOn:true,skirt:true,hood:false,lan:false,badge:false},
+  {shirt:0xFBF3E4,vest:0x7A2632,pants:0x3A2A22,sleeveSkin:true,vestOn:false,skirt:false,hood:false,lan:true,badge:false},
+  {shirt:0xFFFFFF,vest:0x7A2632,pants:0x2E2622,sleeveSkin:true,vestOn:false,skirt:false,hood:false,lan:true,badge:false},
+  {shirt:0xE8722E,vest:0x7A2632,pants:0x2E3138,sleeveSkin:false,vestOn:false,skirt:false,hood:true,lan:false,badge:false},
+  {shirt:0x2B2320,vest:0x7A2632,pants:0x2B2320,sleeveSkin:false,vestOn:false,skirt:false,hood:false,lan:false,badge:true}];
+ let st=0,gd='girl',curSc=RS[0].sc,curHd=RS[0].hd,vis=true;
+ function apply(){const O=OUT[st];shirt.color.setHex(O.shirt).convertSRGBToLinear();vest.color.setHex(O.vest).convertSRGBToLinear();pants.color.setHex(O.pants).convertSRGBToLinear();
+  const girl=gd==='girl';vestM.visible=O.vestOn;skirt.visible=O.skirt&&girl;hood.visible=O.hood;lan.visible=idc.visible=O.lan;badge.visible=O.badge;collar.visible=st===5;
+  [legL,legR].forEach(l=>l.material=(O.skirt&&girl)?skin:pants);sockL.visible=sockR.visible=O.skirt&&girl;
+  [aL,aR].forEach(a=>{a.up.material=shirt;a.fo.material=O.sleeveSkin?skin:shirt});
+  hairG.visible=girl;hairB.visible=!girl;props.forEach((g,i)=>g.visible=i===st)}
+ apply();kidG.visible=false;
+ function size(){const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;const fitH=3.9,d=fitH/2/Math.tan(T.MathUtils.degToRad(16))/Math.min(1,cam.aspect*1.25);cam.position.set(0,1.6,d);cam.lookAt(0,1.12,0);cam.updateProjectionMatrix()}
+ new ResizeObserver(size).observe(cv);size();
+ new IntersectionObserver(([e])=>{vis=e.isIntersecting}).observe(cv);
+ const clock=new T.Clock(),v=new T.Vector3();
+ const anchors={become:()=>V(0,2.72,0),skill:()=>V(-.25,1.4,.45),tool:()=>V(.3,1.45,.5),build:()=>V(0,.05,.9)};
+ const svg=$('#rlines');
+ function lines(){if(mobile)return;const box=cv.getBoundingClientRect();let out='';
+  for(const k of Object.keys(anchors)){const a=anchors[k]().clone();kidG.localToWorld(a);a.project(cam);const ax=(a.x*.5+.5)*box.width,ay=(-a.y*.5+.5)*box.height;
+   const r=LB[k].getBoundingClientRect();const cx=Math.max(r.left,Math.min(ax+box.left,r.right))-box.left,cy=Math.max(r.top,Math.min(ay+box.top,r.bottom))-box.top;
+   out+=`<line x1="${cx}" y1="${cy}" x2="${ax}" y2="${ay}" stroke="#C8460D" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="${ax}" cy="${ay}" r="5" fill="#C8460D"/><circle cx="${ax}" cy="${ay}" r="10" fill="none" stroke="#C8460D" opacity=".35"/>`}
+  svg.innerHTML=out}
+ function frame(){requestAnimationFrame(frame);if(!vis)return;const t=clock.getElapsedTime(),S=RS[st];
+  curSc+=(S.sc-curSc)*.06;curHd+=(S.hd-curHd)*.06;kidG.scale.setScalar(curSc);head.scale.setScalar(curHd);
+  root.rotation.y=reduce?-.35:-.35+Math.sin(t*.35)*.45;body.position.y=Math.sin(t*2)*.012;head.rotation.z=Math.sin(t*.9)*.04;
+  const bl=(t%4)<.12?.15:1;eyes.forEach(e=>e.scale.y=bl);
+  props.forEach(g=>{g.position.y=g.userData.y+Math.sin(t*1.6)*.015});holoCode.position.y=1.05+Math.sin(t*1.3)*.04;holoTeam.position.y=1.05+Math.sin(t*1.3)*.04;
+  bots.forEach((B,i)=>{const want=i<S.bots?1:0;B.show+=(want-B.show)*.07;B.b.visible=B.show>.03;const a=t*B.sp+B.ph;B.b.position.set(Math.cos(a)*B.r,B.y+Math.sin(t*1.5+i)*.06,Math.sin(a)*B.r);B.b.scale.setScalar(1.25*B.show);B.b.lookAt(cam.position.x,B.b.position.y,cam.position.z)});
+  let k=0;for(let i=0;i<9;i++){const a=bots[i].b.position,b=(i+1<S.bots)?bots[i+1].b.position:a;lp.set([a.x,a.y,a.z,b.x,b.y,b.z],k);k+=6}linkG.attributes.position.needsUpdate=true;links.material.opacity=st>=3?.5:0;
+  R.render(scene,cam);placeKid(t)}
+ const kp=$('#kidph'),kimgs=[...kp.querySelectorAll('img')];let tiltX=0,tiltY=0,tx=0,ty=0,drawP=0;
+ addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*2;ty=((e.clientY-r.top)/r.height-.5)*2},{passive:true});
+ const ANC={become:[.5,.015],skill:[.24,.4],tool:[.74,.38],build:[.5,1]};
+ function placeKid(t){const w=cv.clientWidth,h=cv.clientHeight,ox=cv.offsetLeft,oy=cv.offsetTop;
+  v.set(0,0,0);root.localToWorld(v);v.project(cam);const px=ox+(v.x*.5+.5)*w,py=oy+(-v.y*.5+.5)*h;
+  const kh=Math.min(h*.8,w*1.15)*curSc,kw=kh*.62;
+  kp.style.width=kw+'px';kp.style.height=kh+'px';kp.style.left=(px-kw/2)+'px';kp.style.top=(py-kh+kh*.015)+'px';
+  tiltX+=(tx-tiltX)*.06;tiltY+=(ty-tiltY)*.06;
+  kp.style.transform=reduce?'none':`perspective(900px) rotateY(${tiltX*7}deg) rotateX(${-tiltY*3}deg) translateY(${Math.sin(t*1.6)*3}px)`;
+  if(mobile)return;drawP=Math.min(1,drawP+.035);
+  const kr=kimgs[st].getBoundingClientRect(),sr=svg.getBoundingClientRect();let out='';
+  // the visible figure is narrower than its box: use the image's real drawn width
+  const im=kimgs[st],ratio=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:.4,dh=kr.height,dw=Math.min(kr.width,dh*ratio),dx=kr.left+(kr.width-dw)/2;
+  for(const k of Object.keys(ANC)){const ax=dx+dw*ANC[k][0]-sr.left,ay=kr.top+dh*ANC[k][1]-sr.top;
+   const r=LB[k].getBoundingClientRect();let lx,ly;
+   if(k==='skill'){lx=r.right-sr.left;ly=r.top+r.height/2-sr.top}else if(k==='tool'){lx=r.left-sr.left;ly=r.top+r.height/2-sr.top}else if(k==='become'){lx=r.left+r.width/2-sr.left;ly=r.bottom-sr.top}else{lx=r.left+r.width/2-sr.left;ly=r.top-sr.top}
+   const vert=k==='become'||k==='build';const c1x=vert?lx:lx+(ax-lx)*.55,c1y=vert?ly+(ay-ly)*.55:ly,c2x=vert?ax:ax-(ax-lx)*.15,c2y=vert?ay-(ay-ly)*.15:ay;
+   const L=Math.hypot(ax-lx,ay-ly)*1.3+20;
+   out+=`<path d="M${lx},${ly} C${c1x},${c1y} ${c2x},${c2y} ${ax},${ay}" fill="none" stroke="url(#rg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-drawP)}"/>`;
+   out+=`<circle cx="${lx}" cy="${ly}" r="4" fill="#fff" stroke="#C8460D" stroke-width="2" opacity="${drawP}"/>`;
+   out+=`<circle cx="${ax}" cy="${ay}" r="${5*drawP}" fill="#C8460D"/><circle cx="${ax}" cy="${ay}" r="${8+4*Math.sin(t*3)}" fill="none" stroke="#C8460D" stroke-width="1.5" opacity="${.35*drawP}"/>`}
+  svg.innerHTML='<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F26B2A"/><stop offset="1" stop-color="#C8460D"/></linearGradient></defs>'+out}
+ frame();
+ return{stage(i){st=i;apply();kidG.visible=false;drawP=0;kimgs.forEach((m,j)=>m.classList.toggle('on',j===i))},gender(g){gd=g;apply();kidG.visible=false}};
+}
+// scroll -> stage
+const road=$('#roadmap');
+function onScroll(){if(auto)return;const r=road.getBoundingClientRect(),span=road.offsetHeight-innerHeight;if(span<=0)return;const p=Math.min(.999,Math.max(0,-r.top/span));setStage(Math.floor(p*6))}
+addEventListener('scroll',()=>requestAnimationFrame(onScroll),{passive:true});onScroll();
+function stopAuto(){if(auto){clearInterval(auto);auto=null;$('#rplay').setAttribute('aria-pressed','false');$('#rplay').textContent='Auto-play'}}
+$('#rtime').addEventListener('click',e=>{const b=e.target.closest('.rstop');if(!b)return;stopAuto();const i=+b.dataset.i;const span=road.offsetHeight-innerHeight;scrollTo({top:road.offsetTop+span*(i+.5)/6,behavior:'smooth'});setStage(i)});
+$('#rplay').addEventListener('click',()=>{if(auto){stopAuto();return}$('#rplay').setAttribute('aria-pressed','true');$('#rplay').textContent='Stop';let i=0;setStage(0);stage=0;auto=setInterval(()=>{i++;if(i>5){stopAuto();return}setStage(i)},3200)});
+addEventListener('wheel',stopAuto,{passive:true});addEventListener('touchmove',stopAuto,{passive:true});
+$$('.rseg button').forEach(b=>b.addEventListener('click',()=>{gender=b.dataset.g;$$('.rseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(kid)kid.gender(gender)}));
+window.__road=i=>{stage=-1;setStage(i)};
+}
+</script>
+
+</body>
+</html>
