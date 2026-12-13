@@ -374,9 +374,9 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;
 .rl em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--saf)}
 .rl b{display:block;font-size:16px;line-height:1.3;font-weight:600}
 .rl.swap{opacity:0;transform:translateY(8px)}
-.rl-top{left:50%;top:76px;transform:translateX(-50%)}.rl-top.swap{transform:translate(-50%,8px)}
+.rl-top{right:max(5vw,16px);top:150px}
 .rl-left{left:max(5vw,16px);top:56%}
-.rl-right{right:max(5vw,16px);top:44%}
+.rl-right{right:max(5vw,16px);top:52%}
 .rl-bot{left:50%;bottom:118px;transform:translateX(-50%)}.rl-bot.swap{transform:translate(-50%,8px)}
 .rtime{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:28px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;z-index:2}
 .rtime::before{content:"";position:absolute;left:0;right:0;top:14px;height:3px;background:#E0D4C4;border-radius:2px}
@@ -390,10 +390,12 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;
 .rl{max-width:none;padding:8px 10px;transform:none!important}.rl b{font-size:13.5px}.rl-top{left:16px;right:calc(50% + 4px);top:auto;bottom:178px}.rl-bot{left:calc(50% + 4px);right:16px;top:auto;bottom:178px}.rl-left{left:16px;right:calc(50% + 4px);top:auto;bottom:112px}.rl-right{left:calc(50% + 4px);right:16px;top:auto;bottom:112px}
 .rtime{bottom:20px}.rstop{font-size:10.5px}}
 .kidph{position:absolute;left:0;top:0;width:10px;height:10px;transform-origin:50% 100%;pointer-events:none;will-change:transform;z-index:1}
-.kidph img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:translateY(14px) scale(.97);transition:opacity .7s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 18px 24px rgba(60,30,10,.18))}
+.kidph img{position:absolute;left:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;opacity:0;transform:translateY(8px) scale(.98);transition:opacity .25s ease,transform .5s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 18px 24px rgba(60,30,10,.18))}
 .kidph img.on{opacity:1;transform:none}
 .kshadow{position:absolute;left:18%;right:18%;bottom:-2.5%;height:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,30,10,.38),rgba(60,30,10,0))}
 .kglow{position:absolute;left:-30%;right:-30%;top:8%;bottom:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,110,.35),rgba(255,170,110,0));z-index:-1}
+.rhint{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);padding:0 4px}
+@media(max-width:860px){.rhint{display:none}}
 .addph{display:none!important}.ph .lbl span{display:none!important}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13.5px;color:var(--soft)}.consent input{height:18px;width:18px;margin-top:2px;flex:none}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -444,7 +446,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;
     <div class="kidph" id="kidph"><span class="kshadow"></span><span class="kglow"></span><img src="/agents/kid/girl-1.webp" alt="Class 3 to 5: a girl in a maroon school pinafore holding picture cards" class="on" decoding="async"><img src="/agents/kid/girl-2.webp" alt="Class 6 to 8: the same girl in a maroon sweater holding a tablet with blocks" decoding="async"><img src="/agents/kid/girl-3.webp" alt="Class 9 to 10: the same girl with an ID card holding a laptop with a flow chart" decoding="async"><img src="/agents/kid/girl-4.webp" alt="Class 11 to 12: the same girl in a white shirt holding a laptop with code" decoding="async"><img src="/agents/kid/girl-5.webp" alt="College: the same young woman in a saffron hoodie with a backpack and laptop" decoding="async"><img src="/agents/kid/girl-6.webp" alt="Career: the same woman in a charcoal blazer with an ID badge and a tablet" decoding="async"></div>
     <svg class="rlines" id="rlines" aria-hidden="true"></svg>
     <div class="rhead"><p class="eyebrow">Your child's AI roadmap</p><span class="rstage" id="rstage">Stage 1 of 6</span><b class="d rcls" id="rcls">Class 3–5</b><span class="rsum" id="rsum">Starts with picture cards and a friendly robot.</span>
-      <div class="rctl"><button type="button" id="rplay" class="rbtn">Auto-play</button><span class="rseg" role="group" aria-label="Child" hidden><button type="button" data-g="girl" aria-pressed="true">Girl</button><button type="button" data-g="boy" aria-pressed="false">Boy</button></span></div></div>
+      <div class="rctl"><button type="button" id="rplay" class="rbtn">Auto-play</button><span class="rhint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to turn · ← → to change stage</span><span class="rseg" role="group" aria-label="Child" hidden><button type="button" data-g="girl" aria-pressed="true">Girl</button><button type="button" data-g="boy" aria-pressed="false">Boy</button></span></div></div>
     <div class="rl rl-top" id="lb-become"><em>Becomes</em><b></b></div>
     <div class="rl rl-left" id="lb-skill"><em>Skills learned</em><b></b></div>
     <div class="rl rl-right" id="lb-tool"><em>Tool used</em><b></b></div>
@@ -997,7 +999,7 @@ function buildKid(cv){
  // agent bots
  const bots=[];for(let i=0;i<10;i++){const b=new T.Group();const bd=ball(V(0,0,0),.13,M(0xFFF6EA,{roughness:.35}));b.add(bd);const vis=ball(V(0,.01,.07),.065,M(0x1A1512,{roughness:.2}),1,.55,.5);b.add(vis);b.add(ball(V(-.022,.012,.105),.012,new T.MeshBasicMaterial({color:0xFFC25C})),ball(V(.022,.012,.105),.012,new T.MeshBasicMaterial({color:0xFFC25C})));
   b.add(seg(V(0,.09,0),V(0,.16,0),.008,M(0x8C7F73)));b.add(ball(V(0,.17,0),.022,new T.MeshBasicMaterial({color:[0xF26B2A,0x6D4BA8,0x1C7A4A][i%3]})));
-  b.visible=false;root.add(b);bots.push({b,show:0,r:1.0+(i%3)*.2,y:1.2+(i%4)*.35,ph:i*.628,sp:.35+(i%3)*.06})}
+  b.visible=false;root.add(b);bots.push({b,show:0,r:1.75+(i%3)*.28,y:.9+(i%4)*.5,ph:i*.628,sp:.3+(i%3)*.05})}
  const linkG=new T.BufferGeometry();const lp=new Float32Array(30*6);linkG.setAttribute('position',new T.BufferAttribute(lp,3));
  const links=new T.LineSegments(linkG,new T.LineBasicMaterial({color:0xE8722E,transparent:true,opacity:0}));root.add(links);
  // outfits per stage
@@ -1007,7 +1009,7 @@ function buildKid(cv){
   {shirt:0xFFFFFF,vest:0x7A2632,pants:0x2E2622,sleeveSkin:true,vestOn:false,skirt:false,hood:false,lan:true,badge:false},
   {shirt:0xE8722E,vest:0x7A2632,pants:0x2E3138,sleeveSkin:false,vestOn:false,skirt:false,hood:true,lan:false,badge:false},
   {shirt:0x2B2320,vest:0x7A2632,pants:0x2B2320,sleeveSkin:false,vestOn:false,skirt:false,hood:false,lan:false,badge:true}];
- let st=0,gd='girl',curSc=RS[0].sc,curHd=RS[0].hd,vis=true;
+ let st=0,gd='girl',curSc=RS[0].sc,curHd=RS[0].hd,vis=true,spin=0,turnV=0,look=0,dragging=false,lastX=0;
  function apply(){const O=OUT[st];shirt.color.setHex(O.shirt).convertSRGBToLinear();vest.color.setHex(O.vest).convertSRGBToLinear();pants.color.setHex(O.pants).convertSRGBToLinear();
   const girl=gd==='girl';vestM.visible=O.vestOn;skirt.visible=O.skirt&&girl;hood.visible=O.hood;lan.visible=idc.visible=O.lan;badge.visible=O.badge;collar.visible=st===5;
   [legL,legR].forEach(l=>l.material=(O.skirt&&girl)?skin:pants);sockL.visible=sockR.visible=O.skirt&&girl;
@@ -1027,36 +1029,44 @@ function buildKid(cv){
   svg.innerHTML=out}
  function frame(){requestAnimationFrame(frame);if(!vis)return;const t=clock.getElapsedTime(),S=RS[st];
   curSc+=(S.sc-curSc)*.06;curHd+=(S.hd-curHd)*.06;kidG.scale.setScalar(curSc);head.scale.setScalar(curHd);
-  root.rotation.y=reduce?-.35:-.35+Math.sin(t*.35)*.45;body.position.y=Math.sin(t*2)*.012;head.rotation.z=Math.sin(t*.9)*.04;
+  turnV*=dragging?1:.95;if(!dragging)spin+=turnV;root.rotation.y=(reduce?-.35:-.35+Math.sin(t*.35)*.2)+spin;body.position.y=Math.sin(t*2)*.012;head.rotation.z=Math.sin(t*.9)*.04;
   const bl=(t%4)<.12?.15:1;eyes.forEach(e=>e.scale.y=bl);
   props.forEach(g=>{g.position.y=g.userData.y+Math.sin(t*1.6)*.015});holoCode.position.y=1.05+Math.sin(t*1.3)*.04;holoTeam.position.y=1.05+Math.sin(t*1.3)*.04;
-  bots.forEach((B,i)=>{const want=i<S.bots?1:0;B.show+=(want-B.show)*.07;B.b.visible=B.show>.03;const a=t*B.sp+B.ph;B.b.position.set(Math.cos(a)*B.r,B.y+Math.sin(t*1.5+i)*.06,Math.sin(a)*B.r);B.b.scale.setScalar(1.25*B.show);B.b.lookAt(cam.position.x,B.b.position.y,cam.position.z)});
+  bots.forEach((B,i)=>{const want=i<S.bots?1:0;B.show+=(want-B.show)*.07;B.b.visible=B.show>.03;const a=t*B.sp+B.ph;B.b.position.set(Math.cos(a)*B.r,B.y+Math.sin(t*1.5+i)*.06,Math.sin(a)*B.r);B.b.scale.setScalar(.62*B.show);B.b.lookAt(cam.position.x,B.b.position.y,cam.position.z)});
   let k=0;for(let i=0;i<9;i++){const a=bots[i].b.position,b=(i+1<S.bots)?bots[i+1].b.position:a;lp.set([a.x,a.y,a.z,b.x,b.y,b.z],k);k+=6}linkG.attributes.position.needsUpdate=true;links.material.opacity=st>=3?.5:0;
   R.render(scene,cam);placeKid(t)}
- const kp=$('#kidph'),kimgs=[...kp.querySelectorAll('img')];let tiltX=0,tiltY=0,tx=0,ty=0,drawP=0;
+ const kp=$('#kidph'),kimgs=[...kp.querySelectorAll('img')];let tiltX=0,tiltY=0,tx=0,ty=0,drawP=0,flipT=1,swapped=true;
+ const stick=cv.parentElement;stick.style.cursor='grab';stick.style.touchAction='pan-y';
+ stick.addEventListener('pointerdown',e=>{if(e.target.closest('button,a,.rl'))return;dragging=true;lastX=e.clientX;turnV=0;stick.style.cursor='grabbing';stick.setPointerCapture&&stick.setPointerCapture(e.pointerId)});
+ stick.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX;lastX=e.clientX;spin+=dx*.008;turnV=dx*.008;look=Math.max(-30,Math.min(30,look+dx*.35))});
+ const endDrag=()=>{if(!dragging)return;dragging=false;stick.style.cursor='grab'};stick.addEventListener('pointerup',endDrag);stick.addEventListener('pointercancel',endDrag);
  addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*2;ty=((e.clientY-r.top)/r.height-.5)*2},{passive:true});
  const ANC={become:[.5,.015],skill:[.24,.4],tool:[.74,.38],build:[.5,1]};
  function placeKid(t){const w=cv.clientWidth,h=cv.clientHeight,ox=cv.offsetLeft,oy=cv.offsetTop;
   v.set(0,0,0);root.localToWorld(v);v.project(cam);const px=ox+(v.x*.5+.5)*w,py=oy+(-v.y*.5+.5)*h;
-  const kh=Math.min(h*.8,w*1.15)*curSc,kw=kh*.62;
+  const topLim=mobile?oy+8:84;const room=Math.max(160,py-topLim);const kh=Math.min(room,h*.8,w*1.15)*(.8+.2*Math.max(0,Math.min(1,(curSc-.72)/.31))),kw=kh*.62;
   kp.style.width=kw+'px';kp.style.height=kh+'px';kp.style.left=(px-kw/2)+'px';kp.style.top=(py-kh+kh*.015)+'px';
   tiltX+=(tx-tiltX)*.06;tiltY+=(ty-tiltY)*.06;
-  kp.style.transform=reduce?'none':`perspective(900px) rotateY(${tiltX*7}deg) rotateX(${-tiltY*3}deg) translateY(${Math.sin(t*1.6)*3}px)`;
+  if(!dragging)look*=.88;
+  let flipDeg=0;if(flipT<1){flipT=Math.min(1,flipT+.045);const e=flipT<.5?flipT*2:(flipT-.5)*2;flipDeg=flipT<.5?90*e*e:-90*(1-e)*(1-e);if(flipT>=.5&&!swapped){swapped=true;kimgs.forEach((m,j)=>m.classList.toggle('on',j===st))}}
+  const turnDeg=Math.max(-30,Math.min(30,look));
+  kp.style.transform=reduce?'none':`perspective(1000px) rotateY(${turnDeg+flipDeg+tiltX*6}deg) rotateX(${-tiltY*2.5}deg) translateY(${Math.sin(t*1.6)*3}px)`;
+  kp.style.filter=`brightness(${1-Math.abs(flipDeg)/300})`;
   if(mobile)return;drawP=Math.min(1,drawP+.035);
   const kr=kimgs[st].getBoundingClientRect(),sr=svg.getBoundingClientRect();let out='';
   // the visible figure is narrower than its box: use the image's real drawn width
   const im=kimgs[st],ratio=im.naturalWidth&&im.naturalHeight?im.naturalWidth/im.naturalHeight:.4,dh=kr.height,dw=Math.min(kr.width,dh*ratio),dx=kr.left+(kr.width-dw)/2;
   for(const k of Object.keys(ANC)){const ax=dx+dw*ANC[k][0]-sr.left,ay=kr.top+dh*ANC[k][1]-sr.top;
    const r=LB[k].getBoundingClientRect();let lx,ly;
-   if(k==='skill'){lx=r.right-sr.left;ly=r.top+r.height/2-sr.top}else if(k==='tool'){lx=r.left-sr.left;ly=r.top+r.height/2-sr.top}else if(k==='become'){lx=r.left+r.width/2-sr.left;ly=r.bottom-sr.top}else{lx=r.left+r.width/2-sr.left;ly=r.top-sr.top}
-   const vert=k==='become'||k==='build';const c1x=vert?lx:lx+(ax-lx)*.55,c1y=vert?ly+(ay-ly)*.55:ly,c2x=vert?ax:ax-(ax-lx)*.15,c2y=vert?ay-(ay-ly)*.15:ay;
+   if(k==='skill'){lx=r.right-sr.left;ly=r.top+r.height/2-sr.top}else if(k==='tool'||k==='become'){lx=r.left-sr.left;ly=r.top+r.height/2-sr.top}else{lx=r.left+r.width/2-sr.left;ly=r.top-sr.top}
+   const vert=k==='build';const c1x=vert?lx:lx+(ax-lx)*.55,c1y=vert?ly+(ay-ly)*.55:ly,c2x=vert?ax:ax-(ax-lx)*.15,c2y=vert?ay-(ay-ly)*.15:ay;
    const L=Math.hypot(ax-lx,ay-ly)*1.3+20;
    out+=`<path d="M${lx},${ly} C${c1x},${c1y} ${c2x},${c2y} ${ax},${ay}" fill="none" stroke="url(#rg)" stroke-width="2" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-drawP)}"/>`;
    out+=`<circle cx="${lx}" cy="${ly}" r="4" fill="#fff" stroke="#C8460D" stroke-width="2" opacity="${drawP}"/>`;
    out+=`<circle cx="${ax}" cy="${ay}" r="${5*drawP}" fill="#C8460D"/><circle cx="${ax}" cy="${ay}" r="${8+4*Math.sin(t*3)}" fill="none" stroke="#C8460D" stroke-width="1.5" opacity="${.35*drawP}"/>`}
   svg.innerHTML='<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F26B2A"/><stop offset="1" stop-color="#C8460D"/></linearGradient></defs>'+out}
  frame();
- return{stage(i){st=i;apply();kidG.visible=false;drawP=0;kimgs.forEach((m,j)=>m.classList.toggle('on',j===i))},gender(g){gd=g;apply();kidG.visible=false}};
+ return{stage(i){st=i;apply();kidG.visible=false;drawP=0;if(reduce){kimgs.forEach((m,j)=>m.classList.toggle('on',j===i));return}flipT=0;swapped=false;turnV+=.12},gender(g){gd=g;apply();kidG.visible=false}};
 }
 // scroll -> stage
 const road=$('#roadmap');
@@ -1067,6 +1077,7 @@ $('#rtime').addEventListener('click',e=>{const b=e.target.closest('.rstop');if(!
 $('#rplay').addEventListener('click',()=>{if(auto){stopAuto();return}$('#rplay').setAttribute('aria-pressed','true');$('#rplay').textContent='Stop';let i=0;setStage(0);stage=0;auto=setInterval(()=>{i++;if(i>5){stopAuto();return}setStage(i)},3200)});
 addEventListener('wheel',stopAuto,{passive:true});addEventListener('touchmove',stopAuto,{passive:true});
 $$('.rseg button').forEach(b=>b.addEventListener('click',()=>{gender=b.dataset.g;$$('.rseg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(kid)kid.gender(gender)}));
+addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const r=road.getBoundingClientRect();if(r.top>innerHeight*.3||r.bottom<innerHeight*.7)return;if(/input|select|textarea/i.test(document.activeElement.tagName))return;e.preventDefault();stopAuto();const i=Math.max(0,Math.min(5,stage+(e.key==='ArrowRight'?1:-1)));const span=road.offsetHeight-innerHeight;scrollTo({top:road.offsetTop+span*(i+.5)/6,behavior:'smooth'});setStage(i)});
 window.__road=i=>{stage=-1;setStage(i)};
 }
 </script>
