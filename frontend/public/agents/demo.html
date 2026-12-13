@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Play the demo · TiEEdu Agent Lab</title>
-<meta name="description" content="Play two real TiEEdu Agent Lab missions: Who's at the door and The parcel uncle. Voiced in Hindi and English.">
+<meta name="description" content="Play two real TiEEdu Agent Lab missions: Who's at the door and The parcel uncle. Voiced in English and Hindi.">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -156,7 +156,7 @@ h1{font:800 clamp(24px,3.4vw,34px)/1.05 'Baloo 2',sans-serif;margin:0;letter-spa
 
 .studio,.notes{display:none!important}
 .wrap{display:flex;flex-direction:column}
-#chal{order:-1}
+#chal{order:5}
 .chal{padding-block:0 14px}
 header{order:-2}
 .back{color:var(--ink);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--line)}
@@ -180,6 +180,34 @@ header{flex-wrap:wrap;gap:8px;padding-block:12px 8px}header h1{font-size:24px}he
 .build .actions .run{height:54px;font-size:20px}.build .actions .sec{height:54px}
 .win .box{padding:16px}.win h3{font-size:24px}
 }
+
+header .back span{margin-left:2px}
+.mchips{display:flex;gap:6px;margin-left:auto}
+.mchips button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:700 14px 'Baloo 2',sans-serif;color:var(--soft);cursor:pointer}
+.mchips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#train .card,#tray .card{touch-action:none;user-select:none;-webkit-user-select:none}
+.card.dragging{opacity:.35}
+.card.dropok{box-shadow:0 0 0 4px #FFC25C,0 0 0 9px rgba(255,194,92,.25);transform:scale(1.05)}
+.ghost{position:fixed;left:0;top:0;width:84px;min-height:84px;border-radius:16px;border:3px solid;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 13px 'Baloo 2',sans-serif;background:#fff;z-index:100;pointer-events:none;box-shadow:0 18px 30px -10px rgba(43,33,24,.45)}
+.ghost.on{display:flex}.ghost svg{width:30px;height:30px}.ghost small{display:none}
+.dhint{position:absolute;left:50%;top:-58px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:999px;padding:8px 14px;font:700 14px 'Baloo 2',sans-serif;white-space:nowrap;animation:bob2 1.4s ease-in-out infinite;z-index:31}
+.dhint::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg)}
+@keyframes bob2{50%{transform:translate(-50%,-6px)}}
+@media(max-width:760px){
+header{gap:8px;padding:8px 0}header .back{height:38px;padding:0 12px 0 8px;font-size:14px}
+.chal{margin-top:6px}
+.build{display:block!important;padding:8px 0 0!important}
+.build>.panel:first-child{padding:8px 10px;border-radius:18px}
+.build>.panel:first-child h2,.build>.panel:first-child .hint,#mtitle{display:none!important}
+.build>.panel:first-child .train{padding-bottom:10px}
+.build>.panel:nth-child(2){position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:29;border-radius:22px 22px 0 0;padding:10px 12px 8px;border:0;box-shadow:0 -10px 24px -14px rgba(43,33,24,.45);background:#FFFDF8}
+.build>.panel:nth-child(2) h2,.build>.panel:nth-child(2) .hint{display:none!important}
+.build>.panel:nth-child(2)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:#E2D6C3;margin:0 auto 8px}
+#tray{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px}
+#tray .card{min-height:70px;font-size:12.5px;padding:4px;border-width:2.5px}#tray .card svg{width:26px;height:26px}
+body{padding-bottom:270px!important}
+.build .actions{border-top:1px solid var(--line)}
+}
 </style>
 </head>
 <body>
@@ -187,9 +215,8 @@ header{flex-wrap:wrap;gap:8px;padding-block:12px 8px}header h1{font-size:24px}he
 
 <div class="wrap">
 <header>
-  <a class="back" href="/agents">← Agent Lab</a>
-  <h1>Play the demo</h1>
-  <span class="tag">Two real missions · Hindi + English voices · Sound on</span>
+  <a class="back" href="/agents" aria-label="Back to Agent Lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Agent Lab</span></a>
+  <div class="mchips" role="group" aria-label="Mission"><button type="button" data-mc="1" aria-pressed="true">Mission 1</button><button type="button" data-mc="2" aria-pressed="false">Mission 2</button></div>
 </header>
 
 <div class="stage" id="stage">
@@ -365,7 +392,7 @@ header{flex-wrap:wrap;gap:8px;padding-block:12px 8px}header h1{font-size:24px}he
   <div class="row"><button id="wnext" style="background:#B4560A;color:#fff">Next challenge</button><button id="wagain" style="background:#F1E6D2;color:#2B2118">Play again</button></div>
 </div></div>
 <div class="hud">
-  <button class="langbtn" id="lang" aria-label="Voice language">हिंदी</button>
+  <button class="langbtn" id="lang" aria-label="Switch language">हिंदी</button>
   <div class="stars" id="stars" aria-label="0 of 3 stars"></div>
   <button class="iconbtn" id="snd" aria-pressed="true" aria-label="Sound on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg></button>
 </div>
@@ -433,7 +460,7 @@ const CARDS={
 const $=s=>document.querySelector(s);
 const tikoG=$('#tiko'),body=$('#tikobody'),bubble=$('#bubble'),door=$('#door'),mum=$('#mumtalk'),gl=$('#glitch'),ring=$('#bellring');
 let train=['bell',null,null,null],running=false,sound=true,ac=null;
-const cardLabel=c=>lang==='hi'?`${c.hi}<small>${c.t}</small>`:`${c.t}<small>${c.hi}</small>`;
+const cardLabel=c=>lang==='hi'?`${c.hi}<small>${c.t}</small>`:c.t;
 const icon=(c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c.c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c.i}</svg>`;
 function drawTrain(lit){
  $('#train').innerHTML=train.map((id,n)=>id?`<button class="card k-${CARDS[id].k}${lit===n?' lit':''}" data-n="${n}" aria-label="Wagon ${n+1}: ${CARDS[id].t}">${icon(CARDS[id])}${cardLabel(CARDS[id])}</button>`:`<button class="card empty" data-n="${n}" aria-label="Empty wagon ${n+1}">${lang==='hi'?'डिब्बा':'Wagon'} ${n+1}</button>`).join('');
@@ -446,7 +473,7 @@ function drawStars(n){
  $('#stars').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${i<n?'#F2A93B':'#E6D8C1'}"/></svg>`).join('');
 }
 const mb=$('#mbubble');
-let lang='hi',voices=[];
+let lang='en',voices=[];
 const LINES={
  intro:{who:'tiko',hi:'अरे! दरवाज़े पे कोई आया है। अब मैं क्या करूँ? तुम कार्ड लगाओ, फिर RUN दबाना!',en:'Oh! Someone is at the door. What do I do now? You put the cards, then press RUN!'},
  bell:{who:'tiko',hi:'घंटी बजी! रुको, देखता हूँ कौन आया है।',en:'The bell! Wait, let me see who it is.'},
@@ -503,7 +530,7 @@ function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 const FEM=/swara|neerja|heera|kalpana|lekha|veena|aditi|raveena|female|zira|aria|jenny|google हिन्दी/i,MAL=/madhur|prabhat|ravi|hemant|rishi|male|david|guy/i;
 function pickVoice(who){const want=lang==='hi'?/^hi/i:/^en[-_]in/i;let pool=voices.filter(v=>want.test(v.lang));if(!pool.length&&lang==='en')pool=voices.filter(v=>/^en/i.test(v.lang));const nat=pool.filter(v=>/natural|online|google/i.test(v.name));const g=who==='mummy'?FEM:MAL;return nat.find(v=>g.test(v.name))||pool.find(v=>g.test(v.name))||nat[0]||pool[0]||null}
-function fill(el,who,L){el.textContent='';const t=document.createElement('span');t.className='who';t.textContent=who==='mummy'?'Mummy':who==='uncle'?'Uncle':'Tiko';el.append(t,document.createElement('br'),L[lang]);const sm=document.createElement('small');sm.textContent=L[lang==='hi'?'en':'hi'];el.append(sm)}
+function fill(el,who,L){el.textContent='';const t=document.createElement('span');t.className='who';t.textContent=who==='mummy'?'Mummy':who==='uncle'?'Uncle':'Tiko';el.append(t,document.createElement('br'),L[lang]);if(lang==='hi'){const sm=document.createElement('small');sm.textContent=L[lang==='hi'?'en':'hi'];el.append(sm)}}
 function speak(who,text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};const est=900+text.length*(lang==='hi'?75:60);if(!sound||!('speechSynthesis' in window)){setTimeout(fin,est);return}try{const u=new SpeechSynthesisUtterance(text);const v=pickVoice(who);if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='hi'?'hi-IN':'en-IN';u.rate=who==='tiko'?1.0:0.92;u.pitch=who==='tiko'?1.5:1.0;u.volume=1;u.onend=fin;u.onerror=fin;setTimeout(fin,est*2.2);speechSynthesis.speak(u)}catch(e){setTimeout(fin,est)}})}
 async function talk(who,L){const el=who==='mummy'?mb:who==='uncle'?$('#ububble'):bubble;fill(el,who,L);el.style.opacity=1;el.classList.add('talking');const ch=who==='uncle'?null:document.getElementById(who==='mummy'?'mummy':'tiko');if(ch){ch.classList.add('talk');if(who==='mummy'&&/^(askM|openM|openM2|p_askM|p_askM2|p_takeM)$/.test(L.id))ch.classList.add('no');if(L.id==='winM'||L.id==='p_winM')ch.classList.add('happy')}const rec=recorded[lang+'-'+L.id]||builtIn[lang+'-'+L.id];let ok=false;if(sound&&rec)ok=await playRec(rec);if(!ok)await speak(who,L[lang]);el.classList.remove('talking');if(ch)ch.classList.remove('talk','no');await wait(60)}
 function say(en,hi){fill(bubble,'tiko',{en,hi})}
@@ -603,7 +630,7 @@ $('#wagain').addEventListener('click',()=>{hideWin();lastTrain=[];train=['bell',
 $('#wnext').addEventListener('click',()=>{hideWin();if(cur==='door')loadMission('parcel');else $('#chal').scrollIntoView({behavior:'smooth',block:'center'})});
 document.querySelector('.clist').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||running)return;const k=c.dataset.c;if(k==='1'){if(cur!=='door')loadMission('door');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}if(k==='2'){if(!m2Open()){talk('tiko',LINES.p_locked);return}if(cur!=='parcel')loadMission('parcel');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}talk('tiko',LINES.soon)});
 drawChallenges();applyLang();
-$('#lang').addEventListener('click',e=>{if(running)return;lang=lang==='hi'?'en':'hi';e.currentTarget.textContent=lang==='hi'?'हिंदी':'English';show(MISSIONS[cur].intro);drawVoices();applyLang();drawTrain(-1);drawTray();drawChallenges();if(!$('#win').hidden)showWin(MISSIONS[cur],false)});
+$('#lang').addEventListener('click',e=>{if(running)return;lang=lang==='hi'?'en':'hi';e.currentTarget.textContent=lang==='hi'?'English':'हिंदी';show(MISSIONS[cur].intro);drawVoices();applyLang();drawTrain(-1);drawTray();drawChallenges();if(!$('#win').hidden)showWin(MISSIONS[cur],false)});
 $('#snd').addEventListener('click',e=>{sound=!sound;if(!sound){try{speechSynthesis.cancel()}catch(x){}}e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.setAttribute('aria-label',sound?'Sound on':'Sound off')});
 const SLOTS=[
  {id:'bg',t:'Room background',d:'Empty living room, no people, no door on the right wall',img:'#img-bg',hide:['#room1','#room2','#room3','#paperfx']},
@@ -624,11 +651,43 @@ drawVoices();
 show('intro');
 const st=$('#stage');st.addEventListener('dragover',e=>e.preventDefault());st.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))setSlot('bg',URL.createObjectURL(f))});
 drawTrain(-1);drawTray();drawStars(0);
+window.__lab={train:()=>train,set:(i,v)=>{train[i]=v},redraw:()=>drawTrain(-1),running:()=>running,tick:f=>tone(f,0,.08),full:()=>show('full')};
 }
 </script>
 <script>
 {if(innerWidth<760){const st=document.querySelector('.stage');const box=document.createElement('div');box.className='stickybox';st.parentNode.insertBefore(box,st);box.append(st);
  const strip=document.createElement('div');strip.className='talkstrip';box.append(strip);['#bubble','#mbubble','#ububble'].forEach(q=>{const b=document.querySelector(q);if(b)strip.append(b)})}}
+</script>
+<script>
+{const L=window.__lab;if(L){
+ const $=s=>document.querySelector(s);
+ // mission chips drive the existing challenge cards
+ const chips=[...document.querySelectorAll('.mchips button')];
+ chips.forEach(b=>b.addEventListener('click',()=>{const c=document.querySelector(`.cc[data-c="${b.dataset.mc}"]`);if(c)c.click()}));
+ const mt=$('#mtitle');const syncChips=()=>{const two=/2/.test(mt.textContent);chips.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mc==='2')===two)))};
+ new MutationObserver(syncChips).observe(mt,{childList:true,characterData:true,subtree:true});syncChips();
+ // drag and drop (plus tap, which the page already handles)
+ const ghost=document.createElement('div');ghost.className='ghost';document.body.append(ghost);
+ let drag=null,over=null,eatClick=false;
+ const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+ document.addEventListener('pointerdown',e=>{const c=e.target.closest('#tray .card[data-id],#train .card[data-n]');if(!c||L.running())return;
+  const from=c.dataset.n!=null?+c.dataset.n:-1;const id=from>=0?L.train()[from]:c.dataset.id;if(!id)return;drag={id,from,x:e.clientX,y:e.clientY,el:c,moved:false}});
+ document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.moved=true;
+   ghost.innerHTML=drag.el.innerHTML;ghost.className='ghost on '+[...drag.el.classList].filter(k=>k.startsWith('k-')).join(' ');ghost.style.borderColor=getComputedStyle(drag.el).borderColor;drag.el.classList.add('dragging');hideHint()}
+  e.preventDefault();ghost.style.transform=`translate(${e.clientX-42}px,${e.clientY-60}px) rotate(-4deg) scale(1.08)`;
+  const t=document.elementFromPoint(e.clientX,e.clientY);const w=t&&t.closest('#train .card[data-n]');if(over&&over!==w)over.classList.remove('dropok');over=w;if(w)w.classList.add('dropok')},{passive:false});
+ const end=e=>{if(!drag)return;const d=drag;drag=null;ghost.className='ghost';if(over)over.classList.remove('dropok');
+  if(!d.moved)return;eatClick=true;setTimeout(()=>eatClick=false,50);d.el.classList.remove('dragging');
+  const t=document.elementFromPoint(e.clientX,e.clientY);const w=t&&t.closest('#train .card[data-n]');over=null;
+  if(w){const i=+w.dataset.n;if(d.from>=0){const tr=L.train(),a=tr[i];L.set(i,d.id);L.set(d.from,a??null)}else L.set(i,d.id);L.tick(650);buzz();L.redraw()}
+  else if(d.from>=0){L.set(d.from,null);L.tick(380);L.redraw()}};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefault()}},true);
+ // first-time hint above the tray (phones)
+ let hint=null;function hideHint(){if(hint){hint.remove();hint=null}}
+ if(innerWidth<760){const tp=document.querySelector('.build>.panel:nth-child(2)');hint=document.createElement('div');hint.className='dhint';hint.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC25C" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Drag a card into a wagon';tp.append(hint);
+  document.getElementById('tray').addEventListener('click',hideHint)}
+}}
 </script>
 </body>
 </html>
