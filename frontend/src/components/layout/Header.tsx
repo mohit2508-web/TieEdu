@@ -374,6 +374,10 @@ export const Header: React.FC = () => {
                 </Link>
               );
             })}
+            {/* Agent Lab is a static page (public/agents), so a plain link, not next/link. */}
+            <a href="/agents" className="nav-link relative" data-testid="nav-agent-lab">
+              Agent Lab
+            </a>
           </nav>
         </div>
 
