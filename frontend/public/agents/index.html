@@ -396,6 +396,17 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;
 .kglow{position:absolute;left:-30%;right:-30%;top:8%;bottom:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,170,110,.35),rgba(255,170,110,0));z-index:-1}
 .rhint{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);padding:0 4px}
 @media(max-width:860px){.rhint{display:none}}
+@media(max-width:860px){
+.road .rhead{top:76px;left:16px;right:16px}.road .rcls{font-size:38px;margin:6px 0 2px}.road .rsum{font-size:14px;max-width:none}
+.road .rctl{position:absolute;right:0;top:0;margin:0}
+.rstick canvas{top:200px!important;height:calc(100% - 200px - 250px)!important;opacity:1!important}
+.rlgrid{position:absolute;left:16px;right:16px;bottom:74px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;z-index:3}
+.rlgrid .rl{position:static!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;max-width:none;padding:8px 10px;border-radius:14px}
+.rlgrid .rl b{font-size:13px;line-height:1.25}.rlgrid .rl em{font-size:11px}
+.road .rtime{left:12px;right:12px;bottom:14px;z-index:3}.road .rstop{font-size:10px}
+.tabs{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:0 16px 4px}.tabs button{flex:none;scroll-snap-align:start}
+.jsteps .js .jt{background:rgba(18,14,12,.9)}
+}
 .addph{display:none!important}.ph .lbl span{display:none!important}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13.5px;color:var(--soft)}.consent input{height:18px;width:18px;margin-top:2px;flex:none}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
@@ -916,6 +927,7 @@ const NAMES=['Class 3–5','Class 6–8','Class 9–10','Class 11–12','College
 $('#rtime').insertAdjacentHTML('beforeend',NAMES.map((n,i)=>`<button type="button" class="rstop" data-i="${i}"><i></i>${n}</button>`).join(''));
 let stage=-1,gender='girl',auto=null;
 const LB={become:$('#lb-become'),skill:$('#lb-skill'),tool:$('#lb-tool'),build:$('#lb-build')};
+if(innerWidth<860){const g=document.createElement('div');g.className='rlgrid';['become','build','skill','tool'].forEach(k=>g.append(LB[k]));$('#roadmap .rstick').append(g)}
 function setText(i){const R=RS[i];$('#rstage').textContent=`Stage ${i+1} of 6`;$('#rcls').textContent=R.cls;$('#rsum').textContent=R.sum;
  Object.entries(LB).forEach(([k,el],j)=>{el.classList.add('swap');setTimeout(()=>{el.querySelector('b').textContent=R[k];el.classList.remove('swap')},reduce?0:180+j*60)});
  $$('.rstop').forEach((b,j)=>{b.classList.toggle('on',j===i);b.classList.toggle('done',j<=i)});$('#rfill').style.width=(i/5*100)+'%'}
