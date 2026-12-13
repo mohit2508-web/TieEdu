@@ -56,6 +56,10 @@ export default function SchoolsPage({ stats, ladder }: { stats: SchoolStat[]; la
                 <a href="/books/agent-lab-for-schools.pdf" download className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-[#16201B] px-6 text-[16px] font-semibold hover:bg-[#16201B] hover:text-[#FAF6EE]">
                   <Download className="h-4 w-4" aria-hidden /> School book (PDF)
                 </a>
+                {/* /agents is a static page (public/agents), so a plain link. */}
+                <a href="/agents" className="inline-flex min-h-[52px] items-center gap-2 rounded-full px-4 text-[16px] font-semibold text-[#0E4D3C] underline-offset-4 hover:underline" data-testid="schools-agents-link">
+                  See the Agent Lab <ArrowRight className="h-4 w-4" aria-hidden />
+                </a>
               </div>
               <dl className="grid max-w-[560px] grid-cols-2 gap-x-6 gap-y-4 border-t border-[#E7DDCB] pt-6 sm:grid-cols-4" data-testid="school-stats">
                 {stats.map((s) => (

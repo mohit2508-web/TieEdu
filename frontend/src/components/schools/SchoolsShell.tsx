@@ -226,6 +226,9 @@ export function SchoolsShell({ title, description, path, children, jsonLd }: { t
           </div>
           <div className="flex flex-col gap-2 text-[15px]">
             <span className="font-semibold">TiEEdu</span>
+            <a href="/agents" className="text-[#4F5A54] hover:text-[#16201B]">
+              Agent Lab tour
+            </a>
             <Link href="/playground" className="text-[#4F5A54] hover:text-[#16201B]">
               Agent Lab for learners
             </Link>
