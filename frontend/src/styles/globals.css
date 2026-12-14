@@ -3117,6 +3117,20 @@ body {
   max-width: 100%;
   overflow-x: auto;
 }
+/* Lesson blocks inside the reader follow the reader's text size, and their
+   small print never drops under 13px. Labels are sentence case here. */
+.reader-scope [data-block] .text-sm { font-size: max(15px, calc(var(--reader-size, 18px) * 0.9)); line-height: 1.6; }
+.reader-scope [data-block] .text-xs { font-size: max(13px, calc(var(--reader-size, 18px) * 0.78)); }
+.reader-scope [data-block] .text-base { font-size: var(--reader-size, 18px); }
+.reader-scope [data-block] .uppercase { text-transform: none; letter-spacing: normal; }
+.reader-scope [data-block] .tracking-wider,
+.reader-scope [data-block] .tracking-widest { letter-spacing: normal; }
+.reader-scope [data-block] p,
+.reader-scope [data-block] li { line-height: var(--reader-lh, 1.7); }
+.reader-scope [data-block='table'] td,
+.reader-scope [data-block='table'] th { white-space: normal; min-width: 7.5rem; vertical-align: top; }
+.reader-scope [data-block='callout'] > div { border-left-width: 0; border-radius: 1rem; }
+.reader-scope [data-block='diagram'] svg { max-width: 100%; height: auto; }
 .reader-page[data-paper='white'] {
   --rgb-bg-app: 255 255 255;
   --bg-app: #fff;

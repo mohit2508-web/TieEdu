@@ -232,7 +232,11 @@ export const LessonPlayer: React.FC<{
       {blockList.length > 0 && (
         <section className="mb-8 space-y-5">
           {blockList.map((block) => (
-            <ContentBlockRenderer key={block.id} block={block} />
+            /* `data-block` lets the reader's CSS scale and calm each block
+               without changing how blocks look elsewhere (vaults, guides). */
+            <div key={block.id} data-block={block.block_type}>
+              <ContentBlockRenderer block={block} />
+            </div>
           ))}
         </section>
       )}
@@ -272,7 +276,7 @@ export const LessonPlayer: React.FC<{
         </p>
       )}
 
-      <LessonQa lessonId={lesson.id} courseSlug={courseSlug} />
+      <LessonQa lessonId={lesson.id} courseSlug={courseSlug} collapsible />
     </article>
   );
 };
@@ -386,7 +390,7 @@ const QuizForm: React.FC<{
         <div>
           {oneAtATime ? (
             <>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <p className="mb-3 text-[15px] text-[var(--text-muted)]">
                 Question {focusedQ + 1} of {questions.length}
               </p>
               {(() => {
@@ -394,7 +398,7 @@ const QuizForm: React.FC<{
                 if (!q) return null;
                 return (
                   <fieldset key={q.id} className="last:mb-0">
-                    <legend className="mb-2 text-sm font-semibold text-[var(--ink)]">
+                    <legend className="mb-3 text-[17px] font-semibold leading-snug text-[var(--ink)]">
                       {focusedQ + 1}. {q.prompt}
                     </legend>
                     <div className="space-y-1.5">
@@ -404,7 +408,7 @@ const QuizForm: React.FC<{
                           <label
                             key={oi}
                             className={[
-                              'flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors',
+                              'flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-base transition-colors',
                               selected
                                 ? 'border-[var(--brand-sky)] bg-[var(--brand-sky-soft)]'
                                 : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]',
@@ -415,7 +419,7 @@ const QuizForm: React.FC<{
                               name={q.id}
                               checked={selected}
                               onChange={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
-                              className="mt-0.5 accent-[var(--brand-sky)]"
+                              className="mt-1 h-4 w-4 shrink-0 accent-[var(--brand-sky)]"
                             />
                             <span className="text-[var(--text-body)]">{opt}</span>
                           </label>
@@ -464,7 +468,7 @@ const QuizForm: React.FC<{
           ) : (
             questions.map((q, qi) => (
               <fieldset key={q.id} className="mb-5 last:mb-0">
-                <legend className="mb-2 text-sm font-semibold text-[var(--ink)]">
+                <legend className="mb-3 text-[17px] font-semibold leading-snug text-[var(--ink)]">
                   {qi + 1}. {q.prompt}
                 </legend>
                 <div className="space-y-1.5">
@@ -474,7 +478,7 @@ const QuizForm: React.FC<{
                       <label
                         key={oi}
                         className={[
-                          'flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors',
+                          'flex min-h-[48px] cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-base transition-colors',
                           selected
                             ? 'border-[var(--brand-sky)] bg-[var(--brand-sky-soft)]'
                             : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]',
@@ -485,7 +489,7 @@ const QuizForm: React.FC<{
                           name={q.id}
                           checked={selected}
                           onChange={() => setAnswers((a) => ({ ...a, [q.id]: oi }))}
-                          className="mt-0.5 accent-[var(--brand-sky)]"
+                          className="mt-1 h-4 w-4 shrink-0 accent-[var(--brand-sky)]"
                         />
                         <span className="text-[var(--text-body)]">{opt}</span>
                       </label>

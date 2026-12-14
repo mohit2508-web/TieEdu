@@ -157,3 +157,12 @@ Mock-ups to choose from: https://claude.ai/artifact/LR9WzSdKsdPWMYYX9jzns3
     - a white band with About (and intro video) beside a ruled Credentials list, Teaches in, and Also reviewed
     - "Courses by …" with a "Start with" line; per-category headings only when the author teaches in several categories
   - Admin author editor shows the square crop next to the round one, so the focus sliders fit both.
+- **Phase 3 (2026-12-14, `feat/course-reader`):**
+  - Inside the reader only, each lesson block follows the text-size setting, small print never goes under 13px, and labels are sentence case. Other pages that use the same blocks are unchanged.
+  - Table cells wrap instead of running off the screen.
+  - Callouts become soft rounded boxes without the left stripe.
+  - Diagrams fit the width, and a tap opens them full size in a sheet. This also applies wherever diagrams appear.
+  - Quiz options are 48px tall with 16px text. The question counter is in sentence case.
+  - Questions about the lesson sit behind a closed "Questions about this lesson (n)" row.
+  - The 11px Q&A badges are now 13px. The phone action bar note is no longer uppercase.
+  - Not done: stacking tables into rows on very small phones (they scroll sideways instead).
