@@ -359,7 +359,12 @@ export default function LessonReaderPage({ initialCourse }: { initialCourse: Cou
 
         {/* On this page + who wrote it (wide screens). */}
         <aside className="hidden xl:block">
-          <div className="sticky top-[60px] max-h-[calc(100dvh-60px)] overflow-y-auto border-l border-[var(--border-subtle)] px-5 py-11">
+          <div
+            className={cn(
+              'sticky top-[60px] max-h-[calc(100dvh-60px)] overflow-y-auto px-5 py-11',
+              (toc.length > 1 || (course?.library?.authors?.length || 0) > 0) && 'border-l border-[var(--border-subtle)]'
+            )}
+          >
             {toc.length > 1 && (
               <nav aria-label="On this page">
                 <p className="mb-2 font-display text-[15px] font-semibold">On this page</p>

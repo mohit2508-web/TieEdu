@@ -291,7 +291,13 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
       // never bring the last module into view. This is the outline for a
       // fifteen-module course, so "cannot reach the end" was a real dead end rather
       // than a cosmetic one.
-      className="lg:sticky lg:top-[var(--rail-top)] lg:max-h-[var(--rail-max-h)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+      // In the lesson reader the rail's own container is the sticky, scrolling
+      // column, so the outline adds no sticky offset of its own there.
+      className={
+        hideMobileTrigger
+          ? undefined
+          : 'lg:sticky lg:top-[var(--rail-top)] lg:max-h-[var(--rail-max-h)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+      }
     >
       {/* Small screens: a bottom sheet, so opening the outline does not reflow the
           page. It used to be an inline collapse panel, which meant that expanding a

@@ -166,3 +166,25 @@ Mock-ups to choose from: https://claude.ai/artifact/LR9WzSdKsdPWMYYX9jzns3
   - Questions about the lesson sit behind a closed "Questions about this lesson (n)" row.
   - The 11px Q&A badges are now 13px. The phone action bar note is no longer uppercase.
   - Not done: stacking tables into rows on very small phones (they scroll sideways instead).
+- **Phase 7 (2026-12-15, `feat/course-reader`):**
+  - Ran the built site locally: backend on its JSON store with no database, `next start`, headless Chrome.
+  - **Passed:**
+    - Reader at 360 and 390 (true widths, in a frame), at 520 and 768, and at 1280 and 1440: no sideways scroll, one bottom bar.
+    - Night with Literata at 20px and relaxed spacing.
+    - Old saved settings (`xl`, easy font, contrast) open as 22px, Atkinson, White.
+    - `?lesson=` returns 308 to the reader; an unknown course returns 404.
+    - Course page at 390 and 1440.
+  - **Fixed after the check:**
+    - Empty gap above the desktop contents rail.
+    - Empty right rail border on lessons without headings.
+    - Desktop cover cropped at 4:3 (generated covers are 16:9).
+    - The old dark "PRICE" sticky card repeating the hero's button; it is now removed.
+    - Capstone and certificate cards toned down (no uppercase labels).
+  - **Not checked:**
+    - Author page and authors section with real data: no local author records.
+    - Hindi lesson text: no Hindi lesson locally.
+    - Lighthouse score: no Lighthouse on this machine.
+    - Real phones.
+  - **Seen, not fixed:**
+    - The "What you will learn" block looks muddy grey-green in Night. It uses fixed colours from the shared block renderer.
+    - The locked lesson row squeezes "12 min" next to the lock reason. This is the existing `LessonRow`.

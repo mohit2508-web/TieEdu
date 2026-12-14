@@ -49,7 +49,6 @@ import { API_BASE_URL, apiAssetUrl } from '@/lib/api';
 import { serverApiBase } from '@/lib/companyPagesApi';
 import {
   courseCta,
-  courseIncludes,
   formatDuration,
   formatEnrolled,
   formatLessonCount,
@@ -461,15 +460,6 @@ export default function CoursePage({
     );
   };
 
-  /**
-   * What the card is allowed to claim. See `courseIncludes` in
-   * lib/courseFormat.ts — it drops any entry the course has no data for, so the
-   * list can never advertise a certificate, caption track or challenge count the
-   * course does not actually have. It is derived, not typed out here, so the
-   * hero and the card can never drift apart.
-   */
-  const includes = useMemo(() => courseIncludes(course), [course]);
-
   // The FAQ answers the questions a learner actually asks before enrolling, and
   // every answer is derived from the platform's real rules and this course's own
   // counts — so the page and the structured data can never disagree with what the
@@ -871,7 +861,7 @@ export default function CoursePage({
                   {...coverPropsFor(course)}
                   thumbnailUrl={course.thumbnail_url}
                   priority
-                  className="aspect-[4/3] w-full overflow-hidden rounded-[6px_14px_14px_6px] shadow-[inset_8px_0_0_rgb(0_0_0/0.18),0_24px_50px_rgb(var(--rgb-shadow)/0.22)]"
+                  className="aspect-video w-full overflow-hidden rounded-[6px_14px_14px_6px] shadow-[inset_8px_0_0_rgb(0_0_0/0.18),0_24px_50px_rgb(var(--rgb-shadow)/0.22)]"
                   sizes="(min-width: 1440px) 400px, 360px"
                 />
               </div>
@@ -1079,7 +1069,7 @@ export default function CoursePage({
                 have been a small, silent regression at laptop widths. The extra
                 20px on the outline, and the card, both arrive together at 1440px,
                 which is where the lesson still gets ~724px with all three. */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 min-[1440px]:grid-cols-[300px_minmax(0,1fr)_288px] lg:items-start">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10 lg:items-start">
               <CourseSyllabusNav
                 modules={course.modules || []}
                 courseSlug={slug}
@@ -1136,59 +1126,6 @@ export default function CoursePage({
                 )}
               </section>
 
-              {/* The sticky enrolment card.
-
-                  `position: sticky` is scoped to its containing block, so this
-                  only works because the card is a grid child of the same box that
-                  holds the lesson: it sticks for as long as the lesson is being
-                  read, and stops there rather than floating over the outcomes
-                  and FAQ further down. That is the intended behaviour - past the
-                  syllabus, the page is answering questions, not selling.
-
-                  It pins at the same offset as the outline rail (`--rail-top`) so
-                  the two columns' tops line up; the rail used to pin at top-6 and
-                  sat 40px higher than the card beside it.
-
-                  The price is stated only for a course that has one, and a free
-                  course says Free instead of a struck-through zero. `enrollAction`
-                  is the hero's own control, so this can never offer something
-                  different from the offer above. */}
-              <aside className="hidden min-[1440px]:block" aria-label="Enrol in this course">
-                <div className="sticky top-[var(--rail-top)] overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-float">
-                  <div className="relative isolate bg-[var(--brand-ink)] px-5 pb-5 pt-6 text-white">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_100%_0%,rgb(var(--rgb-money)/0.4),transparent_60%)]"
-                    />
-                    <p className="text-xs font-bold uppercase tracking-widest text-white/70">
-                      {course.is_free ? 'Price' : 'One-time · lifetime access'}
-                    </p>
-                    <div className="mt-1 font-display text-4xl font-extrabold leading-none tracking-tight">
-                      {course.is_free ? 'Free' : <SalePrice list={course.price_inr} own={course.access?.price_inr} badge />}
-                    </div>
-                  </div>
-                  <div className="p-5">
-
-                  <div className="flex flex-wrap items-center gap-3 [&>button]:w-full">{enrollAction()}</div>
-
-                  {includes.length > 0 && (
-                    <>
-                      <h2 className="mt-5 border-t border-[var(--border-subtle)] pt-4 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                        What is included
-                      </h2>
-                      <ul className="mt-3 space-y-2">
-                        {includes.map((item) => (
-                          <li key={item} className="flex gap-2 text-sm leading-snug text-[var(--text-body)]">
-                            <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[var(--color-success)]" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  </div>
-                </div>
-              </aside>
             </div>
 
             {/* Who wrote it: right after the outline, because for a professional
@@ -1212,24 +1149,22 @@ export default function CoursePage({
               return (
                 <div
                   className={cn(
-                    'mt-8 grid grid-cols-1 gap-5',
+                    'mt-16 grid grid-cols-1 gap-5',
                     project && hasReward && 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start'
                   )}
                 >
                   {project && (
                     <section
                       aria-labelledby="capstone-heading"
-                      className="relative overflow-hidden rounded-3xl border border-[var(--brand-accent)]/40 bg-[var(--brand-accent)]/10 p-6 sm:p-8"
+                      className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
                     >
                       <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-accent)] text-[var(--accent-ink)]">
                           <Hammer size={20} />
                         </span>
-                        <p className="text-xs font-extrabold uppercase tracking-widest text-[var(--text-muted)]">
-                          Capstone · what you will build
-                        </p>
+                        <p className="text-[15px] font-semibold text-[var(--text-muted)]">Capstone: what you will build</p>
                       </div>
-                      <h2 id="capstone-heading" className="mt-5 font-display text-2xl font-extrabold leading-tight tracking-tight text-[var(--ink)] sm:text-3xl">
+                      <h2 id="capstone-heading" className="mt-5 font-publisher text-2xl font-semibold leading-tight text-[var(--ink)] sm:text-[28px]">
                         {project.title}
                       </h2>
                       <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-[var(--text-body)]">
@@ -1247,17 +1182,15 @@ export default function CoursePage({
                   {hasReward && (
                     <section
                       aria-labelledby="reward-heading"
-                      className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-edge-neutral sm:p-8"
+                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
                     >
                       <div className="flex items-center gap-3">
                         <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-ink)] text-white">
                           <Gift size={20} />
                         </span>
-                        <p className="text-xs font-extrabold uppercase tracking-widest text-[var(--text-muted)]">
-                          What you walk away with
-                        </p>
+                        <p className="text-[15px] font-semibold text-[var(--text-muted)]">What you walk away with</p>
                       </div>
-                      <h2 id="reward-heading" className="mt-5 font-display text-2xl font-extrabold leading-tight tracking-tight text-[var(--ink)]">
+                      <h2 id="reward-heading" className="mt-5 font-publisher text-2xl font-semibold leading-tight text-[var(--ink)] sm:text-[28px]">
                         {course.certificate_eligible ? 'A certificate anyone can verify' : 'Rewards for finishing'}
                       </h2>
                       {course.certificate_eligible && (
