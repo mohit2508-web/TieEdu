@@ -255,7 +255,7 @@ export default function CoursesPage({
         <title>Course Library · TiEEdu</title>
         <meta
           name="description"
-          content="The TiEEdu course library: university subjects, AI, programming, tools, professional development and more, each written by a named author and finished with a certificate anyone can verify."
+          content="The TiEEdu course library: university subjects, AI, programming, tools, professional development and more, taught in order and finished with a certificate anyone can verify."
         />
         <link key="canonical" rel="canonical" href={`${SITE_URL}/courses`} />
         <meta property="og:title" content="Courses · TiEEdu" />
@@ -300,8 +300,8 @@ export default function CoursesPage({
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-body sm:text-lg">
               {library && library.total_courses > 0
-                ? `${library.total_courses} courses across ${library.categories.length} ${library.categories.length === 1 ? 'category' : 'categories'}, each one written by a named author, taught in order, and finished with a certificate anyone can verify.`
-                : 'Courses written by named authors, taught in order, and finished with a certificate anyone can verify.'}
+                ? `${library.total_courses} courses across ${library.categories.length} ${library.categories.length === 1 ? 'category' : 'categories'}, taught in order, and each finished with a certificate anyone can verify.`
+                : 'Courses taught in order and finished with a certificate anyone can verify.'}
             </p>
             <div className="mt-7 max-w-2xl">
               <LibrarySearchBox

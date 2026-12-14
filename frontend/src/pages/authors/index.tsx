@@ -26,11 +26,10 @@ export default function AuthorsPage({ data, cat }: { data: AuthorsResponse | nul
       <main className="mx-auto w-full max-w-[1180px] px-5 pb-24 pt-10 sm:px-8">
         <LibraryBreadcrumbs items={[{ label: 'Courses', href: '/courses' }, { label: 'Authors' }]} />
         <header className="mt-6 max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-link">Real people, real expertise</p>
-          <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-heading sm:text-5xl">Our authors</h1>
+          <h1 className="font-publisher text-4xl font-semibold leading-tight text-heading sm:text-5xl">Our authors</h1>
           <p className="mt-4 text-lg leading-relaxed text-body">
-            Every course in the library is written by a named person. We check who they are and what they know before
-            their courses are listed, and every number on an author&apos;s page comes from real learners.
+            The trainers, professors and practitioners who write TiEEdu courses. We check who they are and what they know before
+            they are listed, and every number on an author&apos;s page comes from real learners.
           </p>
         </header>
 

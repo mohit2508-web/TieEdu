@@ -802,13 +802,14 @@ export default function CoursePage({
                     course.audio_language ? { k: 'language', v: course.audio_language } : null,
                     course.certificate_eligible ? { k: 'on completion', v: 'Certificate' } : null,
                     rating ? { k: reviews ? `from ${reviews}` : 'rating', v: `${rating} / 5` } : null,
-                    enrolled ? { k: 'learners', v: enrolled.replace(/\s*learners?$/i, '') } : null,
+                    // Small counts read as weakness on a professional page; show from 50.
+                    enrolled && (signals?.enrollment_count ?? 0) >= 50 ? { k: 'learners', v: enrolled.replace(/\s*learners?$/i, '') } : null,
                   ]
                     .filter((x): x is { k: string; v: string } => !!x)
                     .map((f) => (
                       <div key={f.k} className="flex flex-col-reverse">
                         <dt className="text-[15px] text-[var(--text-muted)]">{f.k}</dt>
-                        <dd className="font-display text-xl font-semibold capitalize text-[var(--ink)]">{f.v}</dd>
+                        <dd className="font-display text-xl font-semibold text-[var(--ink)]">{f.v}</dd>
                       </div>
                     ))}
                 </dl>
@@ -1291,7 +1292,7 @@ export default function CoursePage({
               <section aria-labelledby="closing-heading" className="mt-16 rounded-3xl bg-[var(--brand-ink)] px-6 py-10 text-[rgb(var(--rgb-on-hero))] sm:px-10">
                 <div className="flex flex-wrap items-center justify-between gap-6">
                   <div className="min-w-0 max-w-2xl">
-                    <h2 id="closing-heading" className="font-publisher text-[28px] font-semibold leading-tight sm:text-[32px]">
+                    <h2 id="closing-heading" className="font-publisher text-[28px] font-semibold leading-tight text-[rgb(var(--rgb-on-hero))] sm:text-[32px]">
                       {course.title}
                     </h2>
                     <p className="mt-2 text-lg text-[rgb(var(--rgb-on-hero-muted))]">

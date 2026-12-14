@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { CourseInstructor } from '@/types';
 import { apiAssetUrl } from '@/lib/api';
+import { MarkdownContent } from '@/components/blocks/MarkdownContent';
 import { bulletRows, proseParagraphs } from '@/lib/courseProse';
 
 export { proseParagraphs };
@@ -51,10 +52,10 @@ const Section: React.FC<{
   className?: string;
 }> = ({ id, title, lede, children, className = '' }) => (
   <section aria-labelledby={`${id}-heading`} className={`mt-14 ${className}`}>
-    <h2 id={`${id}-heading`} className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink)] sm:text-3xl">
+    <h2 id={`${id}-heading`} className="font-publisher text-[28px] font-semibold leading-tight text-[var(--ink)] sm:text-[32px]">
       {title}
     </h2>
-    {lede && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-muted)]">{lede}</p>}
+    {lede && <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[var(--text-muted)]">{lede}</p>}
     <div className="mt-4">{children}</div>
   </section>
 );
@@ -72,13 +73,9 @@ export const AboutCourseSection: React.FC<{ about?: string }> = ({ about }) => {
   if (paragraphs.length === 0) return null;
   return (
     <Section id="about" title="About this course" className="max-w-3xl">
-      <div className="space-y-4">
-        {paragraphs.map((p, i) => (
-          <p key={i} className="text-base leading-7 text-[var(--text-body)]">
-            {p}
-          </p>
-        ))}
-      </div>
+      {/* Authors write this in markdown (headings, lists, bold), so it goes
+          through the same renderer as the lessons instead of plain paragraphs. */}
+      <MarkdownContent className="course-about">{about || ''}</MarkdownContent>
     </Section>
   );
 };
@@ -90,8 +87,8 @@ const BulletList: React.FC<{ items?: string[] }> = ({ items }) => {
   return (
     <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
       {rows.map((row, i) => (
-        <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-[var(--text-body)]">
-          <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+        <li key={i} className="flex gap-3 text-[17px] leading-relaxed text-[var(--text-body)]">
+          <CheckCircle2 size={19} className="mt-1 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
           <span>{row}</span>
         </li>
       ))}

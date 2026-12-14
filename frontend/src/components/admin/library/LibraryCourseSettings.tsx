@@ -203,6 +203,27 @@ export const LibraryCourseSettings: React.FC<{ courseId: string; onCourseChange:
           <Field label="Authors (byline order = click order)">
             {authorOpts.length ? <Chips options={authorOpts} value={s.author_ids} onChange={(v) => patch({ author_ids: v })} max={6} /> : <Empty>No authors yet — add them in the Courses tab.</Empty>}
           </Field>
+          {(() => {
+            // A chosen author who is not public is silently left off every
+            // public page, so say so here, with the reason and the fix.
+            const hidden = s.author_ids
+              .map((id) => authors.find((a) => a.id === id))
+              .filter((a): a is AdminAuthor => !!a && !a.public);
+            if (!hidden.length) return null;
+            return (
+              <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                <strong>Not shown on the site:</strong>{' '}
+                {hidden
+                  .map((a) => {
+                    const why = [!a.verified && 'not verified', !a.consent_at && 'no consent date', a.hidden && 'hidden'].filter(Boolean).join(', ');
+                    return `${a.name} (${why || 'not public'})`;
+                  })
+                  .join('; ')}
+                . Fix it in Course library → Authors: tick Verified and set the consent date.
+                {s.author_ids.length > 0 && hidden.length === s.author_ids.length && ' Until then the course page shows no author at all.'}
+              </div>
+            );
+          })()}
           <Field label="Reviewed by (subject experts)">
             <Chips options={authorOpts} value={s.reviewer_ids} onChange={(v) => patch({ reviewer_ids: v })} max={6} />
           </Field>

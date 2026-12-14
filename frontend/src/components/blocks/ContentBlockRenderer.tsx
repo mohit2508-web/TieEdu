@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CODE_LANGS, prismName, resolveLang, type CodeLang } from '@/lib/codeLang';
 import { API_BASE_URL } from '@/lib/api';
-import { MarkdownContent } from '@/components/blocks/MarkdownContent';
+import { InlineMarkdown, MarkdownContent } from '@/components/blocks/MarkdownContent';
 import dynamic from 'next/dynamic';
 import { Sheet } from '@/components/common/Sheet';
 import { CodeHighlight } from '@/components/blocks/CodeHighlight';
@@ -402,8 +402,8 @@ export const ContentBlockRenderer: React.FC<ContentBlockRendererProps> = ({
         <div className={`my-4 ${config.bg} border-l-4 ${config.border} rounded-r-xl px-4 py-3.5 flex items-start gap-3`}>
           <config.Icon className={`w-5 h-5 ${config.iconColor} shrink-0 mt-0.5`} />
           <div className={`${config.text} text-sm leading-relaxed`}>
-            {payload.title && <strong className="block font-bold mb-0.5">{payload.title}</strong>}
-            <p>{payload.text}</p>
+            {payload.title && <strong className="block font-bold mb-0.5"><InlineMarkdown>{payload.title}</InlineMarkdown></strong>}
+            <p><InlineMarkdown>{payload.text}</InlineMarkdown></p>
           </div>
         </div>
       );

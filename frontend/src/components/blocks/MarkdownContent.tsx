@@ -60,3 +60,22 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
 };
 
 export default MarkdownContent;
+
+/**
+ * One line or short paragraph of author text with inline markdown only
+ * (bold, italic, code, links). For callouts, captions and summaries, where a
+ * full prose block would bring the wrong spacing and sizes.
+ */
+export const InlineMarkdown: React.FC<{ children?: string }> = ({ children }) => (
+  <ReactMarkdown
+    remarkPlugins={[remarkGfm]}
+    allowedElements={['p', 'strong', 'em', 'code', 'a', 'br', 'del']}
+    unwrapDisallowed
+    components={{
+      ...components,
+      p: ({ node, ...props }) => <span className="block [&+&]:mt-2" {...props} />,
+    }}
+  >
+    {children || ''}
+  </ReactMarkdown>
+);

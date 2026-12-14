@@ -344,6 +344,7 @@ export default function LessonReaderPage({ initialCourse }: { initialCourse: Cou
                 </div>
 
                 {canSubmit && currentModule?.test && (
+                  <div className="mt-8">
                   <ModuleTestCard
                     courseSlug={slug}
                     moduleId={currentModule.id}
@@ -351,6 +352,7 @@ export default function LessonReaderPage({ initialCourse }: { initialCourse: Cou
                     test={currentModule.test}
                     onComplete={loadCourse}
                   />
+                  </div>
                 )}
               </>
             )}

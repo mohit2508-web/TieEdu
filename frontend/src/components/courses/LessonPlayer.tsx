@@ -444,7 +444,7 @@ const QuizForm: React.FC<{
                     type="button"
                     onClick={() => setFocusedQ((i) => Math.min(questions.length - 1, i + 1))}
                     disabled={answers[questions[focusedQ]?.id] === undefined}
-                    className="focus-ring min-h-[44px] flex-1 rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="focus-ring min-h-[44px] flex-1 rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-base font-bold text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     Next question
                   </button>
@@ -453,7 +453,7 @@ const QuizForm: React.FC<{
                     type="button"
                     onClick={submit}
                     disabled={!answeredAll || busy}
-                    className="focus-ring min-h-[44px] flex-1 rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="focus-ring min-h-[44px] flex-1 rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-base font-bold text-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {busy ? 'Marking…' : alreadyPassed ? 'Submit again' : 'Submit answers'}
                   </button>
@@ -508,7 +508,7 @@ const QuizForm: React.FC<{
                 type="button"
                 onClick={submit}
                 disabled={!answeredAll || busy}
-                className="rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[var(--brand-sky-strong)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg bg-[var(--brand-sky)] px-4 py-2 text-base font-bold text-[var(--ink)] transition-colors hover:bg-[var(--brand-sky-strong)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {busy ? 'Marking…' : alreadyPassed ? 'Submit again' : 'Submit answers'}
               </button>

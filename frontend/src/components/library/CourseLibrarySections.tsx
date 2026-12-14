@@ -54,10 +54,10 @@ export const CourseAuthorsSection: React.FC<{ authors: AuthorProfile[]; reviewer
                 ))}
               </ul>
             )}
-            {(a.stats.courses > 1 || a.stats.learners > 0) && (
+            {(a.stats.courses > 1 || a.stats.learners >= 50) && (
               <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted">
                 {a.stats.courses > 1 && <span>{a.stats.courses} courses</span>}
-                {a.stats.learners > 0 && <span>{a.stats.learners.toLocaleString('en-IN')} learners</span>}
+                {a.stats.learners >= 50 && <span>{a.stats.learners.toLocaleString('en-IN')} learners</span>}
                 {a.stats.rating_avg !== null && a.stats.rating_count >= 10 && (
                   <span>
                     {a.stats.rating_avg}/5 from {a.stats.rating_count} reviews
