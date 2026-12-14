@@ -144,6 +144,7 @@ h1{font:800 clamp(24px,3.4vw,34px)/1.05 'Baloo 2',sans-serif;margin:0;letter-spa
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes fall{to{transform:translateY(120vh) rotate(720deg)}}
 .chal{padding-block:0 18px}
+.mathlink{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:12px;padding:14px 16px;border-radius:18px;background:#1F6F6B;color:#fff;text-decoration:none}.mathlink b{font-family:'Baloo 2',sans-serif;font-size:18px}.mathlink span{opacity:.9}
 .clist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .cc{border:2px solid var(--line);border-radius:18px;padding:12px;background:#FFFDF8;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:4px}
 .cc b{font:800 16px/1.2 'Baloo 2',sans-serif}
@@ -428,6 +429,7 @@ header{flex-wrap:nowrap;padding:0;gap:8px;flex:none}
     <button class="cc" data-c="3"><em data-t="locked">Locked</em><b data-t="c3t">Sharma aunty next door</b><span data-t="c3d">Someone Tiko knows. When is it okay to open?</span></button>
     <button class="cc" data-c="4"><em data-t="locked">Locked</em><b data-t="c4t">The OTP phone call</b><span data-t="c4d">"Tell me the number on Mummy's phone!" Never share secrets.</span></button>
   </div>
+  <a class="mathlink" href="/agents/maths"><b>New: Tiko's Roti Party</b><span>Class 3 maths. Teach Tiko fractions in five levels.</span></a>
 </div></section>
 <section class="studio"><div class="panel">
   <h2>Art studio: try the real pictures here</h2>
@@ -476,7 +478,7 @@ function drawStars(n){
  $('#stars').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${i<n?'#F2A93B':'#E6D8C1'}"/></svg>`).join('');
 }
 const mb=$('#mbubble');
-let lang='en',voices=[];
+let lang='en',voices=[],swLang=false,curStop=null;try{const sl=localStorage.getItem('tieedu.al.lang');if(sl==='hi'||sl==='en')lang=sl}catch(e){}
 const LINES={
  intro:{who:'tiko',hi:'अरे! दरवाज़े पे कोई आया है। अब मैं क्या करूँ? तुम कार्ड लगाओ, फिर RUN दबाना!',en:'Oh! Someone is at the door. What do I do now? You put the cards, then press RUN!'},
  bell:{who:'tiko',hi:'घंटी बजी! रुको, देखता हूँ कौन आया है।',en:'The bell! Wait, let me see who it is.'},
@@ -526,7 +528,7 @@ const LINES={
 };
 Object.keys(LINES).forEach(k=>LINES[k].id=k);
 const recorded={};
-function playRec(url){return new Promise(res=>{const au=new Audio(url);au.volume=1;let d=false;const f=ok=>{if(!d){d=true;res(ok)}};au.onended=()=>f(true);au.onerror=()=>f(false);au.onloadedmetadata=()=>{if(isFinite(au.duration))setTimeout(()=>f(true),au.duration*1000+1500)};au.play().catch(()=>f(false));setTimeout(()=>f(true),12000)})}
+function playRec(url){return new Promise(res=>{const au=new Audio(url);au.volume=1;let d=false;const f=ok=>{if(!d){d=true;curStop=null;res(ok)}};curStop=()=>{try{au.pause()}catch(e){}f(true)};au.onended=()=>f(true);au.onerror=()=>f(false);au.onloadedmetadata=()=>{if(isFinite(au.duration))setTimeout(()=>f(true),au.duration*1000+1500)};au.play().catch(()=>f(false));setTimeout(()=>f(true),12000)})}
 const builtIn={};Object.keys(LINES).forEach(k=>{['hi','en'].forEach(l=>{builtIn[l+'-'+k]='/agents/voice/'+l+'-'+k+'.mp3'})});
 const preload=new Audio();preload.preload='auto';preload.src=builtIn['hi-intro'];
 function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}}
@@ -534,8 +536,8 @@ if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loa
 const FEM=/swara|neerja|heera|kalpana|lekha|veena|aditi|raveena|female|zira|aria|jenny|google हिन्दी/i,MAL=/madhur|prabhat|ravi|hemant|rishi|male|david|guy/i;
 function pickVoice(who){const want=lang==='hi'?/^hi/i:/^en[-_]in/i;let pool=voices.filter(v=>want.test(v.lang));if(!pool.length&&lang==='en')pool=voices.filter(v=>/^en/i.test(v.lang));const nat=pool.filter(v=>/natural|online|google/i.test(v.name));const g=who==='mummy'?FEM:MAL;return nat.find(v=>g.test(v.name))||pool.find(v=>g.test(v.name))||nat[0]||pool[0]||null}
 function fill(el,who,L){el.textContent='';const t=document.createElement('span');t.className='who';t.textContent=who==='mummy'?'Mummy':who==='uncle'?'Uncle':'Tiko';el.append(t,document.createElement('br'),L[lang]);if(lang==='hi'){const sm=document.createElement('small');sm.textContent=L[lang==='hi'?'en':'hi'];el.append(sm)}}
-function speak(who,text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};const est=900+text.length*(lang==='hi'?75:60);if(!sound||!('speechSynthesis' in window)){setTimeout(fin,est);return}try{const u=new SpeechSynthesisUtterance(text);const v=pickVoice(who);if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='hi'?'hi-IN':'en-IN';u.rate=who==='tiko'?1.0:0.92;u.pitch=who==='tiko'?1.5:1.0;u.volume=1;u.onend=fin;u.onerror=fin;setTimeout(fin,est*2.2);speechSynthesis.speak(u)}catch(e){setTimeout(fin,est)}})}
-async function talk(who,L){const el=who==='mummy'?mb:who==='uncle'?$('#ububble'):bubble;fill(el,who,L);el.style.opacity=1;el.classList.add('talking');const ch=who==='uncle'?null:document.getElementById(who==='mummy'?'mummy':'tiko');if(ch){ch.classList.add('talk');if(who==='mummy'&&/^(askM|openM|openM2|p_askM|p_askM2|p_takeM)$/.test(L.id))ch.classList.add('no');if(L.id==='winM'||L.id==='p_winM')ch.classList.add('happy')}const rec=recorded[lang+'-'+L.id]||builtIn[lang+'-'+L.id];let ok=false;if(sound&&rec)ok=await playRec(rec);if(!ok)await speak(who,L[lang]);el.classList.remove('talking');if(ch)ch.classList.remove('talk','no');await wait(60)}
+function speak(who,text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;curStop=null;res()}};curStop=()=>{try{speechSynthesis.cancel()}catch(e){}fin()};const est=900+text.length*(lang==='hi'?75:60);if(!sound||!('speechSynthesis' in window)){setTimeout(fin,est);return}try{const u=new SpeechSynthesisUtterance(text);const v=pickVoice(who);if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='hi'?'hi-IN':'en-IN';u.rate=who==='tiko'?1.0:0.92;u.pitch=who==='tiko'?1.5:1.0;u.volume=1;u.onend=fin;u.onerror=fin;setTimeout(fin,est*2.2);speechSynthesis.speak(u)}catch(e){setTimeout(fin,est)}})}
+async function talk(who,L){const el=who==='mummy'?mb:who==='uncle'?$('#ububble'):bubble;fill(el,who,L);el.style.opacity=1;el.classList.add('talking');const ch=who==='uncle'?null:document.getElementById(who==='mummy'?'mummy':'tiko');if(ch){ch.classList.add('talk');if(who==='mummy'&&/^(askM|openM|openM2|p_askM|p_askM2|p_takeM)$/.test(L.id))ch.classList.add('no');if(L.id==='winM'||L.id==='p_winM')ch.classList.add('happy')}for(;;){swLang=false;fill(el,who,L);const rec=recorded[lang+'-'+L.id]||builtIn[lang+'-'+L.id];let ok=false;if(sound&&rec)ok=await playRec(rec);if(!ok&&!swLang)await speak(who,L[lang]);if(!swLang)break}el.classList.remove('talking');if(ch)ch.classList.remove('talk','no');await wait(60)}
 function say(en,hi){fill(bubble,'tiko',{en,hi})}
 function show(key){fill(bubble,'tiko',LINES[key])}
 function tone(f,at,d){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ac.currentTime+at);g.gain.linearRampToValueAtTime(.22,ac.currentTime+at+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+at+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+at);o.stop(ac.currentTime+at+d+.05)}catch(e){}}
@@ -632,8 +634,8 @@ $('#startbtn').addEventListener('click',async()=>{if(running)return;$('#start').
 $('#wagain').addEventListener('click',()=>{hideWin();lastTrain=[];train=['bell',null,null,null];drawTrain(-1);resetScene()});
 $('#wnext').addEventListener('click',()=>{hideWin();if(cur==='door')loadMission('parcel');else $('#chal').scrollIntoView({behavior:'smooth',block:'center'})});
 document.querySelector('.clist').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||running)return;const k=c.dataset.c;if(k==='1'){if(cur!=='door')loadMission('door');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}if(k==='2'){if(!m2Open()){talk('tiko',LINES.p_locked);return}if(cur!=='parcel')loadMission('parcel');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}talk('tiko',LINES.soon)});
-drawChallenges();applyLang();
-$('#lang').addEventListener('click',e=>{if(running)return;lang=lang==='hi'?'en':'hi';e.currentTarget.textContent=lang==='hi'?'English':'हिंदी';show(MISSIONS[cur].intro);drawVoices();applyLang();drawTrain(-1);drawTray();drawChallenges();if(!$('#win').hidden)showWin(MISSIONS[cur],false)});
+drawChallenges();applyLang();$('#lang').textContent=lang==='hi'?'English':'हिंदी';show(MISSIONS[cur].intro);
+$('#lang').addEventListener('click',e=>{lang=lang==='hi'?'en':'hi';try{localStorage.setItem('tieedu.al.lang',lang)}catch(x){}e.currentTarget.textContent=lang==='hi'?'English':'हिंदी';if(curStop){swLang=true;curStop()}if(!running){show(MISSIONS[cur].intro);drawTrain(-1)}drawVoices();applyLang();drawTray();drawChallenges();if(!$('#win').hidden)showWin(MISSIONS[cur],false)});
 $('#snd').addEventListener('click',e=>{sound=!sound;if(!sound){try{speechSynthesis.cancel()}catch(x){}}e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.setAttribute('aria-label',sound?'Sound on':'Sound off')});
 const SLOTS=[
  {id:'bg',t:'Room background',d:'Empty living room, no people, no door on the right wall',img:'#img-bg',hide:['#room1','#room2','#room3','#paperfx']},

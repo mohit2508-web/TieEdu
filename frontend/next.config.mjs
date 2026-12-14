@@ -121,6 +121,7 @@ const nextConfig = {
       // Agent Lab schools landing + demo are static pages in public/agents (AGENT_LAB_LANDING_PLAN.md).
       { source: '/agents', destination: '/agents/index.html' },
       { source: '/agents/demo', destination: '/agents/demo.html' },
+      { source: '/agents/maths', destination: '/agents/maths/index.html' },
     ];
   },
 

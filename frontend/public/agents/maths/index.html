@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiko's Roti Party</title>
+<meta name="description" content="Tiko's Roti Party: a playable Class 3 fractions lesson from the TiEEdu Agent Lab. Children teach Tiko the robot to share a roti fairly, in English or Hindi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--sw:min(100%,calc((100svh - 150px) * 1.786));color-scheme:light;--bg:#FBF5EA;--ink:#2B2118;--soft:#6B5A47;--line:#E6D8C1;--saf:#E8891C;--safd:#B4560A;--teal:#1F6F6B;--plum:#6D4BA8;--red:#A33A22;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+h1,h2,h3,.bal{font-family:'Baloo 2',system-ui,sans-serif}
+.top{background:var(--teal);color:#fff;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.brand{font:800 20px/1 'Baloo 2',sans-serif;margin-right:auto;display:flex;align-items:center;gap:10px}
+.brand small{font:500 13px Inter,sans-serif;opacity:.85}
+.tb{height:44px;padding:0 14px;border-radius:14px;border:0;background:rgba(255,255,255,.14);color:#fff;font:700 15px 'Baloo 2',sans-serif;display:inline-flex;align-items:center;gap:6px}
+.tb[aria-pressed=true]{background:#fff;color:var(--teal)}
+.tstars{display:flex;align-items:center;gap:4px;font:800 18px 'Baloo 2',sans-serif;padding:0 6px}
+.levels{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#F3E6CF;scroll-snap-type:x mandatory}
+.lv{flex:none;scroll-snap-align:start;height:44px;padding:0 14px;border-radius:99px;border:2px solid var(--line);background:#fff;font:700 15px 'Baloo 2',sans-serif;display:flex;align-items:center;gap:8px}
+.lv b{width:24px;height:24px;border-radius:50%;background:var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.lv.on{border-color:var(--saf);background:#FFF3E0}.lv.on b{background:var(--saf);color:#fff}
+.lv.done b{background:var(--teal);color:#fff}
+.wrap{max-width:1320px;margin:0 auto;padding:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.game{flex:999 1 640px;display:flex;flex-direction:column;gap:14px}
+.sw{position:relative;width:var(--sw);margin-inline:auto}
+.stage{position:relative;border-radius:24px;overflow:hidden;background:#FCEBD0;box-shadow:0 14px 40px rgba(107,74,30,.18);aspect-ratio:1000/560;user-select:none}
+.stage>svg{display:block;width:100%;height:100%}
+.stage.tall{aspect-ratio:600/620}
+.caps{position:absolute;inset:0;pointer-events:none}
+button,.pc{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.bub{position:absolute;background:#fff;border-radius:20px;padding:10px 16px;box-shadow:0 6px 18px rgba(43,33,24,.18);font-size:clamp(13px,1.7vw,19px);line-height:1.35;opacity:0;transform:translateY(6px) scale(.97);transition:opacity .25s,transform .25s;pointer-events:none;max-width:40%}
+.bub.show{opacity:1;transform:none}
+.bub .who{display:block;font:800 13px 'Baloo 2',sans-serif;color:var(--safd);letter-spacing:.01em}
+.bub small{display:block;color:var(--soft);font-size:.78em;margin-top:3px}
+.bub.talk{box-shadow:0 0 0 3px var(--saf),0 6px 18px rgba(43,33,24,.18)}
+#bt{left:2%;top:4%}
+#bt::after{content:'';position:absolute;left:44px;bottom:-12px;border:8px solid transparent;border-top:10px solid #fff;border-bottom:0}
+#bk{right:2%;top:4%}
+#bk .who{color:var(--plum)}
+#bm{left:50%;top:3%;transform:translateX(-50%) translateY(6px);max-width:84%;width:max-content;background:#2B2118;color:#fff;display:flex;gap:12px;align-items:center}
+#bm.show{transform:translateX(-50%)}
+#bm{max-width:72%}
+#bm .who{color:#FFD9A0}#bm small{color:#D9CBB6}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:#F2C98A;display:flex;align-items:center;justify-content:center}
+.skip{position:absolute;right:12px;bottom:12px;height:40px;padding:0 14px;border-radius:12px;border:0;background:rgba(43,33,24,.6);color:#fff;font:700 14px 'Baloo 2',sans-serif;opacity:0;pointer-events:none;transition:opacity .2s}
+.skip.on{opacity:1;pointer-events:auto}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,33,24,.35);backdrop-filter:blur(2px);padding:16px}
+.ov[hidden]{display:none}
+.card{background:#fff;border-radius:24px;padding:clamp(16px,3vw,32px);text-align:center;max-width:520px;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+.card h2{margin:0 0 6px;font-size:clamp(24px,3.6vw,40px);line-height:1.05}
+.card p{margin:0 0 14px;color:var(--soft)}
+.big{height:52px;padding:0 24px;border-radius:16px;border:0;background:var(--saf);color:#fff;font:800 19px 'Baloo 2',sans-serif;box-shadow:0 5px 0 var(--safd);display:inline-flex;align-items:center;gap:8px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--safd)}
+.big.alt{background:#F1E6D2;color:var(--ink);box-shadow:0 5px 0 #D9C6A5}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bigstars{display:flex;justify-content:center;gap:6px;margin-bottom:8px}
+.bigstars svg{width:clamp(40px,6vw,64px);height:auto;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.bigstars svg:nth-child(2){animation-delay:.15s}.bigstars svg:nth-child(3){animation-delay:.3s}
+.rw{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+.rw span{background:#FFF3E0;color:var(--safd);font:700 14px 'Baloo 2',sans-serif;padding:4px 12px;border-radius:99px}
+.panel{width:var(--sw);margin-inline:auto;background:#fff;border-radius:24px;padding:18px;box-shadow:0 6px 20px rgba(107,74,30,.08)}
+.ph{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:12px}
+.ph h2{margin:0;font-size:24px;line-height:1.1}
+.ph span{color:var(--soft);font-size:15px}
+.train{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative;padding-bottom:10px}
+.train::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,#B9A68A 0 14px,transparent 14px 22px)}
+.wg{height:86px;border-radius:16px;border:3px dashed var(--line);background:#FBF5EA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 14px/1.15 'Baloo 2',sans-serif;padding:4px;text-align:center;transition:transform .2s,box-shadow .2s}
+.wg.full{border-style:solid;background:#fff}
+.wg.lit{transform:translateY(-6px);box-shadow:0 0 0 4px var(--saf)}
+.wg small{font:600 11px Inter,sans-serif;color:var(--soft)}
+.acts{display:flex;gap:10px;margin:12px 0 16px;flex-wrap:wrap}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.cd{min-height:64px;border-radius:16px;border:0;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;font:700 15px/1.15 'Baloo 2',sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.12);transition:transform .15s}
+.cd:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.12)}
+.cd small{display:block;font:600 11px Inter,sans-serif;opacity:.75}
+.cd svg,.wg svg{flex:none}
+.k-g{background:#E1F0EE;color:#14504D}.k-o{background:#FCE9CF;color:#7A3E07}.k-r{background:#FBE1DA;color:#7A2414}.k-p{background:#ECE4F7;color:#4A2F7A}
+.answers{display:flex;gap:12px;flex-wrap:wrap}
+.ans{flex:1 1 180px;min-height:64px;border-radius:18px;border:3px solid var(--line);background:#fff;font:800 20px 'Baloo 2',sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 14px;transition:transform .15s,background .2s,border-color .2s}
+.ans:hover{border-color:var(--saf)}
+.ans.good{background:#E1F0EE;border-color:var(--teal)}.ans.bad{background:#FBE1DA;border-color:var(--red);animation:shake .4s}
+.ans:disabled{opacity:.55;cursor:default}.ans.good:disabled,.ans.bad:disabled{opacity:1}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--saf)}.dots i.ok{background:var(--teal)}
+.plates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pl{border-radius:16px;background:#FBF5EA;padding:10px;text-align:center}
+.pl b{display:block;font:800 16px 'Baloo 2',sans-serif}
+.pl .n{font:800 30px/1 'Baloo 2',sans-serif;margin:4px 0}
+.pl .row button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;font:800 22px 'Baloo 2',sans-serif}
+.pl .row button.plus{background:var(--saf);border-color:var(--saf);color:#fff}
+.box{margin-top:10px;font-weight:600;color:var(--soft)}
+.teach{flex:1 1 300px;max-width:100%;background:#fff;border-radius:24px;padding:20px;border:3px solid var(--teal)}
+.teach[hidden]{display:none}
+.teach h2{margin:0 0 4px;font-size:24px;color:var(--teal)}
+.teach h3{margin:14px 0 4px;font-size:16px;color:var(--safd)}
+.teach p{margin:0;font-size:15px}
+.reveal{margin-top:8px;height:40px;padding:0 12px;border-radius:12px;border:2px solid var(--teal);background:#fff;font:700 14px 'Baloo 2',sans-serif;color:var(--teal)}
+.ansbox{margin-top:8px;padding:10px 12px;border-radius:12px;background:#E1F0EE;font-size:15px}
+.game:fullscreen{background:var(--bg);padding:16px;overflow:auto;justify-content:center}
+.note{font-size:13px;color:var(--soft);margin:0}
+.conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.6s ease-in forwards;pointer-events:none}
+/* svg bits */
+#tiko{transition:transform .6s cubic-bezier(.4,1.4,.5,1)}
+#tiko .tb2{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+#tiko.talk .mouth{animation:tmouth .2s ease-in-out infinite alternate}
+#tiko.happy .tb2{animation:jump .5s ease-in-out 3}
+#tiko.sad .tb2{animation:shake .45s ease-in-out 2}
+.mouth{transform-box:fill-box;transform-origin:center}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 3.8s infinite 1s}
+.kid .kb{transform-box:fill-box;transform-origin:bottom;transition:transform .3s}
+.kid.bounce .kb{animation:jump .45s ease-in-out}
+.kid.talk .kb{animation:nod .35s ease-in-out infinite alternate}
+.kid.sad .kb{animation:shake .45s 2}
+.kid.cheer .kb{animation:jump .5s ease-in-out 3}
+.badge{transform-box:fill-box;transform-origin:center;opacity:0;transition:opacity .2s,transform .3s cubic-bezier(.3,1.6,.5,1);transform:scale(.3)}
+.badge.on{opacity:1;transform:scale(1)}
+#kids,#plates{transition:opacity .5s}
+.dim{opacity:0;pointer-events:none}
+.pc{transition:transform .8s cubic-bezier(.5,-.25,.4,1.25);transform-box:view-box}
+.pc path{transition:fill .25s,stroke-width .2s}
+.pc.tap{cursor:pointer}
+.pc.tap:hover path{filter:brightness(1.05)}
+.cutl{stroke-dasharray:400;stroke-dashoffset:400;animation:draw .28s ease-out forwards}
+.roti{transform-box:view-box;transition:transform .5s,opacity .5s}
+.wob{animation:wob .5s ease-in-out 3;transform-box:fill-box;transform-origin:center}
+.glow path{animation:glow 1s ease-in-out 2}
+.ld{transition:transform .6s cubic-bezier(.4,1.3,.5,1),opacity .3s;transform-box:fill-box}
+.st{animation:steam 2.6s ease-in-out infinite;opacity:0;transform-box:fill-box}
+.cloud{animation:drift 16s ease-in-out infinite alternate}.cloud.c2{animation-duration:11s}
+.fl{transform-box:fill-box;transform-origin:top;animation:sway 2.8s ease-in-out infinite alternate}
+.flab{font:800 30px 'Baloo 2',sans-serif;fill:var(--safd)}
+.popin{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes steam{0%{opacity:0;transform:translateY(8px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-34px)}}
+@keyframes drift{to{transform:translateX(56px)}}
+@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes jump{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+@keyframes nod{to{transform:rotate(3deg) translateY(-2px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes tmouth{from{transform:scaleY(.4)}to{transform:scaleY(2.4)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fall{to{transform:translateY(700px) rotate(720deg)}}
+@keyframes wob{0%,100%{transform:rotate(0)}30%{transform:rotate(-6deg)}70%{transform:rotate(6deg)}}
+@keyframes glow{50%{filter:brightness(1.2) drop-shadow(0 0 8px #2fbf9b)}}
+@media(max-width:700px){
+:root{--sw:100%}
+.top{padding:6px 10px;gap:6px}.brand{font-size:17px;gap:8px}.brand small,#teachT{display:none}.brand svg{width:24px;height:24px}
+.tb{height:40px;padding:0 10px;font-size:14px}.tstars{font-size:16px}
+.levels{padding:8px 10px}.lv{height:40px;padding:0 10px;font-size:14px}
+.wrap{padding:10px;gap:10px}.stage{border-radius:18px}
+.caps{position:relative;inset:auto;min-height:88px;margin-top:8px;pointer-events:auto}
+.bub,#bm{position:static;max-width:none;width:auto;display:none;opacity:1;transform:none;font-size:16px;padding:10px 14px;border-radius:16px}
+.bub.show{display:block}#bm.show{display:flex;transform:none}#bt::after{display:none}.bub small{font-size:12.5px}.av{width:34px;height:34px}
+.skip{top:-50px;bottom:auto;right:8px}
+.ov{position:fixed;z-index:50}.card{max-height:92svh;overflow:auto}
+.panel{padding:14px;border-radius:18px}.ph h2{font-size:20px}.ph span{font-size:14px}
+.train{gap:6px}.wg{height:64px;font-size:12.5px;border-radius:12px}.wg small{display:none}
+.tray{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cd{min-height:56px;font-size:14.5px;padding:6px 10px;gap:8px}
+.acts .big{flex:1;justify-content:center}
+.ans{flex:1 1 100%;min-height:56px;font-size:18px}
+.plates{grid-template-columns:repeat(2,minmax(0,1fr))}.teach{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="/agents" style="color:#fff;text-decoration:none" aria-label="Back to Agent Lab">
+  <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#F1D49A" stroke="#fff" stroke-width="2"/><path d="M15 15V2M15 15L26 21M15 15L4 21" stroke="#9A6427" stroke-width="2"/></svg>
+  <span><span id="ttl">Tiko's Roti Party</span><br><small id="sub">TiEEdu Agent Lab · Class 3 fractions</small></span>
+ </a>
+ <span class="tstars" aria-live="polite"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#FFC25C"/></svg><span id="starN">0</span>/15</span>
+ <button class="tb" id="langB" aria-label="Switch language">हिंदी</button>
+ <button class="tb" id="sndB" aria-label="Sound on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="sndw" d="M16.5 8.5a5 5 0 010 7"/></svg></button>
+ <button class="tb" id="teachB" aria-pressed="false" aria-label="Teacher mode"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span id="teachT">Teacher mode</span></button>
+ <button class="tb" id="fsB" aria-label="Full screen for the projector"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</header>
+<nav class="levels" id="levels" aria-label="Levels"></nav>
+<main class="wrap">
+ <section class="game" id="game">
+  <div class="sw" id="sw">
+  <div class="stage" id="stage">
+   <svg id="scene" viewBox="0 0 1000 560" aria-hidden="true">
+    <defs>
+     <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#7D858E"/><stop offset=".25" stop-color="#D8DDE2"/><stop offset=".45" stop-color="#fff"/><stop offset=".7" stop-color="#C9CFD5"/><stop offset="1" stop-color="#6F7780"/></linearGradient>
+     <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FCEBD0"/><stop offset="1" stop-color="#F6DDB6"/></linearGradient>
+     <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C98B4E"/><stop offset="1" stop-color="#A86B34"/></linearGradient>
+     <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#E9C99A" opacity=".55"/><circle cx="18" cy="18" r="1.6" fill="#E9C99A" opacity=".4"/></pattern>
+     <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EBD3AC"/><stop offset="1" stop-color="#DDBB8C"/></linearGradient>
+     <clipPath id="winclip"><rect id="winr"/></clipPath>
+     <radialGradient id="lamp" cx=".5" cy="0" r=".9"><stop offset="0" stop-color="#FFF6E0" stop-opacity=".9"/><stop offset="1" stop-color="#FFF6E0" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g id="bg"></g>
+    <g id="kids"></g>
+    <g id="table"></g>
+    <g id="tiko">
+     <ellipse cx="78" cy="175" rx="62" ry="10" fill="#3B2410" opacity=".25"/>
+     <g class="tb2"><g transform="scale(1.55)">
+      <path d="M74 54q18-6 22-24" stroke="#8C949D" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <circle cx="97" cy="28" r="6" fill="#E8891C"/>
+      <rect x="18" y="0" width="44" height="12" rx="6" fill="url(#steel)"/>
+      <rect x="7" y="9" width="66" height="40" rx="13" fill="url(#steel)"/>
+      <rect x="14" y="16" width="52" height="26" rx="9" fill="#1E1611"/>
+      <rect x="17" y="18" width="20" height="4" rx="2" fill="#fff" opacity=".18"/>
+      <g class="eyes"><circle cx="31" cy="29" r="5" fill="#FFC25C"/><circle cx="49" cy="29" r="5" fill="#FFC25C"/></g>
+      <path class="mouth" d="M34 37q6 4 12 0" stroke="#FF8A5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <rect x="5" y="52" width="70" height="26" rx="10" fill="url(#steel)"/>
+      <rect x="5" y="80" width="70" height="26" rx="10" fill="url(#steel)"/>
+      <rect x="36" y="56" width="9" height="46" rx="4.5" fill="#E8891C"/>
+      <path d="M8 64h68M8 92h68" stroke="#6F7780" stroke-width="1" opacity=".5"/>
+     </g></g>
+    </g>
+    <g id="plates"></g>
+    <ellipse id="board" ry="20" fill="#8A5A2E"/>
+    <g id="world"></g>
+    <g id="fx"></g>
+   </svg>
+   <div class="ov" id="startOv">
+    <div class="card">
+     <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true" class="popin"><circle cx="60" cy="60" r="54" fill="#EBC27E" stroke="#9A6427" stroke-width="4"/><path d="M60 60V6M60 60l54 0M60 60V114M60 60H6" stroke="#9A6427" stroke-width="4"/><path d="M60 60L60 6A54 54 0 0 1 114 60Z" fill="#E8891C"/><circle cx="40" cy="40" r="4" fill="#B9853E"/><circle cx="80" cy="84" r="5" fill="#B9853E"/><circle cx="36" cy="82" r="3" fill="#B9853E"/></svg>
+     <h2 id="stH">Tiko's Roti Party</h2>
+     <p id="stP">Tiko is an AI agent who has never shared a roti. Your class will teach him fractions in 5 levels.</p>
+     <div class="row"><button class="big" id="startB"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg><span id="startT">Start the party</span></button></div>
+     <p class="note" style="margin-top:12px" id="stN">Turn the sound on. For class, press Teacher mode and the projector button.</p>
+    </div>
+   </div>
+   <div class="ov" id="winOv" hidden>
+    <div class="card" role="dialog" aria-labelledby="winH">
+     <div class="bigstars" id="winS"></div>
+     <h2 id="winH"></h2>
+     <p id="winP"></p>
+     <div class="rw" id="winR"></div>
+     <div class="row"><button class="big" id="nextB"></button><button class="big alt" id="againB"></button></div>
+    </div>
+   </div>
+  </div>
+  <div class="caps" id="caps">
+   <div class="bub" id="bt" aria-live="polite"></div>
+   <div class="bub" id="bk"></div>
+   <div class="bub" id="bm" aria-live="polite"></div>
+   <button class="skip" id="skip">Skip ›</button>
+  </div>
+  </div>
+  <div class="panel" id="panel"></div>
+ </section>
+ <aside class="teach" id="teach" hidden aria-live="polite"></aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const LINES={"l1_intro": ["maam", "Riya", "आज टिको के घर रोटी पार्टी है! चार दोस्त आए हैं, पर रोटी सिर्फ़ एक है। टिको को सिखाओ कि सबको बराबर हिस्सा कैसे दें।", "It is Tiko's roti party! Four friends have come, but there is only one roti. Teach Tiko how to give everyone a fair share."], "l1_tiko": ["tiko", "", "मुझे नहीं पता रोटी कैसे बाँटूँ! नीचे से कार्ड चुनकर मेरी ट्रेन में लगाओ, फिर रन दबाओ।", "I don't know how to share a roti! Pick cards from below for my train, then press RUN."], "count": ["tiko", "", "एक, दो, तीन, चार! चार दोस्त हैं।", "One, two, three, four! Four friends."], "cutEq": ["tiko", "", "चार बराबर टुकड़े। चॉप, चॉप!", "Four equal pieces. Chop, chop!"], "cutAny": ["tiko", "", "जैसे-तैसे काट देता हूँ। चॉप!", "I will just cut it anyhow. Chop!"], "cutNoCount": ["tiko", "", "कितने टुकड़े करूँ? पता नहीं, तीन कर देता हूँ।", "How many pieces? I don't know, I will make three."], "give": ["tiko", "", "सबको एक-एक टुकड़ा!", "One piece for each friend!"], "say": ["tiko", "", "हर दोस्त को चार में से एक टुकड़ा मिला। यानी एक बटा चार!", "Each friend got one piece out of four. That is one-fourth!"], "eat": ["tiko", "", "म्म्म! मैं तो पूरी रोटी खा गया!", "Mmm! I ate the whole roti!"], "k_small": ["kid", "Arjun", "अरे! मेरा टुकड़ा तो सबसे छोटा है!", "Hey! My piece is the smallest!"], "k_none": ["kid", "Arjun", "मुझे तो टुकड़ा मिला ही नहीं!", "I did not get any piece!"], "k_hungry": ["kid", "Riya", "टिको! हम सब तो भूखे रह गए!", "Tiko! We are all still hungry!"], "n_count": ["tiko", "", "पहले दोस्तों को गिनना सिखाओ! दोस्त गिनो वाला कार्ड सबसे पहले लगाओ।", "Teach me to count the friends first! Put the Count friends card first."], "n_equal": ["tiko", "", "टुकड़े बराबर होने चाहिए! बराबर काटो वाला कार्ड लगाओ।", "The pieces must be equal! Use the Cut equal card."], "n_give": ["tiko", "", "रोटी कट गई, पर दोस्तों को दी ही नहीं! एक-एक दो वाला कार्ड लगाओ।", "The roti is cut, but I did not give it out! Add the Give one each card."], "n_say": ["tiko", "", "बाँट दिया! अब बताना भी सिखाओ कि हर एक को कितना मिला। फ्रैक्शन बोलो वाला कार्ड आख़िर में लगाओ।", "Shared! Now teach me to say how much each friend got. Put Say the fraction at the end."], "n_order": ["tiko", "", "पहले गिनो, फिर काटो, फिर बाँटो, फिर बोलो। कार्डों का क्रम ठीक करो!", "Count, then cut, then share, then say. Fix the order of the cards!"], "n_eat": ["tiko", "", "ओह, पूरी रोटी मैंने ही खा ली! वो कार्ड हटाओ।", "Oops, I ate it all myself! Take that card out."], "empty": ["tiko", "", "अरे, मेरी ट्रेन तो खाली है! नीचे से कार्ड चुनो ना।", "Hey, my train is empty! Pick some cards from below."], "l1_win": ["maam", "", "शाबाश! चार बराबर टुकड़े, हर दोस्त को एक बटा चार। तुमने टिको को सही बाँटना सिखा दिया!", "Well done! Four equal pieces, one-fourth for each friend. You taught Tiko to share fairly!"], "yay": ["kid", "Kids", "थैंक यू टिको!", "Thank you, Tiko!"], "l2_intro": ["maam", "", "अब देखो, टिको ने कुछ चीज़ें काटी हैं। हर बार बताओ, टुकड़े बराबर हैं या नहीं?", "Now look, Tiko has cut some things. Each time, tell us: are the pieces equal or not?"], "l2_trick": ["tiko", "", "मुझे लगता है ये आधा-आधा है!", "I think this is half and half!"], "l2_ok": ["tiko", "", "सही! टुकड़े बराबर हैं, तो ये फ्रैक्शन है।", "Right! The pieces are equal, so it is a fraction."], "l2_ok2": ["tiko", "", "सही! टुकड़े बराबर नहीं हैं, तो ये फ्रैक्शन नहीं है।", "Right! The pieces are not equal, so it is not a fraction."], "l2_no": ["tiko", "", "हम्म, ध्यान से देखो। क्या सारे टुकड़े एक जितने बड़े हैं?", "Hmm, look carefully. Are all the pieces the same size?"], "l2_win": ["maam", "", "बहुत बढ़िया! याद रखो, फ्रैक्शन के लिए टुकड़े बराबर होने चाहिए।", "Brilliant! Remember, for a fraction the pieces must be equal."], "l3_intro": ["maam", "", "अब तुम रंग भरो! टिको जो फ्रैक्शन बोले, उतने टुकड़ों पर टैप करो, फिर चेक दबाओ।", "Now you colour! Tap as many pieces as the fraction Tiko says, then press Check."], "q_1_2": ["tiko", "", "रोटी का आधा रंगो। यानी एक बटा दो!", "Colour half the roti. That is one-half!"], "q_3_4": ["tiko", "", "चार में से तीन टुकड़े रंगो। यानी तीन बटा चार!", "Colour three out of four pieces. That is three-fourths!"], "q_2_3": ["tiko", "", "तीन में से दो टुकड़े रंगो। यानी दो बटा तीन!", "Colour two out of three pieces. That is two-thirds!"], "q_4_4": ["tiko", "", "पूरी रोटी रंगो! चार बटा चार।", "Colour the whole roti! Four-fourths."], "l3_ok": ["tiko", "", "एकदम सही रंगा!", "Perfectly coloured!"], "l3_more": ["tiko", "", "थोड़े और टुकड़े रंगो।", "Colour a few more pieces."], "l3_less": ["tiko", "", "ज़्यादा रंग दिया! एक टुकड़ा कम करो।", "That is too many! Take one piece off."], "l3_win": ["maam", "", "वाह! नीचे वाला नंबर बताता है कुल कितने टुकड़े, ऊपर वाला बताता है कितने रंगे।", "Wow! The bottom number tells how many pieces in all, the top number tells how many are coloured."], "l4_intro": ["maam", "", "दादी ने बारह लड्डू भेजे हैं, चार दोस्तों में बराबर बाँटने हैं। देखो टिको क्या करता है।", "Grandma sent twelve laddoos to share equally among four friends. Watch what Tiko does."], "l4_tiko": ["tiko", "", "लो, मैंने बाँट दिए!", "There, I shared them!"], "l4_unfair": ["kid", "Kabir", "रिया को पाँच और मुझे सिर्फ़ दो?", "Riya got five and I got only two?"], "l4_fix": ["tiko", "", "ओह! मेरी मदद करो। माइनस से प्लेट का लड्डू डिब्बे में वापस जाएगा, प्लस से प्लेट में आएगा।", "Oops! Help me fix it. Minus puts a laddoo back in the box, plus puts one on the plate."], "l4_even": ["tiko", "", "हर प्लेट में तीन-तीन! बिल्कुल बराबर।", "Three on every plate! Perfectly equal."], "l4_q": ["maam", "", "तो बताओ, बारह का एक बटा चार कितना हुआ?", "So tell me, what is one-fourth of twelve?"], "l4_ok": ["maam", "", "सही! बारह का एक बटा चार, यानी तीन लड्डू।", "Correct! One-fourth of twelve is three laddoos."], "l4_no": ["tiko", "", "एक प्लेट के लड्डू फिर से गिनो।", "Count the laddoos on one plate again."], "l5_intro": ["maam", "", "आख़िरी चैलेंज! दो रोटियाँ, दोनों एक जितनी बड़ी। बताओ, किसका टुकड़ा बड़ा है?", "Last challenge! Two rotis, both the same size. Tell us, whose piece is bigger?"], "l5_t1": ["tiko", "", "मुझे लगता है एक बटा चार बड़ा है, क्योंकि चार बड़ा नंबर है!", "I think one-fourth is bigger, because four is a bigger number!"], "l5_t2": ["tiko", "", "एक बटा दो या एक बटा तीन? तीन बड़ा है, तो वही बड़ा होगा ना?", "One-half or one-third? Three is bigger, so that one is bigger, right?"], "l5_t3": ["tiko", "", "एक बटा तीन या एक बटा चार, बताओ कौन बड़ा?", "One-third or one-fourth, which is bigger?"], "l5_ok": ["tiko", "", "अरे हाँ! जितने ज़्यादा टुकड़े, उतना छोटा हर टुकड़ा।", "Oh yes! The more pieces, the smaller each piece."], "l5_no": ["tiko", "", "टुकड़ों को एक के ऊपर एक रखकर देखो। कौन बड़ा है?", "Put one piece on top of the other. Which is bigger?"], "final": ["maam", "", "शाबाश! आज तुमने टिको को फ्रैक्शन सिखा दिए। तुम बन गए फ्रैक्शन फ्रेंड!", "Well done! Today you taught Tiko fractions. You are a Fraction Friend!"], "final_t": ["tiko", "", "थैंक यू दोस्त! अब मैं हर रोटी बराबर बाँटूँगा!", "Thank you, friend! Now I will share every roti fairly!"]};
+const U={
+ ttl:["Tiko's Roti Party","टिको की रोटी पार्टी"],sub:["TiEEdu Agent Lab · Class 3 fractions","TiEEdu एजेंट लैब · कक्षा 3 फ्रैक्शन"],
+ teachT:["Teacher mode","टीचर मोड"],stH:["Tiko's Roti Party","टिको की रोटी पार्टी"],
+ stP:["Tiko is an AI agent who has never shared a roti. Your class will teach him fractions in 5 levels.","टिको एक AI एजेंट है जिसने कभी रोटी नहीं बाँटी। आपकी क्लास 5 लेवल में उसे फ्रैक्शन सिखाएगी।"],
+ startT:["Start the party","पार्टी शुरू करो"],stN:["Turn the sound on. For class, press Teacher mode and the projector button.","आवाज़ चालू रखें। क्लास के लिए टीचर मोड और प्रोजेक्टर बटन दबाएँ।"],
+ skip:["Skip ›","आगे ›"],tiko:["Tiko","टिको"],maam:["Ma'am","मैम"],
+ l1h:["Tiko's steps","टिको के स्टेप"],l1s:["Tap a card to put it in a wagon. Tap a wagon to take it out. Then press RUN.","कार्ड पर टैप करो, वो डिब्बे में लगेगा। डिब्बे पर टैप करो तो हटेगा। फिर RUN दबाओ।"],
+ run:["RUN","RUN"],clear:["Clear","खाली करो"],wagon:["Wagon","डिब्बा"],cards:["Picture cards","पिक्चर कार्ड"],
+ l2h:["Equal or not?","बराबर या नहीं?"],l2s:["Look at the pieces. Are they all the same size?","टुकड़े देखो। क्या सब एक जितने बड़े हैं?"],eq:["Equal pieces","बराबर टुकड़े"],neq:["Not equal","बराबर नहीं"],
+ l3h:["Colour the fraction","फ्रैक्शन रंगो"],l3s:["Tap pieces on the roti to colour them, then press Check.","रोटी के टुकड़ों पर टैप करके रंगो, फिर चेक दबाओ।"],check:["Check","चेक करो"],coloured:["coloured","रंगे"],
+ l4h:["Laddoos for all","सबको लड्डू"],l4s:["Make every plate equal. Minus sends a laddoo back to the box, plus brings one out.","हर प्लेट बराबर करो। माइनस से लड्डू डिब्बे में, प्लस से प्लेट में।"],inbox:["In the box","डिब्बे में"],q4:["One-fourth of 12 is","12 का एक बटा चार है"],
+ l5h:["Who gets more?","किसे ज़्यादा?"],l5s:["Both rotis are the same size. Which coloured piece is bigger?","दोनों रोटियाँ एक जितनी बड़ी हैं। कौन सा रंगा टुकड़ा बड़ा है?"],left:["Left piece","बायाँ टुकड़ा"],right:["Right piece","दायाँ टुकड़ा"],
+ wait:["Listen to the story…","कहानी सुनो…"],next:["Next level","अगला लेवल"],again:["Play again","फिर खेलो"],finish:["See your badge","अपना बैज देखो"],
+ restart:["Play from the start","शुरू से खेलो"],notesB:["Open teacher notes","टीचर नोट्स खोलो"],
+ badge:["Fraction Friend","फ्रैक्शन फ्रेंड"],finalP:["Your class taught Tiko equal shares, fractions of a roti and of a group, and how to compare pieces.","आपकी क्लास ने टिको को बराबर हिस्से, रोटी और ग्रुप का फ्रैक्शन, और टुकड़ों की तुलना सिखाई।"],
+ show:["Show the answer","जवाब दिखाओ"],goal:["Goal","लक्ष्य"],say:["Say this","ये बोलें"],ask:["Pause and ask the class","रुकें और क्लास से पूछें"],mix:["Common mix-up","आम गलती"],
+ tnote:["Pause the story at any time with Skip, or ask the class before pressing a button.","कभी भी आगे बटन से रुकें, या बटन दबाने से पहले क्लास से पूछें।"]
+};
+const LV=[null,
+ {n:["Share the roti","रोटी बाँटो"],win:["Fair share!","बराबर हिस्सा!"],wp:["Count, cut equal, give one each, say the fraction. Tiko now shares like a pro.","गिनो, बराबर काटो, एक-एक दो, फ्रैक्शन बोलो। टिको अब बढ़िया बाँटता है।"],rw:[["+30 XP","Sticker: Fair Share"],["+30 XP","स्टिकर: बराबर हिस्सा"]],
+  t:{goal:["A fraction is one of equal shares of one whole.","फ्रैक्शन यानी एक पूरी चीज़ के बराबर हिस्सों में से एक।"],say:["Tiko is an agent. He only does what our cards tell him, in that order.","टिको एक एजेंट है। वो वही करता है जो हमारे कार्ड बताते हैं, उसी क्रम में।"],ask:["Why is Arjun upset when Tiko cuts anyhow?","जब टिको जैसे-तैसे काटता है तो अर्जुन नाराज़ क्यों है?"],ans:["His piece is the smallest. Shares must be equal to be fair, and to be a fraction.","उसका टुकड़ा सबसे छोटा है। हिस्से बराबर हों तभी सही है, और तभी फ्रैक्शन है।"],mix:["Children think any four pieces are quarters.","बच्चे सोचते हैं कि कोई भी चार टुकड़े चौथाई हैं।"]}},
+ {n:["Equal or not?","बराबर या नहीं?"],win:["Sharp eyes!","तेज़ नज़र!"],wp:["You can spot equal and unequal pieces. Only equal pieces make a fraction.","तुम बराबर और गैर-बराबर टुकड़े पहचान लेते हो। सिर्फ़ बराबर टुकड़ों से फ्रैक्शन बनता है।"],rw:[["+20 XP","Sticker: Sharp Eyes"],["+20 XP","स्टिकर: तेज़ नज़र"]],
+  t:{goal:["Tell equal parts from unequal parts.","बराबर और गैर-बराबर हिस्से पहचानना।"],say:["Two pieces are not always halves. Check the size, not just the count.","दो टुकड़े हमेशा आधे नहीं होते। गिनती नहीं, साइज़ देखो।"],ask:["This roti has two pieces. Is each piece one-half?","इस रोटी के दो टुकड़े हैं। क्या हर टुकड़ा आधा है?"],ans:["Only if both pieces are the same size.","सिर्फ़ तब, जब दोनों टुकड़े एक जितने बड़े हों।"],mix:["Counting pieces without looking at size.","साइज़ देखे बिना सिर्फ़ टुकड़े गिनना।"]}},
+ {n:["Colour the fraction","फ्रैक्शन रंगो"],win:["Fraction painter!","फ्रैक्शन पेंटर!"],wp:["Top number: pieces coloured. Bottom number: equal pieces in all.","ऊपर का नंबर: रंगे टुकड़े। नीचे का नंबर: कुल बराबर टुकड़े।"],rw:[["+30 XP","Sticker: Fraction Painter"],["+30 XP","स्टिकर: फ्रैक्शन पेंटर"]],
+  t:{goal:["Read a fraction: top is coloured pieces, bottom is equal pieces in all.","फ्रैक्शन पढ़ना: ऊपर रंगे टुकड़े, नीचे कुल बराबर टुकड़े।"],say:["Point at the 4 in 3/4. The roti is cut into 4 equal pieces.","3/4 के 4 पर इशारा करें। रोटी 4 बराबर टुकड़ों में कटी है।"],ask:["What does the 4 in 3/4 tell us?","3/4 में 4 हमें क्या बताता है?"],ans:["The whole roti has 4 equal pieces.","पूरी रोटी के 4 बराबर टुकड़े हैं।"],mix:["Colouring 4 pieces for 3/4, or reading it as 3 and 4.","3/4 के लिए 4 टुकड़े रंगना, या इसे 3 और 4 पढ़ना।"]}},
+ {n:["Laddoos for all","सबको लड्डू"],win:["Laddoo boss!","लड्डू बॉस!"],wp:["12 laddoos in 4 equal groups is 3 each. One-fourth of 12 is 3.","12 लड्डू, 4 बराबर ग्रुप, हर एक में 3। 12 का एक बटा चार है 3।"],rw:[["+30 XP","Sticker: Laddoo Boss"],["+30 XP","स्टिकर: लड्डू बॉस"]],
+  t:{goal:["Fraction of a group: one-fourth of 12 is 3.","ग्रुप का फ्रैक्शन: 12 का एक बटा चार है 3।"],say:["A fraction can be part of a group, not only part of one roti.","फ्रैक्शन सिर्फ़ एक रोटी का नहीं, एक ग्रुप का भी हिस्सा हो सकता है।"],ask:["If 6 friends share 12 laddoos, how many does each get?","अगर 6 दोस्त 12 लड्डू बाँटें, तो हर एक को कितने मिलेंगे?"],ans:["2 each. 12 shared in 6 equal groups is 2.","2-2। 12 को 6 बराबर ग्रुप में बाँटो तो 2।"],mix:["Unequal groups still feel shared to children.","बच्चों को गैर-बराबर ग्रुप भी बँटे हुए लगते हैं।"]}},
+ {n:["Who gets more?","किसे ज़्यादा?"],win:["Big brain!","कमाल का दिमाग़!"],wp:["More pieces means smaller pieces. 1/2 is more than 1/3, and 1/3 is more than 1/4.","ज़्यादा टुकड़े यानी छोटे टुकड़े। 1/2 बड़ा है 1/3 से, 1/3 बड़ा है 1/4 से।"],rw:[["+40 XP","Sticker: Big Brain"],["+40 XP","स्टिकर: कमाल का दिमाग़"]],
+  t:{goal:["Compare unit fractions: 1/2 > 1/3 > 1/4.","यूनिट फ्रैक्शन की तुलना: 1/2 > 1/3 > 1/4।"],say:["Same roti, more friends, smaller piece for each.","एक ही रोटी, ज़्यादा दोस्त, तो हर एक का टुकड़ा छोटा।"],ask:["Would you rather have 1/2 or 1/4 of your favourite sweet?","तुम्हें अपनी पसंदीदा मिठाई का 1/2 चाहिए या 1/4?"],ans:["1/2. It is the bigger piece, because the sweet is shared by fewer people.","1/2। वो बड़ा टुकड़ा है, क्योंकि कम लोगों में बँटी है।"],mix:["Thinking 1/4 is bigger than 1/2 because 4 is bigger than 2.","सोचना कि 1/4 बड़ा है 1/2 से, क्योंकि 4 बड़ा है 2 से।"]}}
+];
+const KIDS=[{n:'Riya',h:'रिया',g:1,shirt:'#E8891C',skin:'#C68A5E',hair:'#2B1A10'},{n:'Kabir',h:'कबीर',g:0,shirt:'#1F6F6B',skin:'#A8714A',hair:'#1E140C'},{n:'Meera',h:'मीरा',g:1,shirt:'#6D4BA8',skin:'#D29B6E',hair:'#3A2414'},{n:'Arjun',h:'अर्जुन',g:0,shirt:'#2B6CB0',skin:'#B57A50',hair:'#24170D'}];
+const WIDE={vb:[1000,560],tiko:[70,252],kx:[548,668,788,908],dy:0,py:458,nameY:530,tableY:424,floorY:0,rc:{x:335,y:352,r:86},board:[335,452,128],big:{x:590,y:285,r:150},barWH:[380,170],l3:{x:560,y:285,r:150,lx:840,ly:300,ty:372,fs:64},box:[255,360],l5:{ax:470,bx:790,y:275,r:120,ly:435,ox:630,oy:250},win:[760,60,170,130],poster:[300,70],buntY:22,buntN:20};
+const TALL={vb:[600,620],tiko:[28,450],kx:[90,230,370,510],dy:-76,py:380,nameY:430,tableY:350,floorY:452,rc:{x:400,y:522,r:76},board:[400,600,104],big:{x:300,y:236,r:140},barWH:[360,160],l3:{x:300,y:236,r:140,lx:440,ly:530,ty:584,fs:52},box:[322,492],l5:{ax:160,bx:440,y:226,r:112,ly:394,ox:300,oy:206},win:[426,40,136,96],poster:null,buntY:14,buntN:12};
+const mq=matchMedia('(max-width:700px) and (orientation:portrait)');
+let LX,KX,PY,RC;function setLayout(){LX=mq.matches?TALL:WIDE;KX=LX.kx;PY=LX.py;RC=LX.rc}setLayout();
+const CARDS={
+ count:{k:'g',t:['Count friends','दोस्त गिनो'],i:'<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 20c0-4 2-6 5-6s5 2 5 6M12 20c0-4 2-6 5-6s5 2 5 6"/>'},
+ cutEq:{k:'g',t:['Cut equal','बराबर काटो'],i:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>'},
+ cutAny:{k:'r',t:['Cut anyhow','जैसे-तैसे काटो'],i:'<circle cx="12" cy="12" r="9"/><path d="M8 4l3 17M4 9l16 5"/>'},
+ give:{k:'o',t:['Give one each','एक-एक दो'],i:'<path d="M3 14h4l4 3h5a2 2 0 000-4h-4"/><path d="M7 14l5-4h4l5 4"/><circle cx="17" cy="5" r="3"/>'},
+ say:{k:'p',t:['Say the fraction','फ्रैक्शन बोलो'],i:'<path d="M4 5h16v10H9l-5 4z"/><path d="M10 8h4"/>'},
+ eat:{k:'r',t:['Eat it all','सब खा जाओ'],i:'<circle cx="12" cy="12" r="9"/><path d="M8 14q4 4 8 0"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/>'}
+};
+let lang='en',sound=true,epoch=0,level=0,busy=false,teach=false,ac=null;
+try{const s=localStorage.getItem('tieedu.roti.lang');if(s==='hi'||s==='en')lang=s}catch(e){}
+const stars={1:0,2:0,3:0,4:0,5:0};
+const L=a=>a[lang==='hi'?1:0];
+const u=k=>L(U[k]);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const NS='http://www.w3.org/2000/svg';
+const mk=(tag,at,parent)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e};
+const star=(on)=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?'#F2A93B':'#E6D8C1'}" stroke="${on?'#B4560A':'none'}" stroke-width=".6"/></svg>`;
+
+/* ---------- sound effects ---------- */
+function A(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C()}if(ac.state==='suspended')ac.resume();return ac}
+function tone(f,at,d,type,vol,f2){if(!sound)return;try{const c=A();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(at||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function noise(at,d,vol,freq){if(!sound)return;try{const c=A();if(!c)return;const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+(at||0);s.buffer=b;f.type='bandpass';f.frequency.value=freq||1200;f.Q.value=.8;g.gain.value=vol||.3;s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
+const S={
+ chop(){noise(0,.08,.9,1800);tone(130,0,.09,'square',.12,70)},
+ pop(){tone(480,0,.1,'sine',.25,900)},
+ whoosh(){noise(0,.32,.35,600)},
+ ding(){try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}tone(988,0,.25,'sine',.22);tone(1318,.09,.35,'sine',.2)},
+ buzz(){try{navigator.vibrate&&navigator.vibrate([50,40,50])}catch(e){}tone(170,0,.3,'sawtooth',.1,110)},
+ tick(n){tone(620+n*110,0,.14,'triangle',.28)},
+ tap(){tone(760,0,.06,'sine',.14)},
+ munch(){noise(0,.07,.6,700);noise(.16,.07,.6,600);noise(.32,.07,.6,650)},
+ win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.4,'triangle',.2));noise(.55,.25,.15,3000)},
+ drop(){tone(300,0,.12,'sine',.25,180)},
+ bell(){tone(1568,0,.6,'sine',.18);tone(2093,.02,.5,'sine',.1)}
+};
+
+/* ---------- voice ---------- */
+const vo=new Audio();vo.preload='auto';
+let tok=null;
+function pickVoice(who){let vs=[];try{vs=speechSynthesis.getVoices()}catch(e){}const want=lang==='hi'?/^hi/i:/^en[-_]in/i;let p=vs.filter(v=>want.test(v.lang));if(!p.length&&lang==='en')p=vs.filter(v=>/^en/i.test(v.lang));const fem=/swara|neerja|heera|kalpana|female|zira|aria|jenny/i;return (who==='tiko'?p.find(v=>!fem.test(v.name)):p.find(v=>fem.test(v.name)))||p[0]||null}
+function tts(text,who,t){try{if(!('speechSynthesis' in window))return false;const x=new SpeechSynthesisUtterance(text);const v=pickVoice(who);if(v){x.voice=v;x.lang=v.lang}else x.lang=lang==='hi'?'hi-IN':'en-IN';x.pitch=who==='tiko'?1.5:who==='kid'?1.7:1;x.rate=.95;x.onend=()=>t.end('done');x.onerror=()=>t.end('done');speechSynthesis.speak(x);return true}catch(e){return false}}
+function voice(id){return new Promise(res=>{const Ln=LINES[id],text=lang==='hi'?Ln[2]:Ln[3];const t={done:false};t.end=v=>{if(t.done)return;t.done=true;clearTimeout(t.to);if(tok===t)tok=null;res(v)};tok=t;
+ const est=1400+text.length*(lang==='hi'?70:58);
+ if(!sound){t.to=setTimeout(()=>t.end('done'),est);return}
+ t.to=setTimeout(()=>t.end('done'),est*2.4+3000);
+ const fb=()=>{if(t.done)return;if(!tts(text,Ln[0],t)){clearTimeout(t.to);t.to=setTimeout(()=>t.end('done'),est)}};
+ vo.onended=()=>t.end('done');vo.onerror=fb;vo.src='/agents/maths/voice/'+lang+'-'+id+'.mp3';
+ const p=vo.play();if(p&&p.catch)p.catch(fb)})}
+function interrupt(v){if(!tok)return;try{vo.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}tok.end(v)}
+const bubs={tiko:$('#bt'),kid:$('#bk'),maam:$('#bm')},lastB={};
+function drawBub(who){const id=lastB[who];if(!id)return;const Ln=LINES[id],el=bubs[who];const name=who==='tiko'?u('tiko'):who==='maam'?u('maam'):(Ln[1]==='Kids'?(lang==='hi'?'सब दोस्त':'All friends'):L(KIDS.find(k=>k.n===Ln[1])?[Ln[1],KIDS.find(k=>k.n===Ln[1]).h]:[Ln[1],Ln[1]]));
+ const main=lang==='hi'?Ln[2]:Ln[3],sec=lang==='hi'?Ln[3]:Ln[2];
+ el.innerHTML=(who==='maam'?'<span class="av"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="11" r="6" fill="#8A5A2E"/><circle cx="14" cy="12" r="5" fill="#D29B6E"/><path d="M5 27c1-6 4-9 9-9s8 3 9 9z" fill="#1F6F6B"/></svg></span><span>':'<span>')+'<span class="who"></span><span class="m"></span><small></small></span>';
+ el.querySelector('.who').textContent=name;el.querySelector('.m').textContent=main;el.querySelector('small').textContent=sec}
+function act(Ln,on){const who=Ln[0];bubs[who].classList.toggle('talk',on);if(who==='tiko')$('#tiko').classList.toggle('talk',on);if(who==='kid'){const i=KIDS.findIndex(k=>k.n===Ln[1]);document.querySelectorAll('.kid').forEach((k,j)=>{if(i<0||i===j)k.classList.toggle('talk',on)})}}
+async function talk(id){const Ln=LINES[id],who=Ln[0];lastB[who]=id;drawBub(who);Object.keys(bubs).forEach(k=>{if(k!==who)bubs[k].classList.remove('show')});bubs[who].classList.add('show');act(Ln,true);$('#skip').classList.add('on');let r;do{r=await voice(id);if(r==='switched')drawBub(who)}while(r==='switched');act(Ln,false);if(!tok)$('#skip').classList.remove('on');if(who!=='tiko'){setTimeout(()=>{if(lastB[who]===id&&!bubs[who].classList.contains('talk'))bubs[who].classList.remove('show')},who==='maam'?900:600)}return r}
+async function T(id){const ep=epoch;const r=await talk(id);return ep===epoch&&r!=='cancel'}
+async function W(ms){const ep=epoch;await wait(ms);return ep===epoch}
+function hideBubs(){Object.values(bubs).forEach(b=>b.classList.remove('show','talk'))}
+
+/* ---------- scene ---------- */
+function buildScene(){
+ const [W,H]=LX.vb;$('#scene').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#stage').classList.toggle('tall',LX===TALL);
+ const [wx,wy,ww,wh]=LX.win;const wr=$('#winr');wr.setAttribute('x',wx);wr.setAttribute('y',wy);wr.setAttribute('width',ww);wr.setAttribute('height',wh);
+ let g=`<rect width="${W}" height="${H}" fill="url(#wall)"/><rect width="${W}" height="${H}" fill="url(#dots)"/><rect width="${W}" height="${H*.55}" fill="url(#lamp)"/>`;
+ g+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="10" fill="#BFE3E8"/><g clip-path="url(#winclip)"><circle cx="${wx+ww-30}" cy="${wy+30}" r="15" fill="#FFE08A"/><g class="cloud"><ellipse cx="${wx+26}" cy="${wy+36}" rx="22" ry="9" fill="#fff"/><ellipse cx="${wx+40}" cy="${wy+30}" rx="14" ry="9" fill="#fff"/></g><g class="cloud c2"><ellipse cx="${wx+ww*.55}" cy="${wy+wh*.5}" rx="18" ry="7" fill="#fff" opacity=".9"/></g><path d="M${wx} ${wy+wh-8}q${ww*.2} -26 ${ww*.4} -8t${ww*.6} -8v16h-${ww}z" fill="#8FC79A"/></g><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="10" fill="none" stroke="#C98B4E" stroke-width="8"/><path d="M${wx+ww/2} ${wy}v${wh}M${wx} ${wy+wh/2}h${ww}" stroke="#C98B4E" stroke-width="6"/>`;
+ const cols=['#E8891C','#1F6F6B','#6D4BA8','#F2C14E','#2B6CB0'],by=LX.buntY,n=LX.buntN,sag=W*.048;g+=`<path d="M0 ${by} Q${W/2} ${by+sag*2} ${W} ${by}" stroke="#9A6427" stroke-width="2" fill="none"/>`;
+ for(let i=0;i<n;i++){const x=10+i*(W-20)/n,y=by+sag*Math.sin(Math.PI*(x/W));g+=`<path class="fl" style="animation-delay:${(i%5)*-.5}s" d="M${x} ${y}l20 0l-10 26z" fill="${cols[i%5]}"/>`}
+ if(LX.poster){const [px,py]=LX.poster;g+=`<rect x="${px}" y="${py}" width="120" height="86" rx="6" fill="#fff" stroke="#E2C9A0" stroke-width="5"/><text x="${px+60}" y="${py+38}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#B4560A">1/2</text><text x="${px+60}" y="${py+68}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#1F6F6B">1/4</text>`}
+ $('#bg').innerHTML=g;
+ let t=`<rect x="0" y="${LX.tableY+4}" width="${W}" height="${(LX.floorY||H)-LX.tableY-4}" fill="url(#wood)"/><rect x="0" y="${LX.tableY}" width="${W}" height="10" rx="4" fill="#DDA466"/>`;
+ if(LX.floorY){let d='';for(let x=-40;x<W+80;x+=80)d+=`M${x} ${LX.floorY+6}l-30 ${H-LX.floorY}`;t+=`<rect x="0" y="${LX.floorY}" width="${W}" height="${H-LX.floorY}" fill="url(#floor)"/><path d="${d}M0 ${LX.floorY+70}h${W}" stroke="#D2B184" stroke-width="2"/><rect x="0" y="${LX.floorY}" width="${W}" height="7" fill="#6B4220" opacity=".35"/>`}
+ $('#table').innerHTML=t;
+ const bd=$('#board');bd.setAttribute('cx',LX.board[0]);bd.setAttribute('cy',LX.board[1]);bd.setAttribute('rx',LX.board[2]);
+ $('#tiko').style.transform=`translate(${LX.tiko[0]}px,${LX.tiko[1]}px)`;
+ const kg=$('#kids'),pg=$('#plates');let k='',p='';
+ KIDS.forEach((d,i)=>{const x=KX[i];
+  const hair=d.g?`<path d="M-37 262q0-42 37-42q37 0 37 42q-8-22-37-22q-29 0-37 22z" fill="${d.hair}"/><circle cx="-36" cy="258" r="10" fill="${d.hair}"/><circle cx="36" cy="258" r="10" fill="${d.hair}"/>`:`<path d="M-35 258q2-38 35-38q33 0 35 38q-10-18-35-17q-25-1-35 17z" fill="${d.hair}"/>`;
+  k+=`<g class="kid" id="k${i}" transform="translate(${x} ${LX.dy})"><g class="kb"><path d="M-36 440v-96q0-30 36-30q36 0 36 30v96z" fill="${d.shirt}"/><path d="M-12 318q12 10 24 0" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/><circle cx="0" cy="262" r="35" fill="${d.skin}"/>${hair}<g class="eyes"><circle cx="-12" cy="262" r="4.2" fill="#2B2118"/><circle cx="12" cy="262" r="4.2" fill="#2B2118"/></g><circle cx="-20" cy="274" r="5" fill="#E58C7A" opacity=".45"/><circle cx="20" cy="274" r="5" fill="#E58C7A" opacity=".45"/><path class="mouth" d="M-9 278q9 6 18 0" stroke="#6B2316" stroke-width="3.2" fill="none" stroke-linecap="round"/></g><g class="badge"><circle cx="0" cy="198" r="18" fill="#1F6F6B"/><text x="0" y="206" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="22" fill="#fff"></text></g></g>`;
+  p+=`<g id="p${i}"><ellipse cx="${x}" cy="${PY+8}" rx="54" ry="14" fill="#E9DCC6"/><ellipse cx="${x}" cy="${PY+4}" rx="52" ry="14" fill="#fff" stroke="#E6D8C1" stroke-width="2"/><text class="pn" x="${x}" y="${LX.nameY}" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="20" fill="#FFF3E0"></text><g class="plab"></g></g>`});
+ kg.innerHTML=k;pg.innerHTML=p;names()}
+function names(){KIDS.forEach((d,i)=>{$('#p'+i+' .pn').textContent=L([d.n,d.h])})}
+const MOUTH={idle:'M-9 278q9 6 18 0',happy:'M-12 276q12 14 24 0',sad:'M-10 285q10-9 20 0',wow:'M-5 280a5 6 0 1 0 10 0a5 6 0 1 0-10 0'};
+function face(i,m){const el=$('#k'+i+' .mouth');if(el)el.setAttribute('d',MOUTH[m])}
+function faces(m){KIDS.forEach((_,i)=>face(i,m))}
+function kidAnim(i,c){const el=$('#k'+i);if(!el)return;el.classList.remove(c);void el.getBBox();el.classList.add(c);setTimeout(()=>el.classList.remove(c),1600)}
+function tikoAnim(c){const el=$('#tiko');el.classList.remove('happy','sad');void el.getBBox();el.classList.add(c);setTimeout(()=>el.classList.remove(c),1600)}
+function party(on){$('#kids').classList.toggle('dim',!on);$('#plates').classList.toggle('dim',!on);$('#board').style.opacity=on?1:0}
+function clearWorld(){$('#world').innerHTML='';$('#fx').innerHTML='';$('#fx').style.opacity=1;document.querySelectorAll('.badge').forEach(b=>b.classList.remove('on'));document.querySelectorAll('.plab').forEach(b=>b.innerHTML='');faces('idle')}
+
+/* roti drawing */
+function arcs(ws,cx,cy,r){const sum=ws.reduce((a,b)=>a+b,0);let a0=-Math.PI/2;return ws.map(w=>{const a1=a0+w/sum*Math.PI*2,P=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=P(a0),[x1,y1]=P(a1);const d=ws.length===1?`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`:`M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z`;const mid=(a0+a1)/2,o={a0,a1,mid,d};a0=a1;return o})}
+let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+function roti(cx,cy,r,ws,opt){opt=opt||{};seed=11;const g=mk('g',{class:'roti'},$('#world'));g.style.transformOrigin=`${cx}px ${cy}px`;
+ mk('circle',{cx,cy:cy+6,r,fill:'#000',opacity:.12},g);
+ const pcs=arcs(ws,cx,cy,r).map((a,i)=>{const pg=mk('g',{class:'pc'},g);pg.style.transformOrigin=`${cx}px ${cy}px`;mk('path',{d:a.d,fill:'#EBC27E',stroke:'#9A6427','stroke-width':0,'stroke-linejoin':'round'},pg);
+  const span=a.a1-a.a0;const n=Math.max(1,Math.round(span*2.2));for(let j=0;j<n;j++){const an=a.a0+span*(.2+.6*rnd()),rr=r*(.25+.6*rnd());mk('circle',{cx:cx+rr*Math.cos(an),cy:cy+rr*Math.sin(an),r:3+rnd()*5,fill:'#B9853E',opacity:.55},pg)}
+  pg._a=a;pg._c={cx,cy,r};return pg});
+ mk('circle',{cx,cy,r,fill:'none',stroke:'#C38F4A','stroke-width':3,opacity:.8},g);
+ g._pcs=pcs;g._c={cx,cy,r,ws};return g}
+function chord(cx,cy,r,off){seed=5;const g=mk('g',{class:'roti'},$('#world'));g.style.transformOrigin=`${cx}px ${cy}px`;mk('circle',{cx,cy:cy+6,r,fill:'#000',opacity:.12},g);const x0=cx+off,h=Math.sqrt(r*r-off*off);
+ const ds=[`M${x0} ${cy-h}A${r} ${r} 0 ${off>0?1:0} 0 ${x0} ${cy+h}Z`,`M${x0} ${cy-h}A${r} ${r} 0 ${off>0?0:1} 1 ${x0} ${cy+h}Z`];
+ const pcs=ds.map((d,i)=>{const pg=mk('g',{class:'pc'},g);pg.style.transformOrigin=`${cx}px ${cy}px`;mk('path',{d,fill:'#EBC27E',stroke:'#9A6427','stroke-width':0},pg);for(let j=0;j<6;j++){const a=rnd()*Math.PI*2,rr=r*.8*Math.sqrt(rnd()),x=cx+rr*Math.cos(a),y=cy+rr*Math.sin(a);if((x<x0-8)===(i===0))mk('circle',{cx:x,cy:y,r:3+rnd()*5,fill:'#B9853E',opacity:.55},pg)}pg._a={mid:i?0:Math.PI,a0:0,a1:Math.PI};pg._c={cx,cy,r};return pg});
+ mk('circle',{cx,cy,r,fill:'none',stroke:'#C38F4A','stroke-width':3,opacity:.8},g);g._pcs=pcs;g._c={cx,cy,r};g._chord={x0,h};return g}
+function bar(cx,cy,w,h,ws){const g=mk('g',{class:'roti'},$('#world'));const sum=ws.reduce((a,b)=>a+b,0);let x=cx-w/2;mk('rect',{x:cx-w/2,y:cy-h/2+8,width:w,height:h,rx:10,fill:'#000',opacity:.12},g);
+ const pcs=ws.map(v=>{const pw=v/sum*w;const pg=mk('g',{class:'pc'},g);mk('rect',{x,y:cy-h/2,width:pw,height:h,rx:6,fill:'#7B4A2A',stroke:'#4A2A14','stroke-width':0},pg);for(let j=0;j<2;j++)mk('rect',{x:x+8,y:cy-h/2+10+j*(h/2),width:Math.max(4,pw-16),height:h/2-20,rx:5,fill:'#8E5A36'},pg);pg._x=x;pg._w=pw;x+=pw;return pg});
+ g._pcs=pcs;g._bar={cx,cy,w,h,ws};return g}
+async function cutAnim(g){const ep=epoch;
+ if(g._chord){const {x0,h}=g._chord,cy=g._c.cy;mk('line',{x1:x0,y1:cy-h-12,x2:x0,y2:cy+h+12,stroke:'#fff','stroke-width':5,'stroke-linecap':'round',class:'cutl'},g);S.chop();if(!await W(380))return false;g.querySelectorAll('.cutl').forEach(l=>l.remove());g._pcs.forEach((p,i)=>{p.querySelector('path').setAttribute('stroke-width',2.5);p.style.transform=`translateX(${i?7:-7}px)`});return W(250)}
+ if(g._bar){const {cy,h}=g._bar;for(let i=1;i<g._pcs.length;i++){const x=g._pcs[i]._x;mk('line',{x1:x,y1:cy-h/2-14,x2:x,y2:cy+h/2+14,stroke:'#fff','stroke-width':5,'stroke-linecap':'round',class:'cutl'},g);S.chop();g.classList.remove('wob');void g.getBBox();if(!await W(330))return false}g._pcs.forEach(p=>p.querySelector('rect').setAttribute('stroke-width',3));return ep===epoch}
+ const {cx,cy,r}=g._c;const bs=g._pcs.length===1?[]:g._pcs.map(p=>p._a.a0);
+ for(const a of bs){mk('line',{x1:cx,y1:cy,x2:cx+(r+10)*Math.cos(a),y2:cy+(r+10)*Math.sin(a),stroke:'#fff','stroke-width':5,'stroke-linecap':'round',class:'cutl'},g);S.chop();if(!await W(330))return false}
+ g.querySelectorAll('.cutl').forEach(l=>l.remove());
+ g._pcs.forEach(p=>{p.querySelector('path').setAttribute('stroke-width',2.5);const m=p._a.mid;if(g._pcs.length>1)p.style.transform=`translate(${(7*Math.cos(m)).toFixed(1)}px,${(7*Math.sin(m)).toFixed(1)}px)`});
+ return W(250)}
+function flyTo(p,x,y,sc){const {cx,cy,r}=p._c,m=p._a.mid,k=p._pcs?1:.5;const ox=(p._a.a1-p._a.a0)>=Math.PI*1.99?0:r*.5*Math.cos(m),oy=(p._a.a1-p._a.a0)>=Math.PI*1.99?0:r*.5*Math.sin(m);p.style.transform=`translate(${(x-cx-sc*ox).toFixed(1)}px,${(y-cy-sc*oy).toFixed(1)}px) scale(${sc})`}
+function confetti(){const st=$('#stage'),c=['#E8891C','#1F6F6B','#6D4BA8','#F2C14E','#2B6CB0','#E25B45'];for(let i=0;i<70;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'%';d.style.background=c[i%6];d.style.animationDelay=Math.random()*.6+'s';d.style.animationDuration=1.8+Math.random()*1.4+'s';st.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+function fracLabel(x,y,txt,size,col){const t=mk('text',{x,y,'text-anchor':'middle','font-family':'Baloo 2','font-weight':800,'font-size':size||30,fill:col||'#B4560A',stroke:'#FFF8EC','stroke-width':7,'paint-order':'stroke','stroke-linejoin':'round',class:'popin'},$('#fx'));t.textContent=txt;return t}
+
+/* ---------- UI chrome ---------- */
+function drawLevels(){$('#levels').innerHTML=LV.slice(1).map((l,i)=>`<button class="lv${level===i+1?' on':''}${stars[i+1]?' done':''}" data-l="${i+1}" ${level===i+1?'aria-current="step"':''}><b>${stars[i+1]?'✓':i+1}</b>${L(l.n)}</button>`).join('');$('#starN').textContent=Object.values(stars).reduce((a,b)=>a+b,0)}
+function applyLang(){document.documentElement.lang=lang;['ttl','sub','teachT','stH','stP','startT','stN'].forEach(k=>{$('#'+k).textContent=u(k)});$('#skip').textContent=u('skip');$('#teachB').setAttribute('aria-label',u('teachT'));$('#langB').textContent=lang==='hi'?'English':'हिंदी';names();drawLevels();drawTeach();if(level&&panelR)panelR();Object.keys(lastB).forEach(drawBub);if(!$('#winOv').hidden&&winR)winR();if(level===4&&$('#ldbox'))boxDraw();if(!level)intro()}
+function intro(){$('#panel').innerHTML=`<div class="ph"><h2>${lang==='hi'?'आज की क्लास: 5 लेवल':'Today in class: 5 levels'}</h2><span>${lang==='hi'?'हर लेवल में टिको एक गलती करता है, और बच्चे उसे ठीक करते हैं।':'In every level Tiko makes one mistake, and the children fix it.'}</span></div><div class="tray">${LV.slice(1).map((l,i)=>`<button class="cd k-${'gorpg'[i]}" data-l="${i+1}"><b style="font-size:22px">${i+1}</b><span>${L(l.n)}<small>${L(l.t.goal)}</small></span></button>`).join('')}</div>`;$('#panel').onclick=e=>{const b=e.target.closest('[data-l]');if(b){$('#startOv').hidden=true;A();go(+b.dataset.l)}}}
+function drawTeach(){const el=$('#teach');if(!level){el.innerHTML=`<h2>${u('teachT')}</h2><p>${u('tnote')}</p>`;return}const t=LV[level].t;
+ el.innerHTML=`<h2>${lang==='hi'?'लेवल':'Level'} ${level}: ${L(LV[level].n)}</h2><h3>${u('goal')}</h3><p></p><h3>${u('say')}</h3><p></p><h3>${u('ask')}</h3><p></p><button class="reveal" id="revB">${u('show')}</button><div class="ansbox" id="ansX" hidden></div><h3>${u('mix')}</h3><p></p><p class="note" style="margin-top:14px">${u('tnote')}</p>`;
+ const ps=el.querySelectorAll('h3+p');ps[0].textContent=L(t.goal);ps[1].textContent=L(t.say);ps[2].textContent=L(t.ask);ps[3].textContent=L(t.mix);$('#ansX').textContent=L(t.ans);
+ $('#revB').onclick=()=>{$('#ansX').hidden=false;$('#revB').hidden=true;S.ding()}}
+let panelR=null,winR=null;
+function setPanel(fn){$('#panel').onclick=null;panelR=fn;fn()}
+function waitPanel(h){$('#panel').innerHTML=`<div class="ph"><h2>${h}</h2><span>${u('wait')}</span></div>`}
+function showWin(n,next){const lv=LV[level];stars[level]=Math.max(stars[level],n);drawLevels();winR=()=>{$('#winS').innerHTML=[0,1,2].map(i=>star(i<n)).join('');$('#winH').textContent=L(lv.win);$('#winP').textContent=L(lv.wp);$('#winR').innerHTML=L(lv.rw).map(r=>`<span>${r}</span>`).join('');$('#nextB').textContent=level<5?u('next'):u('finish');$('#againB').textContent=u('again')};winR();$('#winOv').hidden=false;S.win();confetti();$('#nextB').focus()}
+function lockAns(){document.querySelectorAll('#panel .ans').forEach(b=>{if(b.tagName==='BUTTON')b.disabled=true})}
+function starsFor(m){return m<=1?3:m<=3?2:1}
+
+/* ---------- levels ---------- */
+function reset(){epoch++;interrupt('cancel');busy=false;hideBubs();Object.keys(lastB).forEach(k=>delete lastB[k]);$('#skip').classList.remove('on');$('#winOv').hidden=true;winR=null;clearWorld()}
+function go(n){reset();level=n;if(mq.matches)$('#sw').scrollIntoView({behavior:'smooth',block:'start'});drawLevels();drawTeach();[null,L1,L2,L3,L4,L5][n]()}
+
+/* Level 1: card train */
+let train=[null,null,null,null],lit=-1;
+function L1(){party(true);train=[null,null,null,null];const g=roti(RC.x,RC.y,RC.r,[1]);steam();setPanel(p1);
+ (async()=>{tikoAnim('happy');S.bell();if(!await W(500))return;KIDS.forEach((_,i)=>setTimeout(()=>{kidAnim(i,'bounce');S.pop()},i*180));if(!await W(900))return;if(!await T('l1_intro'))return;await T('l1_tiko')})()}
+function p1(){const tr=train.map((id,n)=>id?`<button class="wg full k-${CARDS[id].k}${lit===n?' lit':''}" data-n="${n}" aria-label="${u('wagon')} ${n+1}: ${L(CARDS[id].t)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${CARDS[id].i}</svg>${L(CARDS[id].t)}<small>${lang==='hi'?CARDS[id].t[0]:CARDS[id].t[1]}</small></button>`:`<button class="wg${lit===n?' lit':''}" data-n="${n}" aria-label="${u('wagon')} ${n+1}">${u('wagon')} ${n+1}</button>`).join('');
+ $('#panel').innerHTML=`<div class="ph"><h2>${u('l1h')}</h2><span>${u('l1s')}</span></div><div class="train" id="train">${tr}</div><div class="acts"><button class="big" id="runB" ${busy?'disabled':''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg>${u('run')}</button><button class="big alt" id="clrB">${u('clear')}</button></div><div class="ph"><h2 style="font-size:19px">${u('cards')}</h2></div><div class="tray">${Object.keys(CARDS).map(id=>`<button class="cd k-${CARDS[id].k}" data-id="${id}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${CARDS[id].i}</svg><span>${L(CARDS[id].t)}<small>${lang==='hi'?CARDS[id].t[0]:CARDS[id].t[1]}</small></span></button>`).join('')}</div>`;
+ $('#train').onclick=e=>{const b=e.target.closest('[data-n]');if(!b||busy)return;if(train[+b.dataset.n]){train[+b.dataset.n]=null;S.drop();p1()}};
+ $('.tray').onclick=e=>{const b=e.target.closest('[data-id]');if(!b||busy)return;const i=train.indexOf(null);if(i<0){S.buzz();return}train[i]=b.dataset.id;S.tap();p1();const w=document.querySelector(`[data-n="${i}"]`);if(w)w.focus()};
+ $('#runB').onclick=run1;$('#clrB').onclick=()=>{if(busy)return;train=[null,null,null,null];S.drop();p1()}}
+function resetParty(){clearWorld();roti(RC.x,RC.y,RC.r,[1]);steam()}
+function steam(){const g=mk('g',{class:'steam'},$('#world'));for(let i=0;i<3;i++){const x=RC.x-22+i*22,y=RC.y-RC.r-8;const p=mk('path',{d:`M${x} ${y}q-9 -12 0 -24t0 -24`,stroke:'#fff','stroke-width':5,fill:'none','stroke-linecap':'round',class:'st'},g);p.style.animationDelay=(i*.7)+'s'}}
+async function run1(){if(busy)return;epoch++;interrupt('cancel');hideBubs();const seq=train.filter(Boolean);if(!seq.length){T('empty');return}
+ busy=true;p1();const ep=epoch;resetParty();if(mq.matches)$('#sw').scrollIntoView({behavior:'smooth',block:'start'});const st={};let stop=false;
+ try{for(let n=0;n<4&&!stop;n++){if(!train[n])continue;lit=n;p1();const r=await step1(train[n],st);if(ep!==epoch)return;if(r==='stop')stop=true;await W(200)}
+  lit=-1;p1();if(ep!==epoch||stop)return;
+  if(st.counted&&st.cut==='eq'&&st.given&&st.said){faces('happy');KIDS.forEach((_,i)=>kidAnim(i,'cheer'));tikoAnim('happy');S.win();confetti();if(!await T('l1_win'))return;if(!await T('yay'))return;showWin(3);return}
+  tikoAnim('sad');S.buzz();await T(!st.counted?'n_count':!st.cut?'n_equal':!st.given?'n_give':'n_say')}
+ finally{if(ep===epoch){busy=false;lit=-1;p1()}}}
+async function step1(c,st){const g=$('#world .roti');
+ if(c==='count'){for(let i=0;i<4;i++){const b=$('#k'+i+' .badge');b.querySelector('text').textContent=i+1;b.classList.add('on');kidAnim(i,'bounce');face(i,'happy');S.tick(i);if(!await W(420))return'stop'}st.counted=true;if(!await T('count'))return'stop';return}
+ if(c==='cutEq'||c==='cutAny'){if(st.cut){tikoAnim('sad');S.buzz();await T('n_order');return'stop'}
+  const sm=$('#world .steam');if(sm)sm.remove();const ws=c==='cutAny'?[1.7,1,.75,.55]:st.counted?[1,1,1,1]:[1,1,1];g.remove();const ng=roti(RC.x,RC.y,RC.r,ws);if(!await cutAnim(ng))return'stop';
+  st.cut=c==='cutAny'?'any':st.counted?'eq':'three';if(!await T(c==='cutAny'?'cutAny':st.counted?'cutEq':'cutNoCount'))return'stop';return}
+ if(c==='give'){if(!st.cut){tikoAnim('sad');S.buzz();await T('n_order');return'stop'}
+  const pcs=g._pcs;for(let i=0;i<pcs.length;i++){flyTo(pcs[i],KX[i],PY-4,.44);S.whoosh();setTimeout(S.pop,700);if(!await W(420))return'stop'}if(!await W(500))return'stop';st.given=true;
+  if(st.cut==='any'){faces('happy');face(3,'sad');kidAnim(3,'sad');S.buzz();if(!await T('k_small'))return'stop';tikoAnim('sad');await T('n_equal');return'stop'}
+  if(st.cut==='three'){faces('happy');face(3,'sad');kidAnim(3,'sad');S.buzz();if(!await T('k_none'))return'stop';tikoAnim('sad');await T('n_count');return'stop'}
+  faces('happy');if(!await T('give'))return'stop';return}
+ if(c==='say'){if(!st.given){tikoAnim('sad');S.buzz();await T('n_order');return'stop'}
+  KIDS.forEach((_,i)=>setTimeout(()=>{fracLabel(KX[i],PY-64,'1/4',34,'#1F6F6B');S.tick(i)},i*200));if(!await W(900))return'stop';st.said=true;if(!await T('say'))return'stop';return}
+ if(c==='eat'){const sm=$('#world .steam');if(sm)sm.remove();if(g){g.style.transition='transform 1.1s ease-in,opacity 1.1s';g.style.transformOrigin=`${RC.x}px ${RC.y}px`;S.munch();setTimeout(S.munch,550);g.style.transform='scale(0)';g.style.opacity='0'}if(!await W(1200))return'stop';tikoAnim('happy');if(!await T('eat'))return'stop';faces('sad');KIDS.forEach((_,i)=>kidAnim(i,'sad'));if(!await T('k_hungry'))return'stop';await T('n_eat');return'stop'}}
+
+/* Level 2: equal or not */
+const R2=[{s:'r',w:[1,1],f:1},{s:'c',off:-48,w:[.6,1.4],f:0,trick:1},{s:'r',w:[1,1,1,1],f:1},{s:'r',w:[1.45,1,.55],f:0},{s:'b',w:[1,1,1,1],f:1},{s:'b',w:[1.6,.8,.6],f:0}];
+let q2=0,m2=0,ok2=[];
+function L2(){busy=true;party(false);q2=0;m2=0;ok2=[];setPanel(p2);(async()=>{if(!await T('l2_intro'))return;round2()})()}
+function p2(){const dis=busy||!$('#world .roti')?'disabled':'';$('#panel').innerHTML=`<div class="ph"><h2>${u('l2h')}</h2><span>${u('l2s')}</span><span class="dots">${R2.map((_,i)=>`<i class="${ok2[i]?'ok':i===q2?'on':''}"></i>`).join('')}</span></div><div class="answers"><button class="ans" id="a1" ${dis}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F6F6B" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L19 7"/></svg>${u('eq')}</button><button class="ans" id="a0" ${dis}><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#A33A22" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${u('neq')}</button></div>`;$('#a1').onclick=()=>ans2(1);$('#a0').onclick=()=>ans2(0)}
+async function round2(){const ep=epoch;busy=true;clearWorld();p2();const r=R2[q2];const g=r.s==='r'?roti(LX.big.x,LX.big.y,LX.big.r,r.w):r.s==='c'?chord(LX.big.x,LX.big.y,LX.big.r,r.off*LX.big.r/150):bar(LX.big.x,LX.big.y,LX.barWH[0],LX.barWH[1],r.w);g.classList.add('popin');S.pop();if(!await W(500))return;if(!await cutAnim(g))return;if(r.trick&&!await T('l2_trick'))return;if(ep!==epoch)return;busy=false;p2()}
+async function ans2(v){if(busy)return;const r=R2[q2],g=$('#world .roti'),ep=epoch;busy=true;lockAns();const btn=$('#a'+v);
+ if(v===r.f){btn.classList.add('good');S.ding();tikoAnim('happy');ok2[q2]=1;
+  if(r.f)g.classList.add('glow');else{let mi=0;r.w.forEach((w,i)=>{if(w<r.w[mi])mi=i});g._pcs[mi].classList.add('wob')}
+  if(!await T(r.f?'l2_ok':'l2_ok2'))return;q2++;if(q2>=R2.length){if(!await T('l2_win'))return;busy=false;showWin(starsFor(m2));return}busy=false;round2()}
+ else{m2++;btn.classList.add('bad');S.buzz();tikoAnim('sad');if(!r.f){let mi=0;r.w.forEach((w,i)=>{if(w<r.w[mi])mi=i});g._pcs[mi].classList.add('wob')}if(!await T('l2_no'))return;if(ep!==epoch)return;busy=false;p2()}}
+
+/* Level 3: colour the fraction */
+const R3=[{n:2,k:1,q:'q_1_2'},{n:4,k:3,q:'q_3_4'},{n:3,k:2,q:'q_2_3'},{n:4,k:4,q:'q_4_4'}];
+let q3=0,m3=0,on3=[];
+function L3(){busy=true;party(false);q3=0;m3=0;setPanel(p3);(async()=>{if(!await T('l3_intro'))return;round3()})()}
+function p3(){const r=R3[Math.min(q3,R3.length-1)];const c=on3.filter(Boolean).length;$('#panel').innerHTML=`<div class="ph"><h2>${u('l3h')}</h2><span>${u('l3s')}</span><span class="dots">${R3.map((_,i)=>`<i class="${i<q3?'ok':i===q3?'on':''}"></i>`).join('')}</span></div><div class="answers"><div class="ans" style="cursor:default;border-style:dashed" aria-live="polite">${c} / ${r.n} ${u('coloured')}</div><button class="ans" id="chk" style="background:#E8891C;border-color:#E8891C;color:#fff" ${busy?'disabled':''}>${u('check')}</button></div>`;$('#chk').onclick=check3}
+function paint3(){const g=$('#world .roti');if(!g)return;g._pcs.forEach((p,i)=>p.querySelector('path').setAttribute('fill',on3[i]?'#E8891C':'#EBC27E'));const lab=$('#fx text');const c=on3.filter(Boolean).length;if(lab)lab.textContent=c+'/'+R3[q3].n;p3()}
+async function round3(){const ep=epoch;busy=true;clearWorld();const r=R3[q3];on3=Array(r.n).fill(0);p3();const g=roti(LX.l3.x,LX.l3.y,LX.l3.r,Array(r.n).fill(1));g.classList.add('popin');S.pop();if(!await W(400))return;if(!await cutAnim(g))return;
+ const t=fracLabel(LX.l3.lx,LX.l3.ly,'0/'+r.n,LX.l3.fs,'#B4560A');fracLabel(LX.l3.lx,LX.l3.ty,(lang==='hi'?'लक्ष्य ':'Target ')+r.k+'/'+r.n,30,'#1F6F6B');
+ g._pcs.forEach((p,i)=>{p.classList.add('tap');p.setAttribute('tabindex','0');p.setAttribute('role','button');p.setAttribute('aria-label',(lang==='hi'?'टुकड़ा ':'Piece ')+(i+1));const tg2=()=>{if(busy)return;on3[i]=on3[i]?0:1;S.tap();paint3()};p.addEventListener('click',tg2);p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg2()}})});
+ if(!await T(r.q))return;busy=false;p3()}
+async function check3(){if(busy)return;const r=R3[q3],c=on3.filter(Boolean).length;busy=true;p3();
+ if(c===r.k){S.ding();tikoAnim('happy');$('#world .roti').classList.add('glow');if(!await T('l3_ok'))return;q3++;if(q3>=R3.length){if(!await T('l3_win'))return;busy=false;showWin(starsFor(m3));return}busy=false;round3()}
+ else{m3++;S.buzz();tikoAnim('sad');if(!await T(c<r.k?'l3_more':'l3_less'))return;busy=false;p3()}}
+
+/* Level 4: laddoos */
+let pl=[0,0,0,0],boxN=12,stage4=0,m4=0;
+function ldPos(i,j){return[KX[i]-26+(j%3)*26,PY-2-Math.floor(j/3)*20]}
+function boxDraw(){const w=$('#world');let b=$('#ldbox');if(!b){b=mk('g',{id:'ldbox',transform:`translate(${LX.box[0]-255} ${LX.box[1]-360})`},w);b.innerHTML='<rect x="255" y="360" width="160" height="90" rx="14" fill="#C0392B"/><rect x="255" y="360" width="160" height="22" rx="8" fill="#E25B45"/><path d="M270 410h130M270 428h130" stroke="#F2C14E" stroke-width="4" stroke-dasharray="8 6"/><text id="boxt" x="335" y="352" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="#7A2414"></text>'}$('#boxt').textContent=(lang==='hi'?'डिब्बे में ':'Box: ')+boxN}
+function ldDraw(){const w=$('#world');w.querySelectorAll('.ld').forEach(e=>e.remove());pl.forEach((n,i)=>{for(let j=0;j<n;j++){const [x,y]=ldPos(i,j);const c=mk('g',{class:'ld'},w);mk('circle',{cx:x,cy:y,r:12,fill:'#F2A93B',stroke:'#C9781C','stroke-width':2},c);mk('circle',{cx:x-4,cy:y-4,r:2,fill:'#fff',opacity:.6},c);mk('circle',{cx:x+3,cy:y+2,r:1.6,fill:'#C9781C'},c)}});boxDraw()}
+function L4(){m4=0;party(true);$('#board').style.opacity=0;pl=[0,0,0,0];boxN=12;stage4=0;boxDraw();setPanel(p4);
+ (async()=>{if(!await T('l4_intro'))return;const plan=[0,0,1,2,3,0,2,0,1,3,0,2];for(const i of plan){pl[i]++;boxN--;ldDraw();const lds=$('#world').querySelectorAll('.ld');const last=[...lds].filter((_,k)=>true);S.pop();kidAnim(i,'bounce');if(!await W(230))return}
+  pl=[5,2,3,2];ldDraw();if(!await T('l4_tiko'))return;face(0,'happy');face(1,'sad');face(3,'sad');kidAnim(1,'sad');if(!await T('l4_unfair'))return;tikoAnim('sad');if(!await T('l4_fix'))return;stage4=1;p4()})()}
+function p4(){const fix=stage4===1&&!busy;let h=`<div class="ph"><h2>${u('l4h')}</h2><span>${u('l4s')}</span></div>`;
+ if(stage4<2){h+=`<div class="plates">${KIDS.map((d,i)=>`<div class="pl"><b>${L([d.n,d.h])}</b><div class="n">${pl[i]}</div><div class="row"><button data-m="${i}" aria-label="One less for ${d.n}" ${fix?'':'disabled'}>−</button><button class="plus" data-p="${i}" aria-label="One more for ${d.n}" ${fix?'':'disabled'}>+</button></div></div>`).join('')}</div><p class="box">${u('inbox')}: <b>${boxN}</b></p>`}
+ else h+=`<div class="ph"><h2 style="font-size:20px">${u('q4')} …</h2></div><div class="answers">${[2,3,4].map(v=>`<button class="ans" data-v="${v}" ${busy?'disabled':''}>${v}</button>`).join('')}</div>`;
+ $('#panel').innerHTML=h;
+ $('#panel').onclick=e=>{const m=e.target.closest('[data-m]'),p=e.target.closest('[data-p]'),v=e.target.closest('[data-v]');if(busy)return;
+  if(m&&stage4===1){const i=+m.dataset.m;if(!pl[i]){S.buzz();return}pl[i]--;boxN++;S.drop();ldDraw();upd4(i)}
+  if(p&&stage4===1){const i=+p.dataset.p;if(!boxN){S.buzz();return}if(pl[i]>=6){S.buzz();return}pl[i]++;boxN--;S.pop();ldDraw();kidAnim(i,'bounce');upd4(i)}
+  if(v&&stage4===2)ans4(+v.dataset.v,v)}}
+function upd4(i){pl.forEach((n,j)=>face(j,n===3?'happy':n<3?'sad':'wow'));p4();if(pl.every(n=>n===3)){(async()=>{busy=true;p4();faces('happy');KIDS.forEach((_,j)=>kidAnim(j,'cheer'));S.ding();if(!await T('l4_even'))return;KIDS.forEach((_,j)=>fracLabel(KX[j],PY-70,'3',34,'#1F6F6B'));if(!await T('l4_q'))return;stage4=2;busy=false;p4()})()}}
+async function ans4(v,btn){busy=true;lockAns();if(v===3){btn.classList.add('good');S.ding();if(!await T('l4_ok'))return;busy=false;showWin(starsFor(m4))}else{m4++;btn.classList.add('bad');S.buzz();tikoAnim('sad');if(!await T('l4_no'))return;busy=false;p4()}}
+
+/* Level 5: compare */
+const R5=[{a:2,b:4,t:'l5_t1',big:'a'},{a:3,b:2,t:'l5_t2',big:'b'},{a:3,b:4,t:'l5_t3',big:'a'}];
+let q5=0,m5=0;
+function L5(){busy=true;party(false);q5=0;m5=0;setPanel(p5);(async()=>{if(!await T('l5_intro'))return;round5()})()}
+function p5(){const r=R5[Math.min(q5,R5.length-1)];const dis=busy?'disabled':'';$('#panel').innerHTML=`<div class="ph"><h2>${u('l5h')}</h2><span>${u('l5s')}</span><span class="dots">${R5.map((_,i)=>`<i class="${i<q5?'ok':i===q5?'on':''}"></i>`).join('')}</span></div><div class="answers"><button class="ans" id="pa" ${dis}>${u('left')} · 1/${r.a}</button><button class="ans" id="pb" ${dis}>${u('right')} · 1/${r.b}</button></div>`;$('#pa').onclick=()=>ans5('a');$('#pb').onclick=()=>ans5('b')}
+let g5=[];
+async function round5(){busy=true;clearWorld();$('#fx').style.opacity=1;p5();const r=R5[q5];g5=[roti(LX.l5.ax,LX.l5.y,LX.l5.r,Array(r.a).fill(1)),roti(LX.l5.bx,LX.l5.y,LX.l5.r,Array(r.b).fill(1))];g5.forEach(g=>g.classList.add('popin'));S.pop();if(!await W(400))return;if(!await cutAnim(g5[0]))return;if(!await cutAnim(g5[1]))return;
+ g5.forEach(g=>{g._pcs[0].querySelector('path').setAttribute('fill','#E8891C')});fracLabel(LX.l5.ax,LX.l5.ly,'1/'+r.a,40,'#7A3E07');fracLabel(LX.l5.bx,LX.l5.ly,'1/'+r.b,40,'#7A3E07');if(!await T(r.t))return;busy=false;p5()}
+async function overlay5(){const r=R5[q5];const [ga,gb]=g5;const pa=ga._pcs[0],pb=gb._pcs[0];
+ const big=r.a<r.b?pa:pb,small=r.a<r.b?pb:pa;const bg=big===pa?ga:gb,sg=small===pa?ga:gb;
+ [ga,gb].forEach(g=>[...g.children].forEach(c=>{if(c!==g._pcs[0]){c.style.transition='opacity .5s';c.style.opacity=.12}}));$('#fx').style.opacity=.15;bg.parentNode.appendChild(sg);const cx=LX.l5.ox,cy=LX.l5.oy+40;[[pa,ga],[pb,gb]].forEach(([p,g])=>{p.style.transition='transform 1s cubic-bezier(.4,1.2,.5,1)';p.style.transform=`translate(${cx-g._c.cx}px,${cy-g._c.cy-40}px)`});small.querySelector('path').setAttribute('fill','#1F6F6B');small.querySelector('path').setAttribute('fill-opacity','.85');S.whoosh();return W(1300)}
+async function ans5(s){if(busy)return;const r=R5[q5];busy=true;lockAns();const btn=$(s==='a'?'#pa':'#pb');
+ if(s===r.big){btn.classList.add('good');S.ding();if(!await overlay5())return;tikoAnim('happy');if(!await T('l5_ok'))return;q5++;if(q5>=R5.length){busy=false;showWin(starsFor(m5));return}busy=false;round5()}
+ else{m5++;btn.classList.add('bad');S.buzz();tikoAnim('sad');if(!await overlay5())return;if(!await T('l5_no'))return;q5++;if(q5>=R5.length){busy=false;showWin(starsFor(m5));return}busy=false;round5()}}
+
+/* final */
+async function final(){reset();level=5;party(true);$('#board').style.opacity=0;faces('happy');KIDS.forEach((_,i)=>kidAnim(i,'cheer'));tikoAnim('happy');confetti();S.win();
+ const tot=Object.values(stars).reduce((a,b)=>a+b,0);
+ winR=()=>{$('#winS').innerHTML=`<svg viewBox="0 0 120 120" style="width:110px" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="#F2A93B" stroke="#B4560A" stroke-width="5"/><circle cx="60" cy="60" r="40" fill="#EBC27E" stroke="#9A6427" stroke-width="3"/><path d="M60 60V20M60 60L95 80M60 60L25 80" stroke="#9A6427" stroke-width="3"/><path d="M60 60V20A40 40 0 0 1 95 80Z" fill="#E8891C"/></svg>`;$('#winH').textContent=u('badge');$('#winP').textContent=L(U.finalP);$('#winR').innerHTML=`<span>${tot}/15 ★</span><span>+150 XP</span><span>${lang==='hi'?'बैज: फ्रैक्शन फ्रेंड':'Badge: Fraction Friend'}</span>`;$('#nextB').textContent=u('restart');$('#againB').textContent=u('notesB')};
+ winR();$('#winOv').hidden=false;$('#nextB').dataset.final='1';
+ if(!await T('final'))return;await T('final_t')}
+
+/* ---------- wiring ---------- */
+buildScene();
+$('#levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;$('#startOv').hidden=true;A();go(+b.dataset.l)};
+$('#startB').onclick=()=>{A();S.bell();$('#startOv').hidden=true;go(1)};
+$('#nextB').onclick=()=>{if($('#nextB').dataset.final){delete $('#nextB').dataset.final;Object.keys(stars).forEach(k=>stars[k]=0);go(1);return}if(level<5)go(level+1);else final()};
+$('#againB').onclick=()=>{if($('#nextB').dataset.final){$('#winOv').hidden=true;if(!teach)$('#teachB').click();return}go(level)};
+$('#skip').onclick=()=>interrupt('done');
+$('#langB').onclick=()=>{lang=lang==='hi'?'en':'hi';try{localStorage.setItem('tieedu.roti.lang',lang)}catch(e){}applyLang();if(tok)interrupt('switched')};
+$('#sndB').onclick=e=>{sound=!sound;e.currentTarget.setAttribute('aria-label',sound?'Sound on':'Sound off');$('#sndw').style.display=sound?'':'none';if(!sound){try{vo.pause()}catch(x){}try{speechSynthesis.cancel()}catch(x){}if(tok)tok.end('done')}};
+$('#teachB').onclick=e=>{teach=!teach;e.currentTarget.setAttribute('aria-pressed',teach);$('#teach').hidden=!teach;drawTeach()};
+$('#fsB').onclick=()=>{const el=$('#game');try{if(document.fullscreenElement)document.exitFullscreen();else (el.requestFullscreen||el.webkitRequestFullscreen).call(el).catch(()=>{})}catch(e){}};
+mq.addEventListener('change',()=>{setLayout();buildScene();if(level&&$('#winOv').hidden)go(level)});
+applyLang();
+}
+</script>
+</body>
+</html>
