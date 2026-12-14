@@ -149,3 +149,11 @@ Mock-ups to choose from: https://claude.ai/artifact/LR9WzSdKsdPWMYYX9jzns3
     7. a closing teal band with the button
   - The duplicate facts strip is removed.
   - Not done yet: `hero_style` (author-led B) per course, the "Your progress" grouping, and Follow author (D5).
+- **Phase 6 (2026-12-14, `feat/course-reader`):**
+  - Author page is now publisher style:
+    - a 300px square portrait and a serif name with the verified mark
+    - title, short bio and links (44px targets)
+    - numbers shown only when they mean something: more than one course, 50 or more learners or completions, a rating with 10 or more reviews
+    - a white band with About (and intro video) beside a ruled Credentials list, Teaches in, and Also reviewed
+    - "Courses by …" with a "Start with" line; per-category headings only when the author teaches in several categories
+  - Admin author editor shows the square crop next to the round one, so the focus sliders fit both.

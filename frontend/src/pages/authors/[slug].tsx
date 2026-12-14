@@ -3,7 +3,7 @@ import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
-import { ArrowRight, BadgeCheck, Globe, Languages, Linkedin, PlayCircle, Youtube, GraduationCap } from 'lucide-react';
+import { BadgeCheck, Globe, Languages, Linkedin, PlayCircle, Youtube, GraduationCap } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
 import { CourseGridCard } from '@/components/courses/CourseUi';
 import { AuthorAvatar, LibraryBreadcrumbs, SectionHeading } from '@/components/library/LibraryUi';
@@ -27,12 +27,16 @@ export default function AuthorPage({ data }: { data: AuthorPageResponse }) {
     author.links.scholar && { href: author.links.scholar, label: 'Google Scholar', icon: GraduationCap },
   ].filter(Boolean) as { href: string; label: string; icon: typeof Globe }[];
 
+  // Numbers show only once they say something: a new author with 3 learners
+  // reads better with no number than with a small one.
   const stats = [
-    { label: author.stats.courses === 1 ? 'Course' : 'Courses', value: author.stats.courses },
-    author.stats.learners > 0 && { label: 'Learners', value: author.stats.learners.toLocaleString('en-IN') },
-    author.stats.completions > 0 && { label: 'Completions', value: author.stats.completions.toLocaleString('en-IN') },
-    author.stats.rating_avg !== null && { label: `Rating (${author.stats.rating_count})`, value: `${author.stats.rating_avg}/5` },
+    author.stats.courses > 1 && { label: 'courses', value: author.stats.courses },
+    author.stats.learners >= 50 && { label: 'learners', value: author.stats.learners.toLocaleString('en-IN') },
+    author.stats.completions >= 50 && { label: 'completions', value: author.stats.completions.toLocaleString('en-IN') },
+    author.stats.rating_avg !== null &&
+      author.stats.rating_count >= 10 && { label: `rating from ${author.stats.rating_count} reviews`, value: `${author.stats.rating_avg} / 5` },
   ].filter(Boolean) as { label: string; value: string | number }[];
+  const firstName = author.name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, '').split(' ')[0];
 
   return (
     <>
@@ -67,127 +71,155 @@ export default function AuthorPage({ data }: { data: AuthorPageResponse }) {
       </Head>
 
       <main className="pb-24">
-        <section className="border-b border-line bg-card">
-          <div className="mx-auto w-full max-w-[1180px] px-5 py-10 sm:px-8 sm:py-14">
-            <LibraryBreadcrumbs items={[{ label: 'Courses', href: '/courses' }, { label: 'Authors', href: '/authors' }, { label: author.name }]} />
-            <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center">
-              <AuthorAvatar author={author} size={128} className="shadow-[var(--shadow-pop)]" />
-              <div className="min-w-0">
-                <h1 className="flex flex-wrap items-center gap-2 font-display text-4xl font-bold leading-tight text-heading sm:text-5xl">
-                  {author.name}
-                  <BadgeCheck size={28} className="text-link" aria-label="Verified author" />
-                </h1>
-                {author.title && <p className="mt-2 text-lg text-body">{author.title}</p>}
-                {author.short_bio && <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted">{author.short_bio}</p>}
-                {links.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {links.map((l) => (
-                      <a
-                        key={l.label}
-                        href={l.href}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-bold text-heading hover:border-[var(--brand-sky)] hover:text-link"
-                      >
-                        <l.icon size={15} aria-hidden /> {l.label}
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
+        {/* Header: a large square portrait beside the name, title and short bio. */}
+        <section>
+          <div className="mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-8 px-5 py-10 sm:px-8 sm:py-14 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)] md:items-start md:gap-12">
+            <AuthorAvatar author={author} size={300} shape="square" eager className="aspect-square h-auto w-full max-w-[300px]" />
+            <div className="min-w-0">
+              <LibraryBreadcrumbs items={[{ label: 'Courses', href: '/courses' }, { label: 'Authors', href: '/authors' }, { label: author.name }]} />
+              <h1 className="mt-4 flex flex-wrap items-center gap-2 font-publisher text-[36px] font-semibold leading-[1.08] tracking-[-0.015em] text-heading sm:text-[48px]">
+                {author.name}
+                <BadgeCheck size={28} className="text-link" aria-label="Verified author" />
+              </h1>
+              {author.title && <p className="mt-3 text-xl text-muted">{author.title}</p>}
+              {author.short_bio && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-body">{author.short_bio}</p>}
+              {links.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {links.map((l) => (
+                    <a
+                      key={l.label}
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-[var(--bg-surface)] px-4 text-[15px] font-semibold text-heading hover:border-[var(--border-strong)] hover:text-link"
+                    >
+                      <l.icon size={16} aria-hidden /> {l.label}
+                    </a>
+                  ))}
+                </div>
+              )}
+              {stats.length > 0 && (
+                <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4">
+                  {stats.map((st) => (
+                    <div key={st.label} className="flex flex-col-reverse">
+                      <dt className="text-[15px] text-muted">{st.label}</dt>
+                      <dd className="font-display text-xl font-semibold text-heading">{st.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
-
-            {stats.length > 0 && (
-              <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {stats.map((s) => (
-                  <div key={s.label} className="rounded-card border border-line bg-[var(--bg-surface)] px-4 py-3">
-                    <dt className="text-xs font-bold uppercase tracking-widest text-muted">{s.label}</dt>
-                    <dd className="mt-1 font-display text-2xl font-bold text-heading">{s.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
           </div>
         </section>
 
-        <div className="mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-10 px-5 pt-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="min-w-0">
-            {author.intro_video_url && (
-              <section aria-labelledby="intro-heading" className="mb-10">
-                <h2 id="intro-heading" className="mb-4 inline-flex items-center gap-2 font-display text-2xl font-bold text-heading">
-                  <PlayCircle size={22} aria-hidden className="text-link" /> Meet {author.name.split(' ')[0]}
-                </h2>
-                <VideoFacade url={author.intro_video_url} title={`${author.name} — introduction`} />
-              </section>
-            )}
-            {author.bio && (
-              <section aria-labelledby="about-heading">
-                <h2 id="about-heading" className="font-display text-2xl font-bold text-heading">About {author.name}</h2>
-                <MarkdownContent className="mt-4">{author.bio}</MarkdownContent>
-              </section>
-            )}
-          </div>
-          <aside className="space-y-6">
-            {first && (
-              <Link
-                href={`/courses/${first.slug}`}
-                className="group block rounded-card border border-line bg-card p-5 shadow-edge-neutral hover:border-[var(--brand-sky)] focus-ring"
-              >
-                <p className="text-xs font-bold uppercase tracking-widest text-link">Start with</p>
-                <p className="mt-2 font-display text-lg font-bold text-heading group-hover:text-link">{first.title}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-link">
-                  Open the course <ArrowRight size={15} aria-hidden />
-                </span>
-              </Link>
-            )}
-            {author.credentials.length > 0 && (
-              <div className="rounded-card border border-line bg-card p-5">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-muted">Credentials</h2>
-                <ul className="mt-3 space-y-2 text-sm text-body">
-                  {author.credentials.map((c) => (
-                    <li key={c} className="flex gap-2">
-                      <BadgeCheck size={16} aria-hidden className="mt-0.5 shrink-0 text-success" /> {c}
-                    </li>
-                  ))}
-                </ul>
+        {/* About and credentials. */}
+        {(author.bio || author.intro_video_url || author.credentials.length > 0 || author.languages.length > 0 || reviewed.length > 0) && (
+          <section className="border-y border-line bg-card">
+            <div className="mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-12 px-5 py-12 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="min-w-0">
+                {author.intro_video_url && (
+                  <section aria-labelledby="intro-heading" className="mb-10">
+                    <h2 id="intro-heading" className="mb-4 inline-flex items-center gap-2 font-publisher text-[28px] font-semibold text-heading">
+                      <PlayCircle size={24} aria-hidden className="text-link" /> Meet {firstName}
+                    </h2>
+                    <VideoFacade url={author.intro_video_url} title={`${author.name} — introduction`} />
+                  </section>
+                )}
+                {author.bio && (
+                  <section aria-labelledby="about-heading">
+                    <h2 id="about-heading" className="font-publisher text-[28px] font-semibold text-heading">About</h2>
+                    <MarkdownContent className="mt-4">{author.bio}</MarkdownContent>
+                  </section>
+                )}
               </div>
-            )}
-            {author.languages.length > 0 && (
-              <div className="rounded-card border border-line bg-card p-5">
-                <h2 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted">
-                  <Languages size={14} aria-hidden /> Teaches in
-                </h2>
-                <p className="mt-2 text-sm text-body">{author.languages.join(', ')}</p>
-              </div>
-            )}
-            {reviewed.length > 0 && (
-              <div className="rounded-card border border-line bg-card p-5">
-                <h2 className="text-xs font-bold uppercase tracking-widest text-muted">Also reviewed</h2>
-                <ul className="mt-3 space-y-1.5 text-sm">
-                  {reviewed.map((r) => (
-                    <li key={r.slug}>
-                      <Link href={`/courses/${r.slug}`} className="font-semibold text-link hover:underline">
-                        {r.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </aside>
-        </div>
+              <aside className="space-y-8">
+                {author.credentials.length > 0 && (
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-heading">Credentials</h2>
+                    <ul className="mt-3">
+                      {author.credentials.map((c) => (
+                        <li key={c} className="border-b border-line py-3 text-base leading-snug text-body last:border-b-0">
+                          {c}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {author.languages.length > 0 && (
+                  <div>
+                    <h2 className="inline-flex items-center gap-2 font-display text-xl font-semibold text-heading">
+                      <Languages size={18} aria-hidden /> Teaches in
+                    </h2>
+                    <p className="mt-2 text-base text-body">{author.languages.join(', ')}</p>
+                  </div>
+                )}
+                {reviewed.length > 0 && (
+                  <div>
+                    <h2 className="font-display text-xl font-semibold text-heading">Also reviewed</h2>
+                    <ul className="mt-3 space-y-2 text-base">
+                      {reviewed.map((r) => (
+                        <li key={r.slug}>
+                          <Link href={`/courses/${r.slug}`} className="font-semibold text-link hover:underline">
+                            {r.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </aside>
+            </div>
+          </section>
+        )}
 
+        {/* Their courses. One heading when they teach in one category; a heading
+            per category when they teach in several. */}
         <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-          {groups.map((g) => (
-            <section key={g.category.id} aria-labelledby={`g-${g.category.id}`} className="mt-14">
-              <SectionHeading id={`g-${g.category.id}`} kicker={`${author.name.split(' ')[0]}'s courses in`} title={g.category.name} href={`/learn/${g.category.slug}`} linkLabel={`All ${g.category.name}`} />
+          {groups.length <= 1 ? (
+            <section aria-labelledby="courses-heading" className="mt-14">
+              <h2 id="courses-heading" className="font-publisher text-[28px] font-semibold text-heading sm:text-[32px]">
+                Courses by {author.name}
+              </h2>
+              {first && all.length > 1 && (
+                <p className="mt-2 text-base text-muted">
+                  New here? Start with{' '}
+                  <Link href={`/courses/${first.slug}`} className="font-semibold text-link hover:underline">
+                    {first.title}
+                  </Link>
+                  .
+                </p>
+              )}
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {g.courses.map((c) => (
+                {all.map((c) => (
                   <CourseGridCard key={c.id} course={c} />
                 ))}
               </div>
+              {all.length === 0 && <p className="mt-4 text-base text-muted">Courses by {firstName} will appear here when they are published.</p>}
             </section>
-          ))}
+          ) : (
+            <>
+              <h2 className="mt-14 font-publisher text-[28px] font-semibold text-heading sm:text-[32px]">Courses by {author.name}</h2>
+              {first && (
+                <p className="mt-2 text-base text-muted">
+                  New here? Start with{' '}
+                  <Link href={`/courses/${first.slug}`} className="font-semibold text-link hover:underline">
+                    {first.title}
+                  </Link>
+                  .
+                </p>
+              )}
+              {groups.map((g) => (
+                <section key={g.category.id} aria-labelledby={`g-${g.category.id}`} className="mt-10">
+                  <SectionHeading id={`g-${g.category.id}`} title={g.category.name} href={`/learn/${g.category.slug}`} linkLabel={`All ${g.category.name}`} />
+                  <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {g.courses.map((c) => (
+                      <CourseGridCard key={c.id} course={c} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </>
+          )}
         </div>
       </main>
       <Footer />

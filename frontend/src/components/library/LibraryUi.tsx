@@ -51,11 +51,16 @@ const initials = (name: string) =>
     .join('');
 
 /** A round portrait with its focal point, or initials when there is no photo. */
-export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_url' | 'photo_focus'>; size?: number; className?: string }> = ({
-  author,
-  size = 40,
-  className = '',
-}) => {
+export const AuthorAvatar: React.FC<{
+  author: Pick<AuthorChip, 'name' | 'photo_url' | 'photo_focus'>;
+  size?: number;
+  className?: string;
+  /** `square` is the author profile page's large portrait. */
+  shape?: 'circle' | 'square';
+  /** Load early: the profile portrait is the first thing on its page. */
+  eager?: boolean;
+}> = ({ author, size = 40, className = '', shape = 'circle', eager = false }) => {
+  const round = shape === 'square' ? 'rounded-[20px]' : 'rounded-full';
   const src = author.photo_url ? apiAssetUrl(author.photo_url) : '';
   const style: React.CSSProperties = { width: size, height: size };
   if (src) {
@@ -66,9 +71,9 @@ export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_u
         alt=""
         width={size}
         height={size}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className={`shrink-0 rounded-full object-cover ring-2 ring-[var(--bg-surface)] ${className}`}
+        className={`shrink-0 ${round} object-cover ring-2 ring-[var(--bg-surface)] ${className}`}
         style={{ ...style, objectPosition: author.photo_focus ? `${author.photo_focus.x}% ${author.photo_focus.y}%` : 'center' }}
       />
     );
@@ -76,7 +81,7 @@ export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_u
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-signal-soft font-bold text-link ring-2 ring-[var(--bg-surface)] ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${round} bg-signal-soft font-bold text-link ring-2 ring-[var(--bg-surface)] ${className}`}
       style={{ ...style, fontSize: Math.max(11, Math.round(size * 0.38)) }}
     >
       {initials(author.name)}
