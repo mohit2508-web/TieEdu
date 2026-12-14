@@ -21,7 +21,7 @@ import { ReadinessCard } from '@/components/courses/ReadinessCard';
 import { CourseFramework } from '@/components/courses/CourseFramework';
 import { CouponBanner } from '@/components/courses/CouponBanner';
 import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
-import { CertificateBFit } from '@/components/courses/CertificateB';
+import { CertificateBFit, linkedInAddUrl } from '@/components/courses/CertificateB';
 import { AuthorByline, LibraryBreadcrumbs } from '@/components/library/LibraryUi';
 import { CourseHeroArt } from '@/components/courses/CourseHeroArt';
 import { CoursePathSection, LessonPreviewSection } from '@/components/courses/CoursePathSections';
@@ -115,6 +115,8 @@ export default function CoursePage({
   useTrackView('course', course?.slug, course?.title, !!course);
   const [related, setRelated] = useState<CourseCard[]>(initialRelated);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  // The large certificate sample, opened from the certificate card.
+  const [sampleOpen, setSampleOpen] = useState(false);
   // A preview is already something to render, so it must not read as "still
   // loading" — otherwise the page shows a spinner over content it already has.
   const [loading, setLoading] = useState(!initialCourse && !preview);
@@ -1210,25 +1212,29 @@ export default function CoursePage({
                       aria-labelledby="reward-heading"
                       className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-ink)] text-white">
-                          <Gift size={20} />
-                        </span>
-                        <p className="text-[15px] font-semibold text-[var(--text-muted)]">What you walk away with</p>
-                      </div>
-                      <h2 id="reward-heading" className="mt-5 font-publisher text-2xl font-semibold leading-tight text-[var(--ink)] sm:text-[28px]">
-                        {course.certificate_eligible ? 'A certificate anyone can verify' : 'Rewards for finishing'}
+                      {!course.certificate_eligible && (
+                        <div className="mb-5 flex items-center gap-3">
+                          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-ink)] text-white">
+                            <Gift size={20} />
+                          </span>
+                          <p className="text-[15px] font-semibold text-[var(--text-muted)]">What you walk away with</p>
+                        </div>
+                      )}
+                      <h2 id="reward-heading" className=" font-publisher text-2xl font-semibold leading-tight text-[var(--ink)] sm:text-[28px]">
+                        {course.certificate_eligible ? 'The certificate you earn' : 'Rewards for finishing'}
                       </h2>
-                      <div className="mt-6 flex flex-wrap items-center gap-8">
+                      <div className="mt-6 flex flex-wrap items-center gap-10">
                       {course.certificate_eligible && (
-                        <div className="min-w-0 flex-[1_1_480px]">
+                        <div className="min-w-0 flex-[1_1_520px]">
                           <CertificateBFit
-                            maxWidth={700}
-                            name="Your name"
+                            maxWidth={720}
+                            name={existingCert?.recipient_name || 'Your name'}
                             courseTitle={course.title}
                             tier={course.certificate_tier === 'professional' || !course.certificate_tier ? 'Professional Certificate' : 'Certificate of Completion'}
                             hours={duration ? `${duration}` : null}
-                            issued="Date you finish"
+                            score={existingCert ? null : 'Your score'}
+                            issued={existingCert ? new Date(existingCert.issued_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date you finish'}
+                            credentialId={existingCert?.serial || null}
                             signers={[
                               ...(course.library?.authors || []).slice(0, 2).map((a) => ({ name: a.name, role: 'Course author' })),
                               { name: 'TiEEdu', role: 'Issuer' },
@@ -1236,12 +1242,57 @@ export default function CoursePage({
                           />
                         </div>
                       )}
-                      <div className="min-w-0 flex-[1_1_280px]">
-                        <ul className="space-y-3 text-base text-[var(--text-body)]">
-                          <li><strong className="text-[var(--ink)]">Signed by the authors</strong>, with your name, the hours and your score.</li>
-                          <li><strong className="text-[var(--ink)]">A QR code and ID</strong> that open a public page anyone can check.</li>
-                          <li><strong className="text-[var(--ink)]">Add it to LinkedIn</strong> in one step when you finish.</li>
-                        </ul>
+                      <div className="min-w-0 flex-[1_1_300px]">
+                        <ol className="space-y-4 text-[17px] text-[var(--text-body)]">
+                          {[
+                            ['Signed by the authors', ', not only by TiEEdu.'],
+                            ['Hours, score and date', ' written on it, so it means something to an employer.'],
+                            ['A public page anyone can open', ' from the QR code, to check it is real.'],
+                          ].map(([b, rest], n) => (
+                            <li key={b} className="flex gap-3">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-sky-soft)] font-display text-sm font-semibold text-[var(--ink)]">
+                                {n + 1}
+                              </span>
+                              <span className="pt-0.5">
+                                <strong className="text-[var(--ink)]">{b}</strong>
+                                {rest}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                        <div className="mt-6 flex flex-wrap gap-3">
+                          {existingCert ? (
+                            <>
+                              <a
+                                href={linkedInAddUrl(existingCert, course.title)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="focus-ring inline-flex min-h-[48px] items-center rounded-xl bg-[#0A66C2] px-5 font-display text-[15px] font-semibold text-white"
+                              >
+                                Add to LinkedIn
+                              </a>
+                              <a
+                                href={existingCert.verification_url}
+                                className="focus-ring inline-flex min-h-[48px] items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-[15px] font-semibold text-[var(--ink)]"
+                              >
+                                View your certificate
+                              </a>
+                            </>
+                          ) : (
+                            <>
+                              <span className="inline-flex min-h-[48px] cursor-default items-center rounded-xl bg-[#0A66C2]/85 px-5 font-display text-[15px] font-semibold text-white" title="Available when you finish the course">
+                                Add to LinkedIn when you finish
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setSampleOpen(true)}
+                                className="focus-ring inline-flex min-h-[48px] items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-[15px] font-semibold text-[var(--ink)]"
+                              >
+                                See a sample
+                              </button>
+                            </>
+                          )}
+                        </div>
                       {perks.length > 0 && (
                         <ul className="mt-6 space-y-2.5">
                           {perks.map((perk) => (
@@ -1404,6 +1455,28 @@ export default function CoursePage({
           fixed bar. This spacer is the footer's own reservation, keyed off the
           same `hasEnrolBar` as the bar itself. */}
       {hasEnrolBar && <div aria-hidden="true" className="h-28 md:hidden" />}
+
+      {/* A large sample of the certificate this course awards. */}
+      {course?.certificate_eligible && (
+        <Sheet open={sampleOpen} onClose={() => setSampleOpen(false)} title="Sample certificate" className="md:max-w-[min(64rem,94vw)]" contentClassName="px-4 pb-6">
+          <div className="flex justify-center">
+            <CertificateBFit
+              maxWidth={1000}
+              name="Aarav Sharma"
+              courseTitle={course.title}
+              hours={duration ? `${duration}` : null}
+              score="86%"
+              issued="15 Dec 2026"
+              credentialId="TIEEDU-2026-7QK4M2XB"
+              signers={[
+                ...(course.library?.authors || []).slice(0, 2).map((a) => ({ name: a.name, role: 'Course author' })),
+                { name: 'TiEEdu', role: 'Issuer' },
+              ]}
+            />
+          </div>
+          <p className="mt-3 text-center text-sm text-[var(--text-muted)]">A sample with an example name and score.</p>
+        </Sheet>
+      )}
 
       {/* In-player exam-prep sheet. Compact + Revision-first: the learner is
           mid-lesson and wants the condensed view, not the marketing header.

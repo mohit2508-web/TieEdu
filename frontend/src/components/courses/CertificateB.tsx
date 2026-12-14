@@ -175,3 +175,24 @@ export const CertificateBFit: React.FC<Omit<CertificateBProps, 'width'> & { maxW
     </div>
   );
 };
+
+/**
+ * LinkedIn's "Add to profile" link for a certificate, prefilled with the
+ * course, TiEEdu as issuer, the issue month and the verify page.
+ */
+export const linkedInAddUrl = (
+  cert: { serial: string; issued_at: string; verification_url: string },
+  courseTitle: string
+): string => {
+  const d = new Date(cert.issued_at);
+  const q = new URLSearchParams({
+    startTask: 'CERTIFICATION_NAME',
+    name: courseTitle,
+    organizationName: 'TiEEdu',
+    issueYear: String(d.getFullYear()),
+    issueMonth: String(d.getMonth() + 1),
+    certUrl: cert.verification_url,
+    certId: cert.serial,
+  });
+  return `https://www.linkedin.com/profile/add?${q.toString()}`;
+};

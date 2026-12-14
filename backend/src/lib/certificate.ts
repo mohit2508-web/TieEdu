@@ -32,7 +32,15 @@
 
 import crypto from 'crypto';
 import QRCode from 'qrcode';
-import { PDFDocument, StandardFonts, rgb, degrees } from 'pdf-lib';
+import { PDFDocument, rgb, degrees } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import {
+  LITERATA_600_TTF_B64,
+  MUKTA_400_TTF_B64,
+  MUKTA_600_TTF_B64,
+  POPPINS_600_TTF_B64,
+  POPPINS_700_TTF_B64,
+} from './certificateFonts';
 import dotenv from 'dotenv';
 import { Certificate, CertTier, Course, User } from '../data/db';
 import { orderedLessons } from './courses';
@@ -640,256 +648,232 @@ function formatDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
 }
 
+/** One person who signs the certificate: name and role, e.g. "Course author". */
+export interface CertificateSigner {
+  name: string;
+  role: string;
+}
+
+const hex = (h: string) => {
+  const n = parseInt(h.replace('#', ''), 16);
+  return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+};
+
 /**
- * Build the certificate PDF. Everything drawn here comes from the stored
- * record — there is no path where the request body supplies certificate text.
+ * Build the certificate PDF: design B, "Modern credential" (chosen 2026-12-15).
+ * A teal side panel carries the mark, the tier, a seal, the QR and the
+ * credential ID; the white body carries the name, the course, hours / score /
+ * date, short skills and the signatures. Fonts are the site's own (Poppins,
+ * Literata, Mukta), embedded. Everything drawn comes from the stored record,
+ * never from the request body.
  */
 export async function buildCertificatePdf(
   certificate: Certificate,
-  course: Course | null
+  course: Course | null,
+  opts: { signers?: CertificateSigner[] } = {}
 ): Promise<Buffer> {
   const pdf = await PDFDocument.create();
-  const page = pdf.addPage([841.89, 595.28]); // A4 landscape
+  pdf.registerFontkit(fontkit);
+  const page = pdf.addPage([841.89, 595.28]); // A4 landscape, points
   const { width: W, height: H } = page.getSize();
 
-  const serif = await pdf.embedFont(StandardFonts.TimesRoman);
-  const serifBold = await pdf.embedFont(StandardFonts.TimesRomanBold);
-  const sans = await pdf.embedFont(StandardFonts.Helvetica);
-  const sansBold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const font = (b64: string) => pdf.embedFont(Buffer.from(b64, 'base64'), { subset: true });
+  const display = await font(POPPINS_600_TTF_B64);
+  const displayBold = await font(POPPINS_700_TTF_B64);
+  const nameFont = await font(LITERATA_600_TTF_B64);
+  const body = await font(MUKTA_400_TTF_B64);
+  const bodyBold = await font(MUKTA_600_TTF_B64);
 
-  const NAVY = rgb(0.043, 0.310, 0.290); // Warm Paper band teal #0B4F4A
-  const SKY = rgb(0.604, 0.357, 0); // accent: deep amber #9A5B00
-  const AMBER = rgb(1, 0.643, 0.106); // #FFA41B
-  const INK = rgb(0.165, 0.118, 0.078); // #2A1E14
-  const BODY = rgb(0.329, 0.275, 0.227); // #54463A
-  const MUTED = rgb(0.420, 0.357, 0.294); // #6B5B4B
-  const HAIRLINE = rgb(0.910, 0.875, 0.816); // #E8DFD0
+  const TEAL = hex('#0B4F4A');
+  const AMBER_SOFT = hex('#FFC861');
+  const ON_TEAL = hex('#FFF8EE');
+  const ON_TEAL_MUTED = hex('#A9CFC9');
+  const INK = hex('#2A1E14');
+  const BODY = hex('#54463A');
+  const MUTED = hex('#6B5B4B');
+  const LINE = hex('#E8DFD0');
+  const GOLD = hex('#C9962E');
+  const GOLD_LIGHT = hex('#E2B652');
+  const GOLD_DARK = hex('#5A400C');
 
-  // --- Paper -----------------------------------------------------------
-  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(1, 0.973, 0.933) }); // paper #FFF8EE
-
-  // --- Outer frame + inner hairline -------------------------------------
-  page.drawRectangle({
-    x: 22, y: 22, width: W - 44, height: H - 44,
-    borderColor: NAVY, borderWidth: 2.2,
-  });
-  page.drawRectangle({
-    x: 31, y: 31, width: W - 62, height: H - 62,
-    borderColor: AMBER, borderWidth: 0.7,
-  });
-
-  // Corner ticks
-  const tick = 22;
-  for (const [cx, cy, sx, sy] of [
-    [22, H - 22, 1, -1], [W - 22, H - 22, -1, -1],
-    [22, 22, 1, 1], [W - 22, 22, -1, 1],
-  ] as const) {
-    page.drawRectangle({ x: cx - (sx < 0 ? tick : 0), y: cy - (sy < 0 ? tick : 0), width: tick, height: 3, color: AMBER });
-    page.drawRectangle({ x: cx - (sx < 0 ? 3 : 0), y: cy - (sy < 0 ? tick : 0), width: 3, height: tick, color: AMBER });
-  }
-
-  // --- Brand header -----------------------------------------------------
-  page.drawRectangle({ x: 22, y: H - 96, width: W - 44, height: 52, color: NAVY });
-  page.drawText('TiEEdu', {
-    x: 44, y: H - 68, size: 25, font: serifBold, color: rgb(1, 1, 1),
-  });
-  page.drawText('Technology  ×  Intelligence  ×  Education', {
-    x: 140, y: H - 66, size: 9.5, font: sans, color: AMBER,
-  });
-  // Fellowship certificates have no course record; they carry their own wording.
   const fellow = (certificate.tier as string) === 'fellowship';
   const style = fellow
-    ? { header: 'FELLOWSHIP CERTIFICATE', title: 'TiEEdu Fellow', body: 'has met all seven conditions of the certification bar of the', closing: undefined as string | undefined, show_score: false }
+    ? { header: 'Fellowship Certificate', title: 'TiEEdu Fellow', body: 'has met all seven conditions of the certification bar of the', closing: undefined as string | undefined, show_score: false }
     : course?.certificate_style;
-  const headerRight = style?.header || 'CERTIFICATE OF COURSE COMPLETION';
-  page.drawText(headerRight, {
-    x: W - 44 - sansBold.widthOfTextAtSize(headerRight, 11),
-    y: H - 66, size: 11, font: sansBold, color: rgb(0.663, 0.812, 0.788), // on-band muted #A9CFC9
-  });
+  const tierLabel = fellow
+    ? 'Fellowship Certificate'
+    : certificate.tier === 'professional' || certificate.tier === 'premium'
+      ? 'Professional Certificate'
+      : 'Certificate of Completion';
 
-  // --- Title block ------------------------------------------------------
-  const title = style?.title || 'Certificate of Completion';
-  page.drawText(title, {
-    x: (W - serifBold.widthOfTextAtSize(title, 40)) / 2,
-    y: H - 168, size: 40, font: serifBold, color: INK,
-  });
-
-  const subtitle = 'This certifies that';
-  page.drawText(subtitle, {
-    x: (W - sans.widthOfTextAtSize(subtitle, 13)) / 2,
-    y: H - 202, size: 13, font: sans, color: MUTED,
-  });
-
-  // --- Recipient -------------------------------------------------------
-  const recipient = ascii(certificate.recipient_name) || 'TiEEdu Learner';
-  const recipientSize = recipient.length > 34 ? 30 : 36;
-  page.drawText(recipient, {
-    x: (W - serifBold.widthOfTextAtSize(recipient, recipientSize)) / 2,
-    y: H - 250, size: recipientSize, font: serifBold, color: SKY,
-  });
-
-  const ruleY = H - 266;
-  const ruleW = Math.min(430, serifBold.widthOfTextAtSize(recipient, recipientSize) + 60);
-  page.drawLine({
-    start: { x: (W - ruleW) / 2, y: ruleY },
-    end: { x: (W + ruleW) / 2, y: ruleY },
-    thickness: 1.1, color: AMBER,
-  });
-
-  // --- Body ------------------------------------------------------------
-  const hasSuccessfully = style?.body || 'has successfully completed all lessons of';
-  page.drawText(hasSuccessfully, {
-    x: (W - sans.widthOfTextAtSize(hasSuccessfully, 12)) / 2,
-    y: H - 296, size: 12, font: sans, color: MUTED,
-  });
-
-  // The signed, frozen title — not the live course title. An admin renaming the
-  // course tomorrow must not be able to change what an already-issued
-  // certificate says, and using the live value would let the PDF disagree with
-  // the signature that covers it.
-  const courseTitle = ascii(certificate.course_title);
-  const courseLines = wrap(courseTitle, serifBold, 21, W - 300).slice(0, 2);
-  courseLines.forEach((line, i) => {
-    page.drawText(line, {
-      x: (W - serifBold.widthOfTextAtSize(line, 21)) / 2,
-      y: H - 330 - i * 27, size: 21, font: serifBold, color: INK,
-    });
-  });
-
-  let closingLines = 0;
-  if (style?.closing) {
-    const closing = ascii(style.closing);
-    page.drawText(closing, {
-      x: (W - serifBold.widthOfTextAtSize(closing, 15)) / 2,
-      y: H - 330 - courseLines.length * 27 - 4, size: 15, font: serifBold, color: SKY,
-    });
-    closingLines = 1;
+  // --- Side panel -------------------------------------------------------
+  const P = 255; // panel width
+  page.drawRectangle({ x: 0, y: 0, width: P, height: H, color: TEAL });
+  for (const [i, r] of [120, 158, 195, 232].entries()) {
+    page.drawCircle({ x: 225, y: H - 90, size: r, borderColor: ON_TEAL, borderWidth: 0.6, borderOpacity: 0.07 - i * 0.012 });
   }
+  page.drawRectangle({ x: P, y: 0, width: W - P, height: H, color: rgb(1, 1, 1) });
+  // The panel's rings must not spill onto the white body.
+  page.drawText('TiEEdu', { x: 30, y: H - 39 - 26, size: 26, font: displayBold, color: ON_TEAL });
+  page.drawText(ascii(tierLabel), { x: 30, y: H - 104, size: 12.5, font: display, color: AMBER_SOFT });
+  wrap(certificate.course_title, body, 11.5, P - 60).slice(0, 3).forEach((line, i) => {
+    page.drawText(line, { x: 30, y: H - 122 - i * 15, size: 11.5, font: body, color: ON_TEAL_MUTED });
+  });
 
-  const statsY = H - 330 - courseLines.length * 27 - 26 - closingLines * 20;
-  const showScore = !!style?.show_score && typeof certificate.score_percent === 'number';
-  const fromSkills = (label: string) => (certificate.skills || []).find((x) => x.startsWith(`${label}: `))?.slice(label.length + 2) || '-';
-  const stats: [string, string][] = fellow
-    ? [
-        ['Grade', fromSkills('Grade')],
-        ['Practice hours', fromSkills('Practice hours')],
-        ['Milestone average', fromSkills('Milestone average')],
-        ['Date of issue', formatDate(certificate.issued_at)],
-      ]
-    : [
-        ['Lessons completed', `${certificate.lessons_completed} of ${certificate.lessons_required}`],
-        showScore ? ['Final Exam-Ready Test', `${certificate.score_percent}%`] : ['XP earned', `${certificate.xp_at_issue} XP`],
-        ['Date of issue', formatDate(certificate.issued_at)],
-      ];
-  const colW = stats.length > 3 ? 140 : 168;
-  const tableW = colW * stats.length;
-  stats.forEach(([label, value], i) => {
-    const cx = (W - tableW) / 2 + i * colW + colW / 2;
-    page.drawText(ascii(value), {
-      x: cx - sansBold.widthOfTextAtSize(ascii(value), 15) / 2,
-      y: statsY, size: 15, font: sansBold, color: SKY,
+  // Seal: a gold rosette with its words set around the ring.
+  const sx = P / 2;
+  const sy = H / 2 - 6;
+  const points: string[] = [];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const r = i % 2 === 0 ? 56 : 49.5;
+    points.push(`${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`);
+  }
+  page.drawSvgPath(`M ${points.join(' L ')} Z`, { x: sx, y: sy, color: GOLD });
+  page.drawCircle({ x: sx, y: sy, size: 44.8, color: GOLD_LIGHT });
+  page.drawCircle({ x: sx, y: sy, size: 40, borderColor: GOLD_DARK, borderWidth: 0.8, borderOpacity: 0.6 });
+  page.drawCircle({ x: sx, y: sy, size: 27, borderColor: GOLD_DARK, borderWidth: 0.6, borderOpacity: 0.6 });
+  const ring = 'TIEEDU  ·  VERIFIED CREDENTIAL  ·  ';
+  const ringSize = 6.6;
+  const ringR = 31.5;
+  const total = ring.split('').reduce((w, ch) => w + display.widthOfTextAtSize(ch, ringSize) + 0.9, 0);
+  let angle = Math.PI / 2 + total / ringR / 2; // centred at the top, reading clockwise
+  for (const ch of ring) {
+    const cw = display.widthOfTextAtSize(ch, ringSize) + 0.9;
+    const mid = angle - cw / ringR / 2;
+    page.drawText(ch, {
+      x: sx + ringR * Math.cos(mid) - (cw / 2) * Math.sin(mid),
+      y: sy + ringR * Math.sin(mid) + (cw / 2) * Math.cos(mid) - ringSize * 0.35,
+      size: ringSize,
+      font: display,
+      color: GOLD_DARK,
+      rotate: degrees(((mid - Math.PI / 2) * 180) / Math.PI),
     });
-    page.drawText(ascii(label), {
-      x: cx - sans.widthOfTextAtSize(ascii(label), 8.5) / 2,
-      y: statsY - 15, size: 8.5, font: sans, color: MUTED,
-    });
-  });
+    angle -= cw / ringR;
+  }
+  page.drawText('TiEEdu', { x: sx - nameFont.widthOfTextAtSize('TiEEdu', 12.5) / 2, y: sy + 1, size: 12.5, font: nameFont, color: GOLD_DARK });
+  page.drawText('Verified', { x: sx - body.widthOfTextAtSize('Verified', 8) / 2, y: sy - 11, size: 8, font: body, color: GOLD_DARK });
 
-  // Divider under the stats row
-  page.drawLine({
-    start: { x: (W - tableW) / 2 - 14, y: statsY - 30 },
-    end: { x: (W + tableW) / 2 + 14, y: statsY - 30 },
-    thickness: 0.6, color: HAIRLINE,
-  });
-
-  // --- Footer: issuer, QR, verification -------------------------------
-  const footerY = 62;
-
-  // Issuer (left)
-  page.drawText('ISSUED BY', {
-    x: 60, y: footerY + 44, size: 8, font: sansBold, color: MUTED,
-  });
-  page.drawText('TiEEdu Placement Intelligence', {
-    x: 60, y: footerY + 27, size: 12.5, font: serifBold, color: INK,
-  });
-  page.drawLine({
-    start: { x: 60, y: footerY + 20 }, end: { x: 250, y: footerY + 20 },
-    thickness: 0.8, color: INK,
-  });
-  page.drawText('Authorised signing authority', {
-    x: 60, y: footerY + 8, size: 8.5, font: sans, color: MUTED,
-  });
-
-  // Serial + signature fingerprint (left column, below issuer)
-  page.drawText(ascii(`Serial: ${certificate.serial}`), {
-    x: 300, y: footerY + 44, size: 9.5, font: sansBold, color: INK,
-  });
-  page.drawText('Ed25519 signature', {
-    x: 300, y: footerY + 32, size: 7.5, font: sans, color: MUTED,
-  });
-  const fingerprint = `${(certificate.signature || '').slice(0, 32)}...`;
-  page.drawText(fingerprint, {
-    x: 300, y: footerY + 19, size: 8, font: sans, color: BODY,
-  });
-  // The key id travels with the certificate so a holder can check it against
-  // the published public key without trusting this server to pick the right one.
-  page.drawText(
-    ascii(`Key: ${(certificate.signing_key_id || '').slice(0, 16) || 'n/a'} - verifiable with the public key`),
-    {
-      x: 300, y: footerY + 8, size: 7.5, font: sans, color: MUTED,
-    }
-  );
-
-  // QR (right)
+  // QR and credential ID.
   const qrUrl = verificationUrlFor(certificate.serial);
-  const qrSize = 86;
-  const qrX = W - 60 - qrSize;
-  const qrY = footerY - 4;
-  let qrEmbedded = false;
+  const qrSize = 69;
+  const qrX = 30;
+  const qrY = 33;
+  page.drawRectangle({ x: qrX, y: qrY, width: qrSize, height: qrSize, color: rgb(1, 1, 1) });
   try {
-    const png = await QRCode.toBuffer(qrUrl, {
-      type: 'png',
-      margin: 0,
-      width: 320,
-      errorCorrectionLevel: 'M',
-      color: { dark: '#10151C', light: '#FCFBF8' },
-    });
-    const qrImage = await pdf.embedPng(png);
-    page.drawImage(qrImage, { x: qrX, y: qrY, width: qrSize, height: qrSize });
-    qrEmbedded = true;
+    const png = await QRCode.toBuffer(qrUrl, { type: 'png', margin: 0, width: 320, errorCorrectionLevel: 'M', color: { dark: '#2A1E14', light: '#FFFFFF' } });
+    const qr = await pdf.embedPng(png);
+    page.drawImage(qr, { x: qrX + 4.5, y: qrY + 4.5, width: qrSize - 9, height: qrSize - 9 });
   } catch {
     // A missing QR must never block a real certificate download.
-    page.drawRectangle({
-      x: qrX, y: qrY, width: qrSize, height: qrSize,
-      borderColor: HAIRLINE, borderWidth: 1, color: rgb(1, 1, 1),
-    });
-    page.drawText('QR', { x: qrX + 34, y: qrY + 40, size: 14, font: sansBold, color: MUTED });
+    page.drawText('QR', { x: qrX + 26, y: qrY + 29, size: 12, font: displayBold, color: MUTED });
+  }
+  page.drawText('Credential ID', { x: qrX + qrSize + 10, y: qrY + 50, size: 9, font: body, color: ON_TEAL_MUTED });
+  page.drawText(ascii(certificate.serial), { x: qrX + qrSize + 10, y: qrY + 36, size: 8.6, font: display, color: ON_TEAL });
+  page.drawText('Scan or visit', { x: qrX + qrSize + 10, y: qrY + 20, size: 9, font: body, color: ON_TEAL_MUTED });
+  const host = ascii(qrUrl.replace(/^https?:\/\//, '').split('/')[0] + '/verify');
+  page.drawText(host, { x: qrX + qrSize + 10, y: qrY + 8, size: 9, font: body, color: ON_TEAL_MUTED });
+
+  // --- Body ---------------------------------------------------------------
+  page.drawRectangle({ x: P + 16.5, y: 16.5, width: W - P - 33, height: H - 33, borderColor: LINE, borderWidth: 0.8 });
+  const x0 = P + 52.5;
+  const maxW = W - x0 - 52.5;
+  let y = H - 92 - 13;
+
+  page.drawText('This certifies that', { x: x0, y, size: 13.5, font: body, color: MUTED });
+
+  const recipient = ascii(certificate.recipient_name) || 'TiEEdu Learner';
+  let nameSize = 46;
+  while (nameSize > 28 && nameFont.widthOfTextAtSize(recipient, nameSize) > maxW) nameSize -= 2;
+  y -= nameSize + 6;
+  page.drawText(recipient, { x: x0, y, size: nameSize, font: nameFont, color: TEAL });
+
+  const summary =
+    style?.body ||
+    (certificate.lessons_completed >= certificate.lessons_required
+      ? `successfully completed all ${certificate.lessons_required} lessons${typeof certificate.score_percent === 'number' ? ' and the final assessment' : ''} of the course`
+      : `successfully completed ${certificate.lessons_completed} of ${certificate.lessons_required} lessons of the course`);
+  y -= 10;
+  for (const line of wrap(summary, body, 13.5, maxW).slice(0, 2)) {
+    y -= 18;
+    page.drawText(line, { x: x0, y, size: 13.5, font: body, color: BODY });
   }
 
-  page.drawText('SCAN TO VERIFY', {
-    x: qrX + (qrSize - sansBold.widthOfTextAtSize('SCAN TO VERIFY', 7.5)) / 2,
-    y: qrY - 12, size: 7.5, font: sansBold, color: SKY,
+  // The signed, frozen title, not the live one, so the PDF always matches the signature.
+  y -= 8;
+  for (const line of wrap(certificate.course_title, displayBold, 23, maxW).slice(0, 2)) {
+    y -= 28;
+    page.drawText(line, { x: x0, y, size: 23, font: displayBold, color: INK });
+  }
+  if (style?.closing) {
+    y -= 20;
+    page.drawText(ascii(style.closing), { x: x0, y, size: 13, font: bodyBold, color: TEAL });
+  }
+
+  // Facts row.
+  const fromSkills = (label: string) => (certificate.skills || []).find((s) => s.startsWith(`${label}: `))?.slice(label.length + 2) || '-';
+  const minutes = course ? orderedLessons(course).reduce((t: number, l: any) => t + (Number(l.duration_minutes) || 0), 0) : 0;
+  const hours = minutes >= 60 ? `${Math.round(minutes / 60)} hours` : minutes > 0 ? `${minutes} min` : null;
+  const showScore = (!!style?.show_score || !style) && typeof certificate.score_percent === 'number';
+  const stats: [string, string][] = fellow
+    ? [
+        [fromSkills('Grade'), 'grade'],
+        [fromSkills('Practice hours'), 'practice hours'],
+        [formatDate(certificate.issued_at), 'date of issue'],
+      ]
+    : ([
+        hours ? [hours, 'of learning'] : [`${certificate.lessons_completed} lessons`, 'completed'],
+        showScore ? [`${certificate.score_percent}%`, 'final assessment'] : null,
+        [formatDate(certificate.issued_at), 'date of issue'],
+      ].filter(Boolean) as [string, string][]);
+  y -= 34;
+  let sxCursor = x0;
+  for (const [value, label] of stats) {
+    const v = ascii(value);
+    page.drawText(v, { x: sxCursor, y, size: 16, font: display, color: INK });
+    page.drawText(ascii(label), { x: sxCursor, y: y - 14, size: 10.5, font: body, color: MUTED });
+    sxCursor += Math.max(display.widthOfTextAtSize(v, 16), body.widthOfTextAtSize(label, 10.5)) + 30;
+  }
+
+  // Skills as chips, only when they are short labels (outcome sentences are not).
+  const chips = (fellow ? [] : certificate.skills || []).map(ascii).filter((s) => s && s.length <= 32 && !s.includes(': ')).slice(0, 5);
+  if (chips.length) {
+    y -= 42;
+    let cx = x0;
+    for (const chip of chips) {
+      const w = body.widthOfTextAtSize(chip, 10.5) + 20;
+      if (cx + w > x0 + maxW) break;
+      page.drawRectangle({ x: cx, y: y - 6, width: w, height: 20, borderColor: TEAL, borderWidth: 0.7, color: rgb(1, 1, 1) });
+      page.drawText(chip, { x: cx + 10, y: y, size: 10.5, font: body, color: TEAL });
+      cx += w + 6;
+    }
+  }
+
+  // Signatures along the bottom.
+  const signers = (opts.signers && opts.signers.length ? opts.signers : [{ name: 'TiEEdu', role: 'Issuer' }]).slice(0, 3);
+  const colGap = 21;
+  const colW = (maxW - colGap * 2) / 3;
+  signers.forEach((sg, i) => {
+    const lx = x0 + i * (colW + colGap);
+    page.drawLine({ start: { x: lx, y: 104 }, end: { x: lx + colW, y: 104 }, thickness: 0.8, color: INK });
+    wrap(sg.name, display, 11, colW).slice(0, 2).forEach((line, k) => {
+      page.drawText(line, { x: lx, y: 90 - k * 13, size: 11, font: display, color: INK });
+    });
+    page.drawText(ascii(sg.role), { x: lx, y: 62, size: 10, font: body, color: MUTED });
   });
 
-  // Verification URL text under the QR
-  const urlText = ascii(qrUrl);
-  page.drawText(urlText, {
-    x: W - 300 - (W - 60 - 300 > 0 ? 0 : 0) - sans.widthOfTextAtSize(urlText, 7.5) - 20,
-    y: qrY - 24, size: 7.5, font: sans, color: MUTED,
-  });
-
-  // --- Watermark when revoked -----------------------------------------
+  // --- Watermark when revoked -------------------------------------------
   if (certificate.status === 'revoked') {
     page.drawText('REVOKED', {
-      x: (W - sansBold.widthOfTextAtSize('REVOKED', 64)) / 2,
-      y: H / 2 - 22, size: 64, font: sansBold, color: rgb(0.757, 0.267, 0.176),
+      x: (W - displayBold.widthOfTextAtSize('REVOKED', 64)) / 2,
+      y: H / 2 - 22, size: 64, font: displayBold, color: rgb(0.757, 0.267, 0.176),
       opacity: 0.16, rotate: degrees(28),
     });
   }
 
-  // --- PDF metadata ----------------------------------------------------
+  // --- PDF metadata -------------------------------------------------------
   pdf.setTitle(`TiEEdu Certificate ${certificate.serial}`);
-  pdf.setSubject(`Course completion: ${courseTitle}`);
+  pdf.setSubject(`Course completion: ${ascii(certificate.course_title)}`);
   pdf.setAuthor('TiEEdu');
   pdf.setProducer('TiEEdu Certificate Service');
   pdf.setKeywords([certificate.serial, 'tieedu', 'certificate']);

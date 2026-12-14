@@ -619,6 +619,12 @@ coursesRouter.get('/my', requireAuth, (req: Request, res: Response) => {
         certificate_eligible: course.certificate_eligible,
         stats: courseStats(course),
         progress: state,
+        // The lesson "Continue" opens, so My courses can name it.
+        next_lesson: (() => {
+          const id = state.next_lesson_id;
+          const l: any = id ? orderedLessons(course).find((x: any) => x.id === id) : null;
+          return l ? { id: l.id, title: l.title, duration_minutes: Number(l.duration_minutes) || 0 } : null;
+        })(),
         enrolled_at: progress?.enrolled_at || null,
         last_activity_at: progress?.updated_at || null,
         lock_reason: courseLockReason(db, userId, course),
@@ -773,6 +779,25 @@ coursesRouter.get('/verify/:serial', rateLimit(60), (req: Request, res: Response
       xp_at_issue: certificate!.xp_at_issue,
       college: result.recipient?.college || null,
       verification_url: verificationUrlFor(certificate!.serial),
+      // What the certificate itself prints, for the verify page's certificate
+      // view: tier, score, hours, short skills, the course and its signers.
+      tier: certificate!.tier || null,
+      score_percent: certificate!.score_percent ?? null,
+      course_slug: course?.slug || null,
+      course_minutes: course
+        ? orderedModules(course).reduce(
+            (t: number, m: any) => t + (m.lessons || []).reduce((u: number, l: any) => u + (Number(l.duration_minutes) || 0), 0),
+            0
+          )
+        : null,
+      skills_short: (certificate!.skills || []).filter((x) => x && x.length <= 32 && !x.includes(': ')).slice(0, 5),
+      signers: course
+        ? courseAuthorIds(course)
+            .map((id) => libraryLookup(db).authorsById.get(id))
+            .filter(isPublicAuthor)
+            .slice(0, 2)
+            .map((a) => ({ name: a.name, role: 'Course author' }))
+        : [],
       // Fellowship certificates carry their evidence (all of it signed) and the
       // agent-layer expiry (not signed, like status: renewals must not re-sign).
       ...(certificate!.tier === ('fellowship' as any)
@@ -1949,7 +1974,22 @@ coursesRouter.get('/certificates/:serial/download', requireAuth, async (req: Req
       code: 'linkedin_required',
     });
   }
-  const pdf = await buildCertificatePdf(certificate, course);
+  // Signed by the course's public authors (up to two) and by TiEEdu. The
+  // TiEEdu signer's name and role can be set with CERT_SIGNER_NAME / _ROLE.
+  const lib = libraryLookup(db);
+  const authorSigners = course
+    ? courseAuthorIds(course)
+        .map((id) => lib.authorsById.get(id))
+        .filter(isPublicAuthor)
+        .slice(0, 2)
+        .map((a) => ({ name: a.name, role: 'Course author' }))
+    : [];
+  const pdf = await buildCertificatePdf(certificate, course, {
+    signers: [
+      ...authorSigners,
+      { name: process.env.CERT_SIGNER_NAME || 'TiEEdu', role: process.env.CERT_SIGNER_ROLE || (process.env.CERT_SIGNER_NAME ? 'For TiEEdu' : 'Issuer') },
+    ],
+  });
 
   const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
   const fileName = `TiEEdu-Certificate-${certificate.serial}.pdf`;

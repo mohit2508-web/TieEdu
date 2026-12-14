@@ -1220,6 +1220,8 @@ export interface CourseCatalogResponse {
  * alongside progress and the certificate flags, there is no nested `course`.
  */
 export type MyCoursesCourse = Omit<CourseCard, 'progress'> & {
+  /** The lesson Continue opens. */
+  next_lesson?: { id: string; title: string; duration_minutes: number } | null;
   // The endpoint filters to enrolled rows only, so progress is never null here.
   progress: CourseProgress;
   enrolled_at: string;
@@ -1384,6 +1386,13 @@ export interface CertificateVerifyResponse {
     xp_at_issue: number;
     college: string | null;
     verification_url: string;
+    /** Course certificates: what the certificate prints, for the certificate view. */
+    tier?: string | null;
+    score_percent?: number | null;
+    course_slug?: string | null;
+    course_minutes?: number | null;
+    skills_short?: string[];
+    signers?: { name: string; role: string }[];
     /** Fellowship certificates only: signed evidence plus the agent-layer expiry. */
     fellowship?: {
       evidence: string[];
