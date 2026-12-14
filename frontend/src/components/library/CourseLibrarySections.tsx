@@ -113,13 +113,23 @@ export const UniversityMapSection: React.FC<{ map: UniversityMapping[] }> = ({ m
 };
 
 /** "Report a mistake" — a small dialog; anyone may send one. */
-export const ReportMistakeButton: React.FC<{ courseSlug: string; lessonId?: string | null; className?: string; label?: string }> = ({
-  courseSlug,
-  lessonId,
-  className = '',
-  label = 'Report a mistake',
-}) => {
-  const [open, setOpen] = React.useState(false);
+export const ReportMistakeButton: React.FC<{
+  courseSlug: string;
+  lessonId?: string | null;
+  className?: string;
+  label?: string;
+  /** Controlled mode, for opening the dialog from a menu (the lesson reader's ⋯ sheet). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Render only the dialog, no trigger button. */
+  hideTrigger?: boolean;
+}> = ({ courseSlug, lessonId, className = '', label = 'Report a mistake', open: openProp, onOpenChange, hideTrigger }) => {
+  const [openState, setOpenState] = React.useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (v: boolean) => {
+    setOpenState(v);
+    onOpenChange?.(v);
+  };
   const [kind, setKind] = React.useState<ReportKind>('mistake');
   const [message, setMessage] = React.useState('');
   const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -139,16 +149,18 @@ export const ReportMistakeButton: React.FC<{ courseSlug: string; lessonId?: stri
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-          setState('idle');
-        }}
-        className={`inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-link ${className}`}
-      >
-        <Flag size={15} aria-hidden /> {label}
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+            setState('idle');
+          }}
+          className={`inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-muted hover:text-link ${className}`}
+        >
+          <Flag size={15} aria-hidden /> {label}
+        </button>
+      )}
       {open && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="report-title">
           <button type="button" aria-label="Close" className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} />

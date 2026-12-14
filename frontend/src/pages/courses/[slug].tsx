@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type { GetServerSideProps } from 'next';
 import { Footer } from '@/components/layout/Footer';
-import { LessonPlayer } from '@/components/courses/LessonPlayer';
 import {
   AboutCourseSection,
   AudienceSection,
@@ -12,17 +11,15 @@ import {
   InstructorSection,
   PrerequisitesSection,
 } from '@/components/courses/CourseDetailSections';
-import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseCover, CourseDetailSkeleton, coverPropsFor } from '@/components/courses/CourseUi';
+import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseCover, CourseDetailSkeleton, coverPropsFor, lessonHref } from '@/components/courses/CourseUi';
 import { CourseSyllabusNav } from '@/components/courses/CourseSyllabusNav';
 import { CoursePreviewShell } from '@/components/courses/CoursePreviewShell';
 import { CourseMobileActionBar } from '@/components/courses/CourseMobileActionBar';
 import { decideCoursePage } from '@/lib/courseSsr';
-import { applyLessonState } from '@/lib/lessonProgress';
 import { CourseThumbnailEditor } from '@/components/courses/CourseThumbnailEditor';
 import { ExamCard } from '@/components/courses/ExamCard';
 import { ReadinessCard } from '@/components/courses/ReadinessCard';
 import { CourseFramework } from '@/components/courses/CourseFramework';
-import { ModuleTestCard } from '@/components/courses/ModuleTestCard';
 import { CouponBanner } from '@/components/courses/CouponBanner';
 import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
 import { CertificatePreview } from '@/components/courses/CertificatePreview';
@@ -43,7 +40,6 @@ import { Sheet } from '@/components/common/Sheet';
 import { Award, AlertTriangle, CheckCircle2, Download, Lock, ShieldCheck, Star, Users, Layers, FileText, Clock, CircleDashed, Hammer, BookOpenCheck, Gift, Plus, PlayCircle } from 'lucide-react';
 import {
   fetchCourse,
-  fetchLesson,
   fetchRelatedCourses,
   enrollInCourse,
   issueCertificate,
@@ -76,7 +72,6 @@ import type {
   CourseCard,
   CertificateSummary,
   LessonCompletionState,
-  LessonProgressResponse,
 } from '@/types';
 import { useTrackView } from '@/lib/forYouApi';
 import { SalePrice } from '@/components/festival/SalePrice';
@@ -104,7 +99,6 @@ export default function CoursePage({
   const { openOverlay, setDrillTitle } = useShell();
 
   const slug = typeof router.query.slug === 'string' ? router.query.slug : '';
-  const requestedLesson = typeof router.query.lesson === 'string' ? router.query.lesson : null;
   // Staged by an offer deep-link (`?coupon=CODE`). Upper-cased once here so the
   // banner and the cart drawer validate the same code the same way.
   const stagedCoupon =
@@ -122,7 +116,6 @@ export default function CoursePage({
   useTrackView('course', course?.slug, course?.title, !!course);
   const [related, setRelated] = useState<CourseCard[]>(initialRelated);
   const [trailerOpen, setTrailerOpen] = useState(false);
-  const [fetchedLesson, setFetchedLesson] = useState<CourseLessonView | null>(null);
   // A preview is already something to render, so it must not read as "still
   // loading" — otherwise the page shows a spinner over content it already has.
   const [loading, setLoading] = useState(!initialCourse && !preview);
@@ -155,7 +148,13 @@ export default function CoursePage({
     return ordered.find((l) => !(l.state as LessonCompletionState)?.is_complete) || ordered[0] || null;
   }, [ordered, course?.progress]);
 
-  const selectedId = requestedLesson || fetchedLesson?.id || firstOpen?.id || null;
+  // Where "Continue" goes: the server's next lesson for this learner, else the
+  // first open one. The lesson itself is read on its own page
+  // (/courses/[slug]/learn/[lessonId]); this page sells and lists.
+  const resumeLesson = useMemo(
+    () => ordered.find((l) => l.id === course?.progress?.next_lesson_id) || firstOpen,
+    [ordered, course?.progress?.next_lesson_id, firstOpen]
+  );
 
   const loadCourse = useCallback(async () => {
     if (!slug) return;
@@ -209,39 +208,18 @@ export default function CoursePage({
     return () => setDrillTitle(null);
   }, [course?.title, setDrillTitle]);
 
-  /**
-   * The course payload ships each unlocked lesson's blocks, but deliberately NOT
-   * its quiz questions (see sanitizeLesson in backend/src/lib/courses.ts) — the
-   * syllabus stays small and the whole course cannot be scraped from one
-   * response. So the selected lesson is re-fetched individually to pick up the
-   * prompts, and only that one lesson is ever in hand.
-   */
-  useEffect(() => {
-    if (!selectedId) return;
-    let cancelled = false;
-
-    fetchLesson(selectedId)
-      .then((res) => {
-        if (cancelled) return;
-        setFetchedLesson(res.locked ? null : res.lesson);
-      })
-      .catch((e: Error) => {
-        // A locked lesson 403/409s here. That is not an error worth showing —
-        // the syllabus row already explains the gate.
-        if (!cancelled && !/unlock|locked|sign in/i.test(e.message)) {
-          setError(e.message);
-        }
-      });
-
-    return () => { cancelled = true; };
-  }, [selectedId]);
 
   const enrol = async () => {
     if (!slug) return;
     if (!user) return router.push(`/login?next=/courses/${slug}`);
     setEnrolling(true);
     try {
-      await enrollInCourse(slug);
+      const res = await enrollInCourse(slug);
+      const first = res?.next_lesson_id || resumeLesson?.id;
+      if (first) {
+        await router.push(lessonHref(slug, first));
+        return;
+      }
       await loadCourse();
     } catch (e) {
       setError((e as Error).message);
@@ -297,95 +275,26 @@ export default function CoursePage({
     useMemo(() => ({ onCheckoutSuccess: loadCourse }), [loadCourse])
   );
 
-  /**
-   * Apply one progress heartbeat — or a graded quiz's `lesson` + `progress`
-   * pair, which carries the same fields — to the page, without re-fetching the
-   * course.
-   *
-   * The response carries the authoritative lesson state, and it used to be
-   * dropped: only `progress` was applied, so the completion beat — the one
-   * heartbeat that crosses the watch threshold — was invisible. "Lesson complete"
-   * never appeared and the Next-lesson bar stayed disabled until something else
-   * happened to trigger a full refetch.
-   */
-  const onProgress = (
-    p: Pick<LessonProgressResponse, 'lesson' | 'progress'>,
-    lessonId?: number | string
-  ) => {
-    if (p.progress) setCourse((c) => (c ? { ...c, progress: p.progress } : c));
-    if (!p.lesson) return;
-    const sameId = (a: unknown, b: unknown) => String(a) === String(b);
-    setFetchedLesson((l) => (l && sameId(l.id, lessonId) ? { ...l, state: p.lesson } : l));
-    setCourse((c) => applyLessonState(c, lessonId, p.lesson));
-  };
-
   const onSignInRequired = () => {
     router.push(`/login?next=${encodeURIComponent(router.asPath)}`);
   };
 
-  /**
-   * Prefer the individually-fetched lesson (it carries the quiz prompts); fall
-   * back to the syllabus row, which is all a locked lesson has.
-   */
-  const selectedLesson = useMemo(() => {
-    if (fetchedLesson) return fetchedLesson;
-    return ordered.find((l) => l.id === selectedId) || firstOpen;
-  }, [fetchedLesson, ordered, selectedId, firstOpen]);
-
-  // Neighbours in course order, so the player can move on without hunting
-  // through the syllabus. The next one stays disabled until this lesson is done,
-  // mirroring the server gate rather than guessing at it.
-  const neighbours = useMemo(() => {
-    const i = selectedLesson ? ordered.findIndex((l) => l.id === selectedLesson.id) : -1;
-    const pick = (j: number) =>
-      j >= 0 && j < ordered.length ? { id: ordered[j].id, title: ordered[j].title } : null;
-    return { previous: pick(i - 1), next: pick(i + 1) };
-  }, [ordered, selectedLesson]);
-
   const progress = course?.progress;
   const done = progress?.is_complete;
 
-  /**
-   * Open a lesson by id, and put the player back in view.
-   *
-   * Shared by the player's own prev/next and by the mobile bar's "Continue", so
-   * both navigate the same way. `scroll` is pushed too: the bar lives at the
-   * bottom of a long page, so jumping to lesson 12 from the top would otherwise
-   * change the URL and leave the reader looking at the FAQ.
-   */
-  const goToLesson = useCallback(
-    (id: number | string) => {
-      router.push({ pathname: '/courses/[slug]', query: { slug, lesson: id } });
-      requestAnimationFrame(() => {
-        document.getElementById('lesson-player')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    },
-    [router, slug]
-  );
   // The server is the only authority on access. Defaulting to `granted: true`
   // when the field is missing keeps an older cached payload from rendering a
   // paywall over a course the learner may well already own.
   const locked = course ? course.access?.granted === false : false;
 
   /**
-   * Whether THIS page's fixed enrolment bar owns the bottom edge.
-   *
-   * Exactly one fixed bar may exist below the viewport: `LessonPlayer` renders
-   * its own "Next lesson" bar the moment an open lesson is on screen, and two
-   * stacked `fixed bottom-0` bars hide the player's control under the enrolment
-   * one (the audit's P1). So the rule is:
-   *
-   *  - enrolled → never (the player's bar is the more useful control);
-   *  - an open lesson is loaded (`fetchedLesson`) → never (the player owns the
-   *    slot — either its bar, or LockNotice with no bar at all);
-   *  - otherwise (paid-and-locked, or a free course whose selected lesson is
-   *    still gated) → yes.
-   *
-   * `pb-40`, the hero's duplicate CTA and the footer spacer below are all
-   * keyed off this one value, so the page can never reserve space for a bar it
-   * is not rendering.
+   * Whether the phone's fixed bottom bar shows: the offer for a visitor, and
+   * "Continue" for an enrolled learner who has lessons left. Lessons are read on
+   * their own page now, so nothing else on this page owns the bottom edge.
+   * `pb-40`, the hero's duplicate CTA and the footer spacer are keyed off this
+   * one value, so the page never reserves space for a bar it is not rendering.
    */
-  const hasEnrolBar = !!course && !progress?.enrolled && !fetchedLesson;
+  const hasEnrolBar = !!course && (!progress?.enrolled || (!progress.is_complete && !!resumeLesson));
   // A certificate can only exist if the course awards one. Without this check an
   // ineligible course renders a claim button that the API refuses with a 400.
   const existingCert = course?.certificate || null;
@@ -520,6 +429,19 @@ export default function CoursePage({
    */
   const mobileAction = () => {
     if (!hasEnrolBar || !course) return null;
+
+    if (progress?.enrolled && resumeLesson) {
+      return (
+        <CourseMobileActionBar note={`${progress.completed} of ${progress.total} lessons done`}>
+          <Link
+            href={lessonHref(slug, resumeLesson.id)}
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[var(--brand-sky)] px-4 font-display text-base font-semibold text-[var(--ink)]"
+          >
+            <span className="truncate">Continue: {resumeLesson.title}</span>
+          </Link>
+        </CourseMobileActionBar>
+      );
+    }
 
     if (locked) {
       return (
@@ -1296,17 +1218,13 @@ export default function CoursePage({
                 modules={course.modules || []}
                 courseSlug={slug}
                 progress={progress ?? null}
-                selectedLessonId={selectedLesson?.id ?? null}
+                selectedLessonId={resumeLesson?.id ?? null}
                 totalMinutes={course.stats?.total_minutes}
               />
 
-              <section id="lesson-player" className="min-w-0 scroll-mt-[var(--rail-top)]">
+              <section id="lesson-player" className="min-w-0">
                 {/* Exam-prep entry. Below `md` this sheet toggle is the ONLY
-                    entry — the full four-tab panel further down is hidden on a
-                    phone, where two copies of the same surface (audit P6) meant
-                    twice the scroll and two things to maintain. From `md` the
-                    inline panel below is the surface and this toggle steps
-                    aside, so each breakpoint has exactly one entry. */}
+                    entry; from `md` the inline panel further down is. */}
                 {course.exam_prep && (
                   <div className="mb-4 md:hidden">
                     <button
@@ -1320,46 +1238,36 @@ export default function CoursePage({
                   </div>
                 )}
 
-                {selectedLesson ? (
-                  <LessonPlayer
-                    key={selectedLesson.id}
-                    lesson={selectedLesson}
-                    courseSlug={slug}
-                    canSubmit={!!progress?.enrolled}
-                    onProgress={onProgress}
-                    onLessonUpdated={loadCourse}
-                    onSignInRequired={onSignInRequired}
-                    previousLesson={neighbours.previous}
-                    nextLesson={neighbours.next}
-                    complete={!!(selectedLesson.state as LessonCompletionState)?.is_complete}
-                    onEnrollRequired={enrol}
-                    onNavigate={goToLesson}
-                    glossary={course.library?.glossary}
-                  />
+                {/* Lessons open in the reader, on their own page. This card is
+                    the way in: where the learner left off, or lesson 1. */}
+                {resumeLesson ? (
+                  <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+                    <p className="text-[15px] text-[var(--text-muted)]">
+                      {progress?.enrolled
+                        ? progress.is_complete
+                          ? 'You have finished every lesson. Read any of them again.'
+                          : `${progress.completed} of ${progress.total} lessons done`
+                        : isLocked(resumeLesson, progress || null)
+                          ? 'Start with the first lesson'
+                          : 'Read the first lesson now'}
+                    </p>
+                    <h3 className="mt-1 font-display text-xl font-semibold leading-snug text-[var(--ink)]">
+                      {resumeLesson.title}
+                    </h3>
+                    {resumeLesson.summary && (
+                      <p className="mt-2 text-base leading-relaxed text-[var(--text-body)]">{resumeLesson.summary}</p>
+                    )}
+                    <Link
+                      href={lessonHref(slug, resumeLesson.id)}
+                      className="focus-ring mt-5 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--brand-sky)] px-6 font-display text-base font-semibold text-[var(--ink)] shadow-[0_3px_0_var(--brand-sky-strong)]"
+                    >
+                      {progress?.enrolled && progress.completed > 0 ? 'Continue reading' : 'Open the lesson'}
+                      <PlayCircle size={18} aria-hidden />
+                    </Link>
+                  </div>
                 ) : (
                   <p className="text-sm text-[var(--text-muted)]">This course has no lessons yet.</p>
                 )}
-
-                {/* The end-of-module test, when the current lesson's module has
-                    one and the learner is actually taking the course. The card
-                    gates itself on the module's own lessons server-side; this
-                    only decides whether to render it at all. */}
-                {progress?.enrolled &&
-                  (() => {
-                    const currentModule = (course?.modules || []).find((m) =>
-                      (m.lessons || []).some((l) => l.id === selectedLesson?.id)
-                    );
-                    if (!currentModule?.test) return null;
-                    return (
-                      <ModuleTestCard
-                        courseSlug={slug}
-                        moduleId={currentModule.id}
-                        moduleTitle={currentModule.title}
-                        test={currentModule.test}
-                        onComplete={loadCourse}
-                      />
-                    );
-                  })()}
               </section>
 
               {/* The sticky enrolment card.
@@ -1845,8 +1753,18 @@ const PayWall: React.FC<{
  * content instead of a spinner. Nothing here widens what the API exposes; a
  * signed-in visitor still gets the full detail from the client effect.
  */
-export const getServerSideProps: GetServerSideProps = async ({ params }) => {
+export const getServerSideProps: GetServerSideProps = async ({ params, query }) => {
   const slug = String(params?.slug || '');
+  // Lessons used to open on this page as `?lesson=<id>`. Bookmarks and emails
+  // still carry that, so they go to the lesson reader instead.
+  if (slug && typeof query.lesson === 'string' && query.lesson) {
+    return {
+      redirect: {
+        destination: `/courses/${encodeURIComponent(slug)}/learn/${encodeURIComponent(query.lesson)}`,
+        permanent: true,
+      },
+    };
+  }
   if (!slug) return { props: { initialCourse: null, initialRelated: [], preview: null } };
 
   let initialCourse: CourseDetail | null = null;

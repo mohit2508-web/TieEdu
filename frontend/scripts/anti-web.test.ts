@@ -816,8 +816,8 @@ check('the reader and lesson bars reserve space for themselves', () => {
   const SPACER = /h-\[?\d+(?:px)?\]? md:hidden/;
   const reader = read(path.join(ROOT, 'src/components/company/CompanyModuleReader.tsx'));
   ok(SPACER.test(reader), 'the reader must pad for its action bar');
-  const player = read(path.join(ROOT, 'src/components/courses/LessonPlayer.tsx'));
-  ok(SPACER.test(player), 'the lesson player must pad for its next-lesson bar');
+  const lessonPage = read(path.join(ROOT, 'src/pages/courses/[slug]/learn/[lessonId].tsx'));
+  ok(/fixed inset-x-0 bottom-0/.test(lessonPage) && /pb-36/.test(lessonPage), 'the lesson reader must pad for its Previous / Next bar');
   const course = read(path.join(ROOT, 'src/pages/courses/[slug].tsx'));
   ok(/pb-40/.test(course), 'the course page must pad for the mobile bar');
 });

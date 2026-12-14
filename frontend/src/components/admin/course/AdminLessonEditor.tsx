@@ -814,7 +814,7 @@ export const AdminLessonEditor: React.FC<{
         </Btn>
         {saved && <span className="text-xs text-emerald-700 font-semibold">Saved.</span>}
         <a
-          href={`/courses/${courseSlug}?lesson=${encodeURIComponent(lesson.id)}`}
+          href={`/courses/${courseSlug}/learn/${encodeURIComponent(lesson.id)}`}
           target="_blank"
           rel="noreferrer"
           className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-link hover:underline"

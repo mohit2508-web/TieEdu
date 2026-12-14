@@ -79,6 +79,43 @@ export const fontMono = localFont({
   fallback: ['Cascadia Code', 'Consolas', 'ui-monospace', 'monospace'],
 });
 
+/*
+ * Reading fonts the learner can pick in the lesson reader's Aa sheet
+ * (COURSE_READING_REDESIGN_PLAN.md §3). Never preloaded: a file downloads only
+ * when a reader actually switches to that face.
+ */
+export const fontReadSerif = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/literata/files/literata-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/literata/files/literata-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: '../../node_modules/@fontsource/literata/files/literata-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+  display: 'swap',
+  preload: false,
+  fallback: [],
+});
+
+export const fontReadSans = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: '../../node_modules/@fontsource/source-sans-3/files/source-sans-3-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+  display: 'swap',
+  preload: false,
+  fallback: [],
+});
+
+export const fontReadEasy = localFont({
+  src: [
+    { path: '../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../node_modules/@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+  display: 'swap',
+  preload: false,
+  fallback: [],
+});
+
 const SYSTEM = `'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
 const body = `${fontBody.style.fontFamily}, ${fontDevanagari.style.fontFamily}`;
 
@@ -88,4 +125,7 @@ export const fontVariablesCss = `:root {
   --font-display: ${fontDisplay.style.fontFamily}, ${body}, ${SYSTEM};
   --font-serif: ${body}, ${SYSTEM};
   --font-mono: ${fontMono.style.fontFamily};
+  --font-read-serif: ${fontReadSerif.style.fontFamily}, ${fontDevanagari.style.fontFamily}, Georgia, serif;
+  --font-read-sans: ${fontReadSans.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
+  --font-read-easy: ${fontReadEasy.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
 }`;

@@ -751,7 +751,9 @@ export const isShellExcluded = (pathname: string): boolean =>
   // Books open full screen like a real book; the shelf is its own dark room.
   || /^\/books(\/[^/]+)?$/.test(pathname)
   // The schools landing page has its own top bar and calls to action.
-  || /^\/schools(\/[^/]+)?$/.test(pathname);
+  || /^\/schools(\/[^/]+)?$/.test(pathname)
+  // The lesson reader is a focused reading screen with its own top and bottom bars.
+  || /^\/courses\/[^/]+\/learn\/[^/]+$/.test(pathname);
 
 /** Trailing slashes are cosmetic; `next/router` can hand back either form. */
 const normalizePath = (value: string): string => {

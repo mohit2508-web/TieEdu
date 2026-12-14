@@ -3078,8 +3078,45 @@ body {
 }
 
 /* ------------------------------------------------------------------------
- * Reading comfort (COURSE_LIBRARY_PLAN.md §6.1) — see ReaderComfort.tsx.
+ * The lesson reader (COURSE_READING_REDESIGN_PLAN.md §3) — settings come from
+ * lib/readerPrefs.ts as --reader-size, --reader-lh and --reader-font on the
+ * element holding the lesson. The White page reuses the high-contrast text.
  * ---------------------------------------------------------------------- */
+.reader-scope .prose-article,
+.reader-scope .prose-article p,
+.reader-scope .prose-article li {
+  font-family: var(--reader-font, var(--font-body));
+  font-size: var(--reader-size, 18px);
+  line-height: var(--reader-lh, 1.7);
+}
+.reader-scope .prose-article h2 {
+  font-family: var(--font-display);
+  font-size: 1.25em;
+  line-height: 1.3;
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin: 1.8em 0 0.5em;
+}
+.reader-scope .prose-article h3 {
+  font-family: var(--font-display);
+  font-size: 1.1em;
+  line-height: 1.35;
+  margin: 1.5em 0 0.4em;
+}
+.reader-scope[data-font='literata'] .prose-article h2,
+.reader-scope[data-font='literata'] .prose-article h3,
+.reader-scope[data-font='literata'] .reader-title {
+  font-family: var(--font-read-serif);
+}
+.reader-scope .prose-article table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.reader-page[data-paper='white'] {
+  --rgb-bg-app: 255 255 255;
+  --bg-app: #fff;
+}
 .reader-scope[data-contrast='high'] {
   --rgb-text-body: var(--rgb-text-heading);
   --rgb-text-muted: var(--rgb-text-heading);
@@ -3119,6 +3156,5 @@ body {
     left: 0;
     top: 0;
     width: 100%;
-    zoom: 1 !important;
   }
 }

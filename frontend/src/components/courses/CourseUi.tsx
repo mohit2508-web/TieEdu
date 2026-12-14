@@ -69,6 +69,10 @@ export const ProgressBar: React.FC<{ percent: number; label?: string }> = ({ per
   );
 };
 
+/** The lesson reader's address for one lesson. */
+export const lessonHref = (courseSlug: string, lessonId: string | number) =>
+  `/courses/${encodeURIComponent(courseSlug)}/learn/${encodeURIComponent(String(lessonId))}`;
+
 /**
  * One row in the syllabus.
  *
@@ -81,7 +85,9 @@ export const LessonRow: React.FC<{
   courseSlug: string;
   locked: boolean;
   isNext?: boolean;
-}> = ({ lesson, courseSlug, locked, isNext }) => {
+  /** The lesson open in the reader right now. */
+  current?: boolean;
+}> = ({ lesson, courseSlug, locked, isNext, current }) => {
   const state = lesson.state as LessonCompletionState;
   const done = state?.is_complete;
   const kind = (lesson as { kind?: string }).kind;
@@ -153,8 +159,12 @@ export const LessonRow: React.FC<{
 
   return (
     <Link
-      href={{ pathname: '/courses/[slug]', query: { slug: courseSlug, lesson: lesson.id } }}
-      className="group flex gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[var(--bg-surface-hover)]"
+      href={lessonHref(courseSlug, lesson.id)}
+      aria-current={current ? 'page' : undefined}
+      className={[
+        'group flex gap-3 rounded-xl px-3 py-3 transition-colors',
+        current ? 'bg-[var(--brand-sky-soft)]' : 'hover:bg-[var(--bg-surface-hover)]',
+      ].join(' ')}
     >
       {body}
     </Link>
