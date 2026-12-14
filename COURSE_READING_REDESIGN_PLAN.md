@@ -132,3 +132,20 @@ Mock-ups to choose from: https://claude.ai/artifact/LR9WzSdKsdPWMYYX9jzns3
   - Removed: the old toolbar (`ReaderComfort`), the phone step cards (`MobileSegmentReader`) and the player's own bars.
   - Course page: the embedded player is replaced by a "Continue / Open the lesson" card. On phones, the bottom bar says "Continue: …" for enrolled learners. Enrolling opens the reader. Old `?lesson=` links redirect (308).
   - Phase 3 is partly done: lesson text follows the size, font and spacing settings, and tables scroll sideways.
+- **Phase 5 (2026-12-14, `feat/course-reader`):**
+  - Course page hero is now publisher style. The dark teal box, chips and stat pills are gone. In their place:
+    - a serif Literata title and the subtitle
+    - "Written by" with the authors' photos
+    - a plain facts row (modules, lessons, time, level, language, certificate; rating and learners only when real)
+    - the price and one button, plus "Read the first lesson"
+    - the cover set like a book on desktop
+  - The section order is now:
+    1. outcomes (checklist)
+    2. course outline
+    3. **About the authors**: cards with a 112px photo, title, short bio, 3 credentials and "Profile and courses". Ratings show only from 10 reviews up.
+    4. capstone / certificate
+    5. exam prep, about, FAQ, reviews, trust
+    6. more by the author
+    7. a closing teal band with the button
+  - The duplicate facts strip is removed.
+  - Not done yet: `hero_style` (author-led B) per course, the "Your progress" grouping, and Follow author (D5).

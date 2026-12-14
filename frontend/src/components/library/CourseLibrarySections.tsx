@@ -1,10 +1,10 @@
-// ============================================================================
-// Course page library sections (COURSE_LIBRARY_PLAN.md §4, §10.6):
-//   • About the author(s) — full cards, reviewers, link to each author page
-//   • University mapping   — "Covers AKTU KCS-301, Units 1-5"
-//   • Trust                — edition, honest "Updated" date, corrections log,
+﻿// ============================================================================
+// Course page library sections (COURSE_LIBRARY_PLAN.md Â§4, Â§10.6):
+//   â€¢ About the author(s) â€” full cards, reviewers, link to each author page
+//   â€¢ University mapping   â€” "Covers AKTU KCS-301, Units 1-5"
+//   â€¢ Trust                â€” edition, honest "Updated" date, corrections log,
 //                            "How we make courses", report a mistake
-//   • More by this author  — their other courses
+//   â€¢ More by this author  â€” their other courses
 // Every block renders nothing when it has no real data.
 // ============================================================================
 
@@ -13,7 +13,6 @@ import Link from 'next/link';
 import { ArrowRight, BadgeCheck, CalendarCheck, Flag, GraduationCap, History, ShieldCheck, X } from 'lucide-react';
 import { AuthorAvatar, SectionHeading } from '@/components/library/LibraryUi';
 import { CourseRowCard } from '@/components/courses/CourseUi';
-import { MarkdownContent } from '@/components/blocks/MarkdownContent';
 import { fetchAuthor } from '@/lib/libraryApi';
 import { reportCourseMistake, type ReportKind } from '@/lib/communityApi';
 import type { CourseCard } from '@/types';
@@ -28,54 +27,61 @@ const monthYear = (iso: string | null | undefined) => {
 export const CourseAuthorsSection: React.FC<{ authors: AuthorProfile[]; reviewers: AuthorChip[] }> = ({ authors, reviewers }) => {
   if (!authors.length) return null;
   return (
-    <section aria-labelledby="authors-heading" className="mt-14">
-      <SectionHeading id="authors-heading" kicker="Who wrote this course" title={authors.length > 1 ? 'About the authors' : 'About the author'} />
-      <div className="mt-6 space-y-5">
+    <section aria-labelledby="authors-heading" className="mt-16">
+      <h2 id="authors-heading" className="font-publisher text-[28px] font-semibold leading-tight text-heading sm:text-[32px]">
+        {authors.length > 1 ? 'About the authors' : 'About the author'}
+      </h2>
+      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {authors.map((a) => (
-          <article key={a.id} className="rounded-3xl border border-line bg-card p-6 shadow-edge-neutral sm:p-8">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-              <AuthorAvatar author={a} size={96} />
-              <div className="min-w-0 flex-1">
-                <h3 className="flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-heading">
-                  <Link href={`/authors/${a.slug}`} className="hover:text-link hover:underline">
-                    {a.name}
-                  </Link>
-                  <BadgeCheck size={20} className="text-link" aria-label="Verified author" />
-                </h3>
-                {a.title && <p className="mt-1 text-base text-body">{a.title}</p>}
-                {a.credentials.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {a.credentials.slice(0, 4).map((c) => (
-                      <li key={c} className="rounded-full bg-signal-soft px-3 py-1 text-xs font-bold text-link">
-                        {c}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-muted">
+          <article key={a.id} className="flex flex-col rounded-2xl border border-line bg-card p-6">
+            <AuthorAvatar author={a} size={112} />
+            <h3 className="mt-4 flex flex-wrap items-center gap-2 font-display text-xl font-semibold text-heading">
+              <Link href={`/authors/${a.slug}`} className="hover:text-link hover:underline">
+                {a.name}
+              </Link>
+              <BadgeCheck size={19} className="text-link" aria-label="Verified author" />
+            </h3>
+            {a.title && <p className="mt-1 text-base text-muted">{a.title}</p>}
+            {(a.short_bio || a.bio) && (
+              <p className="mt-3 line-clamp-5 text-[17px] leading-relaxed text-body">{a.short_bio || a.bio}</p>
+            )}
+            {a.credentials.length > 0 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {a.credentials.slice(0, 3).map((c) => (
+                  <li key={c} className="rounded-full bg-[rgb(var(--rgb-secondary-soft))] px-3 py-1 text-sm text-link">
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {(a.stats.courses > 1 || a.stats.learners > 0) && (
+              <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted">
+                {a.stats.courses > 1 && <span>{a.stats.courses} courses</span>}
+                {a.stats.learners > 0 && <span>{a.stats.learners.toLocaleString('en-IN')} learners</span>}
+                {a.stats.rating_avg !== null && a.stats.rating_count >= 10 && (
                   <span>
-                    {a.stats.courses} {a.stats.courses === 1 ? 'course' : 'courses'}
+                    {a.stats.rating_avg}/5 from {a.stats.rating_count} reviews
                   </span>
-                  {a.stats.learners > 0 && <span>{a.stats.learners.toLocaleString('en-IN')} learners</span>}
-                  {a.stats.rating_avg !== null && <span>{a.stats.rating_avg}/5 from {a.stats.rating_count} reviews</span>}
-                </p>
-                {(a.bio || a.short_bio) && <MarkdownContent className="mt-4" compact>{a.bio || a.short_bio}</MarkdownContent>}
-                <Link href={`/authors/${a.slug}`} className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-link hover:underline">
-                  All courses by {a.name} <ArrowRight size={15} aria-hidden />
-                </Link>
-              </div>
-            </div>
+                )}
+              </p>
+            )}
+            <Link
+              href={`/authors/${a.slug}`}
+              className="mt-auto inline-flex min-h-[44px] items-center gap-1.5 pt-4 text-base font-semibold text-link hover:underline"
+            >
+              Profile and courses <ArrowRight size={16} aria-hidden />
+            </Link>
           </article>
         ))}
       </div>
       {reviewers.length > 0 && (
-        <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+        <p className="mt-4 flex flex-wrap items-center gap-2 text-[15px] text-muted">
           <ShieldCheck size={16} aria-hidden className="text-success" />
           Reviewed by{' '}
           {reviewers.map((r, i) => (
             <React.Fragment key={r.id}>
               {i > 0 && ', '}
-              <Link href={`/authors/${r.slug}`} className="font-bold text-heading hover:underline">
+              <Link href={`/authors/${r.slug}`} className="font-semibold text-heading hover:underline">
                 {r.name}
               </Link>
               {r.title ? <span>, {r.title}</span> : null}
@@ -99,10 +105,10 @@ export const UniversityMapSection: React.FC<{ map: UniversityMapping[] }> = ({ m
             <span>
               <span className="block font-bold text-heading">
                 {m.university}
-                {m.code ? ` · ${m.code}` : ''}
+                {m.code ? ` Â· ${m.code}` : ''}
               </span>
               <span className="text-sm text-muted">
-                {[m.semester ? `Semester ${m.semester}` : null, m.units ? `Covers ${m.units}` : null].filter(Boolean).join(' · ') || 'Syllabus mapped'}
+                {[m.semester ? `Semester ${m.semester}` : null, m.units ? `Covers ${m.units}` : null].filter(Boolean).join(' Â· ') || 'Syllabus mapped'}
               </span>
             </span>
           </li>
@@ -112,13 +118,13 @@ export const UniversityMapSection: React.FC<{ map: UniversityMapping[] }> = ({ m
   );
 };
 
-/** "Report a mistake" — a small dialog; anyone may send one. */
+/** "Report a mistake" â€” a small dialog; anyone may send one. */
 export const ReportMistakeButton: React.FC<{
   courseSlug: string;
   lessonId?: string | null;
   className?: string;
   label?: string;
-  /** Controlled mode, for opening the dialog from a menu (the lesson reader's ⋯ sheet). */
+  /** Controlled mode, for opening the dialog from a menu (the lesson reader's â‹¯ sheet). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   /** Render only the dialog, no trigger button. */
@@ -221,7 +227,7 @@ export const ReportMistakeButton: React.FC<{
                   onClick={send}
                   className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--brand-sky)] px-6 text-base font-bold text-white disabled:opacity-50"
                 >
-                  {state === 'sending' ? 'Sending…' : 'Send report'}
+                  {state === 'sending' ? 'Sendingâ€¦' : 'Send report'}
                 </button>
               </>
             )}

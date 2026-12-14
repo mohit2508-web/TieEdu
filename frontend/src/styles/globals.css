@@ -3082,6 +3082,10 @@ body {
  * lib/readerPrefs.ts as --reader-size, --reader-lh and --reader-font on the
  * element holding the lesson. The White page reuses the high-contrast text.
  * ---------------------------------------------------------------------- */
+/* Publisher-style headings on course and author pages (Desktop A). */
+.font-publisher {
+  font-family: var(--font-read-serif);
+}
 .reader-scope .prose-article,
 .reader-scope .prose-article p,
 .reader-scope .prose-article li {
