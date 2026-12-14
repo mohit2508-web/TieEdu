@@ -31,11 +31,12 @@ export const CourseAuthorsSection: React.FC<{ authors: AuthorProfile[]; reviewer
       <h2 id="authors-heading" className="font-publisher text-[28px] font-semibold leading-tight text-heading sm:text-[32px]">
         {authors.length > 1 ? 'About the authors' : 'About the author'}
       </h2>
-      <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2 min-[1440px]:grid-cols-3">
         {authors.map((a) => (
-          <article key={a.id} className="flex flex-col rounded-2xl border border-line bg-card p-6">
-            <AuthorAvatar author={a} size={112} />
-            <h3 className="mt-4 flex flex-wrap items-center gap-2 font-display text-xl font-semibold text-heading">
+          <article key={a.id} className="flex gap-5 rounded-2xl border border-line bg-card p-5 sm:p-6">
+            <AuthorAvatar author={a} size={88} />
+            <div className="flex min-w-0 flex-1 flex-col">
+            <h3 className="flex flex-wrap items-center gap-2 font-display text-xl font-semibold leading-snug text-heading">
               <Link href={`/authors/${a.slug}`} className="hover:text-link hover:underline">
                 {a.name}
               </Link>
@@ -71,9 +72,16 @@ export const CourseAuthorsSection: React.FC<{ authors: AuthorProfile[]; reviewer
             >
               Profile and courses <ArrowRight size={16} aria-hidden />
             </Link>
+            </div>
           </article>
         ))}
       </div>
+      <p className="mt-4 text-base text-muted">
+        Know a subject this well?{' '}
+        <Link href="/teach-on-tieedu" className="font-semibold text-link hover:underline">
+          Write a course with TiEEdu
+        </Link>
+      </p>
       {reviewers.length > 0 && (
         <p className="mt-4 flex flex-wrap items-center gap-2 text-[15px] text-muted">
           <ShieldCheck size={16} aria-hidden className="text-success" />

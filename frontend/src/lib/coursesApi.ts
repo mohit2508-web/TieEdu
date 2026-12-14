@@ -212,6 +212,22 @@ export const uploadCourseThumbnail = async (
   return { thumbnail_url: data?.course?.thumbnail_url ?? '' };
 };
 
+/** Upload or remove (no file) the course page's hero picture. Admin only. */
+export const uploadCourseHeroImage = async (
+  courseId: string,
+  file?: File | null,
+): Promise<{ hero_image_url: string }> => {
+  const form = new FormData();
+  if (file) form.append('file', file);
+  const url =
+    `${API_BASE_URL}/course-admin/courses/${encodeURIComponent(courseId)}/hero-image` +
+    (file ? '' : '?remove=1');
+  const res = await apiFetch(url, { method: 'POST', body: form });
+  if (!res.ok) throw await apiError(res, 'Could not update the hero image');
+  const data = await res.json();
+  return { hero_image_url: data?.course?.hero_image_url ?? '' };
+};
+
 // --- Learner: enrolment and progress ---------------------------------------
 
 export const enrollInCourse = async (slug: string): Promise<{ progress: unknown; next_lesson_id: string | null }> => {

@@ -998,6 +998,8 @@ export interface CourseCard {
 }
 
 export interface CourseDetail extends Omit<CourseCard, 'progress' | 'library'> {
+  /** Wide hero picture for the course page; empty when none was uploaded. */
+  hero_image_url?: string;
   description?: string;
   /** The library block: placement, authors, reviewers, mapping, edition, changelog. */
   library?: import('./library').CourseLibraryDetail;

@@ -48,7 +48,7 @@ export const ProgressBar: React.FC<{ percent: number; label?: string }> = ({ per
   return (
     <div>
       {label && (
-        <div className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="mb-1.5 flex items-center justify-between text-sm font-semibold text-[var(--text-muted)]">
           <span>{label}</span>
           <span className="tabular-nums">{clamped}%</span>
         </div>
@@ -124,27 +124,31 @@ export const LessonRow: React.FC<{
         <span className="flex items-center gap-2">
           <span
             className={[
-              'truncate text-sm font-semibold',
+              'line-clamp-2 text-[15px] font-semibold leading-snug',
               locked ? 'text-[var(--text-muted)]' : 'text-[var(--ink)]',
             ].join(' ')}
           >
             {lesson.title}
           </span>
-          {isNext && !locked && !done && (
-            <span className="shrink-0 rounded-full bg-[var(--brand-sky-soft)] px-2 py-0.5 text-chip capitalize font-semibold text-link">
+          {current ? (
+            <span className="shrink-0 rounded-full bg-[var(--brand-ink)] px-2 py-0.5 text-[13px] font-semibold text-white">
+              You are here
+            </span>
+          ) : isNext && !locked && !done ? (
+            <span className="shrink-0 rounded-full bg-[var(--brand-sky-soft)] px-2 py-0.5 text-[13px] font-semibold text-link">
               Next
             </span>
-          )}
+          ) : null}
         </span>
-        <span className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--text-muted)]">
           {lesson.duration_minutes > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <Clock size={11} /> {lesson.duration_minutes} min
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <Clock size={12} /> {lesson.duration_minutes} min
             </span>
           )}
-          {locked && !done && (
-            <span>{lesson.lock_reason || 'Complete the previous lesson to unlock'}</span>
-          )}
+          {/* One short line; the long server reason repeated under every
+              locked lesson made the outline hard to scan. */}
+          {locked && !done && <span>Opens after the lesson above</span>}
           {!locked && state && !done && state.quiz_best_percent != null && (
             <span>Best quiz score {state.quiz_best_percent}%</span>
           )}

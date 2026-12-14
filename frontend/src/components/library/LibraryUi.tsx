@@ -108,18 +108,22 @@ export const AuthorByline: React.FC<{
   const av = size === 'md' ? 40 : 24;
   const muted = tone === 'onDark' ? 'text-white/75' : 'text-muted';
   const strong = tone === 'onDark' ? 'text-white' : 'text-heading';
+  // On small bylines (cards) several names never fit: name the first author
+  // and count the rest, with one photo, instead of clipping initials.
+  const compact = size === 'sm' && authors.length > 1;
+  const shown = compact ? authors.slice(0, 1) : authors;
   return (
     <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>
       <span className="flex -space-x-2">
-        {authors.slice(0, 3).map((a) => (
+        {(compact ? shown : authors.slice(0, 3)).map((a) => (
           <AuthorAvatar key={a.id} author={a} size={av} />
         ))}
       </span>
-      <p className={`min-w-0 truncate ${size === 'md' ? 'text-base' : 'text-sm'} ${muted}`}>
+      <p className={`min-w-0 ${size === 'md' ? 'text-base leading-snug' : 'truncate text-sm'} ${muted}`}>
         {prefix}{' '}
-        {authors.map((a, i) => (
+        {shown.map((a, i) => (
           <React.Fragment key={a.id}>
-            {i > 0 && (i === authors.length - 1 ? ' and ' : ', ')}
+            {i > 0 && (i === shown.length - 1 ? ' and ' : ', ')}
             {linked ? (
               <Link href={`/authors/${a.slug}`} className={`relative z-10 font-bold ${strong} hover:underline`}>
                 {a.name}
@@ -129,6 +133,7 @@ export const AuthorByline: React.FC<{
             )}
           </React.Fragment>
         ))}
+        {compact ? <span className={muted}> and {authors.length - 1} more</span> : null}
         {authors.length === 1 && authors[0].title ? <span className={muted}>, {authors[0].title}</span> : null}
       </p>
     </div>

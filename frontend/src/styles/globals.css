@@ -3093,6 +3093,32 @@ body {
  * lib/readerPrefs.ts as --reader-size, --reader-lh and --reader-font on the
  * element holding the lesson. The White page reuses the high-contrast text.
  * ---------------------------------------------------------------------- */
+/* Course page hero picture: it melts into the page. Phone: on top, fading
+   down into the cream. From lg: the right 62% of the hero, fading left under
+   the title; on very wide screens it also fades out on the right. */
+.course-hero-art {
+  position: relative;
+  height: 260px;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+@media (min-width: 640px) { .course-hero-art { height: 340px; } }
+@media (min-width: 1024px) {
+  .course-hero-art {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 62%;
+    height: auto;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  }
+}
+@media (min-width: 1600px) {
+  .course-hero-art {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%, #000 90%, transparent 100%);
+  }
+}
 /* Publisher-style headings on course and author pages (Desktop A). */
 .font-publisher {
   font-family: var(--font-read-serif);

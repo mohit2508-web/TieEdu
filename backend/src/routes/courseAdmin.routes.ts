@@ -407,6 +407,48 @@ courseAdminRouter.post('/courses/:id/thumbnail', (req: Request, res: Response) =
 });
 
 
+/**
+ * The course page's hero picture (POST, multipart `file`; `?remove=1` clears
+ * it). Same storage, checks and minimum size as the cover; a separate field
+ * because the hero image is drawn to fade into the page on its left side.
+ */
+courseAdminRouter.post('/courses/:id/hero-image', (req: Request, res: Response) => {
+  const db = loadDb();
+  const course = (db.courses || []).find((c: any) => c.id === req.params.id);
+  if (!course) return res.status(404).json({ error: 'Course not found' });
+
+  thumbnailUpload(req, res, (err: any) => {
+    if (err) {
+      const code = err?.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : err?.message || 'UPLOAD_FAILED';
+      return res.status(code === 'FILE_TOO_LARGE' ? 413 : 400).json({ error: code });
+    }
+    const dropOld = (url: string) => {
+      const old = String(url || '').split('/').pop() || '';
+      if (THUMB_STORED_NAME_RE.test(old)) fs.rm(path.join(THUMBNAIL_DIR, old), { force: true }, () => {});
+    };
+    if (String(req.query.remove || '') === '1') {
+      dropOld(course.hero_image_url);
+      course.hero_image_url = '';
+      saveDb(db);
+      return res.json({ status: 'success', course: { id: course.id, hero_image_url: '' } });
+    }
+    const file = req.file as Express.Multer.File | undefined;
+    if (!file) return res.status(400).json({ error: 'No file uploaded' });
+    const dims = imageSizeOfFile(path.join(THUMBNAIL_DIR, file.filename));
+    if (dims && (dims.width < COVER_MIN.width || dims.height < COVER_MIN.height)) {
+      fs.rm(path.join(THUMBNAIL_DIR, file.filename), { force: true }, () => {});
+      return res.status(400).json({
+        error: `HERO_TOO_SMALL: this image is ${dims.width}x${dims.height}. Hero images must be at least ${COVER_MIN.width}x${COVER_MIN.height} (1920x1080 recommended).`,
+      });
+    }
+    const previous = String(course.hero_image_url || '');
+    course.hero_image_url = thumbnailUrlFor(file.filename);
+    saveDb(db);
+    dropOld(previous);
+    return res.status(201).json({ status: 'success', course: { id: course.id, hero_image_url: course.hero_image_url } });
+  });
+});
+
 // Derived from the shared union, so a block type the editor can produce can
 // never be one the save path throws away.
 const BLOCK_TYPES: ContentBlockType[] = [...ALL_BLOCK_TYPES];

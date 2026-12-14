@@ -242,7 +242,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
       <ListVideo size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
       <span className="min-w-0">
         <span className="block truncate">Course content</span>
-        <span className="block truncate text-xs font-normal text-[var(--text-muted)]">
+        <span className="block text-[13px] font-normal text-[var(--text-muted)]">
           {[
             `${lessonCount(modules)} ${lessonCount(modules) === 1 ? 'lesson' : 'lessons'}`,
             totalQuizCount > 0

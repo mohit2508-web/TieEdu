@@ -10,7 +10,7 @@ import {
   InstructorSection,
   PrerequisitesSection,
 } from '@/components/courses/CourseDetailSections';
-import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseCover, CourseDetailSkeleton, coverPropsFor, lessonHref } from '@/components/courses/CourseUi';
+import { isLocked, ProgressBar, CourseRowCard, CtaButton, CourseDetailSkeleton, lessonHref } from '@/components/courses/CourseUi';
 import { CourseSyllabusNav } from '@/components/courses/CourseSyllabusNav';
 import { CoursePreviewShell } from '@/components/courses/CoursePreviewShell';
 import { CourseMobileActionBar } from '@/components/courses/CourseMobileActionBar';
@@ -21,8 +21,11 @@ import { ReadinessCard } from '@/components/courses/ReadinessCard';
 import { CourseFramework } from '@/components/courses/CourseFramework';
 import { CouponBanner } from '@/components/courses/CouponBanner';
 import { ProjectSubmit } from '@/components/courses/ProjectSubmit';
-import { CertificatePreview } from '@/components/courses/CertificatePreview';
+import { CertificateBFit } from '@/components/courses/CertificateB';
 import { AuthorByline, LibraryBreadcrumbs } from '@/components/library/LibraryUi';
+import { CourseHeroArt } from '@/components/courses/CourseHeroArt';
+import { CoursePathSection, LessonPreviewSection } from '@/components/courses/CoursePathSections';
+import { CourseHeroImageEditor } from '@/components/courses/CourseHeroImageEditor';
 import { VideoFacade } from '@/components/library/VideoFacade';
 import { ApproxPrice } from '@/components/library/ApproxPrice';
 import {
@@ -736,64 +739,98 @@ export default function CoursePage({
 
         {course && (
           <>
-            {/* The hero, publisher style (COURSE_READING_REDESIGN_PLAN.md §3
-                phase 5, Desktop A): the page's own cream ground, a serif title,
-                the real authors with their photos, a plain row of real facts,
-                one action, and the cover set like a book on the right. Every fact
-                is a server value and is left out when there is none. */}
-            <header className="mb-12 grid grid-cols-1 gap-8 border-b border-[var(--border-subtle)] pb-12 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)] lg:items-center lg:gap-14 min-[1440px]:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
-              <div className="min-w-0">
-                {/* Phone and tablet cover: above the copy, full width. */}
-                <CourseCover
-                  slug={course.slug}
-                  title={course.title}
-                  {...coverPropsFor(course)}
-                  thumbnailUrl={course.thumbnail_url}
-                  priority
-                  className="mb-6 aspect-[16/9] w-full overflow-hidden rounded-2xl shadow-edge-neutral lg:hidden"
-                  sizes="(min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-                />
+            {/* The hero (course page v2): the picture melts into the page
+                instead of sitting beside the title as a card. Full bleed: it
+                steps out of the page padding. The title column sits on the
+                faded side; on desktop the facts float on the picture. */}
+            <header className="relative -mx-4 -mt-10 mb-12 overflow-hidden border-b border-[var(--border-subtle)] sm:-mx-6 min-[1440px]:-mx-8">
+              <CourseHeroArt heroImageUrl={course.hero_image_url} title={course.title} />
+              <div className="relative z-10 px-4 pb-10 pt-2 sm:px-6 lg:flex lg:min-h-[580px] lg:items-center lg:py-12 min-[1440px]:px-8">
+                <div className="min-w-0 lg:max-w-[600px]">
+                  {course.library?.category && (
+                    <div className="mb-4">
+                      <LibraryBreadcrumbs
+                        items={[
+                          { label: 'Courses', href: '/courses' },
+                          { label: course.library.category.name, href: `/learn/${course.library.category.slug}` },
+                          ...(course.library.subject
+                            ? [{ label: course.library.subject.name, href: `/learn/${course.library.category.slug}/${course.library.subject.slug}` }]
+                            : []),
+                        ]}
+                      />
+                    </div>
+                  )}
 
-                {course.library?.category && (
-                  <div className="mb-4">
-                    <LibraryBreadcrumbs
-                      items={[
-                        { label: 'Courses', href: '/courses' },
-                        { label: course.library.category.name, href: `/learn/${course.library.category.slug}` },
-                        ...(course.library.subject
-                          ? [{ label: course.library.subject.name, href: `/learn/${course.library.category.slug}/${course.library.subject.slug}` }]
-                          : []),
-                      ]}
-                    />
+                  {course.library?.course_type_label && (
+                    <span className="mb-4 inline-block rounded-full bg-[rgb(var(--rgb-secondary-soft))] px-3 py-1 font-display text-sm font-semibold text-link">
+                      {course.library.course_type_label}
+                    </span>
+                  )}
+                <h1 className="font-publisher text-[32px] font-semibold leading-[1.1] tracking-[-0.015em] text-[var(--ink)] sm:text-[42px] lg:text-[58px] lg:leading-[1.03]">
+                    {course.title}
+                  </h1>
+                  {course.subtitle && (
+                    <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)] lg:text-xl">{course.subtitle}</p>
+                  )}
+
+                  {(course.library?.authors?.length || 0) > 0 && (
+                    <AuthorByline authors={course.library!.authors} linked size="md" prefix="Written by" className="mt-6" />
+                  )}
+                  {(course.library?.reviewers?.length || course.library?.last_reviewed_at || course.library?.edition) && (
+                    <p className="mt-2 text-[15px] text-[var(--text-muted)]">
+                      {[
+                        course.library?.reviewers?.length ? `Reviewed by ${course.library.reviewers.map((r) => r.name).join(', ')}` : null,
+                        course.library?.last_reviewed_at
+                          ? `Updated ${new Date(course.library.last_reviewed_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`
+                          : null,
+                        course.library?.edition || null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
+
+                {/* One enrol control. Below `md` the fixed bar carries it
+                      whenever `hasEnrolBar`, so it is hidden here then. */}
+                  <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    {!locked && !progress?.enrolled && (
+                      <p className={cn('font-display text-2xl font-semibold text-[var(--ink)]', hasEnrolBar && 'hidden md:block')}>
+                        {course.is_free ? 'Free' : <SalePrice list={course.price_inr} own={course.access?.price_inr} />}
+                        {!course.is_free && (
+                          <ApproxPrice inr={course.access?.price_inr ?? course.price_inr} className="ml-2 text-base font-normal text-[var(--text-muted)]" />
+                        )}
+                      </p>
+                    )}
+                    <div className={cn(hasEnrolBar && 'hidden md:block', (locked || progress?.enrolled) && 'w-full max-w-md')}>
+                      {enrollAction()}
+                    </div>
+                    {resumeLesson && !locked && !progress?.enrolled && (
+                      <Link href={lessonHref(course.slug, resumeLesson.id)} className="inline-flex min-h-[44px] items-center text-base font-semibold text-link underline-offset-4 hover:underline">
+                        Read the first lesson
+                      </Link>
+                    )}
                   </div>
-                )}
-
-                <h1 className="font-publisher text-[32px] font-semibold leading-[1.1] tracking-[-0.015em] text-[var(--ink)] sm:text-[42px] lg:text-[52px] lg:leading-[1.08]">
-                  {course.title}
-                </h1>
-                {course.subtitle && (
-                  <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)] lg:text-xl">{course.subtitle}</p>
-                )}
-
-                {(course.library?.authors?.length || 0) > 0 && (
-                  <AuthorByline authors={course.library!.authors} linked size="md" prefix="Written by" className="mt-6" />
-                )}
-                {(course.library?.reviewers?.length || course.library?.last_reviewed_at || course.library?.edition) && (
-                  <p className="mt-2 text-[15px] text-[var(--text-muted)]">
-                    {[
-                      course.library?.reviewers?.length ? `Reviewed by ${course.library.reviewers.map((r) => r.name).join(', ')}` : null,
-                      course.library?.last_reviewed_at
-                        ? `Updated ${new Date(course.library.last_reviewed_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}`
-                        : null,
-                      course.library?.edition || null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                )}
-
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <ShareSaveButtons courseSlug={course.slug} courseTitle={course.title} />
+                    {course.library?.trailer_url && (
+                      <button
+                        type="button"
+                        onClick={() => setTrailerOpen((v) => !v)}
+                        aria-expanded={trailerOpen}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-[15px] font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
+                      >
+                        <PlayCircle size={17} aria-hidden /> {trailerOpen ? 'Hide trailer' : 'Watch the trailer'}
+                      </button>
+                    )}
+                  </div>
+                  {trailerOpen && course.library?.trailer_url && (
+                    <div className="mt-5 max-w-2xl">
+                      <VideoFacade url={course.library.trailer_url} title={`${course.title} — trailer`} />
+                    </div>
+                  )}
+                </div>
                 {/* Real, server-counted facts only. */}
-                <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4">
+                <dl className="mt-7 flex flex-wrap gap-x-8 gap-y-4 lg:absolute lg:bottom-8 lg:right-8 lg:z-10 lg:mt-0 lg:gap-x-7 lg:rounded-2xl lg:border lg:border-[var(--border-subtle)] lg:bg-[rgb(var(--rgb-bg-app)/0.94)] lg:px-6 lg:py-4 lg:shadow-[0_12px_30px_rgb(11_79_74/0.16)]">
                   {[
                     course.stats?.module_count ? { k: 'modules', v: String(course.stats.module_count) } : null,
                     course.stats?.lesson_count ? { k: 'lessons', v: String(course.stats.lesson_count) } : null,
@@ -814,57 +851,6 @@ export default function CoursePage({
                     ))}
                 </dl>
 
-                {/* One enrol control. Below `md` the fixed bar carries it
-                    whenever `hasEnrolBar`, so it is hidden here then. */}
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  {!locked && !progress?.enrolled && (
-                    <p className={cn('font-display text-2xl font-semibold text-[var(--ink)]', hasEnrolBar && 'hidden md:block')}>
-                      {course.is_free ? 'Free' : <SalePrice list={course.price_inr} own={course.access?.price_inr} />}
-                      {!course.is_free && (
-                        <ApproxPrice inr={course.access?.price_inr ?? course.price_inr} className="ml-2 text-base font-normal text-[var(--text-muted)]" />
-                      )}
-                    </p>
-                  )}
-                  <div className={cn(hasEnrolBar && 'hidden md:block', (locked || progress?.enrolled) && 'w-full max-w-md')}>
-                    {enrollAction()}
-                  </div>
-                  {resumeLesson && !locked && !progress?.enrolled && (
-                    <Link href={lessonHref(course.slug, resumeLesson.id)} className="inline-flex min-h-[44px] items-center text-base font-semibold text-link underline-offset-4 hover:underline">
-                      Read the first lesson
-                    </Link>
-                  )}
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <ShareSaveButtons courseSlug={course.slug} courseTitle={course.title} />
-                  {course.library?.trailer_url && (
-                    <button
-                      type="button"
-                      onClick={() => setTrailerOpen((v) => !v)}
-                      aria-expanded={trailerOpen}
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-[15px] font-semibold text-[var(--ink)] hover:border-[var(--border-strong)]"
-                    >
-                      <PlayCircle size={17} aria-hidden /> {trailerOpen ? 'Hide trailer' : 'Watch the trailer'}
-                    </button>
-                  )}
-                </div>
-                {trailerOpen && course.library?.trailer_url && (
-                  <div className="mt-5 max-w-2xl">
-                    <VideoFacade url={course.library.trailer_url} title={`${course.title} — trailer`} />
-                  </div>
-                )}
-              </div>
-
-              {/* Desktop cover, set like a book: a spine edge and a soft shadow. */}
-              <div className="hidden justify-center lg:flex">
-                <CourseCover
-                  slug={course.slug}
-                  title={course.title}
-                  {...coverPropsFor(course)}
-                  thumbnailUrl={course.thumbnail_url}
-                  priority
-                  className="aspect-video w-full overflow-hidden rounded-[6px_14px_14px_6px] shadow-[inset_8px_0_0_rgb(0_0_0/0.18),0_24px_50px_rgb(var(--rgb-shadow)/0.22)]"
-                  sizes="(min-width: 1440px) 400px, 360px"
-                />
               </div>
             </header>
 
@@ -911,6 +897,13 @@ export default function CoursePage({
                     setCourse((prev) => (prev ? { ...prev, thumbnail_url } : prev))
                   }
                 />
+                <div className="mt-3">
+                  <CourseHeroImageEditor
+                    courseId={course.id}
+                    current={course.hero_image_url}
+                    onChanged={(hero_image_url) => setCourse((prev) => (prev ? { ...prev, hero_image_url } : prev))}
+                  />
+                </div>
               </div>
             )}
 
@@ -1043,6 +1036,19 @@ export default function CoursePage({
               </section>
             )}
 
+            {/* The whole route at a glance, then a taste of a real lesson. */}
+            <CoursePathSection
+              modules={course.modules || []}
+              currentModuleId={
+                progress?.enrolled
+                  ? (course.modules || []).find((m) => (m.lessons || []).some((l) => l.id === resumeLesson?.id))?.id
+                  : null
+              }
+            />
+            {!progress?.enrolled && !locked && ordered[0] && !isLocked(ordered[0], progress || null) && (
+              <LessonPreviewSection courseSlug={course.slug} lesson={ordered[0]} />
+            )}
+
             {/* Into the course itself. */}
             <div id="course-content" className="mb-6 mt-14 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -1121,6 +1127,25 @@ export default function CoursePage({
                       {progress?.enrolled && progress.completed > 0 ? 'Continue reading' : 'Open the lesson'}
                       <PlayCircle size={18} aria-hidden />
                     </Link>
+                    {(() => {
+                      // What comes after, so the card is a plan and not one button.
+                      const at = ordered.findIndex((l) => l.id === resumeLesson.id);
+                      const then = ordered.slice(at + 1, at + 4);
+                      if (!then.length) return null;
+                      return (
+                        <div className="mt-6 border-t border-[var(--border-subtle)] pt-4">
+                          <p className="font-display text-base font-semibold text-[var(--ink)]">Then</p>
+                          <ol className="mt-2 space-y-1.5 text-base text-[var(--text-body)]">
+                            {then.map((l, k) => (
+                              <li key={l.id} className="flex gap-2">
+                                <span className="w-6 shrink-0 text-[var(--text-muted)]">{at + k + 2}.</span>
+                                <span>{l.title}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : (
                   <p className="text-sm text-[var(--text-muted)]">This course has no lessons yet.</p>
@@ -1151,7 +1176,7 @@ export default function CoursePage({
                 <div
                   className={cn(
                     'mt-16 grid grid-cols-1 gap-5',
-                    project && hasReward && 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start'
+                    false
                   )}
                 >
                   {project && (
@@ -1194,11 +1219,29 @@ export default function CoursePage({
                       <h2 id="reward-heading" className="mt-5 font-publisher text-2xl font-semibold leading-tight text-[var(--ink)] sm:text-[28px]">
                         {course.certificate_eligible ? 'A certificate anyone can verify' : 'Rewards for finishing'}
                       </h2>
+                      <div className="mt-6 flex flex-wrap items-center gap-8">
                       {course.certificate_eligible && (
-                        <div className="mt-5 -rotate-1 transition-transform duration-300 motion-safe:hover:rotate-0">
-                          <CertificatePreview tier={course.certificate_tier} courseTitle={course.title} className="max-w-[340px]" />
+                        <div className="min-w-0 flex-[1_1_480px]">
+                          <CertificateBFit
+                            maxWidth={700}
+                            name="Your name"
+                            courseTitle={course.title}
+                            tier={course.certificate_tier === 'professional' || !course.certificate_tier ? 'Professional Certificate' : 'Certificate of Completion'}
+                            hours={duration ? `${duration}` : null}
+                            issued="Date you finish"
+                            signers={[
+                              ...(course.library?.authors || []).slice(0, 2).map((a) => ({ name: a.name, role: 'Course author' })),
+                              { name: 'TiEEdu', role: 'Issuer' },
+                            ]}
+                          />
                         </div>
                       )}
+                      <div className="min-w-0 flex-[1_1_280px]">
+                        <ul className="space-y-3 text-base text-[var(--text-body)]">
+                          <li><strong className="text-[var(--ink)]">Signed by the authors</strong>, with your name, the hours and your score.</li>
+                          <li><strong className="text-[var(--ink)]">A QR code and ID</strong> that open a public page anyone can check.</li>
+                          <li><strong className="text-[var(--ink)]">Add it to LinkedIn</strong> in one step when you finish.</li>
+                        </ul>
                       {perks.length > 0 && (
                         <ul className="mt-6 space-y-2.5">
                           {perks.map((perk) => (
@@ -1212,6 +1255,8 @@ export default function CoursePage({
                           ))}
                         </ul>
                       )}
+                      </div>
+                      </div>
                     </section>
                   )}
                 </div>

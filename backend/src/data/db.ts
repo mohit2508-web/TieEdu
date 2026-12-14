@@ -639,6 +639,11 @@ export interface Course {
   price_inr: number;
   thumbnail_url: string;
   /**
+   * Optional wide picture for the course page hero, uploaded by admin. Its left
+   * side fades into the page, so it is a separate image from the 16:9 cover.
+   */
+  hero_image_url?: string;
+  /**
    * Accessibility text for the cover. Optional: cards fall back to a generic
    * "Cover for <title>" when it is absent, so a missing value degrades rather
    * than breaking the page.
@@ -2670,6 +2675,7 @@ function loadDbFromDisk() {
               is_free: stored.is_free,
               published: stored.published,
               thumbnail_url: stored.thumbnail_url,
+              hero_image_url: stored.hero_image_url,
               thumbnail_alt: stored.thumbnail_alt ?? (seedCourse as any).thumbnail_alt,
               instructor_id: stored.instructor_id ?? null,
               offer_badge_enabled: stored.offer_badge_enabled,

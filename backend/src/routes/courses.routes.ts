@@ -254,6 +254,7 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
       category: courseCategoryLabel(course.category),
       outcomes: course.outcomes || [],
       thumbnail_url: course.thumbnail_url,
+      hero_image_url: course.hero_image_url || '',
       created_at: course.created_at,
       updated_at: course.updated_at,
 
