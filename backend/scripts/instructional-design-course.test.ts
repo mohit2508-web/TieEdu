@@ -29,8 +29,9 @@ const lessons = course.modules.flatMap((m) => m.lessons);
 
 console.log('instructional-design-course');
 
-test('modules in order, each with lessons and a module test', () => {
-  assert.ok(course.modules.length >= 3 && course.modules.length <= 14, `${course.modules.length} modules`);
+test('14 modules and 61 lessons in order, each module with a test', () => {
+  assert.strictEqual(course.modules.length, 14);
+  assert.strictEqual(course.modules.flatMap((m) => m.lessons).length, 61);
   course.modules.forEach((m, i) => {
     assert.strictEqual(m.sort_order, i + 1);
     assert.ok(m.lessons.length >= 2, `${m.id} has ${m.lessons.length} lessons`);

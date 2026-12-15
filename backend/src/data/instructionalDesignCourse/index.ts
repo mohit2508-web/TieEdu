@@ -2,9 +2,9 @@
 //
 // Built from the book by Mr. Purandar Sengupta, Dr. Papiya Upadhyay,
 // Dr. Venkateswara Rao Mannem and Dr. Rajdeep Deb (Notion Press, 2025;
-// supplied by the owner, 2026-12-15). Planned as 14 modules (see
-// https://claude.ai/artifact/RG38cxKjmUgKmsuKqW3MNm); modules are added in
-// batches. Ships unpublished: the owner publishes it in admin once all four
+// supplied by the owner, 2026-12-15). 14 modules following the plan at
+// https://claude.ai/artifact/RG38cxKjmUgKmsuKqW3MNm, ending in a capstone.
+// Ships unpublished: the owner publishes it in admin once all four
 // authors have given written permission.
 //
 // Library placement: Professional Development → Teaching & Learning Design
@@ -21,10 +21,17 @@ import { module6 } from './module6';
 import { module7 } from './module7';
 import { module8 } from './module8';
 import { module9 } from './module9';
+import { module10 } from './module10';
+import { module11 } from './module11';
+import { module12 } from './module12';
+import { module13 } from './module13';
+import { module14 } from './module14';
 
 export { INSTRUCTIONAL_DESIGN_COURSE_SLUG };
 
-export const modules: CourseModule[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9];
+export const modules: CourseModule[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9,
+  module10, module11, module12, module13, module14,
+];
 
 /** Final test bank: every module-test question, re-keyed so final attempts never share ids with module attempts. */
 const examBank: ExamQuestion[] = modules.flatMap((m) =>
@@ -65,7 +72,8 @@ export function getInstructionalDesignCourse(): Course {
   return {
     id: COURSE_ID,
     slug: INSTRUCTIONAL_DESIGN_COURSE_SLUG,
-    seed_version: 1,
+    // 2: all 14 modules (2026-12-15). A store holding the 3-module draft refreshes.
+    seed_version: 2,
     title: 'Instructional Design & Learner Experience Design',
     subtitle: 'Plan lessons people remember: learning theories, design models, empathy maps, personas and a capstone you can show.',
     description: `**A practical professional course built from the book by Mr. Purandar Sengupta, Dr. Papiya Upadhyay, Dr. Venkateswara Rao Mannem and Dr. Rajdeep Deb.**
@@ -103,7 +111,7 @@ export function getInstructionalDesignCourse(): Course {
     instructor_id: null,
     author_ids: INSTRUCTIONAL_DESIGN_AUTHORS.map((a) => a.id),
     about_course: `### What you get
-- **${modules.length} modules, ${lessonCount} lessons** so far, built from the book's eight units
+- **${modules.length} modules, ${lessonCount} lessons**, built from the book's eight units, ending in a capstone
 - **Every lesson:** In simple words · what you will learn · the lesson · a picture where it helps · a case from the book · try it yourself · remember
 - A **quick check** after every lesson and a **module test** after every module
 - **Evidence notes** where research has moved on from a classic claim
