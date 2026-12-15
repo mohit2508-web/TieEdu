@@ -110,6 +110,7 @@ export const LibraryCourseSettings: React.FC<{ courseId: string; onCourseChange:
         reviewer_ids: s.reviewer_ids,
         cover_focus: s.cover_focus,
         trailer_url: s.trailer_url || '',
+        showcase_rank: s.showcase_rank ?? '',
         edition: s.edition || '',
         glossary: s.glossary,
       });
@@ -278,6 +279,17 @@ export const LibraryCourseSettings: React.FC<{ courseId: string; onCourseChange:
           )}
           <Field label="Trailer (YouTube URL, 60-90 sec)" className="sm:col-span-2">
             <TextInput value={s.trailer_url || ''} onChange={(e) => patch({ trailer_url: e.target.value })} placeholder="https://youtu.be/…" />
+          </Field>
+          <Field label="Place on the /courses bookshelf (1 shows first; leave empty to keep it off)" className="sm:col-span-2">
+            <TextInput
+              type="number"
+              min={1}
+              max={99}
+              inputMode="numeric"
+              value={s.showcase_rank ?? ''}
+              onChange={(e) => patch({ showcase_rank: e.target.value === '' ? null : Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
+              placeholder="Not on the shelf"
+            />
           </Field>
         </div>
       </Panel>

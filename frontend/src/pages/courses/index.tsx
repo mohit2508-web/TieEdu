@@ -5,7 +5,9 @@ import { useRouter } from 'next/router';
 import type { GetServerSideProps } from 'next';
 import { SlidersHorizontal, X, ChevronDown, Compass, Route, GraduationCap, Briefcase, BrainCircuit, Sparkles } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
-import { CourseGridCard, CourseGridSkeleton, Pill } from '@/components/courses/CourseUi';
+import { Pill } from '@/components/courses/CourseUi';
+import { CourseCompactCard } from '@/components/courses/CourseCompactCard';
+import { CourseShelf } from '@/components/courses/CourseShelf';
 import { CourseFilterRail } from '@/components/courses/CourseFilterRail';
 import { MobileFilterChips } from '@/components/courses/CatalogHelpers';
 import { FindMyCourse } from '@/components/library/FindMyCourse';
@@ -56,6 +58,18 @@ function doorsFor(library: LibraryHomeResponse | null) {
     { label: 'Just curious', icon: Sparkles, href: has('everyday') ? '/learn/everyday' : '/courses?audience=lifelong' },
   ];
 }
+
+/** Placeholder the size of a compact card while the catalogue loads. */
+const CompactSkeleton: React.FC = () => (
+  <div aria-hidden="true" className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 rounded-[20px] border border-line bg-card p-3">
+    <div className="h-[104px] w-[104px] animate-pulse rounded-2xl bg-[var(--bg-surface-hover)]" />
+    <div className="space-y-2 py-1">
+      <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+      <div className="h-5 w-4/5 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+      <div className="h-3 w-2/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+    </div>
+  </div>
+);
 
 export default function CoursesPage({
   initialData,
@@ -336,6 +350,8 @@ export default function CoursesPage({
           </nav>
         </header>
 
+        {activeCount === 0 && !filters.q && <CourseShelf className="mt-8" />}
+
         <ForYou className="mt-8" show={['courses', 'recent']} />
 
         {continueLearning.length > 0 && (
@@ -537,12 +553,13 @@ export default function CoursesPage({
 
             {/* Names the list for screen readers and keeps the outline h1 → h2 → card h3. */}
             <h2 className="sr-only">Courses</h2>
-            {/* Grid of readable cards (redesign plan §4): 1 / 2 / 3 per row. */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+            {/* Compact cards (showcase v2): about 130px tall, 1 / 2 / 3 per row,
+                so a laptop screen shows six to eight courses instead of two. */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {status === 'loading'
-                ? Array.from({ length: 6 }, (_, i) => <CourseGridSkeleton key={i} />)
-                : courses.map((c) => <CourseGridCard key={c.id} course={c} />)}
-              {loadingMore && Array.from({ length: 3 }, (_, i) => <CourseGridSkeleton key={`more-${i}`} />)}
+                ? Array.from({ length: 6 }, (_, i) => <CompactSkeleton key={i} />)
+                : courses.map((c, i) => <CourseCompactCard key={c.id} course={c} index={i} />)}
+              {loadingMore && Array.from({ length: 3 }, (_, i) => <CompactSkeleton key={`more-${i}`} />)}
             </div>
 
             <div ref={sentinel} aria-hidden="true" className="h-px" />

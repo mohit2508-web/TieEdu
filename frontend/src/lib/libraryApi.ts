@@ -157,6 +157,8 @@ export interface CourseLibrarySettings {
   last_reviewed_at: string | null;
   cover_focus: { x: number; y: number } | null;
   trailer_url: string | null;
+  /** Place on the /courses bookshelf; null keeps the course off it. */
+  showcase_rank: number | null;
   edition: string | null;
   changelog: { date: string; note: string }[];
   glossary: { term: string; meaning: string }[];

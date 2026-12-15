@@ -77,6 +77,7 @@ import {
   runCatalog,
   courseSignalsFor,
   courseBadges,
+  pickShowcase,
 } from '../lib/catalog';
 import {
   buildCertificatePdf,
@@ -589,6 +590,26 @@ coursesRouter.get('/', optionalAuth, (req: Request, res: Response) => {
     has_more: result.has_more,
     total_xp: userId ? totalXpForUser(db, userId) : 0,
   });
+});
+
+// GET /api/courses/showcase — the bookshelf on /courses.
+coursesRouter.get('/showcase', optionalAuth, (req: Request, res: Response) => {
+  const db = loadDb();
+  const userId = req.user?.id || null;
+  const published = publishedCourses(db);
+  const picked = pickShowcase(published, courseSignalsFor(db, published));
+  const signals = courseSignalsFor(db, picked);
+  const courses = picked.map((course) => {
+    const s = signals.get(course.id)!;
+    return {
+      ...catalogCard(db, userId, course, s, courseBadges(course, s, { topQuartile: false }), req.user?.role),
+      peek: orderedModules(course)
+        .slice(0, 6)
+        .map((m) => String(m.title || '').replace(/^Module\s+\d+\s*[—–:-]\s*/i, '').trim())
+        .filter(Boolean),
+    };
+  });
+  res.json({ status: 'success', courses });
 });
 
 // GET /api/courses/my — the learner's dashboard payload.

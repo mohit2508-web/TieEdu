@@ -116,6 +116,25 @@ export const fontReadEasy = localFont({
   fallback: [],
 });
 
+/*
+ * Showcase faces (course bookshelf and compact course cards on /courses):
+ * Fraunces with its weight and SOFT axes for titles, Plus Jakarta Sans for the
+ * small text. Variable files, never preloaded, used only inside `.showcase-type`.
+ */
+export const fontShowDisplay = localFont({
+  src: [{ path: '../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-soft-normal.woff2', weight: '100 900', style: 'normal' }],
+  display: 'swap',
+  preload: false,
+  fallback: ['Georgia', 'serif'],
+});
+
+export const fontShowUi = localFont({
+  src: [{ path: '../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2', weight: '200 800', style: 'normal' }],
+  display: 'swap',
+  preload: false,
+  fallback: [],
+});
+
 const SYSTEM = `'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
 const body = `${fontBody.style.fontFamily}, ${fontDevanagari.style.fontFamily}`;
 
@@ -127,5 +146,7 @@ export const fontVariablesCss = `:root {
   --font-mono: ${fontMono.style.fontFamily};
   --font-read-serif: ${fontReadSerif.style.fontFamily}, ${fontDevanagari.style.fontFamily}, Georgia, serif;
   --font-read-sans: ${fontReadSans.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
+  --font-show-display: ${fontShowDisplay.style.fontFamily}, Georgia, serif;
+  --font-show-ui: ${fontShowUi.style.fontFamily}, ${body}, ${SYSTEM};
   --font-read-easy: ${fontReadEasy.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
 }`;

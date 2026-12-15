@@ -279,6 +279,7 @@ export const LIBRARY_ADMIN_FIELDS = [
   'changelog',
   'publish_override_reason',
   'glossary',
+  'showcase_rank',
 ] as const;
 
 /**

@@ -336,6 +336,7 @@ function courseLibrarySettings(db: any, course: Course) {
     last_reviewed_at: course.last_reviewed_at || null,
     cover_focus: course.cover_focus || null,
     trailer_url: course.trailer_url || null,
+    showcase_rank: Number(course.showcase_rank) > 0 ? Number(course.showcase_rank) : null,
     edition: course.edition || null,
     changelog: course.changelog || [],
     glossary: course.glossary || [],
@@ -410,6 +411,10 @@ libraryAdminRouter.put('/courses/:id', async (req: Request, res: Response) => {
   if (b.trailer_url !== undefined) {
     const v = str(b.trailer_url, 300);
     course.trailer_url = v && isHttpUrl(v) ? v : null;
+  }
+  if (b.showcase_rank !== undefined) {
+    const n = Math.floor(Number(b.showcase_rank));
+    course.showcase_rank = Number.isFinite(n) && n >= 1 && n <= 99 ? n : null;
   }
   if (b.edition !== undefined) course.edition = str(b.edition, 80) || null;
   if (b.glossary !== undefined) {

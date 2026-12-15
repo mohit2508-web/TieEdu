@@ -644,6 +644,11 @@ export interface Course {
    */
   hero_image_url?: string;
   /**
+   * Place on the /courses bookshelf showcase: 1 shows first. Empty or 0 keeps
+   * the course off the shelf. Set by an admin in the course's library settings.
+   */
+  showcase_rank?: number | null;
+  /**
    * Accessibility text for the cover. Optional: cards fall back to a generic
    * "Cover for <title>" when it is absent, so a missing value degrades rather
    * than breaking the page.

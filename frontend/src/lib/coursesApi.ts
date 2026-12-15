@@ -37,6 +37,7 @@ import type {
   CourseLessonView,
   CatalogFilters,
   CourseCard,
+  ShowcaseCourse,
   CourseInstructor,
   ContentBlock,
 } from '@/types';
@@ -112,6 +113,14 @@ export const fetchCourse = async (slug: string): Promise<CourseDetail> => {
   if (!res.ok) throw await apiError(res, 'Course not found');
   const data = await res.json();
   return data.course;
+};
+
+/** The /courses bookshelf, in shelf order. Empty on any failure: the shelf simply does not show. */
+export const fetchCourseShowcase = async (): Promise<ShowcaseCourse[]> => {
+  const res = await apiFetch(`${COURSES}/showcase`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.courses || [];
 };
 
 /** Sibling courses for the detail page. Fetched separately so it can be optional. */

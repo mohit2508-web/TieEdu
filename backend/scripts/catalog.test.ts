@@ -19,6 +19,8 @@ import {
   sortCourses,
   isFreeCourse,
   emptySignals,
+  pickShowcase,
+  SHOWCASE_LIMIT,
 } from '../src/lib/catalog';
 import { Course, CourseFeedback, CourseProgress } from '../src/data/db';
 
@@ -503,6 +505,26 @@ check('the decorated card carries signals, badges and stats together', () => {
   // Published 7 days before NOW.
   assert.ok(card.badges.includes('new'));
 });
+
+// --- bookshelf showcase -------------------------------------------------
+{
+  const sig = (n: number) => ({ ...emptySignals(), enrollment_count: n });
+  const a = course({ title: 'Alpha' });
+  const b = course({ title: 'Beta', certificate_tier: 'professional' as any });
+  const c = course({ title: 'Gamma' });
+  const signals = new Map([[a.id, sig(40)], [b.id, sig(1)], [c.id, sig(90)]]);
+  check('showcase: with no ranks, professional first, then most enrolled', () => {
+    assert.deepStrictEqual(pickShowcase([a, b, c], signals).map((x) => x.title), ['Beta', 'Gamma', 'Alpha']);
+  });
+  check('showcase: admin ranks win and unranked courses stay off the shelf', () => {
+    const r = [ { ...a, showcase_rank: 2 }, { ...b, showcase_rank: null }, { ...c, showcase_rank: 1 } ] as Course[];
+    assert.deepStrictEqual(pickShowcase(r, signals).map((x) => x.title), ['Gamma', 'Alpha']);
+  });
+  check('showcase: never more than the limit', () => {
+    const many = Array.from({ length: 10 }, () => course());
+    assert.strictEqual(pickShowcase(many, new Map()).length, SHOWCASE_LIMIT);
+  });
+}
 
 console.log(`\ncatalog: ${pass} passed, ${fail} failed`);
 if (fail > 0) process.exit(1);

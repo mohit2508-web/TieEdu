@@ -765,3 +765,31 @@ export function relatedCourses(source: Course, all: Course[], limit = 4): Course
     .slice(0, limit)
     .map((r) => r.course);
 }
+
+// ---------------------------------------------------------------------------
+// Bookshelf showcase on /courses
+// ---------------------------------------------------------------------------
+
+/** Most books the /courses shelf shows at once. */
+export const SHOWCASE_LIMIT = 6;
+
+/**
+ * The courses on the /courses bookshelf, in shelf order.
+ *
+ * An admin puts a course on the shelf by giving it a `showcase_rank` (1 first).
+ * Until any published course has one, the shelf falls back to professional-
+ * certificate courses, then the most-enrolled, so it is never empty on a fresh
+ * deploy. Ties break on title so the order is stable.
+ */
+export function pickShowcase(published: Course[], signals: Map<string, CourseSignals>): Course[] {
+  const ranked = published
+    .filter((c) => Number(c.showcase_rank) > 0)
+    .sort((a, b) => Number(a.showcase_rank) - Number(b.showcase_rank) || a.title.localeCompare(b.title));
+  if (ranked.length) return ranked.slice(0, SHOWCASE_LIMIT);
+  const pro = (c: Course) => (c.certificate_tier === 'professional' ? 0 : 1);
+  const enrolled = (c: Course) => signals.get(c.id)?.enrollment_count ?? 0;
+  return published
+    .slice()
+    .sort((a, b) => pro(a) - pro(b) || enrolled(b) - enrolled(a) || a.title.localeCompare(b.title))
+    .slice(0, SHOWCASE_LIMIT);
+}

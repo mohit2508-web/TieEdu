@@ -997,6 +997,12 @@ export interface CourseCard {
   library?: import('./library').CourseLibraryCard;
 }
 
+/** A course on the /courses bookshelf: the card plus its first module titles. */
+export interface ShowcaseCourse extends CourseCard {
+  certificate_tier?: string | null;
+  peek: string[];
+}
+
 export interface CourseDetail extends Omit<CourseCard, 'progress' | 'library'> {
   /** Wide hero picture for the course page; empty when none was uploaded. */
   hero_image_url?: string;
