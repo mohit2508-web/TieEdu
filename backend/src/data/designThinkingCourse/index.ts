@@ -104,8 +104,10 @@ export function getDesignThinkingCourse(): Course {
 - Agile, Scrum and leading change`,
     category: 'Career',
     level: 'beginner',
-    is_free: true,
-    price_inr: 0,
+    // Paid professional course at ₹499 (owner, 2026-12-15). On a live database
+    // the stored price wins over this seed: set it in Admin → Courses → price.
+    is_free: false,
+    price_inr: 499,
     thumbnail_url: `/api/covers/course/${DESIGN_THINKING_COURSE_SLUG}.svg`,
     thumbnail_alt: 'Design Thinking and Agile Methodology course cover',
     tags: [
