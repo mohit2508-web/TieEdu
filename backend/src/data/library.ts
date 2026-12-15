@@ -171,6 +171,7 @@ export const DEFAULT_SUBJECTS: LibrarySubject[] = [
   sub('communication', 'professional', 4, 'Communication', 'Speak, write and present with confidence.'),
   sub('design-thinking', 'professional', 5, 'Design Thinking', 'A human-centred way to understand problems and create solutions.'),
   sub('leadership', 'professional', 6, 'Leadership & Workplace Skills', 'Lead teams, manage work and grow at work.'),
+  sub('learning-design', 'professional', 7, 'Teaching & Learning Design', 'Plan lessons, courses and training that people remember.'),
 
   sub('digital-basics', 'everyday', 1, 'Digital Basics', 'Phones, apps, email and the internet, step by step.'),
   sub('money-safety', 'everyday', 2, 'Safe Money Online', 'UPI, online banking and avoiding scams.'),
@@ -178,7 +179,8 @@ export const DEFAULT_SUBJECTS: LibrarySubject[] = [
 ];
 
 /** Bump when DEFAULT_CATEGORIES/DEFAULT_SUBJECTS gain entries; missing ids are then added once. */
-export const LIBRARY_SEED_VERSION = 1;
+/** 2: adds the Teaching & Learning Design subject (2026-12-15). */
+export const LIBRARY_SEED_VERSION = 2;
 
 interface Placement {
   category: string;
@@ -235,6 +237,7 @@ export const SEED_COURSE_PLACEMENT: Record<string, Placement> = {
   'resume-linkedin-building': P('professional', 'resume-linkedin', 'career', ['college', 'professional']),
   'aptitude-reasoning-mastery': P('professional', 'aptitude', 'career', ['college']),
   'design-thinking-agile': P('professional', 'design-thinking', 'skill', ['college', 'professional', 'teacher', 'lifelong'], ['leadership']),
+  'instructional-design-lxd': P('professional', 'learning-design', 'skill', ['teacher', 'professional', 'college', 'lifelong'], ['design-thinking']),
 };
 
 /** Fallback for courses an admin created before the taxonomy: the old free-text category decides. */
