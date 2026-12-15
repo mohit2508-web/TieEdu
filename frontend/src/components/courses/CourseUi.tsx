@@ -776,8 +776,16 @@ export const CourseGridCard: React.FC<{ course: CourseCard }> = ({ course }) => 
           </div>
         )}
 
+        {/* The whole card is the link. Only a course the learner is in the
+            middle of gets a button; 29 identical buttons said nothing. */}
         <div className="mt-auto pt-5">
-          <span aria-hidden="true" className={`${ctaToneClasses(cta.tone)} w-full`}>{cta.label}</span>
+          {inProgress ? (
+            <span aria-hidden="true" className={`${ctaToneClasses(cta.tone)} w-full`}>{cta.label}</span>
+          ) : (
+            <span aria-hidden="true" className="text-[15px] font-semibold text-link group-hover:underline">
+              Open course →
+            </span>
+          )}
         </div>
       </div>
     </article>
