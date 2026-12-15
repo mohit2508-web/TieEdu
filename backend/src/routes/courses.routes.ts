@@ -56,6 +56,8 @@ import {
   gradeExam,
   gradeQuiz,
   isLessonUnlocked,
+  isPreviewLesson,
+  isPreviewModule,
   lessonCompletionState,
   moduleTestConfigOf,
   moduleTestStateForLearner,
@@ -360,7 +362,10 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
               // A locked-by-purchase lesson is also a stub, and for the same reason:
               // the blocks contain the teaching content and the video object holds
               // the URL. Browsing the syllabus must not hand over the course.
-              if (!access.granted) return lockedLessonStub(l, progress, access.reason || 'Enrol to unlock.');
+              // Free-preview modules open to signed-in learners on a paid course,
+              // still lesson by lesson.
+              const preview = !access.granted && !!userId && isPreviewModule(course, m.id);
+              if (!access.granted && !preview) return lockedLessonStub(l, progress, access.reason || 'Enrol to unlock.');
               if (isLessonClosedByPath(db, userId, course, m.id)) return lockedLessonStub(l, progress, CLOSED_BY_PATH);
               return gate.unlocked
                 ? lessonView(progress, l)
@@ -376,6 +381,8 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
       access,
       // Enough for the client to render the right button without a second request.
       certificate: own ? presentCertificate(db, own) : null,
+      // Leading modules a signed-in learner may take before buying (paid courses).
+      free_preview_modules: course.is_free ? 0 : Math.max(0, Math.floor(Number(course.free_preview_modules) || 0)),
       certificate_eligible: course.certificate_eligible,
       // The exam card's state (attempts, cooldown, pass). `null` when the course
       // has no exam, so the page can hide the section entirely.
@@ -1124,7 +1131,10 @@ coursesRouter.get('/lessons/:lessonId', optionalAuth, (req: Request, res: Respon
   // Order matters: a paid course reports "buy it" even to a signed-in learner
   // who has not enrolled, because that is the more actionable message than the
   // prerequisite one they cannot act on either.
-  const gate = !access.granted
+  // A free-preview lesson opens to any signed-in learner, in order; signed-out
+  // visitors are asked to sign in rather than to buy.
+  const preview = !access.granted && isPreviewLesson(course, lesson.id);
+  const gate = !access.granted && !preview
     ? { unlocked: false, index: 0, reason: access.reason || 'Enrol to unlock this course.' }
     : userId
       ? isLessonUnlocked(progress, course, lesson.id)
@@ -1176,7 +1186,9 @@ coursesRouter.post('/lessons/:lessonId/progress', requireAuth, (req: Request, re
 
   const { course, lesson } = found;
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewLesson(course, lesson.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });
@@ -1276,7 +1288,9 @@ coursesRouter.post('/lessons/:lessonId/quiz', requireAuth, (req: Request, res: R
   if (!lesson.quiz) return res.status(400).json({ error: 'This lesson has no quiz' });
 
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewLesson(course, lesson.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });
@@ -1631,7 +1645,9 @@ coursesRouter.post('/:slug/module/:moduleId/test', requireAuth, (req: Request, r
   if (!test) return res.status(400).json({ error: 'This module has no test.' });
 
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewModule(course, mod.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });

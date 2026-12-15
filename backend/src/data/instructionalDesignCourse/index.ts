@@ -72,8 +72,8 @@ export function getInstructionalDesignCourse(): Course {
   return {
     id: COURSE_ID,
     slug: INSTRUCTIONAL_DESIGN_COURSE_SLUG,
-    // 2: all 14 modules (2026-12-15). A store holding the 3-module draft refreshes.
-    seed_version: 2,
+    // 2: all 14 modules. 3: Module 1 free preview (2026-12-15).
+    seed_version: 3,
     title: 'Instructional Design & Learner Experience Design',
     subtitle: 'Plan lessons people remember: learning theories, design models, empathy maps, personas and a capstone you can show.',
     description: `**A practical professional course built from the book by Mr. Purandar Sengupta, Dr. Papiya Upadhyay, Dr. Venkateswara Rao Mannem and Dr. Rajdeep Deb.**
@@ -87,6 +87,8 @@ export function getInstructionalDesignCourse(): Course {
     level: 'beginner',
     is_free: false,
     price_inr: 399,
+    // Module 1 is free to take after signing in (owner, 2026-12-15).
+    free_preview_modules: 1,
     thumbnail_url: `/api/covers/course/${INSTRUCTIONAL_DESIGN_COURSE_SLUG}.svg`,
     thumbnail_alt: 'Instructional Design and Learner Experience Design course cover',
     tags: [

@@ -283,6 +283,7 @@ export const LIBRARY_ADMIN_FIELDS = [
   'publish_override_reason',
   'glossary',
   'showcase_rank',
+  'free_preview_modules',
 ] as const;
 
 /**

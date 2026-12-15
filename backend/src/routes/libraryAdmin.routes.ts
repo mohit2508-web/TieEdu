@@ -337,6 +337,7 @@ function courseLibrarySettings(db: any, course: Course) {
     cover_focus: course.cover_focus || null,
     trailer_url: course.trailer_url || null,
     showcase_rank: Number(course.showcase_rank) > 0 ? Number(course.showcase_rank) : null,
+    free_preview_modules: Math.max(0, Math.floor(Number(course.free_preview_modules) || 0)),
     edition: course.edition || null,
     changelog: course.changelog || [],
     glossary: course.glossary || [],
@@ -415,6 +416,10 @@ libraryAdminRouter.put('/courses/:id', async (req: Request, res: Response) => {
   if (b.showcase_rank !== undefined) {
     const n = Math.floor(Number(b.showcase_rank));
     course.showcase_rank = Number.isFinite(n) && n >= 1 && n <= 99 ? n : null;
+  }
+  if (b.free_preview_modules !== undefined) {
+    const n = Math.floor(Number(b.free_preview_modules));
+    course.free_preview_modules = Number.isFinite(n) && n > 0 ? Math.min(n, 20) : 0;
   }
   if (b.edition !== undefined) course.edition = str(b.edition, 80) || null;
   if (b.glossary !== undefined) {

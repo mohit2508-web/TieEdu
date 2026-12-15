@@ -376,11 +376,23 @@ export default function CoursePage({
    * different offer, a different price, or a button that disagrees with the one
    * they just walked past. Deriving it once is cheaper than auditing two copies.
    */
+  /* Free-preview modules on a paid course: a link to the first lesson, through
+     sign-in when needed (the server opens them only to signed-in learners). */
+  const previewCount = course?.free_preview_modules || 0;
+  const firstPreviewLesson = previewCount > 0 ? course?.modules?.[0]?.lessons?.[0] : undefined;
+  const previewLink = firstPreviewLesson
+    ? {
+        href: user ? lessonHref(slug, firstPreviewLesson.id) : `/login?next=${encodeURIComponent(lessonHref(slug, firstPreviewLesson.id))}`,
+        label: previewCount === 1 ? 'Read Module 1 free' : `Read the first ${previewCount} modules free`,
+      }
+    : null;
+
   const enrollAction = () => {
     if (!course) return null;
     if (locked) {
       return (
         <PayWall
+          preview={previewLink}
           priceInr={courseSalePrice(course.price_inr, course.access?.price_inr)}
           wasInr={course.access?.price_inr ?? course.price_inr}
           reason={course.access?.reason || 'This course is not part of your plan.'}
@@ -871,8 +883,17 @@ export default function CoursePage({
               <div className="mb-8 flex items-start gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
                 <Lock size={18} className="mt-0.5 shrink-0 text-[var(--text-muted)]" />
                 <p className="text-sm leading-relaxed text-[var(--text-body)]">
-                  The syllabus below is open so you can see what this course covers, but the lessons
-                  themselves are for enrolled learners. {course.access?.reason}
+                  {previewCount > 0 ? (
+                    <>
+                      {previewCount === 1 ? 'Module 1 is' : `The first ${previewCount} modules are`} free to take once you
+                      sign in; the rest of the course is for enrolled learners. {course.access?.reason}
+                    </>
+                  ) : (
+                    <>
+                      The syllabus below is open so you can see what this course covers, but the lessons
+                      themselves are for enrolled learners. {course.access?.reason}
+                    </>
+                  )}
                 </p>
               </div>
             )}
@@ -1716,7 +1737,9 @@ const PayWall: React.FC<{
   reason: string;
   onBuy: () => void;
   buying: boolean;
-}> = ({ priceInr, wasInr, reason, onBuy, buying }) => (
+  /** "Read Module 1 free" when the course has free-preview modules. */
+  preview?: { href: string; label: string } | null;
+}> = ({ priceInr, wasInr, reason, onBuy, buying, preview }) => (
   <div className="flex flex-wrap items-center gap-3">
     <div>
       <div className="text-2xl font-extrabold leading-none text-[var(--ink)]">
@@ -1733,6 +1756,11 @@ const PayWall: React.FC<{
     >
       {buying ? 'Opening checkout…' : 'Buy this course'}
     </button>
+    {preview && (
+      <Link href={preview.href} className="rounded-lg border border-line px-5 py-2.5 text-sm font-bold text-link transition-colors hover:border-[var(--brand-sky)]">
+        {preview.label}
+      </Link>
+    )}
     <span className="text-xs text-[var(--text-muted)]">{reason}</span>
   </div>
 );

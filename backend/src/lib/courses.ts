@@ -506,6 +506,22 @@ export function isLessonUnlocked(progress: CourseProgress | null, course: Course
   };
 }
 
+/**
+ * True when a lesson sits in one of the course's free-preview modules: the
+ * first `free_preview_modules` modules in syllabus order. A signed-in learner
+ * may take these on a paid course without buying it.
+ */
+export function isPreviewModule(course: Course, moduleId: string): boolean {
+  const n = Math.max(0, Math.floor(Number(course.free_preview_modules) || 0));
+  if (!n) return false;
+  return orderedModules(course).slice(0, n).some((m) => m.id === moduleId);
+}
+
+export function isPreviewLesson(course: Course, lessonId: string): boolean {
+  const mod = orderedModules(course).find((m) => (m.lessons || []).some((l) => l.id === lessonId));
+  return !!mod && isPreviewModule(course, mod.id);
+}
+
 /** A course opens only once its prerequisite is genuinely 100% complete. */
 export function courseLockReason(db: any, userId: string | null, course: Course): string | null {
   if (!course.prerequisite_course_id) return null;

@@ -159,6 +159,8 @@ export interface CourseLibrarySettings {
   trailer_url: string | null;
   /** Place on the /courses bookshelf; null keeps the course off it. */
   showcase_rank: number | null;
+  /** Leading modules free to take on a paid course (0 = none). */
+  free_preview_modules: number;
   edition: string | null;
   changelog: { date: string; note: string }[];
   glossary: { term: string; meaning: string }[];

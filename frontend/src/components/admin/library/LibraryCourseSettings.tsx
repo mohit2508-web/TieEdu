@@ -111,6 +111,7 @@ export const LibraryCourseSettings: React.FC<{ courseId: string; onCourseChange:
         cover_focus: s.cover_focus,
         trailer_url: s.trailer_url || '',
         showcase_rank: s.showcase_rank ?? '',
+        free_preview_modules: s.free_preview_modules ?? 0,
         edition: s.edition || '',
         glossary: s.glossary,
       });
@@ -289,6 +290,16 @@ export const LibraryCourseSettings: React.FC<{ courseId: string; onCourseChange:
               value={s.showcase_rank ?? ''}
               onChange={(e) => patch({ showcase_rank: e.target.value === '' ? null : Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
               placeholder="Not on the shelf"
+            />
+          </Field>
+          <Field label="Free preview on a paid course: first N modules (0 = none)" className="sm:col-span-2">
+            <TextInput
+              type="number"
+              min={0}
+              max={20}
+              inputMode="numeric"
+              value={s.free_preview_modules ?? 0}
+              onChange={(e) => patch({ free_preview_modules: Math.max(0, Math.floor(Number(e.target.value)) || 0) })}
             />
           </Field>
         </div>

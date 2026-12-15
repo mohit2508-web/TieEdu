@@ -1004,6 +1004,8 @@ export interface ShowcaseCourse extends CourseCard {
 }
 
 export interface CourseDetail extends Omit<CourseCard, 'progress' | 'library'> {
+  /** Leading modules a signed-in learner may take before buying; 0 when none. */
+  free_preview_modules?: number;
   /** Wide hero picture for the course page; empty when none was uploaded. */
   hero_image_url?: string;
   description?: string;

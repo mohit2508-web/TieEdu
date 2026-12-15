@@ -10,6 +10,7 @@ import { ALL_BLOCK_TYPES } from '../src/data/db';
 import { ensureLibrary } from '../src/data/library';
 import { libraryLookup } from '../src/lib/library';
 import { courseQualityFor } from '../src/lib/courseQuality';
+import { isPreviewLesson, isPreviewModule } from '../src/lib/courses';
 
 let pass = 0;
 let fail = 0;
@@ -44,6 +45,15 @@ test('paid at ₹399, professional certificate, unpublished until the owner publ
   assert.strictEqual(course.price_inr, 399);
   assert.strictEqual(course.certificate_tier, 'professional');
   assert.strictEqual(course.published, false);
+});
+
+test('Module 1 is a free preview; Module 2 onwards is paid', () => {
+  assert.strictEqual(course.free_preview_modules, 1);
+  assert.ok(isPreviewModule(course, 'ild-m1'));
+  assert.ok(!isPreviewModule(course, 'ild-m2'));
+  assert.ok(course.modules[0].lessons.every((l) => isPreviewLesson(course, l.id)));
+  assert.ok(!isPreviewLesson(course, course.modules[1].lessons[0].id));
+  assert.ok(!isPreviewModule({ ...course, free_preview_modules: 0 }, 'ild-m1'));
 });
 
 test('four authors in byline order, no private contact details in any bio', () => {

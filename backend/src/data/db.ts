@@ -649,6 +649,12 @@ export interface Course {
    */
   showcase_rank?: number | null;
   /**
+   * On a paid course, how many leading modules a signed-in learner may take
+   * without buying (lessons, quick checks and module tests; never the final
+   * exam or the certificate). 0 or empty: none.
+   */
+  free_preview_modules?: number | null;
+  /**
    * Accessibility text for the cover. Optional: cards fall back to a generic
    * "Cover for <title>" when it is absent, so a missing value degrades rather
    * than breaking the page.
