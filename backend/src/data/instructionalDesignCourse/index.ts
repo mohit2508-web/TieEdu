@@ -15,10 +15,13 @@ import { INSTRUCTIONAL_DESIGN_AUTHORS } from './authors';
 import { module1 } from './module1';
 import { module2 } from './module2';
 import { module3 } from './module3';
+import { module4 } from './module4';
+import { module5 } from './module5';
+import { module6 } from './module6';
 
 export { INSTRUCTIONAL_DESIGN_COURSE_SLUG };
 
-export const modules: CourseModule[] = [module1, module2, module3];
+export const modules: CourseModule[] = [module1, module2, module3, module4, module5, module6];
 
 /** Final test bank: every module-test question, re-keyed so final attempts never share ids with module attempts. */
 const examBank: ExamQuestion[] = modules.flatMap((m) =>
