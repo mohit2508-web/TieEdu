@@ -18,10 +18,13 @@ import { module3 } from './module3';
 import { module4 } from './module4';
 import { module5 } from './module5';
 import { module6 } from './module6';
+import { module7 } from './module7';
+import { module8 } from './module8';
+import { module9 } from './module9';
 
 export { INSTRUCTIONAL_DESIGN_COURSE_SLUG };
 
-export const modules: CourseModule[] = [module1, module2, module3, module4, module5, module6];
+export const modules: CourseModule[] = [module1, module2, module3, module4, module5, module6, module7, module8, module9];
 
 /** Final test bank: every module-test question, re-keyed so final attempts never share ids with module attempts. */
 const examBank: ExamQuestion[] = modules.flatMap((m) =>
