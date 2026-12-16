@@ -24,7 +24,9 @@ const downloadText = (name: string, text: string) => {
 function People() {
   const { me, reload } = useTrack();
   const ro = me.role === 'viewer';
-  const [tab, setTab] = useState<Kind>('students');
+  const isAiq = me.org?.type === 'aiq';
+  // An AIQ outreach organisation has callers and heads only; its volunteers come from AIQ registrations.
+  const [tab, setTab] = useState<Kind>(isAiq ? 'trainers' : 'students');
   const [members, setMembers] = useState<Member[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -181,7 +183,9 @@ function People() {
       </Sheet>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Tabs value={tab} onChange={(t) => { setTab(t); setPreview(null); }} items={[{ id: 'students', label: 'Students', count: counts.students }, { id: 'trainers', label: 'Trainers', count: counts.trainers }, { id: 'heads', label: 'Programme heads', count: counts.heads }]} />
+        <Tabs value={tab} onChange={(t) => { setTab(t); setPreview(null); }} items={isAiq
+          ? [{ id: 'trainers', label: 'Callers', count: counts.trainers }, { id: 'heads', label: 'Campaign heads', count: counts.heads }]
+          : [{ id: 'students', label: 'Students', count: counts.students }, { id: 'trainers', label: 'Trainers', count: counts.trainers }, { id: 'heads', label: 'Programme heads', count: counts.heads }]} />
         <input className={`${inputCls} max-w-xs`} placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         {!ro && (
           <div className="ml-auto flex flex-wrap gap-2">
@@ -198,7 +202,7 @@ function People() {
             <thead className="text-left text-xs uppercase tracking-wide text-muted">
               <tr className="border-b border-line">
                 <th className="px-5 py-2.5 font-medium">Name</th><th className="px-3 font-medium">Email</th><th className="px-3 font-medium">Mobile</th>
-                <th className="px-3 font-medium">{tab === 'students' ? 'Batch' : tab === 'trainers' ? 'Leads' : 'Access'}</th><th className="px-3 font-medium">Login</th><th className="px-3" />
+                <th className="px-3 font-medium">{tab === 'students' ? 'Batch' : tab === 'trainers' ? (isAiq ? 'Role' : 'Leads') : 'Access'}</th><th className="px-3 font-medium">Login</th><th className="px-3" />
               </tr>
             </thead>
             <tbody>
@@ -208,7 +212,7 @@ function People() {
                   <td className="px-5 py-2.5"><div className="font-medium text-heading">{m.name}</div>{m.roll_no && <div className="text-xs text-muted">{m.roll_no} · {m.branch}</div>}</td>
                   <td className="px-3 text-xs">{m.email}</td>
                   <td className="px-3 text-xs tabular-nums">{m.phone || <span className="text-danger">missing</span>}</td>
-                  <td className="px-3 text-xs">{tab === 'students' ? (m.batch || <span className="text-danger">No batch</span>) : tab === 'trainers' ? (m.leads.join(', ') || '—') : (m.role === 'viewer' ? 'View only' : 'Can edit')}</td>
+                  <td className="px-3 text-xs">{tab === 'students' ? (m.batch || <span className="text-danger">No batch</span>) : tab === 'trainers' ? (isAiq ? 'Caller' : m.leads.join(', ') || '—') : (m.role === 'viewer' ? 'View only' : 'Can edit')}</td>
                   <td className="px-3 text-xs">
                     {m.status !== 'active' ? 'Deactivated' : m.activated_at ? <span className="trk-pill trk-pill-ready rounded-full px-2 py-0.5">Active since {fmtDate(m.activated_at)}</span>
                       : m.invite_sent_at ? <span className="trk-pill trk-pill-on_track rounded-full px-2 py-0.5">Invited {fmtDate(m.invite_sent_at)}</span>

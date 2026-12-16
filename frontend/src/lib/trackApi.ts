@@ -91,7 +91,7 @@ export interface TrackMe {
   programme?: { id: string; name: string; starts_on: string; ends_on: string; weights: Record<PartKey, number>; thresholds: Record<string, number> } | null;
   batches?: { id: string; name: string }[];
   read_only?: boolean;
-  orgs?: { id: string; slug: string; name: string; members: number; status: string }[];
+  orgs?: { id: string; slug: string; name: string; members: number; status: string; type?: string }[];
 }
 
 export interface Reason { code: string; label: string }
