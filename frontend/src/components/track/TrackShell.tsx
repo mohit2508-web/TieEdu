@@ -41,8 +41,22 @@ export const useTrack = (): Ctx => {
 
 interface NavItem { href: string; label: string; icon: string }
 
-function navFor(role: Role, hasOrg: boolean): NavItem[] {
+function navFor(role: Role, hasOrg: boolean, orgType?: string): NavItem[] {
   if (role === 'student') return [{ href: '/track/me', label: 'My progress', icon: '◎' }];
+  if (hasOrg && orgType === 'aiq') {
+    // AIQ outreach: registrations, the callers' list and the volunteers' school/college visits.
+    const aiq: NavItem[] = [
+      { href: '/track/aiq', label: 'Registrations', icon: '▦' },
+      { href: '/track/aiq/calls', label: 'Call list', icon: '☏' },
+      { href: '/track/aiq/volunteers', label: 'Volunteers & visits', icon: '⚑' },
+    ];
+    if (role === 'trainer') return aiq;
+    const more: NavItem[] = [
+      { href: '/track/head/people', label: 'Callers & heads', icon: '⊕' },
+      { href: '/track/head/settings', label: 'Settings & audit', icon: '⚙' },
+    ];
+    return role === 'super' ? [{ href: '/track/admin', label: 'Organisations', icon: '⌘' }, ...aiq, ...more] : [...aiq, ...more];
+  }
   const shared: NavItem[] = [
     { href: '/track/students', label: 'Students', icon: '☰' },
     { href: '/track/attendance', label: 'Attendance', icon: '✓' },
@@ -102,7 +116,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
   }, [me, roles, router]);
 
   const accent = me?.org?.theme_color || '#1F6F5C';
-  const items = useMemo(() => (me ? navFor(me.role, !!me.org) : []), [me]);
+  const items = useMemo(() => (me ? navFor(me.role, !!me.org, me.org?.type) : []), [me]);
   const orgName = me?.org?.name || 'Training portal';
   const allowed = !roles || (me && roles.includes(me.role));
   const needsOrg = me?.role === 'super' && !me.org && router.pathname !== '/track/admin';
@@ -116,7 +130,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
   const Rail = (
     <nav className="flex flex-col gap-0.5" aria-label="Portal">
       {items.map((it) => {
-        const active = router.pathname === it.href || (it.href !== '/track/head' && router.pathname.startsWith(`${it.href}/`));
+        const active = router.pathname === it.href || (it.href !== '/track/head' && it.href !== '/track/aiq' && router.pathname.startsWith(`${it.href}/`));
         return (
           <Link key={it.href} href={it.href}
             className={cx('flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-body transition hover:bg-paper', active && 'trk-nav-active')}>
@@ -162,7 +176,7 @@ export function TrackShell({ title, roles, children, wide = true, actions }: {
             )}
             <span className="hidden text-right sm:block">
               <span className="block text-sm font-medium leading-tight text-heading">{me?.member?.name || user?.name}</span>
-              <span className="block text-[11px] capitalize leading-tight text-muted">{me ? (me.role === 'super' ? 'TiEEdu admin' : me.role === 'viewer' ? 'Programme head (view only)' : me.role === 'head' ? 'Programme head' : me.role) : ''}</span>
+              <span className="block text-[11px] capitalize leading-tight text-muted">{me ? (me.role === 'super' ? 'TiEEdu admin' : me.role === 'viewer' ? 'Programme head (view only)' : me.role === 'head' ? (me.org?.type === 'aiq' ? 'Campaign head' : 'Programme head') : me.role === 'trainer' && me.org?.type === 'aiq' ? 'Caller' : me.role) : ''}</span>
             </span>
             {me?.role === 'student' && (
               <Link href="/" className="whitespace-nowrap rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-heading hover:bg-paper">TiEEdu app</Link>
