@@ -1400,7 +1400,7 @@ export interface CertificateVerifyResponse {
     course_slug?: string | null;
     course_minutes?: number | null;
     skills_short?: string[];
-    signers?: { name: string; role: string }[];
+    signers?: { id?: string; name: string; role: string }[];
     /** Fellowship certificates only: signed evidence plus the agent-layer expiry. */
     fellowship?: {
       evidence: string[];

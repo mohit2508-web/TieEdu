@@ -11,6 +11,8 @@ FONTS = [
     ('LITERATA_600', 'literata/files/literata-latin-600-normal.woff2'),
     ('MUKTA_400', 'mukta/files/mukta-latin-400-normal.woff2'),
     ('MUKTA_600', 'mukta/files/mukta-latin-600-normal.woff2'),
+    # The handwritten "TiEEdu" mark on the issuer's signature line.
+    ('DANCING_700', 'dancing-script/files/dancing-script-latin-700-normal.woff2'),
 ]
 head = open('backend/src/lib/certificateFonts.ts', encoding='utf-8').read().split('export const')[0]
 out = [head.rstrip('\n'), '']

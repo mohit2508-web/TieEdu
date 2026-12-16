@@ -20,11 +20,24 @@ export interface CertificateBProps {
   /** e.g. "15 Dec 2026" */
   issued?: string | null;
   skills?: string[];
-  signers?: { name: string; role: string }[];
+  /** `id`: an author whose signature we hold; `organisation`: draw the name as a handwritten mark. */
+  signers?: CertificateSigner[];
   credentialId?: string | null;
   summary?: string;
   tier?: string;
 }
+
+export interface CertificateSigner {
+  id?: string;
+  name: string;
+  role: string;
+  organisation?: boolean;
+}
+
+/** Signatures supplied by authors for their certificates (public/signatures). */
+const SIGNATURE_URLS: Record<string, string> = {
+  'inst-purandar-sengupta': '/signatures/inst-purandar-sengupta.png',
+};
 
 const W = 1123;
 const H = 794;
@@ -144,6 +157,16 @@ export const CertificateB: React.FC<CertificateBProps> = ({
             <div className="relative grid grid-cols-3 items-end gap-7">
               {signers.slice(0, 3).map((g) => (
                 <div key={g.name} className="flex flex-col gap-0.5">
+                  <span className="flex h-[46px] items-end" aria-hidden>
+                    {g.id && SIGNATURE_URLS[g.id] ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- fixed-size signature inside a scaled certificate
+                      <img src={SIGNATURE_URLS[g.id]} alt="" className="max-h-[42px] w-auto max-w-full" />
+                    ) : g.organisation ? (
+                      <span className="pl-1 text-[34px] leading-none text-[#0B4F4A]" style={{ fontFamily: 'var(--font-signature)' }}>
+                        {g.name}
+                      </span>
+                    ) : null}
+                  </span>
                   <strong className="border-t border-[#2A1E14] pt-1.5 font-display text-[15px] font-semibold">{g.name}</strong>
                   <span className="text-sm text-[#6B5B4B]">{g.role}</span>
                 </div>

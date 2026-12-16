@@ -321,7 +321,7 @@ const VerifiedCourseCertificate: React.FC<{ cert: VerifiedCert; signingKeyId: st
   const hours = cert.course_minutes ? formatDuration(cert.course_minutes) : null;
   const score = typeof cert.score_percent === 'number' ? `${cert.score_percent}%` : null;
   const tier = cert.tier === 'professional' || cert.tier === 'premium' ? 'Professional Certificate' : 'Certificate of Completion';
-  const signers = [...(cert.signers || []), { name: 'TiEEdu', role: 'Issuer' }];
+  const signers = [...(cert.signers || []), { name: 'TiEEdu', role: 'Issuer', organisation: true }];
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(cert.verification_url);

@@ -5,6 +5,7 @@ import { performance } from 'perf_hooks';
 import { getSeedCourses } from './seedCourses';
 import { getSeedTracks } from './seedTracks';
 import { ensureLibrary, LIBRARY_ADMIN_FIELDS } from './library';
+import { ensureBookAuthors } from './bookAuthors';
 import type { Audience, CourseType, UniversityMapping } from './library';
 
 export interface ReportItem {
@@ -2777,6 +2778,8 @@ function loadDbFromDisk() {
       }
       // Course Library taxonomy + course placement (additive, idempotent).
       if (ensureLibrary(data)) upgraded = true;
+      // Book authors and the owner-approved author profiles (additive, once).
+      if (ensureBookAuthors(data)) upgraded = true;
       if (upgraded) {
         saveDb(data);
       }
@@ -2797,6 +2800,7 @@ function loadDbFromDisk() {
   }
   for (const c of initialDbData.courses) withCourseDimensions(c as Course);
   ensureLibrary(initialDbData);
+  ensureBookAuthors(initialDbData);
   writeFileAtomic(DB_FILE, JSON.stringify(initialDbData, null, 2));
   return initialDbData;
 }

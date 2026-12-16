@@ -40,7 +40,9 @@ import {
   MUKTA_600_TTF_B64,
   POPPINS_600_TTF_B64,
   POPPINS_700_TTF_B64,
+  DANCING_700_TTF_B64,
 } from './certificateFonts';
+import { AUTHOR_SIGNATURE_PNG_B64 } from './certificateSignatures';
 import dotenv from 'dotenv';
 import { Certificate, CertTier, Course, User } from '../data/db';
 import { orderedLessons } from './courses';
@@ -652,6 +654,10 @@ function formatDate(iso: string): string {
 export interface CertificateSigner {
   name: string;
   role: string;
+  /** Instructor id: draws that author's stored signature above the line, if any. */
+  id?: string;
+  /** The issuing organisation: its name is drawn as a handwritten mark above the line. */
+  organisation?: boolean;
 }
 
 const hex = (h: string) => {
@@ -683,6 +689,7 @@ export async function buildCertificatePdf(
   const nameFont = await font(LITERATA_600_TTF_B64);
   const body = await font(MUKTA_400_TTF_B64);
   const bodyBold = await font(MUKTA_600_TTF_B64);
+  const script = await font(DANCING_700_TTF_B64);
 
   const TEAL = hex('#0B4F4A');
   const AMBER_SOFT = hex('#FFC861');
@@ -813,7 +820,8 @@ export async function buildCertificatePdf(
   // Facts row.
   const fromSkills = (label: string) => (certificate.skills || []).find((s) => s.startsWith(`${label}: `))?.slice(label.length + 2) || '-';
   const minutes = course ? orderedLessons(course).reduce((t: number, l: any) => t + (Number(l.duration_minutes) || 0), 0) : 0;
-  const hours = minutes >= 60 ? `${Math.round(minutes / 60)} hours` : minutes > 0 ? `${minutes} min` : null;
+  const h = Math.round(minutes / 60);
+  const hours = minutes >= 60 ? `${h} ${h === 1 ? 'hour' : 'hours'}` : minutes > 0 ? `${minutes} min` : null;
   const showScore = (!!style?.show_score || !style) && typeof certificate.score_percent === 'number';
   const stats: [string, string][] = fellow
     ? [
@@ -850,17 +858,34 @@ export async function buildCertificatePdf(
   }
 
   // Signatures along the bottom.
-  const signers = (opts.signers && opts.signers.length ? opts.signers : [{ name: 'TiEEdu', role: 'Issuer' }]).slice(0, 3);
+  const sigImages: { b64: string; x: number; w: number }[] = [];
+  const signers: CertificateSigner[] = (opts.signers && opts.signers.length ? opts.signers : [{ name: 'TiEEdu', role: 'Issuer', organisation: true }]).slice(0, 3);
   const colGap = 21;
   const colW = (maxW - colGap * 2) / 3;
   signers.forEach((sg, i) => {
     const lx = x0 + i * (colW + colGap);
+    // The signature itself sits just above the line: an author's handwritten
+    // signature when we hold one, or the organisation's name as a mark.
+    const sigB64 = sg.id ? AUTHOR_SIGNATURE_PNG_B64[sg.id] : undefined;
+    if (sigB64) {
+      sigImages.push({ b64: sigB64, x: lx, w: colW });
+    } else if (sg.organisation) {
+      const size = 26;
+      page.drawText(sg.name, { x: lx + 4, y: 110, size, font: script, color: TEAL });
+    }
     page.drawLine({ start: { x: lx, y: 104 }, end: { x: lx + colW, y: 104 }, thickness: 0.8, color: INK });
     wrap(sg.name, display, 11, colW).slice(0, 2).forEach((line, k) => {
       page.drawText(line, { x: lx, y: 90 - k * 13, size: 11, font: display, color: INK });
     });
     page.drawText(ascii(sg.role), { x: lx, y: 62, size: 10, font: body, color: MUTED });
   });
+
+  for (const si of sigImages) {
+    const img = await pdf.embedPng(Buffer.from(si.b64, 'base64'));
+    const h = 34;
+    const w = Math.min(si.w - 8, (img.width / img.height) * h);
+    page.drawImage(img, { x: si.x + 2, y: 106, width: w, height: (img.height / img.width) * w });
+  }
 
   // --- Watermark when revoked -------------------------------------------
   if (certificate.status === 'revoked') {

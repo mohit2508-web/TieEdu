@@ -824,7 +824,7 @@ coursesRouter.get('/verify/:serial', rateLimit(60), (req: Request, res: Response
             .map((id) => libraryLookup(db).authorsById.get(id))
             .filter(isPublicAuthor)
             .slice(0, 2)
-            .map((a) => ({ name: a.name, role: 'Course author' }))
+            .map((a) => ({ id: a.id, name: a.name, role: 'Course author' }))
         : [],
       // Fellowship certificates carry their evidence (all of it signed) and the
       // agent-layer expiry (not signed, like status: renewals must not re-sign).
@@ -2019,12 +2019,16 @@ coursesRouter.get('/certificates/:serial/download', requireAuth, async (req: Req
         .map((id) => lib.authorsById.get(id))
         .filter(isPublicAuthor)
         .slice(0, 2)
-        .map((a) => ({ name: a.name, role: 'Course author' }))
+        .map((a) => ({ id: a.id, name: a.name, role: 'Course author' }))
     : [];
+  // Until TiEEdu names a signing authority (CERT_SIGNER_NAME), the issuer line
+  // carries the organisation's own handwritten mark.
   const pdf = await buildCertificatePdf(certificate, course, {
     signers: [
       ...authorSigners,
-      { name: process.env.CERT_SIGNER_NAME || 'TiEEdu', role: process.env.CERT_SIGNER_ROLE || (process.env.CERT_SIGNER_NAME ? 'For TiEEdu' : 'Issuer') },
+      process.env.CERT_SIGNER_NAME
+        ? { name: process.env.CERT_SIGNER_NAME, role: process.env.CERT_SIGNER_ROLE || 'For TiEEdu' }
+        : { name: 'TiEEdu', role: 'Issuer', organisation: true },
     ],
   });
 

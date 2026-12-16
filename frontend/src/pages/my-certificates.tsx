@@ -125,7 +125,7 @@ export default function MyCertificatesPage() {
                 courseTitle="The course you finish"
                 hours="Your hours"
                 issued="The day you finish"
-                signers={[{ name: 'Course author', role: 'Course author' }, { name: 'TiEEdu', role: 'Issuer' }]}
+                signers={[{ name: 'Course author', role: 'Course author' }, { name: 'TiEEdu', role: 'Issuer', organisation: true }]}
               />
             </div>
             <div className="min-w-0 flex-[1_1_300px]">

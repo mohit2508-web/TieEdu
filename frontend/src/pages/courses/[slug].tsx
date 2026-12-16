@@ -1257,8 +1257,8 @@ export default function CoursePage({
                             issued={existingCert ? new Date(existingCert.issued_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Date you finish'}
                             credentialId={existingCert?.serial || null}
                             signers={[
-                              ...(course.library?.authors || []).slice(0, 2).map((a) => ({ name: a.name, role: 'Course author' })),
-                              { name: 'TiEEdu', role: 'Issuer' },
+                              ...(course.library?.authors || []).slice(0, 2).map((a) => ({ id: a.id, name: a.name, role: 'Course author' })),
+                              { name: 'TiEEdu', role: 'Issuer', organisation: true },
                             ]}
                           />
                         </div>
@@ -1490,8 +1490,8 @@ export default function CoursePage({
               issued="15 Dec 2026"
               credentialId="TIEEDU-2026-7QK4M2XB"
               signers={[
-                ...(course.library?.authors || []).slice(0, 2).map((a) => ({ name: a.name, role: 'Course author' })),
-                { name: 'TiEEdu', role: 'Issuer' },
+                ...(course.library?.authors || []).slice(0, 2).map((a) => ({ id: a.id, name: a.name, role: 'Course author' })),
+                { name: 'TiEEdu', role: 'Issuer', organisation: true },
               ]}
             />
           </div>

@@ -135,6 +135,14 @@ export const fontShowUi = localFont({
   fallback: [],
 });
 
+/** The handwritten "TiEEdu" mark on certificates. Never preloaded. */
+export const fontSignature = localFont({
+  src: [{ path: '../../node_modules/@fontsource/dancing-script/files/dancing-script-latin-700-normal.woff2', weight: '700', style: 'normal' }],
+  display: 'swap',
+  preload: false,
+  fallback: ['cursive'],
+});
+
 const SYSTEM = `'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
 const body = `${fontBody.style.fontFamily}, ${fontDevanagari.style.fontFamily}`;
 
@@ -148,5 +156,6 @@ export const fontVariablesCss = `:root {
   --font-read-sans: ${fontReadSans.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
   --font-show-display: ${fontShowDisplay.style.fontFamily}, Georgia, serif;
   --font-show-ui: ${fontShowUi.style.fontFamily}, ${body}, ${SYSTEM};
+  --font-signature: ${fontSignature.style.fontFamily}, cursive;
   --font-read-easy: ${fontReadEasy.style.fontFamily}, ${fontDevanagari.style.fontFamily}, ${SYSTEM};
 }`;

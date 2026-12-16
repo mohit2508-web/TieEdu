@@ -11,6 +11,8 @@ import { ensureLibrary } from '../src/data/library';
 import { libraryLookup } from '../src/lib/library';
 import { courseQualityFor } from '../src/lib/courseQuality';
 import { isPreviewLesson, isPreviewModule } from '../src/lib/courses';
+import { ensureBookAuthors } from '../src/data/bookAuthors';
+import { isPublicAuthor } from '../src/lib/library';
 
 let pass = 0;
 let fail = 0;
@@ -104,6 +106,22 @@ test('every block type is known and every lesson has "In simple words"', () => {
     assert.ok(l.duration_minutes > 0, `${l.id} duration`);
     assert.ok((l.quiz?.questions.length || 0) >= 2, `${l.id} quiz`);
   }
+});
+
+test('book authors install: Purandar public with photo, others hidden until consent, admin edits kept', () => {
+  const db: any = { courses: [JSON.parse(JSON.stringify(course)), { slug: 'design-thinking-agile', author_ids: [] }], instructors: [] };
+  assert.strictEqual(ensureBookAuthors(db), true);
+  const byId = (id: string) => db.instructors.find((i: any) => i.id === id);
+  assert.strictEqual(db.instructors.length, 5);
+  assert.ok(isPublicAuthor(byId('inst-purandar-sengupta')));
+  assert.match(byId('inst-purandar-sengupta').photo_url, /^\/api\/authors\/photo\/author-\d+-[a-z0-9]{4,10}\.jpg$/);
+  for (const id of ['inst-papiya-upadhyay', 'inst-rajdeep-deb', 'inst-venkateshwara-rao-mannem', 'inst-mahesh-kadam']) {
+    assert.ok(!isPublicAuthor(byId(id)), `${id} must wait for consent`);
+  }
+  assert.ok(db.courses[1].author_ids.includes('inst-purandar-sengupta'));
+  byId('inst-purandar-sengupta').hidden = true;
+  assert.strictEqual(ensureBookAuthors(db), false);
+  assert.strictEqual(byId('inst-purandar-sengupta').hidden, true);
 });
 
 test('library placement: Professional Development → Teaching & Learning Design', () => {
