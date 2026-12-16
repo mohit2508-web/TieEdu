@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ChevronRight, GraduationCap, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
+import { Bot, ChevronRight, GraduationCap, LogIn, LogOut, UserPlus, UserRound, X } from 'lucide-react';
 import {
   ALL_NAV_ITEMS,
   NAV_ACTIONS,
@@ -140,6 +140,23 @@ export const MobileNavDrawer: React.FC = () => {
               </div>
             </section>
           ))}
+
+          <section className="mb-5">
+            <h2 className="nav-group-label">For schools</h2>
+            <div className="flex flex-col gap-0.5">
+              {/* Static page (public/agents), so a plain link, not next/link. */}
+              <a href="/agents" className="nav-row" onClick={() => closeOverlay('drawer')} data-testid="drawer-agent-lab">
+                <span className="nav-row-icon" aria-hidden>
+                  <Bot size={18} strokeWidth={2.2} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="nav-row-label">Agent Lab</span>
+                  <span className="nav-row-desc block">Class 3 to college: children build safe AI agents</span>
+                </span>
+                <ChevronRight size={16} className="flex-none opacity-40" aria-hidden />
+              </a>
+            </div>
+          </section>
 
           <section className="mb-5">
             <h2 className="nav-group-label">Quick actions</h2>

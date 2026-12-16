@@ -48,7 +48,7 @@ export const ProgressBar: React.FC<{ percent: number; label?: string }> = ({ per
   return (
     <div>
       {label && (
-        <div className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="mb-1.5 flex items-center justify-between text-sm font-semibold text-[var(--text-muted)]">
           <span>{label}</span>
           <span className="tabular-nums">{clamped}%</span>
         </div>
@@ -69,6 +69,10 @@ export const ProgressBar: React.FC<{ percent: number; label?: string }> = ({ per
   );
 };
 
+/** The lesson reader's address for one lesson. */
+export const lessonHref = (courseSlug: string, lessonId: string | number) =>
+  `/courses/${encodeURIComponent(courseSlug)}/learn/${encodeURIComponent(String(lessonId))}`;
+
 /**
  * One row in the syllabus.
  *
@@ -81,7 +85,9 @@ export const LessonRow: React.FC<{
   courseSlug: string;
   locked: boolean;
   isNext?: boolean;
-}> = ({ lesson, courseSlug, locked, isNext }) => {
+  /** The lesson open in the reader right now. */
+  current?: boolean;
+}> = ({ lesson, courseSlug, locked, isNext, current }) => {
   const state = lesson.state as LessonCompletionState;
   const done = state?.is_complete;
   const kind = (lesson as { kind?: string }).kind;
@@ -118,27 +124,31 @@ export const LessonRow: React.FC<{
         <span className="flex items-center gap-2">
           <span
             className={[
-              'truncate text-sm font-semibold',
+              'line-clamp-2 text-[15px] font-semibold leading-snug',
               locked ? 'text-[var(--text-muted)]' : 'text-[var(--ink)]',
             ].join(' ')}
           >
             {lesson.title}
           </span>
-          {isNext && !locked && !done && (
-            <span className="shrink-0 rounded-full bg-[var(--brand-sky-soft)] px-2 py-0.5 text-chip capitalize font-semibold text-link">
+          {current ? (
+            <span className="shrink-0 rounded-full bg-[var(--brand-ink)] px-2 py-0.5 text-[13px] font-semibold text-white">
+              You are here
+            </span>
+          ) : isNext && !locked && !done ? (
+            <span className="shrink-0 rounded-full bg-[var(--brand-sky-soft)] px-2 py-0.5 text-[13px] font-semibold text-link">
               Next
             </span>
-          )}
+          ) : null}
         </span>
-        <span className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--text-muted)]">
           {lesson.duration_minutes > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <Clock size={11} /> {lesson.duration_minutes} min
+            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+              <Clock size={12} /> {lesson.duration_minutes} min
             </span>
           )}
-          {locked && !done && (
-            <span>{lesson.lock_reason || 'Complete the previous lesson to unlock'}</span>
-          )}
+          {/* One short line; the long server reason repeated under every
+              locked lesson made the outline hard to scan. */}
+          {locked && !done && <span>Opens after the lesson above</span>}
           {!locked && state && !done && state.quiz_best_percent != null && (
             <span>Best quiz score {state.quiz_best_percent}%</span>
           )}
@@ -153,8 +163,12 @@ export const LessonRow: React.FC<{
 
   return (
     <Link
-      href={{ pathname: '/courses/[slug]', query: { slug: courseSlug, lesson: lesson.id } }}
-      className="group flex gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-[var(--bg-surface-hover)]"
+      href={lessonHref(courseSlug, lesson.id)}
+      aria-current={current ? 'page' : undefined}
+      className={[
+        'group flex gap-3 rounded-xl px-3 py-3 transition-colors',
+        current ? 'bg-[var(--brand-sky-soft)]' : 'hover:bg-[var(--bg-surface-hover)]',
+      ].join(' ')}
     >
       {body}
     </Link>
@@ -762,8 +776,16 @@ export const CourseGridCard: React.FC<{ course: CourseCard }> = ({ course }) => 
           </div>
         )}
 
+        {/* The whole card is the link. Only a course the learner is in the
+            middle of gets a button; 29 identical buttons said nothing. */}
         <div className="mt-auto pt-5">
-          <span aria-hidden="true" className={`${ctaToneClasses(cta.tone)} w-full`}>{cta.label}</span>
+          {inProgress ? (
+            <span aria-hidden="true" className={`${ctaToneClasses(cta.tone)} w-full`}>{cta.label}</span>
+          ) : (
+            <span aria-hidden="true" className="text-[15px] font-semibold text-link group-hover:underline">
+              Open course →
+            </span>
+          )}
         </div>
       </div>
     </article>

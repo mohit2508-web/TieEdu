@@ -6,6 +6,10 @@ import { ShieldCheck, ShieldAlert, ShieldX } from 'lucide-react';
 import { verifyCertificate } from '@/lib/coursesApi';
 import type { CertificateVerifyResponse } from '@/types';
 import { AdSlot } from '@/components/ads/AdSlot';
+import Link from 'next/link';
+import { CertificateBFit } from '@/components/courses/CertificateB';
+import { linkedInShareUrl } from '@/lib/shareCard';
+import { formatDuration } from '@/lib/courseFormat';
 
 /**
  * The public verification page.
@@ -86,6 +90,22 @@ export default function VerifyPage() {
 
   const cert = data?.certificate;
   const explain = data?.explanation || data?.message;
+  // A genuine course certificate gets the full certificate view; Fellowship,
+  // AIQ and Agent Lab certificates keep their own rows below.
+  const courseView = !loading && state === 'valid' && !!cert && !cert.fellowship && !data?.details && !data?.kind;
+
+  if (courseView && cert) {
+    return (
+      <>
+        <Head>
+          <title>{`Verified: ${cert.recipient_name} · ${cert.course_title} · TiEEdu`}</title>
+          <meta name="robots" content="noindex" />
+        </Head>
+        <VerifiedCourseCertificate cert={cert} signingKeyId={check?.signing_key_id || ''} />
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>
@@ -161,41 +181,76 @@ export default function VerifyPage() {
               <Row label="Issued to" value={cert.recipient_name} />
               {cert.college && <Row label={data?.kind === 'aiq' ? 'Institution' : 'College'} value={cert.college} />}
               {cert.fellowship && <Row label="Programme" value={cert.course_title} />}
-              {cert.fellowship ? (
-                <>
-                  <Row label="Certification bar" value="All 7 conditions met" />
-                  <Row
-                    label="Evidence"
-                    value={
-                      <ul className="space-y-0.5">
-                        {cert.fellowship.evidence.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                    }
-                  />
-                  {cert.fellowship.capstone_title && (
-                    <Row
-                      label="Capstone"
-                      value={
-                        cert.fellowship.capstone_url ? (
-                          <a href={cert.fellowship.capstone_url} target="_blank" rel="noopener noreferrer" className="text-link underline">
-                            {cert.fellowship.capstone_title}
-                          </a>
-                        ) : (
-                          cert.fellowship.capstone_title
-                        )
-                      }
-                    />
-                  )}
-                  {cert.fellowship.agent_layer_valid_until && (
-                    <Row
-                      label="Agent layer"
-                      value={`${cert.fellowship.agent_layer_current ? 'Valid until' : 'Expired on'} ${new Date(cert.fellowship.agent_layer_valid_until).toLocaleDateString()}`}
-                    />
-                  )}
-                  <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
-                </>
+              {cert.fellowship ? (
+
+                <>
+
+                  <Row label="Certification bar" value="All 7 conditions met" />
+
+                  <Row
+
+                    label="Evidence"
+
+                    value={
+
+                      <ul className="space-y-0.5">
+
+                        {cert.fellowship.evidence.map((x) => (
+
+                          <li key={x}>{x}</li>
+
+                        ))}
+
+                      </ul>
+
+                    }
+
+                  />
+
+                  {cert.fellowship.capstone_title && (
+
+                    <Row
+
+                      label="Capstone"
+
+                      value={
+
+                        cert.fellowship.capstone_url ? (
+
+                          <a href={cert.fellowship.capstone_url} target="_blank" rel="noopener noreferrer" className="text-link underline">
+
+                            {cert.fellowship.capstone_title}
+
+                          </a>
+
+                        ) : (
+
+                          cert.fellowship.capstone_title
+
+                        )
+
+                      }
+
+                    />
+
+                  )}
+
+                  {cert.fellowship.agent_layer_valid_until && (
+
+                    <Row
+
+                      label="Agent layer"
+
+                      value={`${cert.fellowship.agent_layer_current ? 'Valid until' : 'Expired on'} ${new Date(cert.fellowship.agent_layer_valid_until).toLocaleDateString()}`}
+
+                    />
+
+                  )}
+
+                  <Row label="Issued on" value={new Date(cert.issued_at).toLocaleDateString()} />
+
+                </>
+
               ) : data?.details ? (
                 <>
                   {/* AIQ India certificates: award, track, score and rank instead of lessons and XP. */}
@@ -256,3 +311,133 @@ const Row: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value
 const Result: React.FC<{ tone: 'valid' | 'revoked' | 'unknown' | 'tampered'; children: React.ReactNode }> = ({
   children,
 }) => <div>{children}</div>;
+
+type VerifiedCert = NonNullable<CertificateVerifyResponse['certificate']>;
+
+/** The verify page for a genuine course certificate: what an employer sees. */
+const VerifiedCourseCertificate: React.FC<{ cert: VerifiedCert; signingKeyId: string }> = ({ cert, signingKeyId }) => {
+  const [copied, setCopied] = useState(false);
+  const issued = new Date(cert.issued_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const hours = cert.course_minutes ? formatDuration(cert.course_minutes) : null;
+  const score = typeof cert.score_percent === 'number' ? `${cert.score_percent}%` : null;
+  const tier = cert.tier === 'professional' || cert.tier === 'premium' ? 'Professional Certificate' : 'Certificate of Completion';
+  const signers = [...(cert.signers || []), { name: 'TiEEdu', role: 'Issuer' }];
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(cert.verification_url);
+      setCopied(true);
+    } catch {
+      /* the link is also shown on the page */
+    }
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-[1200px] px-4 pb-24 pt-10 sm:px-8">
+      <div className="flex items-center gap-4 rounded-2xl border border-[#A8D8BF] bg-[rgb(var(--rgb-success-soft))] px-5 py-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-success)] text-white">
+          <ShieldCheck size={22} aria-hidden />
+        </span>
+        <div>
+          <h1 className="font-display text-lg font-semibold text-[var(--ink)] sm:text-xl">This certificate is genuine</h1>
+          <p className="text-[15px] text-[var(--text-body)]">
+            Issued by TiEEdu on {issued}. Checked just now against our signed record, and not revoked.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-start gap-8">
+        <div className="min-w-0 flex-[1_1_560px]">
+          <CertificateBFit
+            maxWidth={760}
+            name={cert.recipient_name}
+            courseTitle={cert.course_title}
+            tier={tier}
+            hours={hours}
+            score={score}
+            issued={issued}
+            skills={cert.skills_short || []}
+            signers={signers}
+            credentialId={cert.serial}
+          />
+          <div className="mt-4 flex flex-wrap gap-3">
+            <a
+              href={linkedInShareUrl(cert.verification_url)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex min-h-[48px] items-center rounded-xl bg-[#0A66C2] px-5 font-display text-[15px] font-semibold text-white"
+            >
+              Share on LinkedIn
+            </a>
+            <button
+              type="button"
+              onClick={copy}
+              className="focus-ring inline-flex min-h-[48px] items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-[15px] font-semibold text-[var(--ink)]"
+            >
+              {copied ? 'Link copied' : 'Copy link'}
+            </button>
+          </div>
+        </div>
+
+        <aside className="min-w-0 flex-[1_1_340px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+          <dl className="space-y-4">
+            <div>
+              <dt className="text-sm text-[var(--text-muted)]">Awarded to</dt>
+              <dd className="font-display text-2xl font-semibold text-[var(--ink)]">{cert.recipient_name}</dd>
+              {cert.college && <dd className="text-[15px] text-[var(--text-body)]">{cert.college}</dd>}
+            </div>
+            <div>
+              <dt className="text-sm text-[var(--text-muted)]">Course</dt>
+              <dd className="font-display text-lg font-semibold text-[var(--ink)]">{cert.course_title}</dd>
+              {cert.course_slug && (
+                <dd>
+                  <Link href={`/courses/${cert.course_slug}`} className="text-[15px] font-semibold text-link hover:underline">
+                    See the course
+                  </Link>
+                </dd>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <dt className="text-sm text-[var(--text-muted)]">Learning</dt>
+                <dd className="font-display font-semibold text-[var(--ink)]">
+                  {cert.lessons_completed} lessons{hours ? ` · ${hours}` : ''}
+                </dd>
+              </div>
+              {score && (
+                <div>
+                  <dt className="text-sm text-[var(--text-muted)]">Final assessment</dt>
+                  <dd className="font-display font-semibold text-[var(--ink)]">{score}</dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-sm text-[var(--text-muted)]">Issued</dt>
+                <dd className="font-display font-semibold text-[var(--ink)]">{issued}</dd>
+              </div>
+              <div>
+                <dt className="text-sm text-[var(--text-muted)]">Credential ID</dt>
+                <dd className="break-all font-display text-sm font-semibold text-[var(--ink)]">{cert.serial}</dd>
+              </div>
+            </div>
+            {(cert.signers || []).length > 0 && (
+              <div className="border-t border-[var(--border-subtle)] pt-4">
+                <dt className="text-sm text-[var(--text-muted)]">Signed by</dt>
+                <dd className="text-[15px] text-[var(--ink)]">{signers.map((g) => g.name).join(', ')}</dd>
+              </div>
+            )}
+          </dl>
+          <p className="mt-5 text-sm leading-relaxed text-[var(--text-muted)]">
+            What this proves: the holder finished {cert.lessons_completed === cert.lessons_required ? 'every' : `${cert.lessons_completed} of ${cert.lessons_required}`} lesson
+            {cert.lessons_completed === 1 ? '' : 's'} in order{score ? ' and passed the final assessment' : ''}. Progress is tracked by TiEEdu,
+            not self-reported.
+          </p>
+        </aside>
+      </div>
+
+      <p className="mt-8 max-w-3xl text-xs leading-relaxed text-[var(--text-muted)]">
+        The name, course, lesson count, score and issue date are covered by an Ed25519 signature. The public key is published
+        at <span className="font-mono">/api/courses/verify/key</span>, so anyone can check this without trusting this site.
+        {signingKeyId ? <> Key id: <span className="font-mono">{signingKeyId}</span>.</> : null}
+      </p>
+    </main>
+  );
+};

@@ -167,9 +167,18 @@ export default function AgentLabPage({ stats, ladder, worlds }: { stats: SchoolS
                 'Explorer and Builder missions can be switched to Hindi',
               ]}
             />
-            <Link href="/playground/start" className="self-start text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
-              Try the first mission yourself
-            </Link>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/playground/start" className="text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
+                Try the first mission yourself
+              </Link>
+              {/* Static pages (public/agents), so plain links. */}
+              <a href="/agents/demo" className="text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
+                Play the voiced demo
+              </a>
+              <a href="/agents" className="text-[15px] font-semibold text-[#0E4D3C] underline underline-offset-4">
+                Full Agent Lab tour, Class 3 to college
+              </a>
+            </div>
           </div>
         </div>
       </section>

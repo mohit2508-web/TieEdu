@@ -3,9 +3,9 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { Footer } from '@/components/layout/Footer';
-import { ProgressBar } from '@/components/courses/CourseUi';
+import { CourseCover, coverPropsFor, lessonHref } from '@/components/courses/CourseUi';
 import { tierStyle } from '@/components/courses/CertificatePreview';
-import { Award, Download, Gift } from 'lucide-react';
+import { Award, Download } from 'lucide-react';
 import { fetchMyCourses, downloadCertificatePdf, certificateDownloadPath } from '@/lib/coursesApi';
 import { useAuth } from '@/context/AuthContext';
 import { formatDate, formatRelative } from '@/lib/date';
@@ -140,55 +140,73 @@ export default function MyCoursesPage() {
 
             {inProgress.length > 0 && (
               <Section title="In progress">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-4">
                   {inProgress.map((course) => {
                     const tier = tierStyle(course.certificate_tier);
                     const left = Math.max(0, (course.progress.total || 0) - (course.progress.completed || 0));
                     // Only promise the extra gates when the row's booleans say
                     // the course actually has them — no guessing from the UI.
                     const gates: string[] = [];
-                    if (course.exam_required) gates.push('final exam');
-                    if (course.project_required) gates.push('capstone project');
+                    if (course.exam_required) gates.push('the final exam');
+                    if (course.project_required) gates.push('the capstone project');
+                    const next = course.next_lesson;
+                    const continueHref = next ? lessonHref(course.slug, next.id) : `/courses/${course.slug}`;
                     return (
-                      <Link
+                      <article
                         key={course.id}
-                        href={`/courses/${course.slug}`}
-                        className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-raised)]"
+                        className="flex flex-wrap items-center gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
                       >
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <Chip label={formatLevel(course.level)} />
-                          {course.certificate_eligible && (
-                            <Chip label={`${tier.label} cert`} color={tier.accent} soft={tier.soft} />
+                        <Link href={`/courses/${course.slug}`} className="w-full flex-none sm:w-[220px]" tabIndex={-1} aria-hidden="true">
+                          <CourseCover
+                            slug={course.slug}
+                            title={course.title}
+                            {...coverPropsFor(course)}
+                            thumbnailUrl={course.thumbnail_url}
+                            className="aspect-video w-full overflow-hidden rounded-xl"
+                            sizes="(min-width: 640px) 220px, calc(100vw - 64px)"
+                          />
+                        </Link>
+                        <div className="min-w-0 flex-[999_1_320px]">
+                          <p className="text-sm text-[var(--text-muted)]">
+                            {course.certificate_eligible ? `${tier.label} certificate course · ` : ''}
+                            {formatLevel(course.level)}
+                          </p>
+                          <h3 className="mt-0.5 font-display text-xl font-semibold leading-snug text-[var(--ink)]">
+                            <Link href={`/courses/${course.slug}`} className="hover:underline">
+                              {course.title}
+                            </Link>
+                          </h3>
+                          <div className="mt-3 flex items-center gap-3">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--paper-rule)]">
+                              <div className="h-2 rounded-full bg-[var(--brand-sky)]" style={{ width: `${Math.max(2, course.progress.percent || 0)}%` }} />
+                            </div>
+                            <span className="shrink-0 text-[15px] text-[var(--text-muted)]">
+                              {course.progress.completed} of {course.progress.total} lessons
+                            </span>
+                          </div>
+                          {next && (
+                            <p className="mt-2 text-[15px] text-[var(--text-body)]">
+                              Next: <strong className="font-semibold text-[var(--ink)]">{next.title}</strong>
+                              {next.duration_minutes ? ` · ${next.duration_minutes} min` : ''}
+                            </p>
+                          )}
+                          {left > 0 && course.certificate_eligible && (
+                            <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+                              Certificate after {left} more lesson{left === 1 ? '' : 's'}
+                              {gates.length > 0 ? ` and ${gates.join(' and ')}` : ''}.
+                            </p>
+                          )}
+                          {course.last_activity_at && (
+                            <p className="mt-1 text-sm text-[var(--text-muted)]">Last active {formatRelative(course.last_activity_at)}</p>
                           )}
                         </div>
-                        <h3 className="mt-2 text-base font-bold text-[var(--ink)]">{course.title}</h3>
-                        <p className="mt-1 line-clamp-2 text-sm text-[var(--text-body)]">
-                          {course.subtitle}
-                        </p>
-                        <div className="mt-4">
-                          <ProgressBar
-                            percent={course.progress.percent}
-                            label={`${course.progress.completed} of ${course.progress.total}`}
-                          />
-                        </div>
-                        {course.last_activity_at && (
-                          <p className="mt-3 text-xs text-[var(--text-muted)]">
-                            Last active {formatRelative(course.last_activity_at)}
-                          </p>
-                        )}
-                        {left > 0 && course.certificate_eligible && (
-                          <p className="mt-1.5 text-xs font-semibold text-link">
-                            {left} lesson{left === 1 ? '' : 's'} from your {tier.label} certificate
-                            {gates.length > 0 ? ` + ${gates.join(' + ')}` : ''} →
-                          </p>
-                        )}
-                        {course.perks && course.perks.length > 0 && (
-                          <p className="mt-2 flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                            <Gift size={12} className="shrink-0" />
-                            {course.perks.map((p) => p.label).join(' · ')}
-                          </p>
-                        )}
-                      </Link>
+                        <Link
+                          href={continueHref}
+                          className="focus-ring inline-flex min-h-[52px] w-full flex-none items-center justify-center rounded-xl bg-[var(--brand-sky)] px-7 font-display text-base font-semibold text-[var(--ink)] shadow-[0_3px_0_var(--brand-sky-strong)] sm:w-auto"
+                        >
+                          Continue
+                        </Link>
+                      </article>
                     );
                   })}
                 </div>

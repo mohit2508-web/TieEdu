@@ -23,6 +23,13 @@ export interface SyllabusNavProps {
    * drops a null part, so an unknown duration is omitted rather than shown as 0.
    */
   totalMinutes?: number;
+  /**
+   * Controlled sheet, for the lesson reader: its top bar has the Contents
+   * button, so the outline's own trigger is hidden (`hideMobileTrigger`).
+   */
+  sheetOpen?: boolean;
+  onSheetOpenChange?: (open: boolean) => void;
+  hideMobileTrigger?: boolean;
 }
 
 const lessonCount = (modules: CourseModule[]): number =>
@@ -66,6 +73,9 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
   selectedLessonId,
   playerId = 'lesson-player',
   totalMinutes,
+  sheetOpen: sheetOpenProp,
+  onSheetOpenChange,
+  hideMobileTrigger,
 }) => {
   const totalQuizCount = useMemo(
     () => modules.reduce((total, m) => total + quizCount(m), 0),
@@ -89,7 +99,12 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
   const [openModules, setOpenModules] = useState<Set<string>>(
     () => new Set(activeModuleId ? [activeModuleId] : []),
   );
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetOpenState, setSheetOpenState] = useState(false);
+  const sheetOpen = sheetOpenProp ?? sheetOpenState;
+  const setSheetOpen = (v: boolean) => {
+    setSheetOpenState(v);
+    onSheetOpenChange?.(v);
+  };
   const [expandAll, setExpandAll] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
@@ -141,6 +156,8 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
   const onLessonPicked = () => {
     if (typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches) return;
     setSheetOpen(false);
+    // The reader is its own page: the link navigates, nothing to scroll to.
+    if (hideMobileTrigger) return;
     requestAnimationFrame(() => {
       document.getElementById(playerId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -196,6 +213,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
                   courseSlug={courseSlug}
                   locked={isLocked(l, progress)}
                   isNext={progress?.next_lesson_id === l.id}
+                  current={l.id === selectedLessonId}
                 />
               </div>
             ))}
@@ -224,7 +242,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
       <ListVideo size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-link" />
       <span className="min-w-0">
         <span className="block truncate">Course content</span>
-        <span className="block truncate text-xs font-normal text-[var(--text-muted)]">
+        <span className="block text-[13px] font-normal text-[var(--text-muted)]">
           {[
             `${lessonCount(modules)} ${lessonCount(modules) === 1 ? 'lesson' : 'lessons'}`,
             totalQuizCount > 0
@@ -253,7 +271,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
         type="button"
         onClick={() => setExpandAll((v) => !v)}
         aria-pressed={expandAll}
-        className="shrink-0 rounded px-1 text-xs font-semibold text-link hover:underline"
+        className="min-h-[44px] shrink-0 rounded px-2 text-sm font-semibold text-link hover:underline"
       >
         {expandAll ? 'Collapse all' : 'Expand all'}
       </button>
@@ -273,7 +291,13 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
       // never bring the last module into view. This is the outline for a
       // fifteen-module course, so "cannot reach the end" was a real dead end rather
       // than a cosmetic one.
-      className="lg:sticky lg:top-[var(--rail-top)] lg:max-h-[var(--rail-max-h)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1"
+      // In the lesson reader the rail's own container is the sticky, scrolling
+      // column, so the outline adds no sticky offset of its own there.
+      className={
+        hideMobileTrigger
+          ? undefined
+          : 'lg:sticky lg:top-[var(--rail-top)] lg:max-h-[var(--rail-max-h)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1'
+      }
     >
       {/* Small screens: a bottom sheet, so opening the outline does not reflow the
           page. It used to be an inline collapse panel, which meant that expanding a
@@ -283,6 +307,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
 
           Large screens: the plain always-open column below, unchanged. */}
       <div className="lg:hidden">
+        {!hideMobileTrigger && (
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
@@ -297,6 +322,7 @@ export const CourseSyllabusNav: React.FC<SyllabusNavProps> = ({
             className="shrink-0 text-[var(--text-light)]"
           />
         </button>
+        )}
 
         <Sheet
           open={sheetOpen}

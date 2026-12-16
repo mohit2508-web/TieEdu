@@ -44,6 +44,7 @@ import { getLLMAppsCourse } from './llmAppsCourse';
 import { getAIFirstCourse } from './aiFirstCourse';
 import { getCnsCourse } from './cnsCourse';
 import { getDesignThinkingCourse } from './designThinkingCourse';
+import { getInstructionalDesignCourse } from './instructionalDesignCourse';
 
 let blockSeq = 0;
 const blk = (
@@ -1061,6 +1062,7 @@ Pass this and the course is complete: you will be able to download your TiEEdu c
     getCnsCourse(),
     // Design Thinking and Agile Methodology (owner's book, 2026-12-01). Ships unpublished.
     getDesignThinkingCourse(),
+    getInstructionalDesignCourse(),
     // The one paid course. It is seeded so the purchase path is exercised against
     // a genuinely stored price rather than a fixture, and so the `paid` filter in
     // the catalogue has something real to return.

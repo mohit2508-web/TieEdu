@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { CODE_LANGS, prismName, resolveLang, type CodeLang } from '@/lib/codeLang';
 import { API_BASE_URL } from '@/lib/api';
-import { MarkdownContent } from '@/components/blocks/MarkdownContent';
+import { InlineMarkdown, MarkdownContent } from '@/components/blocks/MarkdownContent';
 import dynamic from 'next/dynamic';
 import { Sheet } from '@/components/common/Sheet';
 import { CodeHighlight } from '@/components/blocks/CodeHighlight';
@@ -49,6 +49,7 @@ export const ContentBlockRenderer: React.FC<ContentBlockRendererProps> = ({
   const [lightboxSrc, setLightboxSrc] = useState('');
   const [mermaidSvg, setMermaidSvg] = useState<string | null>(null);
   const [mermaidError, setMermaidError] = useState(false);
+  const [diagramOpen, setDiagramOpen] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [runOutput, setRunOutput] = useState<string | null>(null);
 
@@ -250,7 +251,19 @@ export const ContentBlockRenderer: React.FC<ContentBlockRendererProps> = ({
           </div>
           <div className="bg-white p-4 overflow-x-auto flex justify-center min-h-[120px] items-center">
             {mermaidSvg ? (
-              <div dangerouslySetInnerHTML={{ __html: mermaidSvg }} className="w-full flex justify-center" />
+              /* Fits the width; a tap opens it full size, because a flowchart
+                 shrunk to a phone's width is too small to read. */
+              <button
+                type="button"
+                onClick={() => setDiagramOpen(true)}
+                aria-label={`Open the diagram${payload.title ? `: ${payload.title}` : ''} full size`}
+                className="group relative w-full cursor-zoom-in"
+              >
+                <div dangerouslySetInnerHTML={{ __html: mermaidSvg }} className="flex w-full justify-center [&_svg]:h-auto [&_svg]:max-w-full" />
+                <span className="absolute right-0 top-0 rounded-lg bg-black/50 p-1.5 text-white">
+                  <ZoomIn className="h-4 w-4" aria-hidden />
+                </span>
+              </button>
             ) : mermaidError ? (
               <pre className="text-xs font-mono text-gray-600 p-4 bg-gray-50 rounded-lg w-full whitespace-pre-wrap">
                 {payload.source}
@@ -261,6 +274,19 @@ export const ContentBlockRenderer: React.FC<ContentBlockRendererProps> = ({
               </div>
             )}
           </div>
+          {mermaidSvg && (
+            <Sheet
+              open={diagramOpen}
+              onClose={() => setDiagramOpen(false)}
+              title={payload.title || 'Diagram'}
+              side="bottom"
+              zIndex={100}
+              className="max-h-[92vh]"
+              contentClassName="overflow-auto bg-white p-4"
+            >
+              <div dangerouslySetInnerHTML={{ __html: mermaidSvg }} className="min-w-[640px] [&_svg]:h-auto [&_svg]:w-full [&_svg]:max-w-none" />
+            </Sheet>
+          )}
         </div>
       );
     }
@@ -376,8 +402,8 @@ export const ContentBlockRenderer: React.FC<ContentBlockRendererProps> = ({
         <div className={`my-4 ${config.bg} border-l-4 ${config.border} rounded-r-xl px-4 py-3.5 flex items-start gap-3`}>
           <config.Icon className={`w-5 h-5 ${config.iconColor} shrink-0 mt-0.5`} />
           <div className={`${config.text} text-sm leading-relaxed`}>
-            {payload.title && <strong className="block font-bold mb-0.5">{payload.title}</strong>}
-            <p>{payload.text}</p>
+            {payload.title && <strong className="block font-bold mb-0.5"><InlineMarkdown>{payload.title}</InlineMarkdown></strong>}
+            <p><InlineMarkdown>{payload.text}</InlineMarkdown></p>
           </div>
         </div>
       );

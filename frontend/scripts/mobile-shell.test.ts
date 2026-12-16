@@ -230,27 +230,29 @@ check('the manifest offers catalogue and certificate shortcuts', () => {
   ok(urls.includes('/my-certificates'), 'shortcuts must include My certificates');
 });
 
-// --- lesson segment reader (Phase 3c) ---------------------------------------
+// --- lesson reader (COURSE_READING_REDESIGN_PLAN.md, phone A) --------------
 
-check('the mobile lesson reader chunks content into steps', () => {
-  // "No long pages": on phones the player swaps the continuous flow for
-  // one-step-at-a-time cards. These pins keep the wiring from silently
-  // reverting to a single scroll.
+check('a lesson is read on its own page with one Next and a quiet top bar', () => {
+  // The lesson used to sit inside the course sales page, under a toolbar of
+  // nine to eleven buttons, with two "Next step" buttons on screen at once.
+  const page = read('src/pages/courses/[slug]/learn/[lessonId].tsx');
+  ok(/aria-label="Reading settings"/.test(page), 'the top bar must offer the Aa settings');
+  ok(/aria-label="Contents"/.test(page), 'the top bar must open the contents');
+  ok((page.match(/aria-label="Lesson navigation"/g) || []).length === 1, 'exactly one Previous / Next bar');
   const player = read('src/components/courses/LessonPlayer.tsx');
-  ok(player.includes('MobileSegmentReader'), 'LessonPlayer must render the segment reader');
-  ok(player.includes('useMediaQuery'), 'LessonPlayer must gate the reader on a real media query');
-  ok(player.includes('writeLessonSegment'), 'step changes must be remembered for resume');
-  ok(fs.existsSync(path.join(ROOT, 'src/components/courses/MobileSegmentReader.tsx')), 'MobileSegmentReader.tsx is missing');
-  ok(
-    fs.existsSync(path.join(ROOT, 'src/lib/lessonSegments.ts')),
-    'lessonSegments.ts (per-device step resume) is missing'
-  );
-  const css = read('src/styles/globals.css');
-  ok(css.includes('.segment-fade'), 'segment swaps must use the opacity-only segment-fade animation');
-  ok(
-    /prefers-reduced-motion[\s\S]{0,400}\.segment-fade/.test(css),
-    'segment-fade must be disabled under prefers-reduced-motion'
-  );
+  ok(!/fixed inset-x-0/.test(player), 'the player must not draw its own fixed bar');
+  ok(!/ReaderComfort/.test(player), 'the old toolbar must stay gone');
+  ok(!fs.existsSync(path.join(ROOT, 'src/components/library/ReaderComfort.tsx')), 'ReaderComfort.tsx should be deleted');
+  ok(read('src/lib/navConfig.ts').includes('\\/learn\\/[^/]+$/.test(pathname)'), 'the reader must opt out of the site chrome');
+  ok(!/fonts\.googleapis\.com/.test(read('src/components/reader/ReaderSheets.tsx')), 'reading fonts are self-hosted');
+});
+
+check('old lesson links and old reading settings still work', () => {
+  const course = read('src/pages/courses/[slug].tsx');
+  ok(/query\.lesson/.test(course) && /redirect:/.test(course), 'old ?lesson= links must redirect to the reader');
+  const prefs = read('src/lib/readerPrefs.ts');
+  ok(prefs.includes("'tieedu.reader.v1'"), 'settings keep the old storage key');
+  ok(/md: 18, lg: 20, xl: 22/.test(prefs), 'the old A / A+ / A++ sizes are converted');
 });
 
 check('the quiz goes one-question-at-a-time on phones', () => {

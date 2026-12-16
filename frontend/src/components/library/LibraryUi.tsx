@@ -42,20 +42,28 @@ export const LibraryIcon: React.FC<{ name?: string | null; size?: number; classN
   return <Icon size={size} aria-hidden className={className} />;
 };
 
+// Titles are not part of a name: "Dr. Mahesh Kadam" is MK, not DM.
+const NAME_TITLES = /^(dr|prof|mr|mrs|ms|shri|smt|er|adv)\.?$/i;
 const initials = (name: string) =>
   name
     .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
+    .filter((p) => p && !NAME_TITLES.test(p))
+    // First and last name: "Venkateshwara Rao Mannem" is VM.
+    .filter((p, i, all) => i === 0 || i === all.length - 1)
     .map((p) => p[0]?.toUpperCase() || '')
     .join('');
 
 /** A round portrait with its focal point, or initials when there is no photo. */
-export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_url' | 'photo_focus'>; size?: number; className?: string }> = ({
-  author,
-  size = 40,
-  className = '',
-}) => {
+export const AuthorAvatar: React.FC<{
+  author: Pick<AuthorChip, 'name' | 'photo_url' | 'photo_focus'>;
+  size?: number;
+  className?: string;
+  /** `square` is the author profile page's large portrait. */
+  shape?: 'circle' | 'square';
+  /** Load early: the profile portrait is the first thing on its page. */
+  eager?: boolean;
+}> = ({ author, size = 40, className = '', shape = 'circle', eager = false }) => {
+  const round = shape === 'square' ? 'rounded-[20px]' : 'rounded-full';
   const src = author.photo_url ? apiAssetUrl(author.photo_url) : '';
   const style: React.CSSProperties = { width: size, height: size };
   if (src) {
@@ -66,9 +74,9 @@ export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_u
         alt=""
         width={size}
         height={size}
-        loading="lazy"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        className={`shrink-0 rounded-full object-cover ring-2 ring-[var(--bg-surface)] ${className}`}
+        className={`shrink-0 ${round} object-cover ring-2 ring-[var(--bg-surface)] ${className}`}
         style={{ ...style, objectPosition: author.photo_focus ? `${author.photo_focus.x}% ${author.photo_focus.y}%` : 'center' }}
       />
     );
@@ -76,7 +84,7 @@ export const AuthorAvatar: React.FC<{ author: Pick<AuthorChip, 'name' | 'photo_u
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-signal-soft font-bold text-link ring-2 ring-[var(--bg-surface)] ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center ${round} bg-signal-soft font-bold text-link ring-2 ring-[var(--bg-surface)] ${className}`}
       style={{ ...style, fontSize: Math.max(11, Math.round(size * 0.38)) }}
     >
       {initials(author.name)}
@@ -100,18 +108,22 @@ export const AuthorByline: React.FC<{
   const av = size === 'md' ? 40 : 24;
   const muted = tone === 'onDark' ? 'text-white/75' : 'text-muted';
   const strong = tone === 'onDark' ? 'text-white' : 'text-heading';
+  // On small bylines (cards) several names never fit: name the first author
+  // and count the rest, with one photo, instead of clipping initials.
+  const compact = size === 'sm' && authors.length > 1;
+  const shown = compact ? authors.slice(0, 1) : authors;
   return (
     <div className={`flex min-w-0 items-center gap-2.5 ${className}`}>
       <span className="flex -space-x-2">
-        {authors.slice(0, 3).map((a) => (
+        {(compact ? shown : authors.slice(0, 3)).map((a) => (
           <AuthorAvatar key={a.id} author={a} size={av} />
         ))}
       </span>
-      <p className={`min-w-0 truncate ${size === 'md' ? 'text-base' : 'text-sm'} ${muted}`}>
+      <p className={`min-w-0 ${size === 'md' ? 'text-base leading-snug' : 'truncate text-sm'} ${muted}`}>
         {prefix}{' '}
-        {authors.map((a, i) => (
+        {shown.map((a, i) => (
           <React.Fragment key={a.id}>
-            {i > 0 && (i === authors.length - 1 ? ' and ' : ', ')}
+            {i > 0 && (i === shown.length - 1 ? ' and ' : ', ')}
             {linked ? (
               <Link href={`/authors/${a.slug}`} className={`relative z-10 font-bold ${strong} hover:underline`}>
                 {a.name}
@@ -121,6 +133,7 @@ export const AuthorByline: React.FC<{
             )}
           </React.Fragment>
         ))}
+        {compact ? <span className={muted}> and {authors.length - 1} more</span> : null}
         {authors.length === 1 && authors[0].title ? <span className={muted}>, {authors[0].title}</span> : null}
       </p>
     </div>
@@ -163,17 +176,17 @@ export const AuthorCard: React.FC<{ author: AuthorProfile; compact?: boolean }> 
     <div className="flex items-center gap-3.5">
       <AuthorAvatar author={author} size={56} />
       <div className="min-w-0">
-        <p className="flex items-center gap-1 truncate font-display text-lg font-bold text-heading group-hover:text-link">
+        <p className="flex flex-wrap items-center gap-x-1 font-display text-lg font-bold leading-snug text-heading group-hover:text-link">
           {author.name}
           <BadgeCheck size={16} className="shrink-0 text-link" aria-label="Verified author" />
         </p>
-        {author.title && <p className="truncate text-sm text-muted">{author.title}</p>}
+        {author.title && <p className="line-clamp-2 text-[15px] text-muted">{author.title}</p>}
       </div>
     </div>
     {author.short_bio && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-body">{author.short_bio}</p>}
     <p className="mt-auto pt-4 text-sm font-semibold text-muted">
       {author.stats.courses} {author.stats.courses === 1 ? 'course' : 'courses'}
-      {author.stats.learners > 0 && <> · {author.stats.learners.toLocaleString('en-IN')} learners</>}
+      {author.stats.learners >= 50 && <> · {author.stats.learners.toLocaleString('en-IN')} learners</>}
     </p>
   </Link>
 );

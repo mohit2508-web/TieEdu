@@ -56,6 +56,8 @@ import {
   gradeExam,
   gradeQuiz,
   isLessonUnlocked,
+  isPreviewLesson,
+  isPreviewModule,
   lessonCompletionState,
   moduleTestConfigOf,
   moduleTestStateForLearner,
@@ -77,6 +79,7 @@ import {
   runCatalog,
   courseSignalsFor,
   courseBadges,
+  pickShowcase,
 } from '../lib/catalog';
 import {
   buildCertificatePdf,
@@ -254,6 +257,7 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
       category: courseCategoryLabel(course.category),
       outcomes: course.outcomes || [],
       thumbnail_url: course.thumbnail_url,
+      hero_image_url: course.hero_image_url || '',
       created_at: course.created_at,
       updated_at: course.updated_at,
 
@@ -358,7 +362,10 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
               // A locked-by-purchase lesson is also a stub, and for the same reason:
               // the blocks contain the teaching content and the video object holds
               // the URL. Browsing the syllabus must not hand over the course.
-              if (!access.granted) return lockedLessonStub(l, progress, access.reason || 'Enrol to unlock.');
+              // Free-preview modules open to signed-in learners on a paid course,
+              // still lesson by lesson.
+              const preview = !access.granted && !!userId && isPreviewModule(course, m.id);
+              if (!access.granted && !preview) return lockedLessonStub(l, progress, access.reason || 'Enrol to unlock.');
               if (isLessonClosedByPath(db, userId, course, m.id)) return lockedLessonStub(l, progress, CLOSED_BY_PATH);
               return gate.unlocked
                 ? lessonView(progress, l)
@@ -374,6 +381,8 @@ function courseView(db: any, userId: string | null, course: Course, role?: strin
       access,
       // Enough for the client to render the right button without a second request.
       certificate: own ? presentCertificate(db, own) : null,
+      // Leading modules a signed-in learner may take before buying (paid courses).
+      free_preview_modules: course.is_free ? 0 : Math.max(0, Math.floor(Number(course.free_preview_modules) || 0)),
       certificate_eligible: course.certificate_eligible,
       // The exam card's state (attempts, cooldown, pass). `null` when the course
       // has no exam, so the page can hide the section entirely.
@@ -590,6 +599,26 @@ coursesRouter.get('/', optionalAuth, (req: Request, res: Response) => {
   });
 });
 
+// GET /api/courses/showcase — the bookshelf on /courses.
+coursesRouter.get('/showcase', optionalAuth, (req: Request, res: Response) => {
+  const db = loadDb();
+  const userId = req.user?.id || null;
+  const published = publishedCourses(db);
+  const picked = pickShowcase(published, courseSignalsFor(db, published));
+  const signals = courseSignalsFor(db, picked);
+  const courses = picked.map((course) => {
+    const s = signals.get(course.id)!;
+    return {
+      ...catalogCard(db, userId, course, s, courseBadges(course, s, { topQuartile: false }), req.user?.role),
+      peek: orderedModules(course)
+        .slice(0, 6)
+        .map((m) => String(m.title || '').replace(/^Module\s+\d+\s*[—–:-]\s*/i, '').trim())
+        .filter(Boolean),
+    };
+  });
+  res.json({ status: 'success', courses });
+});
+
 // GET /api/courses/my — the learner's dashboard payload.
 coursesRouter.get('/my', requireAuth, (req: Request, res: Response) => {
   const db = loadDb();
@@ -618,6 +647,12 @@ coursesRouter.get('/my', requireAuth, (req: Request, res: Response) => {
         certificate_eligible: course.certificate_eligible,
         stats: courseStats(course),
         progress: state,
+        // The lesson "Continue" opens, so My courses can name it.
+        next_lesson: (() => {
+          const id = state.next_lesson_id;
+          const l: any = id ? orderedLessons(course).find((x: any) => x.id === id) : null;
+          return l ? { id: l.id, title: l.title, duration_minutes: Number(l.duration_minutes) || 0 } : null;
+        })(),
         enrolled_at: progress?.enrolled_at || null,
         last_activity_at: progress?.updated_at || null,
         lock_reason: courseLockReason(db, userId, course),
@@ -772,6 +807,25 @@ coursesRouter.get('/verify/:serial', rateLimit(60), (req: Request, res: Response
       xp_at_issue: certificate!.xp_at_issue,
       college: result.recipient?.college || null,
       verification_url: verificationUrlFor(certificate!.serial),
+      // What the certificate itself prints, for the verify page's certificate
+      // view: tier, score, hours, short skills, the course and its signers.
+      tier: certificate!.tier || null,
+      score_percent: certificate!.score_percent ?? null,
+      course_slug: course?.slug || null,
+      course_minutes: course
+        ? orderedModules(course).reduce(
+            (t: number, m: any) => t + (m.lessons || []).reduce((u: number, l: any) => u + (Number(l.duration_minutes) || 0), 0),
+            0
+          )
+        : null,
+      skills_short: (certificate!.skills || []).filter((x) => x && x.length <= 32 && !x.includes(': ')).slice(0, 5),
+      signers: course
+        ? courseAuthorIds(course)
+            .map((id) => libraryLookup(db).authorsById.get(id))
+            .filter(isPublicAuthor)
+            .slice(0, 2)
+            .map((a) => ({ name: a.name, role: 'Course author' }))
+        : [],
       // Fellowship certificates carry their evidence (all of it signed) and the
       // agent-layer expiry (not signed, like status: renewals must not re-sign).
       ...(certificate!.tier === ('fellowship' as any)
@@ -1077,7 +1131,10 @@ coursesRouter.get('/lessons/:lessonId', optionalAuth, (req: Request, res: Respon
   // Order matters: a paid course reports "buy it" even to a signed-in learner
   // who has not enrolled, because that is the more actionable message than the
   // prerequisite one they cannot act on either.
-  const gate = !access.granted
+  // A free-preview lesson opens to any signed-in learner, in order; signed-out
+  // visitors are asked to sign in rather than to buy.
+  const preview = !access.granted && isPreviewLesson(course, lesson.id);
+  const gate = !access.granted && !preview
     ? { unlocked: false, index: 0, reason: access.reason || 'Enrol to unlock this course.' }
     : userId
       ? isLessonUnlocked(progress, course, lesson.id)
@@ -1129,7 +1186,9 @@ coursesRouter.post('/lessons/:lessonId/progress', requireAuth, (req: Request, re
 
   const { course, lesson } = found;
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewLesson(course, lesson.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });
@@ -1229,7 +1288,9 @@ coursesRouter.post('/lessons/:lessonId/quiz', requireAuth, (req: Request, res: R
   if (!lesson.quiz) return res.status(400).json({ error: 'This lesson has no quiz' });
 
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewLesson(course, lesson.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });
@@ -1584,7 +1645,9 @@ coursesRouter.post('/:slug/module/:moduleId/test', requireAuth, (req: Request, r
   if (!test) return res.status(400).json({ error: 'This module has no test.' });
 
   const access = courseAccessState(db, userId, course, { role: req.user!.role });
-  if (!access.granted) return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  if (!access.granted && !isPreviewModule(course, mod.id)) {
+    return res.status(402).json({ error: access.reason, locked: true, price_inr: access.price_inr });
+  }
 
   const lock = courseLockReason(db, userId, course);
   if (lock) return res.status(403).json({ error: lock, locked: true });
@@ -1948,7 +2011,22 @@ coursesRouter.get('/certificates/:serial/download', requireAuth, async (req: Req
       code: 'linkedin_required',
     });
   }
-  const pdf = await buildCertificatePdf(certificate, course);
+  // Signed by the course's public authors (up to two) and by TiEEdu. The
+  // TiEEdu signer's name and role can be set with CERT_SIGNER_NAME / _ROLE.
+  const lib = libraryLookup(db);
+  const authorSigners = course
+    ? courseAuthorIds(course)
+        .map((id) => lib.authorsById.get(id))
+        .filter(isPublicAuthor)
+        .slice(0, 2)
+        .map((a) => ({ name: a.name, role: 'Course author' }))
+    : [];
+  const pdf = await buildCertificatePdf(certificate, course, {
+    signers: [
+      ...authorSigners,
+      { name: process.env.CERT_SIGNER_NAME || 'TiEEdu', role: process.env.CERT_SIGNER_ROLE || (process.env.CERT_SIGNER_NAME ? 'For TiEEdu' : 'Issuer') },
+    ],
+  });
 
   const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
   const fileName = `TiEEdu-Certificate-${certificate.serial}.pdf`;

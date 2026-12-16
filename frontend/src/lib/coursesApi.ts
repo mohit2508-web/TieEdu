@@ -37,6 +37,7 @@ import type {
   CourseLessonView,
   CatalogFilters,
   CourseCard,
+  ShowcaseCourse,
   CourseInstructor,
   ContentBlock,
 } from '@/types';
@@ -112,6 +113,14 @@ export const fetchCourse = async (slug: string): Promise<CourseDetail> => {
   if (!res.ok) throw await apiError(res, 'Course not found');
   const data = await res.json();
   return data.course;
+};
+
+/** The /courses bookshelf, in shelf order. Empty on any failure: the shelf simply does not show. */
+export const fetchCourseShowcase = async (): Promise<ShowcaseCourse[]> => {
+  const res = await apiFetch(`${COURSES}/showcase`);
+  if (!res.ok) return [];
+  const data = await res.json();
+  return data.courses || [];
 };
 
 /** Sibling courses for the detail page. Fetched separately so it can be optional. */
@@ -210,6 +219,22 @@ export const uploadCourseThumbnail = async (
   if (!res.ok) throw await apiError(res, 'Could not update the course cover');
   const data = await res.json();
   return { thumbnail_url: data?.course?.thumbnail_url ?? '' };
+};
+
+/** Upload or remove (no file) the course page's hero picture. Admin only. */
+export const uploadCourseHeroImage = async (
+  courseId: string,
+  file?: File | null,
+): Promise<{ hero_image_url: string }> => {
+  const form = new FormData();
+  if (file) form.append('file', file);
+  const url =
+    `${API_BASE_URL}/course-admin/courses/${encodeURIComponent(courseId)}/hero-image` +
+    (file ? '' : '?remove=1');
+  const res = await apiFetch(url, { method: 'POST', body: form });
+  if (!res.ok) throw await apiError(res, 'Could not update the hero image');
+  const data = await res.json();
+  return { hero_image_url: data?.course?.hero_image_url ?? '' };
 };
 
 // --- Learner: enrolment and progress ---------------------------------------

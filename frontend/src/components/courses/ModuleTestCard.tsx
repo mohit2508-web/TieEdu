@@ -96,7 +96,7 @@ export const ModuleTestCard: React.FC<{
         <div className="flex items-center gap-2">
           <Award size={16} className="text-link" />
           <h3 className="text-base font-bold text-[var(--ink)]">
-            Module test — {moduleTitle}
+            Module test: {moduleTitle.replace(/^Module\s+\d+\s*[—–-]\s*/i, '')}
           </h3>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
@@ -169,7 +169,7 @@ export const ModuleTestCard: React.FC<{
         <div className="flex items-center gap-2">
           <ClipboardCheck size={16} className="text-link" />
           <h3 className="text-base font-bold text-[var(--ink)]">
-            Module test — {moduleTitle}
+            Module test: {moduleTitle.replace(/^Module\s+\d+\s*[—–-]\s*/i, '')}
           </h3>
         </div>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
@@ -241,7 +241,7 @@ export const ModuleTestCard: React.FC<{
           <Lock size={16} className="text-[var(--text-muted)]" />
         )}
         <h3 className="text-base font-bold text-[var(--ink)]">
-          Module test — {moduleTitle}
+          Module test: {moduleTitle.replace(/^Module\s+\d+\s*[—–-]\s*/i, '')}
         </h3>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-[var(--text-body)]">

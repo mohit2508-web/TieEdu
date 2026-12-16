@@ -24,7 +24,35 @@ import {
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export const LessonQa: React.FC<{ lessonId: string; courseSlug: string }> = ({ lessonId, courseSlug }) => {
+/**
+ * The Q&A frame: a plain section, or (in the lesson reader) a closed
+ * `<details>` so the questions do not push the end of the lesson away.
+ */
+const Wrap: React.FC<{ collapsible?: boolean; id: string; title: React.ReactNode; children: React.ReactNode }> = ({
+  collapsible,
+  id,
+  title,
+  children,
+}) =>
+  collapsible ? (
+    <details className="mt-10 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <summary id={id} className="focus-ring flex min-h-[56px] cursor-pointer items-center px-5">
+        {title}
+      </summary>
+      <div className="px-5 pb-5">{children}</div>
+    </details>
+  ) : (
+    <section aria-labelledby={id} className="mt-10 border-t border-[var(--border-subtle)] pt-8">
+      <h3 id={id}>{title}</h3>
+      {children}
+    </section>
+  );
+
+export const LessonQa: React.FC<{ lessonId: string; courseSlug: string; collapsible?: boolean }> = ({
+  lessonId,
+  courseSlug,
+  collapsible,
+}) => {
   const { user } = useAuth();
   const [data, setData] = React.useState<LessonQaResponse | null>(null);
   const [ask, setAsk] = React.useState('');
@@ -64,17 +92,22 @@ export const LessonQa: React.FC<{ lessonId: string; courseSlug: string }> = ({ l
   const count = data.questions.length;
 
   return (
-    <section aria-labelledby={`qa-${lessonId}`} className="mt-10 border-t border-[var(--border-subtle)] pt-8">
-      <h3 id={`qa-${lessonId}`} className="inline-flex items-center gap-2 text-lg font-extrabold text-[var(--ink)]">
-        <MessageCircleQuestion size={20} aria-hidden className="text-link" /> Questions about this lesson
-        <span className="text-sm font-semibold text-[var(--text-muted)]">({count})</span>
-      </h3>
+    <Wrap
+      collapsible={collapsible}
+      id={`qa-${lessonId}`}
+      title={
+        <span className="inline-flex items-center gap-2 text-lg font-semibold text-[var(--ink)]">
+          <MessageCircleQuestion size={20} aria-hidden className="text-link" /> Questions about this lesson
+          <span className="text-base font-normal text-[var(--text-muted)]">({count})</span>
+        </span>
+      }
+    >
 
       {data.pinned.length > 0 && (
         <div className="mt-4 space-y-3">
           {data.pinned.map((p, i) => (
             <div key={i} className="rounded-2xl border border-[var(--brand-sky)]/40 bg-[var(--bg-surface)] p-4">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-link">
+              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-link">
                 <Pin size={13} aria-hidden /> Pinned by the author
               </p>
               <p className="mt-1.5 font-bold text-[var(--ink)]">{p.question}</p>
@@ -136,7 +169,7 @@ export const LessonQa: React.FC<{ lessonId: string; courseSlug: string }> = ({ l
           </ul>
         </>
       )}
-    </section>
+    </Wrap>
   );
 };
 
@@ -185,13 +218,13 @@ const QuestionItem: React.FC<{
               <p className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
                 <span className="font-bold text-[var(--ink)]">{a.user_name}</span>
                 {a.is_author && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-signal-soft px-2 py-0.5 text-[11px] font-bold text-link">
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-signal-soft px-2 py-0.5 text-[13px] font-semibold text-link">
                     <BadgeCheck size={12} aria-hidden /> Author
                   </span>
                 )}
-                {a.is_staff && !a.is_author && <span className="rounded-full bg-[var(--bg-surface-hover)] px-2 py-0.5 text-[11px] font-bold">TiEEdu team</span>}
+                {a.is_staff && !a.is_author && <span className="rounded-full bg-[var(--bg-surface-hover)] px-2 py-0.5 text-[13px] font-semibold">TiEEdu team</span>}
                 {a.pinned && (
-                  <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-link">
+                  <span className="inline-flex items-center gap-0.5 text-[13px] font-semibold text-link">
                     <Pin size={11} aria-hidden /> Pinned
                   </span>
                 )}

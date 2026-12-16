@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Head from 'next/head';
+import { CertificateBFit } from '@/components/courses/CertificateB';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Award, Download, ExternalLink, Lock } from 'lucide-react';
@@ -116,9 +117,39 @@ export default function MyCertificatesPage() {
         )}
 
         {user && !loading && certs.length === 0 && (
-          <p className="mt-16 text-center text-sm text-[var(--text-muted)]">
-            No certificates yet. Complete a certificate-eligible course to claim yours.
-          </p>
+          <section className="mt-8 flex flex-wrap items-center gap-8 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 sm:p-8">
+            <div className="min-w-0 flex-[1_1_360px]">
+              <CertificateBFit
+                maxWidth={480}
+                name="Your name"
+                courseTitle="The course you finish"
+                hours="Your hours"
+                issued="The day you finish"
+                signers={[{ name: 'Course author', role: 'Course author' }, { name: 'TiEEdu', role: 'Issuer' }]}
+              />
+            </div>
+            <div className="min-w-0 flex-[1_1_300px]">
+              <h2 className="font-display text-2xl font-semibold text-[var(--ink)]">Your first certificate is waiting</h2>
+              <p className="mt-2 text-[17px] leading-relaxed text-[var(--text-body)]">
+                Finish every lesson of a certificate course and pass its tests. Your certificate appears here, signed by the
+                authors, with a QR code anyone can scan to check it, ready to download and add to LinkedIn.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link
+                  href="/my-courses"
+                  className="focus-ring inline-flex min-h-[48px] items-center rounded-xl bg-[var(--brand-sky)] px-5 font-display text-[15px] font-semibold text-[var(--ink)]"
+                >
+                  Continue learning
+                </Link>
+                <Link
+                  href="/courses"
+                  className="focus-ring inline-flex min-h-[48px] items-center rounded-xl border border-[var(--border-strong)] px-5 text-[15px] font-semibold text-[var(--ink)]"
+                >
+                  Browse courses
+                </Link>
+              </div>
+            </div>
+          </section>
         )}
 
         {certs.length > 0 && (

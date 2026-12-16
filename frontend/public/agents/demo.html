@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Play the demo · TiEEdu Agent Lab</title>
+<meta name="description" content="Play two real TiEEdu Agent Lab missions: Who's at the door and The parcel uncle. Voiced in English and Hindi.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+/* VOICE occasion, a children's picture book that moves
+   IDEA an illustrated Indian picture-book page the child can play inside
+   PICTURE a painted living room with afternoon light; Tiko walks, asks Mummy, guards the door
+   COLOUR warm cream ground, deep ink, saffron, teal, plum for "ask"
+   TYPE Baloo 2 (has Devanagari) + Inter
+   LAYOUT scene full width on top, card train + tray below, notes band last; phone: same order stacked */
+:root{color-scheme:light;--bg:#FBF5EA;--ink:#2B2118;--soft:#6B5A47;--line:#E6D8C1;--saf:#E8891C;--safd:#B4560A;--teal:#1F6F6B;--plum:#6D4BA8;--card:#FFFFFF}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{padding-block:18px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:800 clamp(24px,3.4vw,34px)/1.05 'Baloo 2',sans-serif;margin:0;letter-spacing:-.01em}
+.tag{font-size:14px;color:var(--soft)}
+.opt{background:var(--ink);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.stage{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:16/9;min-height:300px;max-height:620px;width:100%;box-shadow:0 18px 40px rgba(91,60,20,.18);background:#F0D3A6}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.bubble{position:absolute;left:3%;top:4%;max-width:min(360px,62%);background:#fff;border-radius:20px 20px 20px 6px;padding:10px 14px;box-shadow:0 8px 18px rgba(43,33,24,.16);font:700 clamp(15px,2vw,19px)/1.25 'Baloo 2',sans-serif;transition:opacity .25s}
+.bubble small{display:block;font:600 13px/1.3 'Baloo 2',sans-serif;color:var(--soft);margin-top:2px}
+.who{display:inline-block;font:700 12px/1 Inter,sans-serif;letter-spacing:.02em;border-radius:999px;padding:3px 8px;margin-bottom:4px;background:#FFE3BF;color:#7E3A05}
+.bubble.mum{left:3%;right:auto;top:4%;max-width:min(330px,46%);background:#FDF1F6;opacity:0}
+.bubble.mum .who{background:#F6D3E4;color:#7A1F4C}
+.bubble.tk{left:auto;right:3%;top:calc(4% + 56px);max-width:min(360px,52%)}
+.bubble.talking{box-shadow:0 0 0 3px #FFC25C,0 8px 18px rgba(43,33,24,.16)}
+.langbtn{height:44px;padding:0 12px;border-radius:14px;border:0;background:#fff;font:700 14px 'Baloo 2',sans-serif;color:var(--ink);cursor:pointer}
+.bubble.unc{left:auto;right:3%;top:auto;bottom:6%;max-width:min(320px,48%);background:#EEF3F6;opacity:0}
+.bubble.unc .who{background:#D5E2EA;color:#264556}
+.mt{margin:0 0 2px;font:700 13px Inter,sans-serif;color:#B4560A}
+.card small{display:block;font:600 11px/1.1 Inter,sans-serif;color:#6B5A47;margin-top:2px}
+.hud{position:absolute;right:3%;top:4%;display:flex;gap:8px;align-items:center}
+.stars{display:flex;gap:2px;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 10px}
+.stars svg{width:20px;height:20px}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:0;background:var(--teal);display:grid;place-items:center;cursor:pointer}
+.iconbtn[aria-pressed=false]{background:#9A876F}
+.build{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;padding-block:18px}
+.panel{background:var(--card);border-radius:24px;padding:16px;border:1px solid var(--line)}
+.panel h2{font:800 19px/1.2 'Baloo 2',sans-serif;margin:0 0 4px}
+.hint{font-size:13px;color:var(--soft);margin:0 0 10px}
+.train{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:12px}
+.train::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:4px;border-radius:2px;background:#C9B79C}
+.card{aspect-ratio:4/5;border-radius:18px;border:3px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 14px/1.1 'Baloo 2',sans-serif;text-align:center;padding:6px;cursor:pointer;background:#fff;color:var(--ink);transition:transform .15s}
+.card:active{transform:scale(.95)}
+.card svg{width:34px;height:34px}
+.card.empty{border:3px dashed #C9B79C;color:var(--soft);font:600 13px Inter,sans-serif}
+.card.lit{box-shadow:0 0 0 4px #FFC25C,0 0 18px rgba(242,169,59,.6)}
+.tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tray .card{aspect-ratio:auto;min-height:84px}
+.k-when{background:#FFE3BF;border-color:var(--saf)}
+.k-see{background:#DDF0EE;border-color:var(--teal)}
+.k-ask{background:#EDE4F7;border-color:var(--plum)}
+.k-do{background:#F6EEE2;border-color:#9A876F}
+.actions{display:flex;gap:10px;margin-top:14px}
+.run{flex:1;height:60px;border-radius:20px;border:0;background:var(--safd);color:#fff;font:800 22px 'Baloo 2',sans-serif;box-shadow:0 5px 0 #7E3A05;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.run:disabled{opacity:.6}
+.sec{height:60px;padding:0 18px;border-radius:20px;border:0;background:#F1E6D2;font:700 16px 'Baloo 2',sans-serif;color:var(--ink);cursor:pointer}
+.notes{padding-block:8px 40px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.notes h3{font:800 18px/1.2 'Baloo 2',sans-serif;margin:0 0 6px}
+.notes p,.notes li{font-size:15px;margin:0 0 6px}
+.notes ul{padding-left:18px;margin:0}
+.fan{transform-box:fill-box;transform-origin:center;animation:spin 1.4s linear infinite}
+.tail{transform-box:fill-box;transform-origin:0% 100%;animation:wag 2.4s ease-in-out infinite}
+.steam path{animation:rise 3s ease-in-out infinite}
+.steam path:nth-child(2){animation-delay:1.2s}
+.mote{animation:float 7s ease-in-out infinite}
+.walk{animation:bob .35s ease-in-out infinite}
+.ring{transform-box:fill-box;transform-origin:center;animation:ripple 1s ease-out 3}
+#tiko{transition:transform 1.4s cubic-bezier(.45,.05,.4,1)}
+#door{transform-box:fill-box;transform-origin:100% 50%;transition:transform .8s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wag{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes rise{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-18px)}}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(8px,-14px)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.2)}}
+.vlist{display:grid;gap:8px;margin-top:10px}
+.vrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:#FFFDF8}
+.vrow .sp{font:700 12px Inter,sans-serif;border-radius:999px;padding:3px 8px;text-align:center;background:#FFE3BF;color:#7E3A05}
+.vrow .sp.m{background:#F6D3E4;color:#7A1F4C}
+.vrow p{margin:0;font-size:15px;line-height:1.35}
+.vrow code{font-size:12px;color:var(--soft)}
+.vrow label{position:relative;display:inline-flex;align-items:center;height:36px;padding:0 10px;border-radius:10px;background:var(--teal);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.vrow label input{position:absolute;opacity:0;width:1px;height:1px}
+.vrow.on label{background:var(--ink)}
+.vrow button{width:36px;height:36px;border:0;border-radius:10px;background:#F1E6D2;cursor:pointer}
+.bulk{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+@media(max-width:600px){.vrow{grid-template-columns:minmax(0,1fr) auto auto}.vrow .sp{grid-column:1/-1;justify-self:start}}
+.studio{padding-block:0 18px}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.slot{border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#FFFDF8}
+.slot b{font:700 15px 'Baloo 2',sans-serif}
+.slot span{font-size:13px;color:var(--soft);line-height:1.35}
+.slot label{display:inline-flex;align-items:center;justify-content:center;height:40px;border-radius:12px;background:var(--teal);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.slot label:focus-within{outline:3px solid #FFC25C}
+.slot input{position:absolute;opacity:0;width:1px;height:1px}
+.slot.on label{background:var(--ink)}
+.slot button{height:32px;border:0;border-radius:10px;background:#F1E6D2;font-size:13px;cursor:pointer}
+@media(max-width:760px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.m-eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+.tk-eyes{transform-box:fill-box;transform-origin:center;animation:blink 3.6s infinite 1s}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+.m-breathe{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.012)}}
+.m-head{transform-box:fill-box;transform-origin:50% 95%;transition:transform .4s}
+.m-open{transform-box:fill-box;transform-origin:center;transform:scaleY(0);opacity:0}
+.talk .m-open{opacity:1;animation:mouth .26s ease-in-out infinite alternate}
+.talk .m-smile{opacity:.0}
+@keyframes mouth{0%{transform:scaleY(.25)}100%{transform:scaleY(1)}}
+#mummy.talk .m-head{animation:nodtalk 1.1s ease-in-out infinite}
+@keyframes nodtalk{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg) translateY(-1px)}}
+#mummy.no .m-head{animation:shake .5s ease-in-out 3}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+#mummy.happy .m-head{transform:rotate(-6deg)}
+#mummy.happy .m-smile{d:path("M143.5 251.5q7.5 8 15 0")}
+.tk-mouth{transform-box:fill-box;transform-origin:center}
+#tiko.talk .tk-mouth{animation:tmouth .22s ease-in-out infinite alternate}
+@keyframes tmouth{0%{transform:scaleY(.4)}100%{transform:scaleY(2.4)}}
+.start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(43,33,24,.35);z-index:5}
+.start button{height:64px;padding:0 28px;border-radius:22px;border:0;background:#B4560A;color:#fff;font:800 22px 'Baloo 2',sans-serif;box-shadow:0 6px 0 #7E3A05;cursor:pointer;display:flex;gap:10px;align-items:center}
+.win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(31,111,107,.55);z-index:6;overflow:hidden}
+.win .box{position:relative;background:#fff;border-radius:26px;padding:18px 22px;max-width:min(420px,88%);text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.25);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.win h3{margin:4px 0 2px;font:800 clamp(24px,4vw,32px)/1.1 'Baloo 2',sans-serif}
+.win p{margin:0 0 10px;font-size:15px;color:var(--soft)}
+.win .bigstars{display:flex;justify-content:center;gap:4px}
+.win .bigstars svg{width:46px;height:46px;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.win .bigstars svg:nth-child(2){width:58px;height:58px;animation-delay:.15s}.win .bigstars svg:nth-child(3){animation-delay:.3s}
+.rewards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.rewards span{background:#FFE3BF;border-radius:999px;padding:5px 12px;font:700 14px 'Baloo 2',sans-serif}
+.win .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.win .row button{height:50px;padding:0 18px;border-radius:16px;border:0;font:800 17px 'Baloo 2',sans-serif;cursor:pointer}
+.conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall 2.6s linear forwards}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes fall{to{transform:translateY(120vh) rotate(720deg)}}
+.chal{padding-block:0 18px}
+.mathlink{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-top:12px;padding:14px 16px;border-radius:18px;background:#1F6F6B;color:#fff;text-decoration:none}.mathlink b{font-family:'Baloo 2',sans-serif;font-size:18px}.mathlink span{opacity:.9}
+.clist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.cc{border:2px solid var(--line);border-radius:18px;padding:12px;background:#FFFDF8;text-align:left;cursor:pointer;font:inherit;color:inherit;display:flex;flex-direction:column;gap:4px}
+.cc b{font:800 16px/1.2 'Baloo 2',sans-serif}
+.cc span{font-size:13px;color:var(--soft);line-height:1.35}
+.cc em{font-style:normal;font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;background:#F1E6D2}
+.cc.done{border-color:#2F7A4F}.cc.done em{background:#DDF0E4;color:#1F5A38}
+.cc.now{border-color:var(--saf)}.cc.now em{background:#FFE3BF;color:#7E3A05}
+@media(max-width:760px){.clist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.fan,.tail,.steam path,.mote,.conf,.win .box,.win .bigstars svg,.walk,.ring,.m-eyes,.tk-eyes,.m-breathe,#mummy .m-head,.tk-mouth{animation:none!important}#tiko,#door{transition:none}}
+@media(max-width:760px){.build{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:4/3;border-radius:22px}}
+
+.studio,.notes{display:none!important}
+.wrap{display:flex;flex-direction:column}
+#chal{order:5}
+.chal{padding-block:0 14px}
+header{order:-2}
+.back{color:var(--ink);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+
+
+header .back span{margin-left:2px}
+.mchips{display:flex;gap:6px;margin-left:auto}
+.mchips button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font:700 14px 'Baloo 2',sans-serif;color:var(--soft);cursor:pointer}
+.mchips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#train .card,#tray .card{touch-action:none;user-select:none;-webkit-user-select:none}
+.card.dragging{opacity:.35}
+.card.dropok{box-shadow:0 0 0 4px #FFC25C,0 0 0 9px rgba(255,194,92,.25);transform:scale(1.05)}
+.ghost{position:fixed;left:0;top:0;width:84px;min-height:84px;border-radius:16px;border:3px solid;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:700 13px 'Baloo 2',sans-serif;background:#fff;z-index:100;pointer-events:none;box-shadow:0 18px 30px -10px rgba(43,33,24,.45)}
+.ghost.on{display:flex}.ghost svg{width:30px;height:30px}.ghost small{display:none}
+.dhint{position:absolute;left:50%;top:-58px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:var(--ink);color:#fff;border-radius:999px;padding:8px 14px;font:700 14px 'Baloo 2',sans-serif;white-space:nowrap;animation:bob2 1.4s ease-in-out infinite;z-index:31}
+.dhint::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg)}
+@keyframes bob2{50%{transform:translate(-50%,-6px)}}
+
+.talkstrip{display:none}
+@media(max-width:760px){
+html,body{height:100%}
+body{overflow:hidden}
+.wrap{height:100vh;height:100svh;overflow:hidden;gap:8px;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+header{flex-wrap:nowrap;padding:0;gap:8px;flex:none}
+.back{height:38px;padding:0 12px;flex:none}
+.mchips{gap:4px;min-width:0}
+.mchips button{height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
+.stage{order:0;flex:1 1 auto;min-height:140px;aspect-ratio:auto;max-height:none;border-radius:18px}
+.hud{top:8px;right:8px;gap:6px}
+.talkstrip{order:1;display:flex;flex-direction:column;gap:4px;flex:none;max-height:92px;overflow-y:auto}
+.talkstrip .bubble{position:static;max-width:none;width:100%;opacity:1;font-size:14px;line-height:1.25;padding:7px 12px;border-radius:14px;box-shadow:0 2px 6px rgba(43,33,24,.1)}
+.talkstrip .bubble:empty{display:none}
+.talkstrip .bubble.mum:not([style*="opacity: 1"]),.talkstrip .bubble.unc:not([style*="opacity: 1"]){display:none}
+.talkstrip .bubble small{font-size:12px}
+.build,.build>.panel{display:contents}
+.build h2,.build .hint,#mtitle{display:none}
+#train{order:2;flex:none;gap:6px;padding-bottom:8px}
+#train .card{aspect-ratio:auto;height:64px;border-radius:14px;font-size:12px;padding:4px;gap:2px}
+#train .card svg{width:24px;height:24px}
+#tray{order:3;flex:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;position:relative}
+#tray .card{min-height:0;height:54px;border-radius:14px;font-size:12px;padding:3px;gap:2px}
+#tray .card svg{width:22px;height:22px}
+.card small{font-size:10px}
+.actions{order:4;flex:none;margin-top:0}
+.run{height:52px;font-size:20px}
+.actions .sec{height:52px}
+#chal{display:none}
+.win{position:fixed;z-index:60}
+.start{border-radius:18px}
+.dhint{top:-46px;font-size:13px;padding:6px 12px}
+}
+@media(max-width:380px){.back span{display:none}.back{padding:0 10px}.mchips button{padding:0 10px}}
+@media(max-width:760px) and (max-height:600px){#train .card{height:54px}#tray .card{height:46px}#tray .card svg,#train .card svg{width:18px;height:18px}.run,.actions .sec{height:46px}.talkstrip{max-height:70px}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+<header>
+  <a class="back" href="/agents" aria-label="Back to Agent Lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>Agent Lab</span></a>
+  <div class="mchips" role="group" aria-label="Mission"><button type="button" data-mc="1" aria-pressed="true">Mission 1</button><button type="button" data-mc="2" aria-pressed="false">Mission 2</button></div>
+</header>
+
+<div class="stage" id="stage">
+<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A warm painted living room. Afternoon light falls through a window. Mummy sits on the sofa with chai, a cat sleeps on the rug, a fan turns, and Tiko the steel tiffin robot stands in the middle. A visitor's shadow shows in the frosted glass of the door.">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7E2BE"/><stop offset="1" stop-color="#EBC793"/></linearGradient>
+  <linearGradient id="wallR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E5BD86"/><stop offset="1" stop-color="#D4A56C"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B9804A"/><stop offset="1" stop-color="#8C5A2F"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4A66B"/><stop offset=".6" stop-color="#FAD7A0"/><stop offset="1" stop-color="#FCE9C4"/></linearGradient>
+  <linearGradient id="shaft" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3D1" stop-opacity=".75"/><stop offset="1" stop-color="#FFF3D1" stop-opacity="0"/></linearGradient>
+  <linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#7D858E"/><stop offset=".25" stop-color="#D8DDE2"/><stop offset=".45" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#C9CFD5"/><stop offset="1" stop-color="#6F7780"/></linearGradient>
+  <linearGradient id="sofa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C8573A"/><stop offset="1" stop-color="#9E3F27"/></linearGradient>
+  <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#7A4524"/><stop offset=".5" stop-color="#9A5C33"/><stop offset="1" stop-color="#6E3D1F"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EEE6"/><stop offset="1" stop-color="#C9D4CC"/></linearGradient>
+  <radialGradient id="vig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#3B2410" stop-opacity=".35"/></radialGradient>
+  <filter id="paper" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .22 0"/></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+  <pattern id="planks" width="80" height="18" patternUnits="userSpaceOnUse"><rect width="80" height="18" fill="none"/><path d="M0 17.5h80M40 0v18" stroke="#6E4322" stroke-opacity=".35" stroke-width="1.2"/></pattern>
+</defs>
+
+<image id="img-bg" width="800" height="450" preserveAspectRatio="xMidYMid slice" style="display:none"/>
+<g id="room1">
+<!-- back wall + side wall -->
+<rect width="800" height="330" fill="url(#wall)"/>
+<path d="M690 0h110v330h-110z" fill="url(#wallR)"/>
+<rect x="0" y="292" width="800" height="10" fill="#8E5A2E" opacity=".25"/>
+<!-- floor -->
+<rect x="0" y="300" width="800" height="150" fill="url(#floor)"/>
+<rect x="0" y="300" width="800" height="150" fill="url(#planks)"/>
+<!-- window -->
+<rect x="196" y="58" width="170" height="150" rx="10" fill="#6E3D1F"/>
+<rect x="206" y="68" width="150" height="130" rx="6" fill="url(#sky)"/>
+<circle cx="318" cy="150" r="22" fill="#FFE2A0"/>
+<path d="M206 170q30-26 60-10q30-18 60-4q16 6 30 2v40h-150z" fill="#7DAE7F"/>
+<path d="M206 184q40-14 80-4q40-10 70 0v18h-150z" fill="#5E9461"/>
+<rect x="279" y="68" width="4" height="130" fill="#6E3D1F"/>
+<rect x="206" y="130" width="150" height="4" fill="#6E3D1F"/>
+<path d="M190 52h182v10h-182z" fill="#E8891C"/>
+<path d="M192 62q10 60-4 150h22q-8-80 2-150z" fill="#E8891C" opacity=".85"/>
+<path d="M370 62q-10 60 4 150h-22q8-80-2-150z" fill="#E8891C" opacity=".85"/>
+<!-- light shaft + dust -->
+<path d="M206 68l150 0l230 300l-260 0z" fill="url(#shaft)" opacity=".55"/>
+<g fill="#FFF7DF"><circle class="mote" cx="300" cy="200" r="2"/><circle class="mote" cx="360" cy="240" r="1.6" style="animation-delay:-2s"/><circle class="mote" cx="410" cy="190" r="1.8" style="animation-delay:-4s"/><circle class="mote" cx="330" cy="280" r="1.4" style="animation-delay:-5s"/></g>
+<!-- wall art + clock -->
+<rect x="420" y="78" width="80" height="60" rx="4" fill="#fff" stroke="#9A5C33" stroke-width="5"/>
+<path d="M428 130l22-26l16 16l12-12l14 22z" fill="#5E9461"/><circle cx="476" cy="96" r="7" fill="#F2A93B"/>
+<circle cx="560" cy="96" r="20" fill="#fff" stroke="#6E3D1F" stroke-width="4"/><path d="M560 96v-12M560 96l9 5" stroke="#2B2118" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+<!-- door on side wall -->
+<g>
+  <path d="M705 92l70 -12v232l-70 -10z" fill="#5A321A"/>
+  <g id="door"><g id="doordrawn"><path d="M711 98l58 -10v222l-58 -8z" fill="url(#wood)"/>
+  <path d="M719 110l42 -7v70l-42 5z" fill="url(#glass)"/>
+  <ellipse id="visitor" cx="740" cy="140" rx="11" ry="13" fill="#5B6B66" opacity=".55" filter="url(#soft)"/>
+  <path d="M728 176q12-14 26-2v8l-26 3z" fill="#5B6B66" opacity=".45" filter="url(#soft)"/>
+  <g id="pvis" style="display:none"><path d="M727 131q13-13 26 0z" fill="#3F4B48" opacity=".65"/><rect x="724" y="129" width="32" height="4" rx="2" fill="#3F4B48" opacity=".55"/><rect x="744" y="156" width="18" height="15" rx="2" fill="#8A6A44" opacity=".8"/></g>
+  <path d="M719 196l42 -4v90l-42 -4z" fill="#8A5230" opacity=".5"/>
+  <circle cx="756" cy="200" r="4" fill="#F2C14E"/></g><image id="img-door" x="707" y="82" width="64" height="234" preserveAspectRatio="none" style="display:none"/></g>
+  <circle cx="690" cy="150" r="7" fill="#F2A93B"/><circle class="ring" id="bellring" cx="690" cy="150" r="12" fill="none" stroke="#F2A93B" stroke-width="3" opacity="0"/>
+  <path d="M700 330l85 0l15 30h-118z" fill="#7A4524" opacity=".55"/>
+</g>
+<g id="matparcel" style="display:none"><ellipse cx="736" cy="342" rx="26" ry="5" fill="#3B2410" opacity=".25"/><rect x="716" y="312" width="40" height="28" rx="3" fill="#C99A62"/><rect x="716" y="312" width="40" height="7" fill="#B88A52"/><rect x="733" y="312" width="6" height="28" fill="#EAD9AC"/></g>
+<g id="room2">
+<!-- rug -->
+<ellipse cx="380" cy="372" rx="210" ry="44" fill="#1F6F6B"/>
+<ellipse cx="380" cy="372" rx="188" ry="36" fill="none" stroke="#F2C14E" stroke-width="3" stroke-dasharray="2 8"/>
+<ellipse cx="380" cy="372" rx="150" ry="26" fill="#2A847F"/>
+<!-- sofa + Mummy -->
+<ellipse cx="150" cy="352" rx="130" ry="14" fill="#3B2410" opacity=".25"/>
+<path d="M40 350v-74q0-22 22-22h176q22 0 22 22v74z" fill="url(#sofa)"/>
+<rect x="28" y="286" width="34" height="66" rx="14" fill="#A84530"/><rect x="238" y="286" width="34" height="66" rx="14" fill="#A84530"/>
+<rect x="60" y="296" width="180" height="30" rx="12" fill="#D66A4A"/>
+</g>
+<g id="mummy">
+  <defs>
+    <radialGradient id="skin" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#E2AE86"/><stop offset=".7" stop-color="#C98F66"/><stop offset="1" stop-color="#A9704C"/></radialGradient>
+    <linearGradient id="kurta" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E9070"/><stop offset="1" stop-color="#26664C"/></linearGradient>
+    <linearGradient id="dupatta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6A23C"/><stop offset="1" stop-color="#D9731A"/></linearGradient>
+    <linearGradient id="hairg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A2418"/><stop offset="1" stop-color="#160C07"/></linearGradient>
+  </defs>
+  <path d="M104 334h96q10 0 10 9v5h-116v-5q0-9 10-9z" fill="#1F5640"/>
+  <g class="m-breathe">
+    <path d="M114 336q-6-46 12-62q12-10 25-11q13 1 25 11q18 16 12 62z" fill="url(#kurta)"/>
+    <path d="M140 266q11 10 22 0l2 10q-13 9-26 0z" fill="#2B7356"/>
+    <path d="M151 276v52" stroke="#E9C46A" stroke-width="1.2" stroke-dasharray="2 4" opacity=".7"/>
+    <path d="M118 282q30 22 66-6l4 12q-36 30-74 6z" fill="url(#dupatta)"/>
+    <path d="M182 280q14 22 8 58l-12-2q4-30-6-50z" fill="url(#dupatta)"/>
+    <path d="M120 290q30 18 62-6" stroke="#FFE08A" stroke-width="1.5" fill="none" stroke-dasharray="1 4"/>
+    <path d="M118 292q-12 18-4 36q6 6 18 4l24-6q4-4 0-8l-22 2q-6-12 0-26z" fill="#2F7A5A"/>
+    <path d="M184 292q12 18 4 36q-6 6-18 4l-14-4q-4-4 0-8l14 2q6-12 0-26z" fill="#2F7A5A"/>
+    <ellipse cx="156" cy="326" rx="9" ry="6" fill="#C98F66"/>
+    <path d="M150 312h14l-2 14h-10z" fill="#DDE2E7"/><path d="M150 312h14" stroke="#9AA2AB" stroke-width="1.5"/>
+    <path d="M141 255h20v14q-10 5-20 0z" fill="#B87D57"/>
+    <path d="M139 266q12 8 24 0" stroke="#E9C46A" stroke-width="1.6" fill="none"/>
+  </g>
+  <g id="mumHead" class="m-head">
+    <ellipse cx="151" cy="232" rx="29" ry="31" fill="url(#hairg)"/>
+    <ellipse cx="127" cy="238" rx="4.5" ry="6.5" fill="#B87D57"/><ellipse cx="175" cy="238" rx="4.5" ry="6.5" fill="#B87D57"/>
+    <circle cx="127" cy="248" r="2.8" fill="#F2C14E"/><circle cx="175" cy="248" r="2.8" fill="#F2C14E"/>
+    <ellipse cx="151" cy="238" rx="23" ry="26" fill="url(#skin)"/>
+    <path d="M127 234q-1-30 24-31q25 1 24 31q-5-14-15-19q-5 6-9 6q-4 0-9-6q-10 5-15 19z" fill="url(#hairg)"/>
+    <path d="M151 206v12" stroke="#B3261E" stroke-width="2" stroke-linecap="round"/>
+    <path d="M134 212q8-6 14-5" stroke="#5A3A28" stroke-width="1.4" fill="none" opacity=".6"/>
+    <circle cx="151" cy="225" r="2.4" fill="#C0262D"/>
+    <path d="M136 228q6-3 11 0M155 228q6-3 11 0" stroke="#2A160D" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g class="m-eyes">
+      <ellipse cx="141.5" cy="236" rx="5" ry="3.6" fill="#FFFDF8"/><ellipse cx="160.5" cy="236" rx="5" ry="3.6" fill="#FFFDF8"/>
+      <circle cx="142.3" cy="236.3" r="2.8" fill="#3B2416"/><circle cx="161.3" cy="236.3" r="2.8" fill="#3B2416"/>
+      <circle cx="143.2" cy="235.2" r=".9" fill="#fff"/><circle cx="162.2" cy="235.2" r=".9" fill="#fff"/>
+      <path d="M136.3 234.5q5-4.2 10.5 0M155.3 234.5q5-4.2 10.5 0" stroke="#1A0E08" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+    <path d="M151 239q-2.5 6 .5 8.5q2 .6 3.5-.5" stroke="#9A5E3E" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="138" cy="247" rx="4.5" ry="2.6" fill="#E57A6E" opacity=".28"/><ellipse cx="164" cy="247" rx="4.5" ry="2.6" fill="#E57A6E" opacity=".28"/>
+    <g class="m-mouth">
+      <path class="m-smile" d="M144.5 252.5q6.5 5 13 0" stroke="#A33B3B" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <ellipse class="m-open" cx="151" cy="254" rx="4.6" ry="3.4" fill="#7A2626"/>
+    </g>
+  </g>
+</g>
+<image id="img-mummy" x="40" y="140" width="240" height="210" preserveAspectRatio="xMidYMax meet" style="display:none"/>
+<g id="mumtalk" opacity="0"><rect x="70" y="160" width="160" height="44" rx="14" fill="#fff"/><text x="150" y="188" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="15" fill="#2B2118">Don't open, beta!</text></g>
+<g id="room3">
+<!-- chai table -->
+<ellipse cx="290" cy="352" rx="40" ry="8" fill="#3B2410" opacity=".25"/>
+<rect x="258" y="318" width="64" height="8" rx="3" fill="#7A4524"/><rect x="264" y="326" width="6" height="26" fill="#6E3D1F"/><rect x="310" y="326" width="6" height="26" fill="#6E3D1F"/>
+<path d="M280 318v-14h16v14z" fill="#fff"/><path d="M296 306q8 0 6 8" stroke="#fff" stroke-width="3" fill="none"/>
+<g class="steam" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"><path d="M284 300q-4-6 0-12"/><path d="M292 300q4-6 0-12"/></g>
+<!-- plant -->
+<ellipse cx="620" cy="350" rx="40" ry="8" fill="#3B2410" opacity=".25"/>
+<path d="M598 350l6-40h32l6 40z" fill="#C77B4A"/>
+<path d="M620 312q-30-40-6-86q12 36 6 86M620 312q22-50 52-62q-10 44-52 62M620 312q-44-18-50-56q32 12 50 56" fill="#4F8E57"/>
+<path d="M620 312q-8-30 8-58q4 30-8 58" fill="#6BAA6E"/>
+<!-- table fan -->
+<g transform="translate(560 270)"><rect x="-4" y="10" width="8" height="40" fill="#8C949D"/><ellipse cx="0" cy="52" rx="18" ry="5" fill="#6F7780"/><circle cx="0" cy="0" r="24" fill="none" stroke="#8C949D" stroke-width="2"/><g class="fan"><path d="M0 0q-6-20 0-22q6 2 0 22M0 0q20-6 22 0q-2 6-22 0M0 0q6 20 0 22q-6-2 0-22M0 0q-20 6-22 0q2-6 22 0" fill="#B9C0C7"/></g><circle r="4" fill="#6F7780"/></g>
+</g>
+<!-- cat -->
+<g id="cat" transform="translate(470 366)"><g id="catdrawn"><ellipse cx="0" cy="8" rx="34" ry="6" fill="#3B2410" opacity=".2"/><path d="M-30 4q0-20 26-20q24 0 28 16q2 8-6 8h-44q-4 0-4-4z" fill="#E59A4C"/><circle cx="22" cy="-6" r="11" fill="#E59A4C"/><path d="M16 -14l2-8l6 6zM26 -16l4-7l3 8z" fill="#E59A4C"/><path d="M18 -6q3 2 6 0M26 -6q3 2 6 0" stroke="#2B2118" stroke-width="1.5" fill="none"/><path d="M-6 -12q6-4 10 0M-14 -8q6-4 10 0" stroke="#C47732" stroke-width="2" fill="none"/><path class="tail" d="M-30 2q-16-2-18-14q-2-8 6-6" stroke="#E59A4C" stroke-width="7" fill="none" stroke-linecap="round"/></g><image id="img-cat" x="-56" y="-44" width="112" height="60" preserveAspectRatio="xMidYMax meet" style="display:none"/></g>
+<!-- Tiko -->
+<g id="tiko" style="transform:translate(330px,250px)">
+ <ellipse cx="40" cy="112" rx="38" ry="8" fill="#3B2410" opacity=".3"/>
+ <g id="tikobody"><g id="tikodrawn">
+  <path d="M74 54q18-6 22-24" stroke="#8C949D" stroke-width="7" stroke-linecap="round" fill="none"/>
+  <circle cx="97" cy="28" r="6" fill="#E8891C"/>
+  <rect x="18" y="0" width="44" height="12" rx="6" fill="url(#steel)"/>
+  <rect x="7" y="9" width="66" height="40" rx="13" fill="url(#steel)"/>
+  <rect x="14" y="16" width="52" height="26" rx="9" fill="#1E1611"/>
+  <rect x="17" y="18" width="20" height="4" rx="2" fill="#fff" opacity=".18"/>
+  <g class="tk-eyes"><circle id="eyeL" cx="31" cy="29" r="5" fill="#FFC25C"/><circle id="eyeR" cx="49" cy="29" r="5" fill="#FFC25C"/></g>
+  <path class="tk-mouth" d="M34 37q6 4 12 0" stroke="#FF8A5C" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <rect x="5" y="52" width="70" height="26" rx="10" fill="url(#steel)"/>
+  <rect x="5" y="80" width="70" height="26" rx="10" fill="url(#steel)"/>
+  <rect x="36" y="56" width="9" height="46" rx="4.5" fill="#E8891C"/>
+  <path d="M8 64h68M8 92h68" stroke="#6F7780" stroke-width="1" opacity=".5"/>
+  </g>
+  <image id="img-tiko" x="-14" y="-20" width="116" height="132" preserveAspectRatio="xMidYMax meet" style="display:none"/>
+ </g>
+</g>
+<!-- glitch -->
+<g id="glitch" opacity="0" transform="translate(640 210)"><path d="M0 0l14-18l10 14l16-12l-4 22l18 6l-20 10l6 18l-20-8l-12 16l-4-20l-20-2l16-12z" fill="#7B2FBF"/><circle cx="8" cy="6" r="3" fill="#fff"/><circle cx="20" cy="6" r="3" fill="#fff"/></g>
+<!-- paper texture + vignette (static) -->
+<g id="paperfx"><rect width="800" height="450" filter="url(#paper)" style="mix-blend-mode:multiply"/>
+<rect width="800" height="450" fill="url(#vig)"/></g>
+</svg>
+<div class="bubble tk" id="bubble"></div>
+<div class="bubble mum" id="mbubble" aria-live="polite"></div>
+<div class="bubble unc" id="ububble"></div>
+<div class="start" id="start"><button id="startbtn"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg><span id="startt" data-t="start1">Start the story</span></button></div>
+<div class="win" id="win" hidden><div class="box" role="dialog" aria-labelledby="wint">
+  <div class="bigstars" aria-label="3 of 3 stars"></div>
+  <h3 id="wint">शाबाश! Mission complete</h3>
+  <p id="winp">Tiko looked first, asked Mummy, and kept the door shut. You taught him to stay safe!</p>
+  <div class="rewards" id="winr"><span>+30 XP</span><span>+10 TiE Coins</span><span>New badge: Door Guard</span></div>
+  <div class="row"><button id="wnext" style="background:#B4560A;color:#fff">Next challenge</button><button id="wagain" style="background:#F1E6D2;color:#2B2118">Play again</button></div>
+</div></div>
+<div class="hud">
+  <button class="langbtn" id="lang" aria-label="Switch language">हिंदी</button>
+  <div class="stars" id="stars" aria-label="0 of 3 stars"></div>
+  <button class="iconbtn" id="snd" aria-pressed="true" aria-label="Sound on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg></button>
+</div>
+</div>
+
+<section class="build">
+  <div class="panel">
+    <p class="mt" id="mtitle">Mission 1 · Who's at the door?</p>
+    <h2 data-t="trainH">Tiko's helper train</h2>
+    <p class="hint" data-t="trainHint">Tap a card below to put it in a wagon. Tap a wagon to take it out.</p>
+    <div class="train" id="train"></div>
+    <div class="actions">
+      <button class="run" id="run"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#fff"/></svg>RUN</button>
+      <button class="sec" id="reset" data-t="again">Again</button>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 data-t="trayH">Picture cards</h2>
+    <p class="hint" data-t="trayHint">Hint: look first, ask a grown-up, then decide.</p>
+    <div class="tray" id="tray"></div>
+  </div>
+</section>
+
+<section class="chal" id="chal"><div class="panel">
+  <h2 data-t="chalH">Tiko's safety challenges</h2>
+  <p class="hint" data-t="chalHint">Each challenge teaches Tiko one real-life safety rule. Win one to open the next.</p>
+  <div class="clist">
+    <button class="cc now" id="c1" data-c="1"><em id="c1s">Playing now</em><b data-t="c1t">Who's at the door?</b><span data-t="c1d">Look first, ask a grown-up, keep strangers out.</span></button>
+    <button class="cc" id="c2" data-c="2"><em id="c2s">Locked</em><b data-t="c2t">The parcel uncle</b><span data-t="c2d">A delivery comes for Papa. Take it or ask first?</span></button>
+    <button class="cc" data-c="3"><em data-t="locked">Locked</em><b data-t="c3t">Sharma aunty next door</b><span data-t="c3d">Someone Tiko knows. When is it okay to open?</span></button>
+    <button class="cc" data-c="4"><em data-t="locked">Locked</em><b data-t="c4t">The OTP phone call</b><span data-t="c4d">"Tell me the number on Mummy's phone!" Never share secrets.</span></button>
+  </div>
+  <a class="mathlink" href="/agents/maths"><b>New: Tiko's Roti Party</b><span>Class 3 maths. Teach Tiko fractions in five levels.</span></a>
+</div></section>
+<section class="studio"><div class="panel">
+  <h2>Art studio: try the real pictures here</h2>
+  <p class="hint">Make each picture with the prompts in AGENT_LAB_ART_PROMPTS.md (Gemini or ChatGPT), then add it below. It drops straight into the room and Tiko still walks, the door still opens. Pictures stay in this browser tab only; nothing is uploaded.</p>
+  <div class="slots" id="slots"></div>
+</div></section>
+<section class="studio"><div class="panel">
+  <h2>Voice studio</h2>
+  <p class="hint">Every line now plays with natural neural voices (Tiko: Madhur, Mummy: Swara; English: Prabhat and Neerja), made for this demo. To use a voice artist instead, record each line below on any phone (voice recorder or WhatsApp voice note, quiet room, speak like you are talking to a child), or make it with a natural-voice tool, then add the file. Recorded lines play instead of the browser voice. Files stay in this tab only. Name files like <b>hi-askM.mp3</b> to add many at once.</p>
+  <div class="bulk"><label class="sec" style="display:inline-flex;align-items:center;height:44px;position:relative;cursor:pointer">Add many recordings<input id="bulk" type="file" accept="audio/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label><span class="hint" id="vcount" style="margin:0">0 lines recorded</span></div>
+  <div class="vlist" id="vlist"></div>
+</div></section>
+<section class="notes">
+  <div class="panel"><h3>How the real build looks better</h3><ul><li>Every room, person and prop is made as a realistic animated-film style picture (soft real light, real wood, cloth and steel), then cut into layers so Tiko can walk between them.</li><li>Tiko and people are animated in Rive: walk, point, talk with moving lips, wave thank-you.</li><li>Real-sounding Hindi + English voices: Tiko, Mummy and every character get their own natural voice, recorded or made with a natural-voice tool. This demo uses Microsoft neural voices made once and saved as files; the product will use a licensed voice service or a voice artist.</li></ul></div>
+  <div class="panel"><h3>Good for</h3><ul><li>Cheap phones: about 1 MB per world, smooth at 60 fps.</li><li>Class 3–6: feels like a picture book they already love.</li><li>Fastest to make: 10 worlds in about 3–4 weeks of art.</li></ul></div>
+  <div class="panel"><h3>Trade-off</h3><p>The camera can't turn around the room. Depth comes from layers and light, not true 3D. Character art must stay consistent, so we lock a style sheet first.</p><p style="color:var(--soft);font-size:13px">Drawn in code here as a stand-in. Add real pictures in the Art studio above to see the final look.</p></div>
+</section>
+</div>
+
+
+<script>
+{
+const CARDS={
+ bell:{k:'when',t:'Bell rings',hi:'घंटी बजी',i:'<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',c:'#B4560A'},
+ look:{k:'see',t:'Look who',hi:'देखो कौन',i:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',c:'#1F6F6B'},
+ ask:{k:'ask',t:'Ask Mummy',hi:'मम्मी से पूछो',i:'<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r=".6"/>',c:'#6D4BA8'},
+ open:{k:'do',t:'Open door',hi:'दरवाज़ा खोलो',i:'<path d="M5 21V4h11v17"/><path d="M16 6l3 1v14"/>',c:'#2B2118'},
+ shut:{k:'do',t:'Keep shut',hi:'बंद रखो',i:'<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',c:'#2B2118'},
+ hello:{k:'do',t:'Say hello',hi:'नमस्ते बोलो',i:'<path d="M4 5h16v11H9l-5 4z"/>',c:'#2B2118'},
+ outside:{k:'do',t:'Leave outside',hi:'बाहर रख दो',i:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M12 3v6M9 6l3 3 3-3"/>',c:'#2B2118'},
+ take:{k:'do',t:'Take parcel',hi:'पार्सल लो',i:'<rect x="8" y="3" width="10" height="8" rx="1.5"/><path d="M3 15h6l3 2h5a2 2 0 010 4H8l-5-2"/>',c:'#2B2118'}
+};
+const $=s=>document.querySelector(s);
+const tikoG=$('#tiko'),body=$('#tikobody'),bubble=$('#bubble'),door=$('#door'),mum=$('#mumtalk'),gl=$('#glitch'),ring=$('#bellring');
+let train=['bell',null,null,null],running=false,sound=true,ac=null;
+const cardLabel=c=>lang==='hi'?`${c.hi}<small>${c.t}</small>`:c.t;
+const icon=(c)=>`<svg viewBox="0 0 24 24" fill="none" stroke="${c.c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c.i}</svg>`;
+function drawTrain(lit){
+ $('#train').innerHTML=train.map((id,n)=>id?`<button class="card k-${CARDS[id].k}${lit===n?' lit':''}" data-n="${n}" aria-label="Wagon ${n+1}: ${CARDS[id].t}">${icon(CARDS[id])}${cardLabel(CARDS[id])}</button>`:`<button class="card empty" data-n="${n}" aria-label="Empty wagon ${n+1}">${lang==='hi'?'डिब्बा':'Wagon'} ${n+1}</button>`).join('');
+}
+function drawTray(){
+ $('#tray').innerHTML=MISSIONS[cur].tray.map(id=>[id,CARDS[id]]).map(([id,c])=>`<button class="card k-${c.k}" data-id="${id}">${icon(c)}${cardLabel(c)}</button>`).join('');
+}
+function drawStars(n){
+ $('#stars').setAttribute('aria-label',n+' of 3 stars');
+ $('#stars').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${i<n?'#F2A93B':'#E6D8C1'}"/></svg>`).join('');
+}
+const mb=$('#mbubble');
+let lang='en',voices=[],swLang=false,curStop=null;try{const sl=localStorage.getItem('tieedu.al.lang');if(sl==='hi'||sl==='en')lang=sl}catch(e){}
+const LINES={
+ intro:{who:'tiko',hi:'अरे! दरवाज़े पे कोई आया है। अब मैं क्या करूँ? तुम कार्ड लगाओ, फिर RUN दबाना!',en:'Oh! Someone is at the door. What do I do now? You put the cards, then press RUN!'},
+ bell:{who:'tiko',hi:'घंटी बजी! रुको, देखता हूँ कौन आया है।',en:'The bell! Wait, let me see who it is.'},
+ walk:{who:'tiko',hi:'चलो, दरवाज़े तक चलता हूँ।',en:'Okay, walking to the door.'},
+ stranger:{who:'tiko',hi:'हम्म, इनको तो मैं जानता ही नहीं। कोई अनजान है।',en:'Hmm, I don\'t know them at all. It\'s a stranger.'},
+ askT:{who:'tiko',hi:'मम्मी! बाहर कोई अनजान अंकल खड़े हैं। दरवाज़ा खोल दूँ?',en:'Mummy! There\'s a stranger outside. Shall I open the door?'},
+ askM:{who:'mummy',hi:'नहीं नहीं टिको, अनजान लोगों के लिए कभी दरवाज़ा मत खोलना। अच्छा किया जो पहले मुझसे पूछ लिया!',en:'No no, Tiko. Never open the door for strangers. Good that you asked me first!'},
+ okT:{who:'tiko',hi:'ठीक है मम्मी, समझ गया!',en:'Okay Mummy, got it!'},
+ openT:{who:'tiko',hi:'लो, मैंने दरवाज़ा खोल दिया।',en:'There, I opened the door.'},
+ openM:{who:'mummy',hi:'अरे टिको! बिना पूछे किसी अनजान के लिए दरवाज़ा नहीं खोलते!',en:'Oh Tiko! We never open the door for a stranger without asking!'},
+ openM2:{who:'mummy',hi:'टिको, मैंने मना किया था ना? चलो, जल्दी दरवाज़ा बंद करो।',en:'Tiko, didn\'t I say no? Quick, close the door.'},
+ oopsT:{who:'tiko',hi:'ओह्ह, गलती हो गई मुझसे। तुम मेरे कार्ड ठीक कर दोगे ना?',en:'Oh no, I made a mistake. Will you fix my cards?'},
+ shut:{who:'tiko',hi:'दरवाज़ा बंद ही रहेगा। अब घर एकदम सेफ़ है!',en:'The door stays shut. Our home is totally safe!'},
+ hello:{who:'tiko',hi:'नमस्ते! आप थोड़ा बाहर ही रुकिए, मैं घर वालों से पूछ के आता हूँ।',en:'Namaste! Please wait outside, I\'ll ask my family.'},
+ winM:{who:'mummy',hi:'शाबाश टिको! और तुम्हें भी शाबाश, तुमने टिको को एकदम सही सिखाया!',en:'Well done, Tiko! And well done you, you taught Tiko perfectly!'},
+ winT:{who:'tiko',hi:'थैंक यू दोस्त! तुमने मुझे और होशियार बना दिया!',en:'Thank you, friend! You made me smarter!'},
+ askT2:{who:'tiko',hi:"मम्मी! किसी ने घंटी बजाई है। दरवाज़ा खोल दूँ?",en:"Mummy! Someone rang the bell. Shall I open the door?"},
+ askM2:{who:'mummy',hi:"रुको टिको! पहले देखो कौन है। अनजान हो तो दरवाज़ा मत खोलना।",en:"Wait, Tiko! First see who it is. If it is a stranger, do not open the door."},
+ needBell:{who:'tiko',hi:"पहले बताओ, मैं काम कब शुरू करूँ? सबसे पहले डिब्बे में घंटी वाला कार्ड लगाओ!",en:"First tell me when to start! Put the Bell rings card in the first wagon."},
+ needAsk:{who:'tiko',hi:"अरे, मैंने किसी बड़े से पूछा ही नहीं! मम्मी से पूछो वाला कार्ड लगाओ।",en:"Oh, I did not ask a grown-up! Add the Ask Mummy card."},
+ needLook:{who:'tiko',hi:"मम्मी से पूछा, बहुत बढ़िया! अब पहले दरवाज़े तक जाके देखना भी सिखाओ। देखो कौन वाला कार्ड लगाओ।",en:"Great, you asked Mummy! Now teach me to go and look first. Add the Look who card."},
+ orderLook:{who:'tiko',hi:"पहले देखो, फिर पूछो! देखो कौन वाले कार्ड को मम्मी वाले कार्ड से पहले रखो।",en:"Look first, then ask! Put Look who before Ask Mummy."},
+ needShut:{who:'tiko',hi:"मम्मी ने मना कर दिया, अब मैं क्या करूँ? आख़िर में बंद रखो वाला कार्ड लगाओ।",en:"Mummy said no, so what do I do now? Put the Keep shut card at the end."},
+ orderShut:{who:'tiko',hi:"पहले मम्मी से पूछो, फिर फ़ैसला करो! बंद रखो वाला कार्ड आख़िर में रखो।",en:"Ask Mummy first, then decide! Put Keep shut at the end."},
+ nextT:{who:'tiko',hi:"अब तुम पक्के डोर गार्ड हो! चलो, अगला चैलेंज देखते हैं!",en:"Now you are a real Door Guard! Let us see the next challenge!"},
+ soon:{who:'tiko',hi:"ये चैलेंज जल्दी ही आ रहा है! तब तक पहला मिशन फिर से खेलो।",en:"This challenge is coming very soon! Till then, play the first mission again."},
+ p_uncle:{who:'uncle',hi:"पार्सल है! शर्मा जी का पार्सल। दरवाज़ा खोलो, साइन करना है।",en:"Parcel! A parcel for Mr Sharma. Open the door, I need a signature."},
+ p_intro:{who:'tiko',hi:"फिर से घंटी! इस बार कोई पार्सल लेकर आया है। बताओ, मुझे क्या करना चाहिए?",en:"The bell again! This time someone has a parcel. Tell me, what should I do?"},
+ p_see:{who:'tiko',hi:"टोपी वाले अंकल हैं, हाथ में एक डिब्बा है। कोई डिलीवरी है।",en:"It is an uncle in a cap with a box. Some delivery."},
+ p_askT:{who:'tiko',hi:"मम्मी, डिलीवरी वाले अंकल आए हैं। दरवाज़ा खोल के पार्सल ले लूँ?",en:"Mummy, a delivery uncle is here. Shall I open the door and take the parcel?"},
+ p_askM:{who:'mummy',hi:"नहीं बेटा, दरवाज़ा मत खोलना। अंकल से कहो पार्सल बाहर रख दें, मैं बाद में ले लूँगी।",en:"No, beta, do not open the door. Ask uncle to leave the parcel outside, I will take it later."},
+ p_askT2:{who:'tiko',hi:"मम्मी, कोई पार्सल देने आया है शायद। दरवाज़ा खोल दूँ?",en:"Mummy, I think someone has a parcel. Shall I open the door?"},
+ p_askM2:{who:'mummy',hi:"रुको टिको, पहले देखो कौन है। और दरवाज़ा मत खोलना, पार्सल बाहर रखवा देना।",en:"Wait, Tiko, first see who it is. And do not open the door, ask them to leave it outside."},
+ p_out:{who:'tiko',hi:"अंकल, प्लीज़ पार्सल बाहर ही रख दीजिए। थैंक यू!",en:"Uncle, please leave the parcel outside. Thank you!"},
+ p_outU:{who:'uncle',hi:"ठीक है बेटा, पार्सल बाहर रख दिया!",en:"Okay, beta, I have left it outside!"},
+ p_takeT:{who:'tiko',hi:"रुकिए अंकल, मैं दरवाज़ा खोल के पार्सल ले लेता हूँ।",en:"Wait uncle, I will open the door and take the parcel."},
+ p_takeM:{who:'mummy',hi:"अरे टिको! पार्सल के लिए भी दरवाज़ा नहीं खोलते। ये काम बड़े करेंगे!",en:"Oh Tiko! We do not open the door even for a parcel. Grown-ups will handle it!"},
+ p_winM:{who:'mummy',hi:"वाह टिको! दरवाज़ा भी नहीं खोला और पार्सल भी आ गया। बहुत समझदार!",en:"Wow, Tiko! The door stayed shut and the parcel still came. So smart!"},
+ p_next:{who:'tiko',hi:"अब तुम पार्सल प्रो हो! अगला चैलेंज जल्दी आ रहा है!",en:"Now you are a Parcel Pro! The next challenge is coming soon!"},
+ p_needAsk:{who:'tiko',hi:"पहले मम्मी से पूछो, पार्सल हमने मँगाया भी था?",en:"Ask Mummy first. Did we even order a parcel?"},
+ p_needOut:{who:'tiko',hi:"मम्मी ने कहा पार्सल बाहर रखवाओ। अब अंकल को बताओ, बाहर रख दो वाला कार्ड लगाओ।",en:"Mummy said to have the parcel left outside. Now tell uncle: add the Leave outside card."},
+ p_needOutS:{who:'tiko',hi:"दरवाज़ा बंद रखा, बढ़िया! पर अंकल को बताना भी है कि पार्सल बाहर रख दें। बाहर रख दो वाला कार्ड लगाओ।",en:"Door kept shut, great! But we must also tell uncle to leave the parcel outside. Add the Leave outside card."},
+ p_orderOut:{who:'tiko',hi:"पहले मम्मी से पूछो, फिर अंकल को बताओ।",en:"Ask Mummy first, then tell uncle."},
+ p_locked:{who:'tiko',hi:"पहले पहला मिशन पूरा करो, फिर ये खुलेगा!",en:"Finish the first mission first, then this one opens!"},
+ empty:{who:'tiko',hi:'अरे, मेरी ट्रेन तो खाली है! नीचे से कार्ड चुनो ना।',en:'Hey, my train is empty! Pick some cards from below.'},
+ full:{who:'tiko',hi:'ट्रेन भर गई! किसी डिब्बे पे टैप करके खाली करो।',en:'The train is full! Tap a wagon to empty it.'}
+};
+Object.keys(LINES).forEach(k=>LINES[k].id=k);
+const recorded={};
+function playRec(url){return new Promise(res=>{const au=new Audio(url);au.volume=1;let d=false;const f=ok=>{if(!d){d=true;curStop=null;res(ok)}};curStop=()=>{try{au.pause()}catch(e){}f(true)};au.onended=()=>f(true);au.onerror=()=>f(false);au.onloadedmetadata=()=>{if(isFinite(au.duration))setTimeout(()=>f(true),au.duration*1000+1500)};au.play().catch(()=>f(false));setTimeout(()=>f(true),12000)})}
+const builtIn={};Object.keys(LINES).forEach(k=>{['hi','en'].forEach(l=>{builtIn[l+'-'+k]='/agents/voice/'+l+'-'+k+'.mp3'})});
+const preload=new Audio();preload.preload='auto';preload.src=builtIn['hi-intro'];
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){voices=[]}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+const FEM=/swara|neerja|heera|kalpana|lekha|veena|aditi|raveena|female|zira|aria|jenny|google हिन्दी/i,MAL=/madhur|prabhat|ravi|hemant|rishi|male|david|guy/i;
+function pickVoice(who){const want=lang==='hi'?/^hi/i:/^en[-_]in/i;let pool=voices.filter(v=>want.test(v.lang));if(!pool.length&&lang==='en')pool=voices.filter(v=>/^en/i.test(v.lang));const nat=pool.filter(v=>/natural|online|google/i.test(v.name));const g=who==='mummy'?FEM:MAL;return nat.find(v=>g.test(v.name))||pool.find(v=>g.test(v.name))||nat[0]||pool[0]||null}
+function fill(el,who,L){el.textContent='';const t=document.createElement('span');t.className='who';t.textContent=who==='mummy'?'Mummy':who==='uncle'?'Uncle':'Tiko';el.append(t,document.createElement('br'),L[lang]);if(lang==='hi'){const sm=document.createElement('small');sm.textContent=L[lang==='hi'?'en':'hi'];el.append(sm)}}
+function speak(who,text){return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;curStop=null;res()}};curStop=()=>{try{speechSynthesis.cancel()}catch(e){}fin()};const est=900+text.length*(lang==='hi'?75:60);if(!sound||!('speechSynthesis' in window)){setTimeout(fin,est);return}try{const u=new SpeechSynthesisUtterance(text);const v=pickVoice(who);if(v){u.voice=v;u.lang=v.lang}else u.lang=lang==='hi'?'hi-IN':'en-IN';u.rate=who==='tiko'?1.0:0.92;u.pitch=who==='tiko'?1.5:1.0;u.volume=1;u.onend=fin;u.onerror=fin;setTimeout(fin,est*2.2);speechSynthesis.speak(u)}catch(e){setTimeout(fin,est)}})}
+async function talk(who,L){const el=who==='mummy'?mb:who==='uncle'?$('#ububble'):bubble;fill(el,who,L);el.style.opacity=1;el.classList.add('talking');const ch=who==='uncle'?null:document.getElementById(who==='mummy'?'mummy':'tiko');if(ch){ch.classList.add('talk');if(who==='mummy'&&/^(askM|openM|openM2|p_askM|p_askM2|p_takeM)$/.test(L.id))ch.classList.add('no');if(L.id==='winM'||L.id==='p_winM')ch.classList.add('happy')}for(;;){swLang=false;fill(el,who,L);const rec=recorded[lang+'-'+L.id]||builtIn[lang+'-'+L.id];let ok=false;if(sound&&rec)ok=await playRec(rec);if(!ok&&!swLang)await speak(who,L[lang]);if(!swLang)break}el.classList.remove('talking');if(ch)ch.classList.remove('talk','no');await wait(60)}
+function say(en,hi){fill(bubble,'tiko',{en,hi})}
+function show(key){fill(bubble,'tiko',LINES[key])}
+function tone(f,at,d){if(!sound)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ac.currentTime+at);g.gain.linearRampToValueAtTime(.22,ac.currentTime+at+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+at+d);o.connect(g).connect(ac.destination);o.start(ac.currentTime+at);o.stop(ac.currentTime+at+d+.05)}catch(e){}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function bellSound(){tone(988,0,.9);tone(784,.45,1.2)}
+function steps(n){for(let i=0;i<n;i++)tone(140+(i%2)*30,i*.33,.07)}
+function moveTo(x){steps(4);tikoG.style.transform=`translate(${x}px,250px)`;body.classList.add('walk');return wait(1450).then(()=>body.classList.remove('walk'))}
+function resetScene(){try{speechSynthesis.cancel()}catch(e){}tikoG.style.transition='none';tikoG.style.transform='translate(330px,250px)';tikoG.getBoundingClientRect();tikoG.style.transition='';door.style.transform='';mb.style.opacity=0;gl.setAttribute('opacity',0);drawStars(0);document.getElementById('mummy').classList.remove('happy');$('#ububble').style.opacity=0;$('#matparcel').style.display='none';$('#visitor').style.opacity='';$('#pvis').style.opacity='';show(MISSIONS[cur].intro)}
+let won=false,lastTrain=[],cur='door';const done={door:false,parcel:false};
+function teleport(x){tikoG.style.transition='none';tikoG.style.transform=`translate(${x}px,250px)`;tikoG.getBoundingClientRect();tikoG.style.transition=''}
+function ringBell(){ring.classList.remove('ring');ring.getBoundingClientRect();ring.classList.add('ring');bellSound()}
+function parcelLeft(){$('#matparcel').style.display='';$('#visitor').style.opacity=0;$('#pvis').style.opacity=0}
+function confetti(){const w=$('#win');const cols=['#F2A93B','#E8891C','#1F6F6B','#C2407A','#FFE08A','#6D4BA8'];for(let i=0;i<46;i++){const c=document.createElement('i');c.className='conf';c.style.left=(Math.random()*100)+'%';c.style.background=cols[i%cols.length];c.style.animationDelay=(Math.random()*.8)+'s';c.style.animationDuration=(2+Math.random()*1.4)+'s';w.append(c)}}
+function showWin(M,polite){const w=$('#win');w.querySelectorAll('.conf').forEach(c=>c.remove());w.querySelector('.bigstars').innerHTML=[0,1,2].map(()=>'<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#F2A93B" stroke="#B4560A" stroke-width=".6"/></svg>').join('');$('#wint').textContent=M.winTitle[lang];$('#winp').textContent=M.winText[lang];$('#winr').innerHTML=M.rewards[lang].concat(polite?[tx('polite')]:[]).map(r=>`<span>${r}</span>`).join('');$('#wnext').textContent=tx(cur==='door'?'nextP':'more');w.hidden=false;confetti()}
+function hideWin(){$('#win').hidden=true}
+function m2Open(){return true;try{return localStorage.getItem('tieedu.al.m2')==='1'}catch(e){return false}}
+function drawChallenges(){const c1=$('#c1'),c2=$('#c2');c1.className='cc'+(cur==='door'?' now':done.door?' done':'');$('#c1s').textContent=tx(cur==='door'?'playing':done.door?'doneS':'again2');
+ const u=m2Open();c2.className='cc'+(cur==='parcel'?' now':done.parcel?' done':'');$('#c2s').textContent=tx(!u?'locked':cur==='parcel'?'playing':done.parcel?'doneS':'playNow')}
+async function winSeq(M,mLine,nextLine,polite){drawStars(3);done[cur]=true;if(cur==='door'){won=true;try{localStorage.setItem('tieedu.al.m2','1')}catch(e){}}drawChallenges();tone(660,0,.25);tone(880,.18,.25);tone(1180,.36,.5);tone(1568,.6,.7);await talk('mummy',LINES[mLine]);mb.style.opacity=0;showWin(M,polite);await talk('tiko',LINES.winT);await talk('tiko',LINES[nextLine])}
+const T={trainH:{hi:'टिको की हेल्पर ट्रेन',en:"Tiko's helper train"},trainHint:{hi:'नीचे से कार्ड चुनो, वो डिब्बे में लग जाएगा। डिब्बे पर टैप करो तो कार्ड हट जाएगा।',en:'Tap a card below to put it in a wagon. Tap a wagon to take it out.'},
+ trayH:{hi:'पिक्चर कार्ड',en:'Picture cards'},trayHint:{hi:'इशारा: पहले देखो, फिर बड़ों से पूछो, फिर फ़ैसला करो।',en:'Hint: look first, ask a grown-up, then decide.'},again:{hi:'फिर से',en:'Again'},
+ start1:{hi:'कहानी शुरू करो',en:'Start the story'},start2:{hi:'मिशन 2 शुरू करो',en:'Start mission 2'},
+ chalH:{hi:'टिको के सेफ़्टी चैलेंज',en:"Tiko's safety challenges"},chalHint:{hi:'हर चैलेंज असली ज़िंदगी का एक सेफ़्टी नियम सिखाता है। एक जीतो, अगला खुलेगा।',en:'Each challenge teaches Tiko one real-life safety rule. Win one to open the next.'},
+ c1t:{hi:'दरवाज़े पर कौन है?',en:"Who's at the door?"},c1d:{hi:'पहले देखो, बड़ों से पूछो, अनजान को अंदर मत आने दो।',en:'Look first, ask a grown-up, keep strangers out.'},
+ c2t:{hi:'पार्सल वाले अंकल',en:'The parcel uncle'},c2d:{hi:'पापा का पार्सल आया है। लें या पहले पूछें?',en:'A delivery comes for Papa. Take it or ask first?'},
+ c3t:{hi:'पड़ोस वाली शर्मा आंटी',en:'Sharma aunty next door'},c3d:{hi:'कोई जान-पहचान वाला। कब दरवाज़ा खोलना ठीक है?',en:'Someone Tiko knows. When is it okay to open?'},
+ c4t:{hi:'OTP वाला फ़ोन कॉल',en:'The OTP phone call'},c4d:{hi:'"मम्मी के फ़ोन पर आया नंबर बताओ!" राज़ कभी मत बताओ।',en:'"Tell me the number on Mummy\'s phone!" Never share secrets.'},
+ locked:{hi:'बंद',en:'Locked'},playing:{hi:'अभी खेल रहे हो',en:'Playing now'},doneS:{hi:'पूरा · 3 तारे',en:'Done · 3 stars'},again2:{hi:'फिर खेलो',en:'Play again'},playNow:{hi:'अभी खेलो',en:'Play now'},
+ nextP:{hi:'अगला: पार्सल वाले अंकल',en:'Next: The parcel uncle'},more:{hi:'और चैलेंज',en:'More challenges'},polite:{hi:'स्टिकर: पोलाइट टिको',en:'Sticker: Polite Tiko'}};
+const tx=k=>T[k][lang];
+function applyLang(){document.querySelectorAll('[data-t]').forEach(e=>{if(T[e.dataset.t])e.textContent=tx(e.dataset.t)});$('#mtitle').textContent=MISSIONS[cur].title[lang];$('#wagain').textContent=tx('again2');document.documentElement.lang=lang==='hi'?'hi':'en'}
+const MISSIONS={
+ door:{title:{hi:'मिशन 1 · दरवाज़े पर कौन है?',en:"Mission 1 · Who's at the door?"},tray:['bell','look','ask','open','shut','hello'],breaking:['open'],intro:'intro',
+  winTitle:{hi:'शाबाश! मिशन पूरा',en:'Well done! Mission complete'},winText:{hi:'टिको ने पहले देखा, मम्मी से पूछा और दरवाज़ा बंद रखा। तुमने उसे सुरक्षित रहना सिखा दिया!',en:'Tiko looked first, asked Mummy, and kept the door shut. You taught him to stay safe!'},rewards:{hi:['+30 XP','+10 TiE Coins','नया बैज: डोर गार्ड'],en:['+30 XP','+10 TiE Coins','New badge: Door Guard']},
+  async start(){ringBell();await wait(700);await talk('tiko',LINES.intro)},
+  async step(id,st,fast){
+   if(fast){if(id==='look'){st.looked=true;teleport(560)}if(id==='ask'){if(st.looked)st.lba=true;st.asked=true}if(id==='shut'){if(st.asked)st.abs=true;st.shut=true}return}
+   if(id==='bell'){ringBell();await wait(550);await talk('tiko',LINES.bell)}
+   if(id==='look'){if(!st.looked){show('walk');await Promise.all([talk('tiko',LINES.walk),moveTo(560)])}st.looked=true;await talk('tiko',LINES.stranger)}
+   if(id==='ask'){if(st.looked)st.lba=true;await talk('tiko',st.looked?LINES.askT:LINES.askT2);await talk('mummy',st.looked?LINES.askM:LINES.askM2);mb.style.opacity=0;await talk('tiko',LINES.okT);st.asked=true}
+   if(id==='open'){if(!st.looked)await moveTo(560);door.style.transform='scaleX(.35)';tone(260,0,.5);st.opened=true;await talk('tiko',LINES.openT);gl.setAttribute('opacity',1);tone(200,0,.6);await talk('mummy',st.asked?LINES.openM2:LINES.openM);mb.style.opacity=0;door.style.transform='';await talk('tiko',LINES.oopsT);return 'stop'}
+   if(id==='shut'){if(st.asked)st.abs=true;st.shut=true;tone(660,0,.2);await talk('tiko',LINES.shut)}
+   if(id==='hello'){await talk('tiko',LINES.hello)}
+  },
+  async judge(st){
+   if(st.opened){drawStars(st.asked?1:0);return}
+   if(st.looked&&st.asked&&st.shut&&st.lba&&st.abs){await winSeq(this,'winM','nextT',false);return}
+   drawStars(st.asked?2:1);
+   await talk('tiko',LINES[!st.asked?'needAsk':!st.looked?'needLook':!st.lba?'orderLook':!st.shut?'needShut':'orderShut']);
+  }},
+ parcel:{title:{hi:'मिशन 2 · पार्सल वाले अंकल',en:'Mission 2 · The parcel uncle'},tray:['bell','look','ask','outside','take','shut','hello'],breaking:['take'],intro:'p_intro',
+  winTitle:{hi:'वाह! पार्सल प्रो',en:'Wow! Parcel Pro'},winText:{hi:'टिको ने मम्मी से पूछा और दरवाज़े के पीछे से बात की। पार्सल भी आ गया और दरवाज़ा भी बंद रहा!',en:'Tiko asked Mummy and talked through the door. The parcel came, and the door stayed shut!'},rewards:{hi:['+40 XP','+10 TiE Coins','नया बैज: पार्सल प्रो'],en:['+40 XP','+10 TiE Coins','New badge: Parcel Pro']},
+  async start(){ringBell();await wait(700);await talk('uncle',LINES.p_uncle);$('#ububble').style.opacity=0;await talk('tiko',LINES.p_intro)},
+  async step(id,st,fast){
+   if(fast){if(id==='look'){st.looked=true;st.atDoor=true;teleport(560)}if(id==='ask'){if(st.looked)st.lba=true;st.asked=true}if(id==='hello'&&!st.outside)st.polite=true;if(id==='shut')st.shut=true;if(id==='outside'){if(st.asked)st.abo=true;st.outside=true;if(!st.atDoor){st.atDoor=true;teleport(560)}parcelLeft()}return}
+   if(id==='bell'){ringBell();await wait(550);await talk('uncle',LINES.p_uncle);$('#ububble').style.opacity=0;await talk('tiko',LINES.bell)}
+   if(id==='look'){if(!st.atDoor){show('walk');await Promise.all([talk('tiko',LINES.walk),moveTo(560)])}st.looked=true;st.atDoor=true;await talk('tiko',LINES.p_see)}
+   if(id==='ask'){if(st.looked)st.lba=true;await talk('tiko',st.looked?LINES.p_askT:LINES.p_askT2);await talk('mummy',st.looked?LINES.p_askM:LINES.p_askM2);mb.style.opacity=0;await talk('tiko',LINES.okT);st.asked=true}
+   if(id==='outside'){if(!st.atDoor){await moveTo(560);st.atDoor=true}if(st.asked)st.abo=true;await talk('tiko',LINES.p_out);await talk('uncle',LINES.p_outU);$('#ububble').style.opacity=0;parcelLeft();tone(330,0,.15);st.outside=true}
+   if(id==='take'){if(!st.atDoor)await moveTo(560);door.style.transform='scaleX(.35)';tone(260,0,.5);st.took=true;await talk('tiko',LINES.p_takeT);gl.setAttribute('opacity',1);tone(200,0,.6);await talk('mummy',LINES.p_takeM);mb.style.opacity=0;door.style.transform='';await talk('tiko',LINES.oopsT);return 'stop'}
+   if(id==='shut'){st.shut=true;tone(660,0,.2);await talk('tiko',LINES.shut)}
+   if(id==='hello'){if(!st.outside)st.polite=true;await talk('tiko',LINES.hello)}
+  },
+  async judge(st){
+   if(st.took){drawStars(st.asked?1:0);return}
+   if(st.looked&&st.asked&&st.outside&&st.lba&&st.abo){await winSeq(this,'p_winM','p_next',!!st.polite);return}
+   drawStars(st.asked?2:1);
+   await talk('tiko',LINES[!st.asked?'p_needAsk':!st.looked?'needLook':!st.lba?'orderLook':!st.outside?(st.shut?'p_needOutS':'p_needOut'):'p_orderOut']);
+  }}
+};
+function loadMission(id){if(running)return;cur=id;hideWin();lastTrain=[];train=['bell',null,null,null];$('#mtitle').textContent=MISSIONS[id].title[lang];$('#pvis').style.display=id==='parcel'?'':'none';drawTray();drawTrain(-1);resetScene();$('#start').hidden=false;$('#startt').dataset.t=id==='door'?'start1':'start2';applyLang();drawChallenges();$('#stage').scrollIntoView({behavior:'smooth',block:'center'})}
+async function run(){
+ if(running)return;
+ hideWin();$('#start').hidden=true;
+ const M=MISSIONS[cur];const seq=train.filter(Boolean);
+ if(!seq.length){talk('tiko',LINES.empty);return}
+ running=true;$('#run').disabled=true;resetScene();
+ try{
+  if(seq[0]!=='bell'){drawTrain(train.findIndex(Boolean));await talk('tiko',LINES.needBell);drawStars(0);return}
+  let keep=0;while(keep<4&&lastTrain[keep]===train[keep]&&!M.breaking.includes(train[keep]))keep++;
+  const st={};
+  for(let n=0;n<4;n++){const id=train[n];if(!id)continue;drawTrain(n);
+   if(n<keep){await M.step(id,st,true);tone(520+n*90,0,.07);await wait(280);continue}
+   if(await M.step(id,st,false)==='stop')break}
+  drawTrain(-1);
+  await M.judge(st);
+ }finally{lastTrain=[...train];running=false;$('#run').disabled=false;drawTrain(-1)}
+}
+$('#train').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||running)return;train[+b.dataset.n]=null;tone(400,0,.08);drawTrain(-1)});
+$('#tray').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b||running)return;const i=train.indexOf(null);if(i<0){show('full');return}train[i]=b.dataset.id;tone(600,0,.08);drawTrain(-1)});
+$('#run').addEventListener('click',run);
+$('#reset').addEventListener('click',()=>{if(running)return;hideWin();lastTrain=[];train=['bell',null,null,null];drawTrain(-1);resetScene()});
+$('#startbtn').addEventListener('click',async()=>{if(running)return;$('#start').hidden=true;running=true;$('#run').disabled=true;try{await MISSIONS[cur].start()}finally{running=false;$('#run').disabled=false}});
+$('#wagain').addEventListener('click',()=>{hideWin();lastTrain=[];train=['bell',null,null,null];drawTrain(-1);resetScene()});
+$('#wnext').addEventListener('click',()=>{hideWin();if(cur==='door')loadMission('parcel');else $('#chal').scrollIntoView({behavior:'smooth',block:'center'})});
+document.querySelector('.clist').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c||running)return;const k=c.dataset.c;if(k==='1'){if(cur!=='door')loadMission('door');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}if(k==='2'){if(!m2Open()){talk('tiko',LINES.p_locked);return}if(cur!=='parcel')loadMission('parcel');else $('#stage').scrollIntoView({behavior:'smooth',block:'center'});return}talk('tiko',LINES.soon)});
+drawChallenges();applyLang();$('#lang').textContent=lang==='hi'?'English':'हिंदी';show(MISSIONS[cur].intro);
+$('#lang').addEventListener('click',e=>{lang=lang==='hi'?'en':'hi';try{localStorage.setItem('tieedu.al.lang',lang)}catch(x){}e.currentTarget.textContent=lang==='hi'?'English':'हिंदी';if(curStop){swLang=true;curStop()}if(!running){show(MISSIONS[cur].intro);drawTrain(-1)}drawVoices();applyLang();drawTray();drawChallenges();if(!$('#win').hidden)showWin(MISSIONS[cur],false)});
+$('#snd').addEventListener('click',e=>{sound=!sound;if(!sound){try{speechSynthesis.cancel()}catch(x){}}e.currentTarget.setAttribute('aria-pressed',sound);e.currentTarget.setAttribute('aria-label',sound?'Sound on':'Sound off')});
+const SLOTS=[
+ {id:'bg',t:'Room background',d:'Empty living room, no people, no door on the right wall',img:'#img-bg',hide:['#room1','#room2','#room3','#paperfx']},
+ {id:'mummy',t:'Mummy',d:'Sitting, cut out (PNG, no background)',img:'#img-mummy',hide:['#mummy']},
+ {id:'tiko',t:'Tiko',d:'Standing, front view, cut out',img:'#img-tiko',hide:['#tikodrawn']},
+ {id:'door',t:'Front door',d:'Closed wooden door, tall and narrow, cut out',img:'#img-door',hide:['#doordrawn']},
+ {id:'cat',t:'Sleeping cat',d:'Curled up, side view, cut out',img:'#img-cat',hide:['#catdrawn']}
+];
+$('#slots').innerHTML=SLOTS.map(x=>`<div class="slot" id="s-${x.id}"><b>${x.t}</b><span>${x.d}</span><label>Add picture<input type="file" accept="image/*" data-slot="${x.id}"></label><button type="button" data-clear="${x.id}">Use drawing</button></div>`).join('');
+function setSlot(id,url){const x=SLOTS.find(s=>s.id===id),im=$(x.img);if(url){im.setAttribute('href',url);im.style.display=''}else{im.removeAttribute('href');im.style.display='none'}x.hide.forEach(q=>{const el=$(q);if(el)el.style.display=url?'none':''});$('#s-'+id).classList.toggle('on',!!url)}
+$('#slots').addEventListener('change',e=>{const i=e.target;if(!i.dataset.slot||!i.files[0])return;setSlot(i.dataset.slot,URL.createObjectURL(i.files[0]))});
+$('#slots').addEventListener('click',e=>{const b=e.target.closest('[data-clear]');if(b)setSlot(b.dataset.clear,null)});
+function drawVoices(){$('#vlist').innerHTML=Object.values(LINES).map(L=>{const k=lang+'-'+L.id;return `<div class="vrow${recorded[k]?' on':''}"><span class="sp${L.who==='mummy'?' m':''}">${L.who==='mummy'?'Mummy':L.who==='uncle'?'Uncle':'Tiko'}</span><div><p>${L[lang]}</p><code>${k}</code></div><label>${recorded[k]?'Replace':'Add'}<input type="file" accept="audio/*" data-k="${k}"></label><button type="button" data-play="${L.id}" aria-label="Play line">▶</button></div>`}).join('');$('#vcount').textContent=Object.keys(recorded).length+' lines recorded'}
+$('#vlist').addEventListener('change',e=>{const i=e.target;if(i.dataset.k&&i.files[0]){recorded[i.dataset.k]=URL.createObjectURL(i.files[0]);drawVoices()}});
+$('#vlist').addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(b&&!running){const L=LINES[b.dataset.play];talk(L.who,L).then(()=>{if(L.who==='mummy')mb.style.opacity=0})}});
+$('#bulk').addEventListener('change',e=>{[...e.target.files].forEach(f=>{const m=f.name.match(/^(hi|en)-([A-Za-z0-9]+)/);if(m&&LINES[m[2]])recorded[m[1]+'-'+m[2]]=URL.createObjectURL(f)});drawVoices()});
+drawVoices();
+show('intro');
+const st=$('#stage');st.addEventListener('dragover',e=>e.preventDefault());st.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))setSlot('bg',URL.createObjectURL(f))});
+drawTrain(-1);drawTray();drawStars(0);
+window.__lab={train:()=>train,set:(i,v)=>{train[i]=v},redraw:()=>drawTrain(-1),running:()=>running,tick:f=>tone(f,0,.08),full:()=>show('full')};
+}
+</script>
+<script>
+{const L=window.__lab;if(L){
+ const $=s=>document.querySelector(s);
+ // mission chips drive the existing challenge cards
+ const chips=[...document.querySelectorAll('.mchips button')];
+ chips.forEach(b=>b.addEventListener('click',()=>{const c=document.querySelector(`.cc[data-c="${b.dataset.mc}"]`);if(c)c.click()}));
+ const mt=$('#mtitle');const syncChips=()=>{const two=/2/.test(mt.textContent);chips.forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mc==='2')===two)))};
+ new MutationObserver(syncChips).observe(mt,{childList:true,characterData:true,subtree:true});syncChips();
+ // drag and drop (plus tap, which the page already handles)
+ const ghost=document.createElement('div');ghost.className='ghost';document.body.append(ghost);
+ let drag=null,over=null,eatClick=false;
+ const buzz=()=>{try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}};
+ document.addEventListener('pointerdown',e=>{const c=e.target.closest('#tray .card[data-id],#train .card[data-n]');if(!c||L.running())return;
+  const from=c.dataset.n!=null?+c.dataset.n:-1;const id=from>=0?L.train()[from]:c.dataset.id;if(!id)return;drag={id,from,x:e.clientX,y:e.clientY,el:c,moved:false}});
+ document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;drag.moved=true;
+   ghost.innerHTML=drag.el.innerHTML;ghost.className='ghost on '+[...drag.el.classList].filter(k=>k.startsWith('k-')).join(' ');ghost.style.borderColor=getComputedStyle(drag.el).borderColor;drag.el.classList.add('dragging');hideHint()}
+  e.preventDefault();ghost.style.transform=`translate(${e.clientX-42}px,${e.clientY-60}px) rotate(-4deg) scale(1.08)`;
+  const t=document.elementFromPoint(e.clientX,e.clientY);const w=t&&t.closest('#train .card[data-n]');if(over&&over!==w)over.classList.remove('dropok');over=w;if(w)w.classList.add('dropok')},{passive:false});
+ const end=e=>{if(!drag)return;const d=drag;drag=null;ghost.className='ghost';if(over)over.classList.remove('dropok');
+  if(!d.moved)return;eatClick=true;setTimeout(()=>eatClick=false,50);d.el.classList.remove('dragging');
+  const t=document.elementFromPoint(e.clientX,e.clientY);const w=t&&t.closest('#train .card[data-n]');over=null;
+  if(w){const i=+w.dataset.n;if(d.from>=0){const tr=L.train(),a=tr[i];L.set(i,d.id);L.set(d.from,a??null)}else L.set(i,d.id);L.tick(650);buzz();L.redraw()}
+  else if(d.from>=0){L.set(d.from,null);L.tick(380);L.redraw()}};
+ document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+ document.addEventListener('click',e=>{if(eatClick){e.stopPropagation();e.preventDefault()}},true);
+ // first-time hint above the tray (phones)
+ let hint=null;function hideHint(){if(hint){hint.remove();hint=null}}
+ {const tp=document.getElementById('tray');tp.style.position='relative';hint=document.createElement('div');hint.className='dhint';hint.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFC25C" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Drag a card into a wagon';tp.append(hint);
+  document.getElementById('tray').addEventListener('click',hideHint)}
+}}
+</script>
+
+<script>
+(function(){
+ const mq=matchMedia('(max-width:760px)');const stage=document.getElementById('stage');
+ const strip=document.createElement('div');strip.className='talkstrip';strip.setAttribute('aria-live','polite');stage.after(strip);
+ const ids=['mbubble','ububble','bubble'];const anchor=document.getElementById('start');
+ function apply(){const ph=mq.matches;ids.forEach(id=>{const b=document.getElementById(id);if(ph){if(b.parentNode!==strip)strip.append(b)}else if(b.parentNode!==stage)stage.insertBefore(b,anchor)})}
+ apply();(mq.addEventListener?mq.addEventListener('change',apply):mq.addListener(apply));
+})();
+</script>
+</body>
+</html>

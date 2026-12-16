@@ -19,13 +19,13 @@ function Orgs() {
       setOpen(false);
       setAdminOrg(f.slug);
       await reload();
-      void router.push('/track/head/people');
+      void router.push(f.type === 'aiq' ? '/track/aiq' : '/track/head/people');
     } catch (e: any) { toast(e.message, 'err'); }
   };
-  const openOrg = async (slug: string) => {
+  const openOrg = async (slug: string, type?: string) => {
     setAdminOrg(slug);
     await reload();
-    void router.push('/track/head');
+    void router.push(type === 'aiq' ? '/track/aiq' : '/track/head');
   };
 
   return (
@@ -37,8 +37,8 @@ function Orgs() {
           <Field label="Short code" hint="Used in the login link: /track/login?org=code"><input className={inputCls} value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} placeholder="gla" /></Field>
           <Field label="Short name"><input className={inputCls} value={f.short_name} onChange={(e) => setF({ ...f, short_name: e.target.value })} placeholder="GLA" /></Field>
           <Field label="Type">
-            <select className={inputCls} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>
-              <option value="college">College / university</option><option value="company">Company (L&amp;D)</option><option value="training_institute">Training institute</option>
+            <select className={inputCls} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value, ...(e.target.value === 'aiq' && f.programme_name === 'Placement Preparation Programme' ? { programme_name: 'AIQ India 2027 outreach' } : {}) })}>
+              <option value="college">College / university</option><option value="company">Company (L&amp;D)</option><option value="training_institute">Training institute</option><option value="aiq">AIQ outreach (registrations + callers)</option>
             </select>
           </Field>
           <Field label="Brand colour"><div className="flex gap-2"><input type="color" value={f.theme_color} onChange={(e) => setF({ ...f, theme_color: e.target.value })} className="h-10 w-12 rounded-lg border border-line" /><input className={inputCls} value={f.theme_color} onChange={(e) => setF({ ...f, theme_color: e.target.value })} /></div></Field>
@@ -64,7 +64,7 @@ function Orgs() {
                 <td className="px-3 font-mono text-xs">{o.slug}</td>
                 <td className="px-3 text-right tabular-nums">{o.members}</td>
                 <td className="px-3 text-xs"><button className="text-link hover:underline" onClick={() => { void navigator.clipboard?.writeText(`${window.location.origin}/track/login?org=${o.slug}`); toast('Link copied'); }}>Copy</button></td>
-                <td className="px-3 text-right"><Button size="sm" onClick={() => openOrg(o.slug)}>Open</Button></td>
+                <td className="px-3 text-right"><Button size="sm" onClick={() => openOrg(o.slug, o.type)}>Open</Button></td>
               </tr>
             ))}
           </tbody>

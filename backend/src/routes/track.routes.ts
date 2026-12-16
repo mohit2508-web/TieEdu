@@ -14,6 +14,7 @@ import { EMAIL_RE, normalizePhone, parseAttendance, parseMarks, parseRoster, Ros
 import { attendanceCsv, callsCsv, marksCsv, overviewPdf, studentPdf, studentsCsv, trainersCsv } from '../track/reports';
 import { issueAccountToken } from '../lib/accountTokens';
 import { sendDriveEmail } from '../lib/driveEmail';
+import { trackAiqRouter } from './trackAiq.routes';
 
 /**
  * Campus Track API (CAMPUS_TRACK_PLAN.md §8). Mounted at /api/track.
@@ -25,6 +26,9 @@ import { sendDriveEmail } from '../lib/driveEmail';
  */
 
 export const trackRouter = Router();
+
+// AIQ outreach (organisations of type 'aiq'): registrations, callers, volunteers.
+trackRouter.use('/aiq', trackAiqRouter);
 
 const HEADS: TrackRole[] = ['head', 'viewer', 'super'];
 const STAFF: TrackRole[] = ['head', 'viewer', 'super', 'trainer'];
@@ -126,7 +130,9 @@ trackRouter.get('/me', requireTrack(), wrap(async (req, res) => {
   }
   const c = await ctx(req);
   const p = c.idx.programme;
-  const home = t.role === 'student' ? '/track/me' : t.role === 'trainer' ? '/track/trainer' : '/track/head';
+  const home = t.org.type === 'aiq' && t.role !== 'student'
+    ? '/track/aiq'
+    : t.role === 'student' ? '/track/me' : t.role === 'trainer' ? '/track/trainer' : '/track/head';
   res.json({
     role: t.role,
     home,
@@ -1300,11 +1306,13 @@ trackRouter.post('/admin/orgs', requireTrack('super'), wrap(async (req, res) => 
   if (name.length < 2) throw fail(400, 'Enter the organisation name.');
   if (!/^[a-z0-9][a-z0-9-]{1,38}$/.test(slug)) throw fail(400, 'Short code: 2-40 lowercase letters, numbers or dashes.');
   if (await store.getOrgBySlug(slug)) throw fail(409, 'This short code is taken.');
-  const type = ['college', 'company', 'training_institute'].includes(req.body?.type) ? req.body.type : 'college';
+  const type = ['college', 'company', 'training_institute', 'aiq'].includes(req.body?.type) ? req.body.type : 'college';
   const color = /^#[0-9a-fA-F]{6}$/.test(req.body?.theme_color || '') ? req.body.theme_color : '#1F6F5C';
   const logo = str(req.body?.logo_url, 500);
   if (logo && !/^https:\/\//.test(logo) && !logo.startsWith('/')) throw fail(400, 'Logo must be an https:// link.');
-  const labels = type === 'company' ? { student: 'Trainee', trainer: 'Mentor', head: 'L&D Head' } : { student: 'Student', trainer: 'Trainer', head: 'Programme Head' };
+  const labels = type === 'company' ? { student: 'Trainee', trainer: 'Mentor', head: 'L&D Head' }
+    : type === 'aiq' ? { student: 'Volunteer', trainer: 'Caller', head: 'Campaign Head' }
+      : { student: 'Student', trainer: 'Trainer', head: 'Programme Head' };
   const programme = str(req.body?.programme_name, 120) || 'Placement Preparation Programme';
   const r = await store.createOrg({
     slug, name, short_name: str(req.body?.short_name, 40) || name, type, logo_url: logo, theme_color: color, labels,

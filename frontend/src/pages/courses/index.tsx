@@ -5,11 +5,13 @@ import { useRouter } from 'next/router';
 import type { GetServerSideProps } from 'next';
 import { SlidersHorizontal, X, ChevronDown, Compass, Route, GraduationCap, Briefcase, BrainCircuit, Sparkles } from 'lucide-react';
 import { Footer } from '@/components/layout/Footer';
-import { CourseGridCard, CourseGridSkeleton, Pill } from '@/components/courses/CourseUi';
+import { Pill } from '@/components/courses/CourseUi';
+import { CourseCompactCard } from '@/components/courses/CourseCompactCard';
+import { CourseShelf } from '@/components/courses/CourseShelf';
 import { CourseFilterRail } from '@/components/courses/CourseFilterRail';
 import { MobileFilterChips } from '@/components/courses/CatalogHelpers';
 import { FindMyCourse } from '@/components/library/FindMyCourse';
-import { AuthorCard, CategoryTile, SectionHeading } from '@/components/library/LibraryUi';
+import { AuthorCard, SectionHeading } from '@/components/library/LibraryUi';
 import { LibrarySearchBox } from '@/components/library/LibrarySearchBox';
 import type { LibraryHomeResponse } from '@/types/library';
 import { API_BASE_URL } from '@/lib/api';
@@ -56,6 +58,18 @@ function doorsFor(library: LibraryHomeResponse | null) {
     { label: 'Just curious', icon: Sparkles, href: has('everyday') ? '/learn/everyday' : '/courses?audience=lifelong' },
   ];
 }
+
+/** Placeholder the size of a compact card while the catalogue loads. */
+const CompactSkeleton: React.FC = () => (
+  <div aria-hidden="true" className="grid grid-cols-[104px_minmax(0,1fr)] gap-4 rounded-[20px] border border-line bg-card p-3">
+    <div className="h-[104px] w-[104px] animate-pulse rounded-2xl bg-[var(--bg-surface-hover)]" />
+    <div className="space-y-2 py-1">
+      <div className="h-3 w-1/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+      <div className="h-5 w-4/5 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+      <div className="h-3 w-2/3 animate-pulse rounded bg-[var(--bg-surface-hover)]" />
+    </div>
+  </div>
+);
 
 export default function CoursesPage({
   initialData,
@@ -255,7 +269,7 @@ export default function CoursesPage({
         <title>Course Library · TiEEdu</title>
         <meta
           name="description"
-          content="The TiEEdu course library: university subjects, AI, programming, tools, professional development and more, each written by a named author and finished with a certificate anyone can verify."
+          content="The TiEEdu course library: university subjects, AI, programming, tools, professional development and more, taught in order and finished with a certificate anyone can verify."
         />
         <link key="canonical" rel="canonical" href={`${SITE_URL}/courses`} />
         <meta property="og:title" content="Courses · TiEEdu" />
@@ -288,55 +302,55 @@ export default function CoursesPage({
 
 
       <main className="mx-auto w-full max-w-[1180px] px-5 pb-28 pt-10 sm:px-8 lg:pb-24">
-        <header className="relative overflow-hidden rounded-[28px] border border-line bg-card px-5 py-10 shadow-edge-neutral sm:px-10 sm:py-14">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-[0.55] [background:radial-gradient(60%_80%_at_100%_0%,var(--signal-soft,rgba(56,132,255,.10)),transparent_60%),radial-gradient(50%_70%_at_0%_100%,rgba(255,153,51,.10),transparent_60%)]"
-          />
-          <div className="relative max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-widest text-link">The TiEEdu Library</p>
-            <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] tracking-tight text-heading sm:text-5xl">
-              Learn anything, properly — from real teachers
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-body sm:text-lg">
-              {library && library.total_courses > 0
-                ? `${library.total_courses} courses across ${library.categories.length} ${library.categories.length === 1 ? 'category' : 'categories'}, each one written by a named author, taught in order, and finished with a certificate anyone can verify.`
-                : 'Courses written by named authors, taught in order, and finished with a certificate anyone can verify.'}
-            </p>
-            <div className="mt-7 max-w-2xl">
-              <LibrarySearchBox
-                size="lg"
-                value={searchText}
-                onChange={setSearchText}
-                onSubmit={(q) => {
-                  committedSearch.current = q;
-                  void router
-                    .replace(`/courses${catalogQueryFor({ ...filters, q })}`, undefined, { shallow: true, scroll: false })
-                    .then(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-                }}
-              />
-            </div>
-            <nav aria-label="Start from your goal" className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setWizardOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--brand-sky)] px-4 text-sm font-bold text-white focus-ring"
-              >
-                <Compass size={16} aria-hidden /> Find my course in 3 questions
-              </button>
-              {doorsFor(library).map((door) => (
-                <Link
-                  key={door.label}
-                  href={door.href}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-[var(--bg-surface)] px-4 text-sm font-bold text-heading transition-colors hover:border-[var(--brand-sky)] hover:text-link focus-ring"
-                >
-                  <door.icon size={16} aria-hidden className="text-link" />
-                  {door.label}
-                </Link>
-              ))}
-            </nav>
+        {/* A compact header: the courses are the point of this page, so the
+            grid starts near the top instead of after a tall hero. */}
+        <header>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h1 className="font-publisher text-[40px] font-semibold leading-tight text-heading sm:text-[46px]">Courses</h1>
+            <Link href="/teach-on-tieedu" className="text-[15px] font-semibold text-link hover:underline">
+              Teach a course on TiEEdu
+            </Link>
           </div>
+          <p className="mt-2 max-w-2xl text-[17px] leading-relaxed text-body">
+            {library && library.total_courses > 0
+              ? `${library.total_courses} courses, taught in order, each finished with a certificate anyone can verify.`
+              : 'Courses taught in order and finished with a certificate anyone can verify.'}
+          </p>
+          <div className="mt-5 max-w-2xl">
+            <LibrarySearchBox
+              size="lg"
+              value={searchText}
+              onChange={setSearchText}
+              onSubmit={(q) => {
+                committedSearch.current = q;
+                void router
+                  .replace(`/courses${catalogQueryFor({ ...filters, q })}`, undefined, { shallow: true, scroll: false })
+                  .then(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+              }}
+            />
+          </div>
+          <nav aria-label="Start from your goal" className="mt-5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--brand-sky)] px-4 text-sm font-bold text-white focus-ring"
+            >
+              <Compass size={16} aria-hidden /> Find my course in 3 questions
+            </button>
+            {doorsFor(library).map((door) => (
+              <Link
+                key={door.label}
+                href={door.href}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-[var(--bg-surface)] px-4 text-sm font-bold text-heading transition-colors hover:border-[var(--brand-sky)] hover:text-link focus-ring"
+              >
+                <door.icon size={16} aria-hidden className="text-link" />
+                {door.label}
+              </Link>
+            ))}
+          </nav>
         </header>
+
+        {activeCount === 0 && !filters.q && <CourseShelf className="mt-8" />}
 
         <ForYou className="mt-8" show={['courses', 'recent']} />
 
@@ -361,38 +375,30 @@ export default function CoursesPage({
         )}
 
         {activeCount === 0 && !filters.q && library && library.categories.length > 0 && (
-          <section aria-labelledby="categories-heading" className="mt-14">
-            <SectionHeading id="categories-heading" kicker="Browse the library" title="Explore by category" />
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {library.categories.map((c) => (
-                <CategoryTile key={c.id} category={c} />
-              ))}
-            </div>
-          </section>
+          <nav aria-label="Categories" className="mt-6 hidden flex-wrap gap-2 sm:flex">
+            {library.categories.map((c) => (
+              <Link
+                key={c.id}
+                href={`/learn/${c.slug}`}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-[var(--bg-surface)] px-4 text-[15px] font-semibold text-heading transition-colors hover:border-[var(--brand-sky)] focus-ring"
+              >
+                <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: c.accent }} />
+                {c.name}
+                <span className="font-normal text-muted">{c.course_count}</span>
+              </Link>
+            ))}
+          </nav>
         )}
 
-        {activeCount === 0 && !filters.q && library && library.featured_authors.length > 0 && (
-          <section aria-labelledby="authors-heading" className="mt-14">
-            <SectionHeading id="authors-heading" kicker="Real people, real expertise" title="Learn from our authors" href="/authors" linkLabel="All authors" />
-            <div className="rail-track mt-6">
-              {library.featured_authors.map((a) => (
-                <AuthorCard key={a.id} author={a} compact />
-              ))}
-            </div>
-          </section>
-        )}
 
-        {activeCount === 0 && !filters.q && (
-          <div className="mt-14" id="catalogue">
-            <SectionHeading kicker="Every course" title="Browse all courses" />
-          </div>
-        )}
 
         {/* Toolbar */}
-        <div className={`${activeCount === 0 && !filters.q ? 'mt-6' : 'mt-9'} flex flex-col gap-3 border-y border-[var(--border-subtle)] py-4 sm:flex-row sm:items-center`}>
-          <div className="relative flex-1" id={activeCount === 0 && !filters.q ? undefined : 'catalogue'}>
-            <LibrarySearchBox value={searchText} onChange={setSearchText} placeholder="Search by course, topic, subject or author" />
-          </div>
+        <div className={`mt-6 flex flex-col gap-3 border-y border-[var(--border-subtle)] py-4 sm:flex-row sm:items-center`}>
+          {/* One search box only: the one in the header. This row is the
+              catalogue's own controls. */}
+          <h2 id="catalogue" className="flex-1 scroll-mt-24 font-publisher text-[22px] font-semibold text-heading">
+            All courses
+          </h2>
 
           {/* `flex-wrap`: at 390px the four controls (tracks, wizard, filters,
               sort) do not fit on one line — Sort and Filters were being clipped
@@ -407,14 +413,6 @@ export default function CoursesPage({
               <Route size={15} />
               Career tracks
             </Link>
-            <button
-              type="button"
-              onClick={() => setWizardOpen(true)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-sm)] border border-dashed border-[var(--brand-sky)]/50 bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-bold text-link"
-            >
-              <Compass size={15} />
-              Find my course
-            </button>
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
@@ -555,12 +553,13 @@ export default function CoursesPage({
 
             {/* Names the list for screen readers and keeps the outline h1 → h2 → card h3. */}
             <h2 className="sr-only">Courses</h2>
-            {/* Grid of readable cards (redesign plan §4): 1 / 2 / 3 per row. */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+            {/* Compact cards (showcase v2): about 130px tall, 1 / 2 / 3 per row,
+                so a laptop screen shows six to eight courses instead of two. */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {status === 'loading'
-                ? Array.from({ length: 6 }, (_, i) => <CourseGridSkeleton key={i} />)
-                : courses.map((c) => <CourseGridCard key={c.id} course={c} />)}
-              {loadingMore && Array.from({ length: 3 }, (_, i) => <CourseGridSkeleton key={`more-${i}`} />)}
+                ? Array.from({ length: 6 }, (_, i) => <CompactSkeleton key={i} />)
+                : courses.map((c, i) => <CourseCompactCard key={c.id} course={c} index={i} />)}
+              {loadingMore && Array.from({ length: 3 }, (_, i) => <CompactSkeleton key={`more-${i}`} />)}
             </div>
 
             <div ref={sentinel} aria-hidden="true" className="h-px" />
@@ -571,6 +570,16 @@ export default function CoursesPage({
         </div>
 
         <CatalogueSeoCopy facets={facets} total={total} />
+        {activeCount === 0 && !filters.q && library && library.featured_authors.length > 0 && (
+          <section aria-labelledby="authors-heading" className="mt-14">
+            <SectionHeading id="authors-heading" title="Learn from our authors" href="/authors" linkLabel="All authors" />
+            <div className="rail-track mt-6">
+              {library.featured_authors.map((a) => (
+                <AuthorCard key={a.id} author={a} compact />
+              ))}
+            </div>
+          </section>
+        )}
         {/* One ad, after the content (PROFESSIONAL_PLATFORM_PLAN §7.2). */}
         <AdSlot className="mt-12" />
       </main>

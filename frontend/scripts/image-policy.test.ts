@@ -185,7 +185,6 @@ ok(!/loading=\{priority \? 'eager' : 'lazy'\}[\s\S]{0,400}next\/image/.test(cour
 for (const [name, rel] of [
   ['course card', 'src/components/courses/CourseUi.tsx'],
   ['preview shell', 'src/components/courses/CoursePreviewShell.tsx'],
-  ['course page', 'src/pages/courses/[slug].tsx'],
 ] as [string, string][]) {
   const text = fs.readFileSync(path.join(ROOT, ...rel.split('/')), 'utf8');
   const uses = text.match(/<CourseCover[\s\S]*?\/>/g) || [];
@@ -259,16 +258,12 @@ for (const file of sourceFiles) {
 // declared as a 1272px `1fr` column -- plausible arithmetic, wrong child, and a
 // 5.3x overstatement that had already passed this suite, lint and the build.
 const slugPage = fs.readFileSync(path.join(ROOT, 'src', 'pages', 'courses', '[slug].tsx'), 'utf8');
-const heroUses = (slugPage.match(/<CourseCover[\s\S]*?\/>/g) || []).filter((u) => /priority/.test(u));
-ok(heroUses.length === 2, 'the course page renders both hero covers (desktop and mobile)');
-ok(
-  heroUses.some((u) => /sizes="\(min-width: 1440px\) 404px, 344px"/.test(u)),
-  'the desktop hero is pinned to its fixed grid track (360/420px less p-2), not the 1fr column'
-);
-ok(
-  heroUses.some((u) => /sizes="\(min-width: 640px\) calc\(100vw - 128px\), calc\(100vw - 80px\)"/.test(u)),
-  'the mobile hero is the full-width box it renders as'
-);
+// The course page hero is no longer a cover card: CourseHeroArt fills the
+// right 62% of the hero from lg (full width above it), so its `sizes` says so.
+ok(/<CourseHeroArt\b/.test(slugPage), 'the course page renders the hero picture');
+const heroArt = fs.readFileSync(path.join(ROOT, 'src', 'components', 'courses', 'CourseHeroArt.tsx'), 'utf8');
+ok(/priority/.test(heroArt), 'the hero picture is the LCP image, so it is loaded with priority');
+ok(/sizes="\(min-width: 1024px\) 62vw, 100vw"/.test(heroArt), 'the hero picture declares the width it renders at (62vw from lg, full width below)');
 
 // A srcset is the union of `deviceSizes` and `imageSizes` for every image that
 // declares `sizes`, so each configured width is also a URL of HTML in each of

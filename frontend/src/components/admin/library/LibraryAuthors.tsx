@@ -152,13 +152,17 @@ const AuthorForm: React.FC<{ a: AdminAuthor; onSaved: () => void }> = ({ a, onSa
       <Field label="Google Scholar"><TextInput value={f.scholar} onChange={(e) => setF({ ...f, scholar: e.target.value })} /></Field>
       <Field
         label="Photo"
-        hint={`A clear, front-facing portrait. JPG, PNG or WebP, up to 4 MB, at least 400×400 (600×600 or larger is best).${photoUrl ? ' Then move the sliders so the face sits in the circle, and Save profile.' : ''}`}
+        hint={`A clear, front-facing portrait. JPG, PNG or WebP, up to 4 MB, at least 400×400 (600×600 or larger is best).${photoUrl ? ' Then move the sliders so the face sits well in both the circle and the square, and Save profile.' : ''}`}
         className="sm:col-span-2"
       >
         <div className="flex flex-wrap items-center gap-4">
           <AuthorAvatar author={{ name: a.name, photo_url: photoUrl || null, photo_focus: { x: f.fx, y: f.fy } }} size={96} />
           {photoUrl && (
             <AuthorAvatar author={{ name: a.name, photo_url: photoUrl, photo_focus: { x: f.fx, y: f.fy } }} size={40} />
+          )}
+          {photoUrl && (
+            /* The author page shows the same photo as a large square. */
+            <AuthorAvatar author={{ name: a.name, photo_url: photoUrl, photo_focus: { x: f.fx, y: f.fy } }} size={96} shape="square" />
           )}
           <div className="flex flex-wrap items-center gap-2">
             <input

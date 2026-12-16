@@ -639,6 +639,22 @@ export interface Course {
   price_inr: number;
   thumbnail_url: string;
   /**
+   * Optional wide picture for the course page hero, uploaded by admin. Its left
+   * side fades into the page, so it is a separate image from the 16:9 cover.
+   */
+  hero_image_url?: string;
+  /**
+   * Place on the /courses bookshelf showcase: 1 shows first. Empty or 0 keeps
+   * the course off the shelf. Set by an admin in the course's library settings.
+   */
+  showcase_rank?: number | null;
+  /**
+   * On a paid course, how many leading modules a signed-in learner may take
+   * without buying (lessons, quick checks and module tests; never the final
+   * exam or the certificate). 0 or empty: none.
+   */
+  free_preview_modules?: number | null;
+  /**
    * Accessibility text for the cover. Optional: cards fall back to a generic
    * "Cover for <title>" when it is absent, so a missing value degrades rather
    * than breaking the page.
@@ -2670,6 +2686,7 @@ function loadDbFromDisk() {
               is_free: stored.is_free,
               published: stored.published,
               thumbnail_url: stored.thumbnail_url,
+              hero_image_url: stored.hero_image_url,
               thumbnail_alt: stored.thumbnail_alt ?? (seedCourse as any).thumbnail_alt,
               instructor_id: stored.instructor_id ?? null,
               offer_badge_enabled: stored.offer_badge_enabled,
