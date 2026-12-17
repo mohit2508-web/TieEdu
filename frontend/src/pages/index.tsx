@@ -87,8 +87,32 @@ export default function Home() {
     )
   );
 
-  // Signed in: the Today screen (UI_REDESIGN_PLAN_V2 §6.1). Guests keep the
-  // public home, which is what the server renders for crawlers.
+  /*
+   * Visitors who are not signed in get the approved static landing,
+   * public/landing/index.html, which middleware serves at "/" for a full page
+   * load. This page only renders for them after a client-side visit to "/"
+   * (a link inside the app, or sign-out), so it reloads once to land on the
+   * static page. If the reload comes straight back here (a stale cookie the
+   * server did not clear), it stops and shows the old home instead of looping.
+   */
+  const [showFallback, setShowFallback] = useState(false);
+  useEffect(() => {
+    if (authLoading || user) return;
+    try {
+      const key = 'tieedu_landing_reload';
+      const last = Number(sessionStorage.getItem(key) || 0);
+      if (Date.now() - last > 10_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.replace('/');
+        return;
+      }
+    } catch {
+      /* storage blocked: show the fallback below */
+    }
+    setShowFallback(true);
+  }, [authLoading, user]);
+
+  // Signed in: the Today screen (UI_REDESIGN_PLAN_V2 §6.1).
   if (user) {
     return (
       <>
@@ -101,6 +125,12 @@ export default function Home() {
         </div>
       </>
     );
+  }
+
+  // Not signed in and about to reload onto the static landing: a blank paper
+  // screen, so the old home never flashes first.
+  if (!showFallback) {
+    return <div className="min-h-screen bg-app" aria-busy="true" />;
   }
 
   return (

@@ -84,6 +84,24 @@ export function middleware(req: NextRequest) {
   if (PORTAL_URL && (pathname === '/tpo' || pathname.startsWith('/tpo/'))) {
     return NextResponse.redirect(`${PORTAL_URL}${stripTpoPrefix(pathname)}${search}`, 308);
   }
+
+  /*
+   * The home page for visitors who are not signed in is a static file,
+   * public/landing/index.html, served exactly as it was approved (owner,
+   * 2026-12-17). A signed-in student still gets the Today screen from
+   * pages/index.tsx.
+   *
+   * "Signed in" means the refresh cookie is present. It is httpOnly, so only
+   * the server can see it, and the backend clears it when a refresh fails, so
+   * an expired session falls through to the landing on the next full load.
+   * Client-side navigation (x-nextjs-data) must reach the page itself;
+   * pages/index.tsx then reloads a signed-out visitor onto the landing.
+   */
+  if (pathname === '/' && !req.cookies.has('tieedu_refresh') && !req.headers.get('x-nextjs-data')) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/landing/index.html';
+    return NextResponse.rewrite(url);
+  }
   return NextResponse.next();
 }
 
