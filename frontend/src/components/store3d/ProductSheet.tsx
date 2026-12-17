@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { X, Box, Image as ImageIcon, PackageOpen, Package, Ruler, Target, Share2, Lock, CheckCircle2, Truck, Sparkles, Check } from 'lucide-react';
 import { CoinIcon } from '@/components/coins/CoinIcon';
-import { SwagArt } from '@/components/coins/SwagArt';
+import { SwagArt, storePhoto } from '@/components/coins/SwagArt';
 import { FrameTryOn, type Metal } from './FrameTryOn';
 import type { CameraView } from './Viewer3D';
 import { mediaUrl, type StoreItemView, type StoreView } from '@/lib/storeApi';
@@ -31,7 +31,8 @@ export function ProductSheet({ item, view, rules, userName, isGoal, onClose, onG
   const frame = item.action === 'frame' ? ((item.id.split('-')[1] || 'bronze') as Metal) : null;
   // Real photos first (main, then one per colour, then extra angles); the 3D view is a tab beside them.
   const gallery = useMemo(() => Array.from(new Set(
-    [item.image, ...item.colors.map((c) => item.color_images?.[c.hex]), ...Object.values(item.color_images || {}), ...item.gallery]
+    // Without an uploaded main photo, the approved product photo leads (components/coins/SwagArt).
+    [item.image || storePhoto(item.model || item.art), ...item.colors.map((c) => item.color_images?.[c.hex]), ...Object.values(item.color_images || {}), ...item.gallery]
       .filter((g): g is string => !!g).map((g) => mediaUrl(g)!),
   )), [item]);
   const [tab, setTab] = useState<'3d' | 'photos' | 'try'>(frame ? 'try' : gallery.length ? 'photos' : item.model ? '3d' : 'photos');

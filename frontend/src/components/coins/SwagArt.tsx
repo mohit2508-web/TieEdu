@@ -145,10 +145,35 @@ const RING: Record<string, string> = { 'frame-bronze': '#B8743A', 'frame-silver'
 
 const RENDERS = new Set(['bottle', 'mug', 'tshirt', 'hoodie', 'cap', 'stickers', 'keychain', 'notebook', 'kit']);
 
+/*
+ * Product photos approved by the owner on 2026-12-17 (the same ones on the
+ * home page), in public/store/photos. They replace the studio renders until an
+ * admin uploads a photo for the item, which still wins. The notebook is a
+ * cut-out with a transparent background; the others are full photos.
+ */
+const PHOTOS: Record<string, string> = {
+  hoodie: '/store/photos/hoodie.webp?v=1',
+  tshirt: '/store/photos/tshirt.webp?v=1',
+  bottle: '/store/photos/bottle.webp?v=1',
+  mug: '/store/photos/mug.webp?v=1',
+  kit: '/store/photos/kit.webp?v=1',
+  cap: '/store/photos/cap.webp?v=1',
+  notebook: '/store/photos/notebook.webp?v=1',
+};
+const CUTOUTS = new Set(['notebook']);
+
+/** The default product photo for a model or art key, if there is one. */
+export const storePhoto = (art: string | null | undefined): string | null => (art && PHOTOS[art]) || null;
+
 export const SwagArt: React.FC<{ art: string; image?: string | null; className?: string; label: string }> = ({ art, image, className = '', label }) => {
   if (image) {
     // eslint-disable-next-line @next/next/no-img-element -- admin-uploaded product photo
     return <img src={mediaUrl(image) || image} alt={label} className={`h-full w-full object-contain ${className}`} loading="lazy" decoding="async" />;
+  }
+  if (PHOTOS[art]) {
+    const cut = CUTOUTS.has(art);
+    // eslint-disable-next-line @next/next/no-img-element -- static product photo, already sized
+    return <img src={PHOTOS[art]} alt={label} className={`h-full w-full ${cut ? 'object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.18)]' : 'rounded-2xl object-cover'} ${className}`} loading="lazy" decoding="async" />;
   }
   if (RENDERS.has(art)) {
     // Studio renders of the 3D models (public/store/renders, made from components/store3d/models.ts).

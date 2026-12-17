@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ArrowRight, Target } from 'lucide-react';
 import { CoinIcon } from '@/components/coins/CoinIcon';
-import { SwagArt } from '@/components/coins/SwagArt';
+import { SwagArt, storePhoto } from '@/components/coins/SwagArt';
 import { mediaUrl, type StoreItemView, type StoreView } from '@/lib/storeApi';
 import { daysLabel, daysTo } from '@/lib/storeEarn';
 import { cn } from '@/lib/cn';
@@ -45,6 +45,9 @@ export function ShowcaseHero({ items, view, typicalPerDay, onOpen, onGoal }: {
           {item.image ? (
             // Real product photo, when the admin has uploaded one.
             <div className="grid h-full place-items-center p-6 sm:p-8"><SwagArt art={item.art} image={item.image} label={item.name} className="h-full w-full max-w-md" /></div>
+          ) : storePhoto(item.model || item.art) ? (
+            // The approved product photo; the 3D view stays one tap away in the product sheet.
+            <div className="grid h-full place-items-center p-5 sm:p-7"><SwagArt art={item.model || item.art} label={item.name} className="h-full w-full max-w-md" /></div>
           ) : seen && !failed && item.model ? (
             <Viewer3D key={item.id} model={item.model} color={item.colors[0]?.hex} printFront={mediaUrl(item.print_front)} printBack={mediaUrl(item.print_back)} zoom={false} label={item.name} onFail={() => setFailed(true)} />
           ) : (
