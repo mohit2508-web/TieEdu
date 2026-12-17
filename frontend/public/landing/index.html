@@ -1203,6 +1203,29 @@ body.show .tog i{background:var(--amber)}body.show .tog i::after{left:17px}
 .cxstamp{font:600 12.5px Poppins,sans-serif;color:var(--amber-ink);border:1.5px solid var(--amber-d);border-radius:8px;padding:5px 12px;rotate:-1.5deg;display:inline-block}
 @media(max-width:860px){.cxn,.cxn.lbl-up,.cxn.t,.cxn.t.lbl-up{translate:none}.cxmap{margin:14px 0 0}.cxb{padding:22px 18px}.cxlow{grid-template-columns:1fr}.cxmap{height:auto;overflow-x:auto}.cxmap>svg{display:none}.cxnodes{position:static;display:flex;gap:4px;overflow-x:auto;padding:12px 4px;scroll-snap-type:x mandatory}.cxn{position:static;translate:none;flex:0 0 96px;scroll-snap-align:center}.cxn.lbl-up{flex-direction:column}.cxday{grid-template-columns:repeat(21,minmax(0,1fr))}}
 #cartBtn,#scrim,#drawer{display:none!important}
+
+.flg a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.tcl{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.tcb{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:12px}
+.tcbx{max-width:1000px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 18px;box-shadow:0 24px 48px -20px rgba(42,30,20,.45);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tcbx p{flex:1 1 360px;margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
+.tcbx a,.tcsx a{color:var(--teal);font-weight:600;text-decoration:underline}
+.tcba{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tcba .tcl{font:600 13.5px Poppins,sans-serif;color:var(--teal);padding:0 6px}
+.tcs{position:fixed;inset:0;z-index:95;background:rgba(42,30,20,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.tcs[hidden],.tcb[hidden]{display:none}
+.tcsx{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--card);border-radius:24px;padding:22px}
+.tcsx h3{font:700 22px Poppins,sans-serif;margin:0 0 8px}
+.tcsx>p{margin:0;font-size:14px;line-height:1.5;color:var(--mut)}
+.tcsx ul{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px}
+.tcsx li{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.tcsx li div{flex:1}.tcsx li b{display:block;font:600 15px Poppins,sans-serif}.tcsx li span{font-size:13.5px;color:var(--mut)}
+.tcsx [role=switch]{flex:none;width:46px;height:26px;border-radius:999px;border:0;background:var(--line2);position:relative;cursor:pointer;margin-top:2px}
+.tcsx [role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.tcsx [role=switch][aria-checked=true]{background:var(--teal)}
+.tcsx [role=switch][aria-checked=true]::after{transform:translateX(20px)}
+.tcsx [role=switch]:disabled{opacity:.6;cursor:default}
+.tcsa{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 /* closing desk CTA */
 .endesk{position:relative;overflow:hidden;padding:clamp(80px,9vw,130px) 0 clamp(150px,14vw,210px);background:linear-gradient(var(--app),var(--warm))}
 .endesk h2{font:700 clamp(30px,3.8vw,52px)/1.08 Poppins,sans-serif;letter-spacing:-.035em}
@@ -1851,10 +1874,10 @@ footer .cl a{display:block;color:var(--mut);font-size:14.5px;padding:3px 0}
    <div class="cl"><h4>Students</h4><a href="#shop">Courses</a><a href="#offers">Drive planner</a><a href="#earned">Goodies you earn</a><a href="#shop">Hidden gems</a><a href="#aiq">AIQ India 2027</a></div>
    <div class="cl"><h4>Colleges</h4><a href="#colleges">Placement Cloud</a><a href="#colleges">HackWithInfy</a><a href="#colleges">Campus Track</a></div>
    <div class="cl"><h4>Schools</h4><a href="#schools">Agent Lab</a><a href="#schools">School app</a><a href="#aiq">AIQ for schools</a></div>
-   <div class="cl"><h4>Exams</h4><a href="#exams">Hiring drives</a><a href="#exams">College contests</a><a href="#exams">Get your Exam ID</a><a href="#exams">Events</a></div>
-   <div class="cl"><h4>TiEEdu</h4><a href="#capture">About</a><a href="#capture">Careers</a><a href="#bento">Verify a certificate</a><a href="#capture">Contact</a></div>
+   <div class="cl"><h4>Exams</h4><a href="#exams">Hiring drives</a><a href="#exams">College contests</a><a href="#exams">Get your Exam ID</a><a href="/events">Events</a></div>
+   <div class="cl"><h4>TiEEdu</h4><a href="/about">About</a><a href="#capture">Careers</a><a href="/verify">Verify a certificate</a><a href="/contact">Contact</a></div>
   </div>
-  <div class="fb"><span>© 2026 TiEEdu · tieedu.in</span><span>Privacy · Terms · Refund policy</span></div>
+  <div class="fb"><span>© 2026 TiEEdu · tieedu.in</span><span class="flg"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/refund-policy">Refund policy</a> · <a href="/cookies">Cookies</a> · <button type="button" class="tcl" data-cookie-settings>Cookie settings</button></span></div>
  </div>
 </footer>
 
@@ -2447,6 +2470,74 @@ const tg=$('#tog');if(tg)tg.addEventListener('click',()=>{const on=document.body
 /* reveal */
 if('IntersectionObserver' in window){const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');ro.unobserve(e.target)}}),{threshold:.1});$$('.rv').forEach(el=>ro.observe(el))}else $$('.rv').forEach(el=>el.classList.add('in'));
 }
+</script>
+
+<section class="tcb" id="tcBar" aria-label="Cookie choice" hidden>
+ <div class="tcbx">
+  <p><b>We use cookies</b> to keep you signed in, remember what you like and measure what works. Optional cookies stay off unless you allow them. <a href="/cookies">Cookie Policy</a></p>
+  <div class="tcba"><button type="button" class="tcl" data-tc="manage">Manage preferences</button><button type="button" class="btn b-sec b-sm" data-tc="none">Reject non-essential</button><button type="button" class="btn b-pri b-sm" data-tc="all">Accept all</button></div>
+ </div>
+</section>
+<div class="tcs" id="tcSheet" role="dialog" aria-modal="true" aria-labelledby="tcT" hidden>
+ <div class="tcsx">
+  <h3 id="tcT">Cookie preferences</h3>
+  <p>Choose which optional cookies TiEEdu may use. You can change this any time from &ldquo;Cookie settings&rdquo; in the footer. <a href="/cookies">Read the Cookie Policy</a>.</p>
+  <ul>
+   <li><div><b>Strictly necessary</b><span>Keep you signed in, protect forms, remember your cart and this choice. Always on.</span></div><button type="button" role="switch" aria-checked="true" disabled></button></li>
+   <li><div><b>Personalisation</b><span>Remember courses and companies you looked at, so we can show them first.</span></div><button type="button" role="switch" aria-checked="false" data-k="personalisation"></button></li>
+   <li><div><b>Analytics</b><span>Count page views and which email or campaign brought you, so we can improve.</span></div><button type="button" role="switch" aria-checked="false" data-k="analytics"></button></li>
+   <li><div><b>Advertising</b><span>Let Google show ads on public pages. Off means any ads are not personalised.</span></div><button type="button" role="switch" aria-checked="false" data-k="advertising"></button></li>
+  </ul>
+  <div class="tcsa"><button type="button" class="btn b-sec b-sm" data-tc="none">Reject non-essential</button><button type="button" class="btn b-sec b-sm" data-tc="save">Save my choices</button><button type="button" class="btn b-pri b-sm" data-tc="all">Accept all</button></div>
+ </div>
+</div>
+<script>
+/* consent + analytics, mirroring the app */
+(function(){
+ var COOKIE='tieedu_consent',POLICY=1,API='/api';
+ function read(){var m=document.cookie.match(/(?:^|; )tieedu_consent=([^;]*)/);if(!m)return null;var p=decodeURIComponent(m[1]).split('.');var v=Number(p[0]);if(!(v>=POLICY)||[p[1],p[2],p[3]].some(function(x){return x!=='0'&&x!=='1'}))return null;return{v:v,personalisation:p[1]==='1',analytics:p[2]==='1',advertising:p[3]==='1',ts:p.slice(4).join('.')}}
+ function save(c){var ts=new Date().toISOString();var raw=[POLICY,c.personalisation?1:0,c.analytics?1:0,c.advertising?1:0,ts].join('.');var sec=location.protocol==='https:'?'; Secure':'';document.cookie=COOKIE+'='+encodeURIComponent(raw)+'; Max-Age='+(365*86400)+'; Path=/; SameSite=Lax'+sec;return{v:POLICY,personalisation:c.personalisation,analytics:c.analytics,advertising:c.advertising,ts:ts}}
+ function beacon(url,body){try{var payload=JSON.stringify(body);var blob=new Blob([payload],{type:'application/json'});if(!navigator.sendBeacon||!navigator.sendBeacon(url,blob)){fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:true}).catch(function(){})}}catch(e){}}
+ /* visit count (lib/engagement recordVisit) */
+ try{if(!sessionStorage.getItem('tieedu_session_counted')){sessionStorage.setItem('tieedu_session_counted','1');localStorage.setItem('tieedu_visit_count',String((Number(localStorage.getItem('tieedu_visit_count'))||0)+1))}}catch(e){}
+ /* keep ?em= and ?ref= for after consent, and take them out of the address */
+ var url=new URL(location.href),changed=false;
+ var em=url.searchParams.get('em');if(em){url.searchParams.delete('em');changed=true;try{sessionStorage.setItem('tieedu_pending_em',JSON.stringify({token:em,landing:url.pathname+url.search}))}catch(e){}}
+ var ref=(url.searchParams.get('ref')||'').toUpperCase();if(/^INV-[A-Z0-9]{4,8}$/.test(ref)){url.searchParams.delete('ref');changed=true;try{sessionStorage.setItem('tieedu_inv_ref_pending',ref)}catch(e){}}
+ if(changed)history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+ var started=false;
+ function start(){
+  var c=read();if(started||!c||!c.analytics)return;started=true;
+  /* useLeadTracking */
+  var pending=null;try{pending=JSON.parse(sessionStorage.getItem('tieedu_pending_em')||'null');sessionStorage.removeItem('tieedu_pending_em')}catch(e){}
+  var track=function(){beacon(API+'/email/track',{path:location.pathname+location.search})};
+  if(pending&&pending.token){fetch(API+'/email/identify',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify(pending),keepalive:true}).catch(function(){}).then(track)}else track();
+  /* useInvestorTracking */
+  try{var pr=sessionStorage.getItem('tieedu_inv_ref_pending');if(pr){localStorage.setItem('tieedu_inv_ref',JSON.stringify({code:pr,until:Date.now()+60*86400000}));sessionStorage.removeItem('tieedu_inv_ref_pending')}}catch(e){}
+  var entry=true;try{entry=!sessionStorage.getItem('tieedu_inv_entry');sessionStorage.setItem('tieedu_inv_entry','1')}catch(e){}
+  var body={path:location.pathname,entry:entry};
+  if(entry){body.referrer=document.referrer||'';body.utm=new URLSearchParams(location.search).get('utm_source')||'';var code='';try{var r=JSON.parse(localStorage.getItem('tieedu_inv_ref')||'null');if(r&&/^INV-[A-Z0-9]{4,8}$/.test(r.code)&&r.until>Date.now())code=r.code}catch(e){}body.ref=code}
+  beacon(API+'/investor/beacon',body);
+ }
+ /* banner + preferences (components/legal/CookieConsent) */
+ var bar=document.getElementById('tcBar'),sheet=document.getElementById('tcSheet');
+ var sw=function(k){return sheet.querySelector('[data-k="'+k+'"]')};
+ function openSheet(){var c=read()||{};['personalisation','analytics','advertising'].forEach(function(k){sw(k).setAttribute('aria-checked',!!c[k])});sheet.hidden=false;bar.hidden=true;var f=sheet.querySelector('[data-k]');if(f)f.focus()}
+ function closeSheet(){sheet.hidden=true;if(!read())bar.hidden=false}
+ function decide(choice){var before=read();var saved=save(choice);sheet.hidden=true;bar.hidden=true;
+  if(!saved.personalisation){try{localStorage.removeItem('tieedu_recent')}catch(e){}}
+  if(before&&before.analytics&&!saved.analytics){fetch(API+'/email/forget',{method:'POST',credentials:'include'}).catch(function(){});started=false}
+  if(saved.analytics)start()}
+ var ALL={personalisation:true,analytics:true,advertising:true},NONE={personalisation:false,analytics:false,advertising:false};
+ document.addEventListener('click',function(e){var b=e.target.closest('[data-tc],[data-cookie-settings],#tcSheet [data-k]');if(!b)return;
+  if(b.hasAttribute('data-cookie-settings')){openSheet();return}
+  if(b.hasAttribute('data-k')){b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');return}
+  var a=b.getAttribute('data-tc');
+  if(a==='manage')openSheet();else if(a==='all')decide(ALL);else if(a==='none')decide(NONE);else if(a==='save')decide({personalisation:sw('personalisation').getAttribute('aria-checked')==='true',analytics:sw('analytics').getAttribute('aria-checked')==='true',advertising:sw('advertising').getAttribute('aria-checked')==='true'})});
+ sheet.addEventListener('click',function(e){if(e.target===sheet)closeSheet()});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!sheet.hidden)closeSheet()});
+ if(!read())bar.hidden=false;else start();
+})();
 </script>
 </body>
 </html>
